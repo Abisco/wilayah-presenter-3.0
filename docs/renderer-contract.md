@@ -1,0 +1,91 @@
+# Renderer Contract
+
+The renderer contract protects live output.
+
+## Pipeline
+
+```text
+ContentItem
+  -> PresentationFrame
+  -> OutputLook
+  -> OutputChannel
+```
+
+## ContentItem
+
+A content item contains:
+
+- kind
+- title
+- segments
+- source citation
+- tags
+- moderation state
+
+Segments carry:
+
+- role
+- text
+- language
+- direction
+- optional style
+
+## Render Blocks
+
+Render blocks are output-ready units:
+
+- arabicLine
+- translationLine
+- transliterationLine
+- instruction
+- chorusLine
+- announcementText
+- metadata
+- sourceCitation
+
+Future blocks may include background, image, audio cue, or speaker note, but live
+output must stay text-first.
+
+## Output Looks
+
+Required output looks:
+
+- full
+- presenter-left
+- lower-third
+- lower-third-left
+- transparent-key
+- alert-banner
+
+Lower third is a core layout and must stay first-class.
+
+## Text Fitting
+
+Modes:
+
+- fixed: operator controls size; overflow must be visible to the operator
+- bounded-autofit: renderer can reduce text within safe min/max limits
+
+The operator should be able to turn auto-resize on when content is too large.
+
+Rules:
+
+- never silently clip live text
+- never overlap Arabic and translation lines
+- keep safe areas for livestream lower thirds
+- no viewport-width font scaling as the only sizing rule
+
+## Loading
+
+Prepared live output must not show loading states. If content is not ready, the
+controller should prevent sending it live or keep the previous output.
+
+## Tests
+
+Every output look needs:
+
+- render contract test
+- screenshot test once browser tooling exists
+- long-text case
+- mixed Arabic/translation case
+- transparent background behavior where applicable

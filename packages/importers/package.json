@@ -1,0 +1,24 @@
+{
+  "name": "@wilayah/importers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "dependencies": {
+    "@wilayah/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@wilayah/test-utils": "workspace:*"
+  }
+}

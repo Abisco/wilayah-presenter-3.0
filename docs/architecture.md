@@ -1,0 +1,131 @@
+# Architecture
+
+## Shape
+
+This repo is a pnpm monorepo.
+
+```text
+apps/web             React + Vite web app
+apps/desktop         Future Tauri shell
+packages/domain      Product vocabulary and rules
+packages/presenter   Render-block and output contracts
+packages/data        Repository interfaces and data adapters
+packages/ai          AI provider and entitlement boundaries
+packages/importers   Corpus import validation
+packages/config      App config and feature flags
+packages/ui          Shared tokens/components
+packages/test-utils  Test factories and helpers
+docs/                Plans, policies, and phase docs
+```
+
+## Layering Rules
+
+UI components may import:
+
+- `@wilayah/domain`
+- `@wilayah/presenter`
+- `@wilayah/config`
+- `@wilayah/ui`
+- app-local features
+
+UI components must not directly call:
+
+- Supabase
+- PostHog
+- OpenAI or any AI provider
+- Thaqalayn API
+- Quran APIs
+- filesystem APIs
+- Tauri APIs
+
+Those calls belong behind adapters in package or app service layers.
+
+## Backend Layer
+
+Recommended backend platform: Supabase.
+
+Supabase provides:
+
+- Auth
+- Postgres
+- Row-level security
+- Storage for backgrounds/import files
+- Edge functions for provider calls and privileged jobs
+
+Application code still owns:
+
+- repository interfaces
+- permission decisions
+- content model
+- sync behavior
+- import validation
+- provider adapters
+
+Do not let generated Supabase types become the product domain. Map them through
+repositories.
+
+## Presenter Contract
+
+Live presentation uses this flow:
+
+```text
+Content source -> content item -> presentation adapter -> render blocks
+-> output look -> output channel
+```
+
+Output looks include:
+
+- full
+- presenter-left
+- lower-third
+- lower-third-left
+- transparent-key
+- alert-banner
+
+Live output rules:
+
+- no loading state
+- no uncited religious content if source is expected
+- bounded auto-resize may be enabled by the operator
+- fixed-size text may be used only when overflow is handled visibly
+- rendering must be deterministic from a content item plus output look
+
+## Data Model Direction
+
+Core future tables:
+
+- users
+- workspaces
+- workspace_memberships
+- content_items
+- content_segments
+- content_tags
+- playlists
+- playlist_entries
+- output_templates
+- background_assets
+- import_jobs
+- ai_entitlements
+- ai_usage_events
+- moderation_reviews
+- audit_events
+
+Guest-local mode stores equivalent local drafts in browser storage and later in
+desktop filesystem storage.
+
+## Desktop Strategy
+
+Build the web app first. Add Tauri only after the web presenter contract is
+stable.
+
+Tauri needs:
+
+- controller window
+- output window
+- presenter/stage view window
+- local cache directory
+- update channel
+- platform-specific packaging for macOS and Windows
+
+The app must not depend on Tauri APIs for core product behavior. Desktop wraps
+the web presenter and adds local OS capabilities.

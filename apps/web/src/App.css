@@ -1,0 +1,281 @@
+.app-shell {
+  min-height: 100svh;
+  padding: 24px;
+  color: var(--ink);
+}
+
+.topbar,
+.workspace-grid,
+.status-strip,
+.panel-heading,
+.queue-item,
+.layout-list,
+.source-list {
+  display: flex;
+}
+
+.topbar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto 24px;
+  max-width: 1440px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 1;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+h3 {
+  font-size: 16px;
+}
+
+.status-strip,
+.layout-list {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-strip span,
+.layout-list span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  padding: 8px 10px;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 260px) minmax(280px, 330px) minmax(500px, 1fr);
+  gap: 16px;
+  margin: 0 auto;
+  max-width: 1440px;
+}
+
+.library-panel,
+.queue-panel,
+.output-panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  min-width: 0;
+  padding: 16px;
+}
+
+.search-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfaf6;
+  color: var(--ink);
+  font: inherit;
+  padding: 11px 12px;
+}
+
+.source-list {
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f8f3e7;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+button:hover {
+  border-color: #b18a3d;
+}
+
+.panel-heading {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.queue-list {
+  display: grid;
+  gap: 10px;
+}
+
+.queue-item {
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfaf6;
+  padding: 12px;
+}
+
+.queue-item span {
+  color: #8f2b2b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.queue-item p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stage-preview {
+  position: relative;
+  display: grid;
+  align-items: end;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid #18242b;
+  border-radius: 8px;
+  background:
+    linear-gradient(160deg, rgb(13 20 24 / 80%), rgb(13 20 24 / 35%)),
+    radial-gradient(circle at 74% 30%, rgb(199 145 47 / 36%), transparent 24%),
+    linear-gradient(90deg, #0c1417, #255a76 56%, #215846);
+}
+
+.imam-arch {
+  position: absolute;
+  right: 8%;
+  bottom: 18%;
+  width: 22%;
+  aspect-ratio: 1;
+  border: 10px solid rgb(247 245 239 / 28%);
+  border-bottom: none;
+  border-radius: 50% 50% 0 0;
+}
+
+.lower-third {
+  position: relative;
+  margin: 0 0 7%;
+  background: rgb(8 10 12 / 86%);
+  border-top: 1px solid rgb(255 255 255 / 18%);
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  color: white;
+  padding: 16px 24px;
+}
+
+.lower-third p:first-child {
+  font-family: var(--arabic);
+  font-size: clamp(24px, 3vw, 44px);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.lower-third p:last-child {
+  color: #f6e7bc;
+  font-size: clamp(16px, 1.8vw, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.layout-list {
+  margin-top: 14px;
+}
+
+@media (max-width: 1040px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .output-panel {
+    order: -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-shell {
+    padding: 16px;
+  }
+
+  .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .workspace-grid {
+    gap: 12px;
+    max-width: 100%;
+    overflow-x: hidden;
+    width: 100%;
+  }
+
+  .library-panel,
+  .queue-panel,
+  .output-panel {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    padding: 14px;
+    width: 100%;
+  }
+
+  .stage-preview,
+  .lower-third {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .lower-third {
+    margin-inline: 0;
+    padding: 12px 14px;
+  }
+
+  .lower-third p:first-child {
+    font-size: clamp(20px, 7vw, 28px);
+  }
+
+  .lower-third p:last-child {
+    font-size: 14px;
+    overflow-wrap: break-word;
+  }
+
+  .layout-list span {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+}

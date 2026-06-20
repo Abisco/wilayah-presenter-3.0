@@ -1,0 +1,83 @@
+# Testing Guide
+
+Testing is what lets phases move forward safely.
+
+## Test Pyramid
+
+Unit tests:
+
+- domain rules
+- presenter frame building
+- import validation
+- AI entitlement decisions
+- repository behavior
+
+Integration tests:
+
+- playlist mixed-content flow
+- search across repositories
+- permission checks through repository boundary
+- Supabase RLS policy tests when backend exists
+- output-window sync
+
+Browser/E2E tests:
+
+- keyboard navigation
+- lower-third output
+- presenter view
+- alert banner
+- search-to-queue-to-live flow
+- no loading on prepared live output
+
+Visual tests:
+
+- main operator console screenshot
+- lower-third over busy video-like background
+- full slide with Arabic/translation
+- long custom announcement
+- auto-resize on/off
+- mobile/narrow viewport sanity
+
+## Required Commands
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm verify
+```
+
+## Live Output Rules To Test
+
+- output never renders a spinner or "loading" label
+- oversized text is handled by bounded auto-resize or visible overflow warning
+- Arabic and translation lines do not overlap
+- lower third remains readable over bright and dark backgrounds
+- source citation can be shown or hidden according to template rules
+- transparent-key output has predictable background behavior
+
+## Design Validation
+
+For each UI PR:
+
+- capture screenshots after implementation, before review
+- include screenshots in chat when the user is discussing design direction
+- compare against the phase design checklist
+- note whether the UI is less cluttered than the v2 equivalent
+- fix glaring contrast, hierarchy, or overlap issues before PR
+- if screenshot tooling fails, fix the tooling or mark the PR as not ready for
+  UI review
+
+The app should be judged as a modern guided presentation surface: fast, calm,
+simple for newcomers, and still efficient for power users under pressure.
+
+## Documentation Tests
+
+For features with operator impact, docs must explain:
+
+- what the feature does
+- what it does not do
+- setup requirements
+- provider/cost implications
+- how to verify it before a live program

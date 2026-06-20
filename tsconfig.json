@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./apps/web" },
+    { "path": "./packages/ai" },
+    { "path": "./packages/config" },
+    { "path": "./packages/data" },
+    { "path": "./packages/domain" },
+    { "path": "./packages/importers" },
+    { "path": "./packages/presenter" },
+    { "path": "./packages/test-utils" },
+    { "path": "./packages/ui" }
+  ]
+}

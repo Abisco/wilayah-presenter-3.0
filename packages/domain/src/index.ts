@@ -1,0 +1,278 @@
+export const contentKinds = [
+  'quran_verse',
+  'hadith',
+  'dua',
+  'ziyarat',
+  'marshiya',
+  'noha',
+  'matam',
+  'announcement',
+  'custom_text',
+  'lecture_note',
+] as const
+
+export type ContentKind = (typeof contentKinds)[number]
+
+export const sourceKinds = [
+  'quran',
+  'thaqalayn',
+  'curated_shia_library',
+  'workspace_library',
+  'personal_library',
+  'manual',
+] as const
+
+export type SourceKind = (typeof sourceKinds)[number]
+
+export const outputLookKinds = [
+  'full',
+  'presenter-left',
+  'lower-third',
+  'lower-third-left',
+  'transparent-key',
+  'alert-banner',
+] as const
+
+export type OutputLookKind = (typeof outputLookKinds)[number]
+
+export const textFitModes = ['fixed', 'bounded-autofit'] as const
+
+export type TextFitMode = (typeof textFitModes)[number]
+
+export type TextDirection = 'ltr' | 'rtl' | 'auto'
+
+export type SegmentRole =
+  | 'primary'
+  | 'translation'
+  | 'transliteration'
+  | 'instruction'
+  | 'metadata'
+  | 'chorus'
+  | 'response'
+
+export type ModerationState =
+  | 'private'
+  | 'workspace_only'
+  | 'submitted_for_review'
+  | 'approved_public'
+  | 'rejected'
+
+export type AccessTier = 'guest-local' | 'individual' | 'approved-workspace'
+
+export type PlatformRole = 'platform_super_admin'
+
+export type WorkspaceRole = 'workspace_admin' | 'workspace_editor' | 'workspace_viewer'
+
+export type PersonalRole = 'personal_owner'
+
+export type UserGrant =
+  | {
+      scope: 'platform'
+      role: PlatformRole
+    }
+  | {
+      scope: 'workspace'
+      workspaceId: string
+      role: WorkspaceRole
+    }
+  | {
+      scope: 'personal'
+      userId: string
+      role: PersonalRole
+    }
+
+export interface TextStyle {
+  backgroundColor?: string
+  color?: string
+  emphasis?: 'normal' | 'strong' | 'soft'
+  highlighted?: boolean
+}
+
+export interface TextSegment {
+  id: string
+  role: SegmentRole
+  text: string
+  language: string
+  direction: TextDirection
+  style?: TextStyle
+}
+
+export interface SourceCitation {
+  sourceKind: SourceKind
+  label: string
+  url?: string
+  license?: string
+  translator?: string
+  sourceId?: string
+}
+
+export interface ContentTag {
+  id: string
+  label: string
+  category:
+    | 'person'
+    | 'event'
+    | 'emotion'
+    | 'occasion'
+    | 'language'
+    | 'ritual'
+    | 'topic'
+}
+
+export interface ContentItem {
+  id: string
+  kind: ContentKind
+  title: string
+  segments: readonly TextSegment[]
+  source: SourceCitation
+  tags: readonly ContentTag[]
+  moderationState: ModerationState
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PlaylistEntry {
+  id: string
+  contentId: string
+  contentKind: ContentKind
+  title: string
+  outputLookOverride?: OutputLookKind
+  note?: string
+}
+
+export interface Playlist {
+  id: string
+  title: string
+  entries: readonly PlaylistEntry[]
+  owner:
+    | { type: 'guest-local' }
+    | { type: 'personal'; userId: string }
+    | { type: 'workspace'; workspaceId: string }
+  createdAt: string
+  updatedAt: string
+}
+
+export interface OutputLook {
+  kind: OutputLookKind
+  textFitMode: TextFitMode
+  safeArea: 'standard' | 'broadcast'
+  allowTransparentBackground: boolean
+}
+
+export type RenderBlock =
+  | {
+      type: 'arabicLine'
+      id: string
+      text: string
+      language: string
+      direction: 'rtl'
+      style?: TextStyle
+    }
+  | {
+      type: 'translationLine'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
+      type: 'transliterationLine'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
+      type: 'instruction'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
+      type: 'chorusLine'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
+      type: 'announcementText'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
+      type: 'metadata'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
+      type: 'sourceCitation'
+      id: string
+      label: string
+    }
+
+export const shiaSourcePolicy = {
+  school: 'Ithna Ashari',
+  importRule:
+    'Imported religious material must be compatible with Shia Ithna Ashari usage and cite a source before it becomes public.',
+  aiRule:
+    'AI may draft or assist, but generated religious text must remain reviewable and cannot publish or go live without a human operator.',
+} as const
+
+export function getDefaultDirection(language: string): TextDirection {
+  const normalized = language.toLowerCase()
+
+  if (normalized === 'ar' || normalized === 'fa' || normalized === 'ur') {
+    return 'rtl'
+  }
+
+  return 'ltr'
+}
+
+export function createTextSegment(input: {
+  id: string
+  role: SegmentRole
+  text: string
+  language: string
+  style?: TextStyle
+}): TextSegment {
+  return {
+    id: input.id,
+    role: input.role,
+    text: input.text,
+    language: input.language,
+    direction: getDefaultDirection(input.language),
+    ...(input.style ? { style: input.style } : {}),
+  }
+}
+
+export function isReligiousContent(kind: ContentKind): boolean {
+  return !['announcement', 'custom_text', 'lecture_note'].includes(kind)
+}
+
+export function hasPlatformSuperAdminGrant(grants: readonly UserGrant[]): boolean {
+  return grants.some((grant) => grant.scope === 'platform')
+}
+
+export function hasWorkspaceEditorGrant(
+  grants: readonly UserGrant[],
+  workspaceId: string,
+): boolean {
+  return grants.some(
+    (grant) =>
+      grant.scope === 'workspace' &&
+      grant.workspaceId === workspaceId &&
+      (grant.role === 'workspace_admin' || grant.role === 'workspace_editor'),
+  )
+}
