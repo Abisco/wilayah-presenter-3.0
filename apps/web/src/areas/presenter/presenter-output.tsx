@@ -1,0 +1,36 @@
+import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
+
+import { OutputFrame } from './components'
+import { usePresenterSession } from './hooks'
+
+export function PresenterOutput() {
+  const presenter = usePresenterSession()
+  const activeContent = presenter.activeContent
+
+  if (!activeContent) {
+    return (
+      <main className="grid min-h-svh place-items-center bg-transparent p-6 text-white">
+        <p className="rounded-panel bg-black/80 px-5 py-3 text-xl font-bold">
+          No live content selected
+        </p>
+      </main>
+    )
+  }
+
+  const look = defaultOutputLooks[presenter.state.display.outputLook]
+  const frame = buildPresentationFrame({
+    content: activeContent,
+    look,
+  })
+
+  return (
+    <main className="grid min-h-svh place-items-center bg-transparent">
+      <OutputFrame
+        className="min-h-svh w-screen"
+        frame={frame}
+        display={presenter.state.display}
+        busyBackground
+      />
+    </main>
+  )
+}
