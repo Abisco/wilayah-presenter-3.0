@@ -12,26 +12,27 @@ export interface OutputFrameProps {
   frame: PresentationFrame
   display: PresenterDisplaySettings
   busyBackground?: boolean
+  className?: string
 }
 
 const layoutChrome: Record<OutputLookKind, string> = {
-  full: 'items-center justify-center bg-[#101418] px-[7%] py-[7%] text-center',
+  full: 'flex-col items-center justify-center bg-[#101418] px-[7%] py-[7%] text-center',
   'presenter-left':
-    'items-start justify-center bg-[#101418] px-[5%] py-[6%] text-left md:pr-[34%]',
-  'lower-third': 'items-stretch justify-end bg-transparent p-[4%]',
-  'lower-third-left': 'items-start justify-end bg-transparent p-[4%]',
-  'transparent-key': 'items-stretch justify-end bg-transparent p-[4%]',
-  'alert-banner': 'items-center justify-end bg-transparent p-[4%]',
+    'flex-col items-start justify-center bg-[#101418] px-[5%] py-[6%] text-left md:pr-[34%]',
+  'lower-third': 'flex-col items-stretch justify-end bg-transparent p-[4%]',
+  'lower-third-left': 'flex-col items-start justify-end bg-transparent p-[4%]',
+  'transparent-key': 'flex-col items-stretch justify-end bg-transparent p-[4%]',
+  'alert-banner': 'flex-col items-center justify-end bg-transparent p-[4%]',
 }
 
 const panelChrome: Record<OutputLookKind, string> = {
   full: 'max-w-[1180px] rounded-panel border border-white/10 bg-black/45 px-8 py-7 shadow-2xl',
   'presenter-left':
-    'w-[68%] max-w-[980px] rounded-panel border border-white/10 bg-black/55 px-7 py-6 shadow-2xl',
+    'w-full max-w-[980px] rounded-panel border border-white/10 bg-black/55 px-7 py-6 shadow-2xl md:w-[68%]',
   'lower-third':
     'w-full border-y border-white/15 bg-black/85 px-6 py-5 text-center shadow-2xl',
   'lower-third-left':
-    'w-[72%] min-w-[520px] max-w-[1080px] rounded-panel border border-white/15 bg-black/85 px-6 py-5 text-left shadow-2xl',
+    'w-full max-w-[1080px] rounded-panel border border-white/15 bg-black/85 px-6 py-5 text-left shadow-2xl md:w-[72%]',
   'transparent-key':
     'w-full px-6 py-5 text-center text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]',
   'alert-banner':
@@ -42,6 +43,7 @@ export function OutputFrame({
   frame,
   display,
   busyBackground = false,
+  className,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
   const textScale = getBoundedTextScale(frame, display)
@@ -55,6 +57,7 @@ export function OutputFrame({
         layoutChrome[look],
         busyBackground &&
           'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',
+        className,
       )}
       data-layout={look}
     >
