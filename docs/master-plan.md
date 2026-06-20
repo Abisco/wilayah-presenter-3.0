@@ -14,10 +14,11 @@ majaalis, not a replacement for OBS, PowerPoint, or a full media switcher.
 The app must keep the current Wilayah Presenter strengths:
 
 - fast Quran lookup and display
+- Quran browsing without requiring a playlist
 - lower-third overlays used over livestream video
 - full-screen and left-sided presentation layouts
-- playlists and keyboard-driven operation
-- a second screen / presenter-control experience
+- explicit playlists and keyboard-driven operation
+- an output-window experience with operator-page preview/control
 - local persistence for a booth computer
 
 It then expands carefully into:
@@ -37,6 +38,8 @@ It then expands carefully into:
 - Operators manually convert messages, PDFs, and chat text into slides.
 - The existing UI is cluttered and hard to extend.
 - Layout behavior exists but is not modeled as a reusable contract.
+- The current v3 draft risked making playlist mode the default, but v2 operators
+  need direct Quran browsing where next/previous moves through Quran verses.
 - Playlists are Quran-only in practice; future content must mix freely.
 - Local storage is useful but not enough for mosque sharing.
 - Religious source quality must be explicit and reviewable.
@@ -49,8 +52,8 @@ Wilayah Presenter should do:
 - Prepare and present textual religious context, announcements, and short
   service-support material.
 - Make a live operator faster under pressure.
-- Provide clean lower thirds, full slides, transparent-key output, and stage /
-  presenter views.
+- Provide clean lower thirds, full slides, transparent-key output, and later
+  stage / presenter views if needed.
 - Cache prepared content so a live service does not show loading states.
 - Share approved libraries across mosques later.
 
@@ -160,11 +163,12 @@ and low-effort for non-technical mosque volunteers. It should feel closer to a
 simple presentation tool than an admin dashboard or control booth:
 
 - search and click-to-present are the fastest path
+- Quran Browse Mode should be the default path; playlists should be explicit
 - full-screen presentation should be easy to start, like a lightweight
   PowerPoint flow
 - lower-third mode remains easy for regular mosque livestream use
-- live output preview is important, but should not make the whole app feel like
-  a technical broadcast console
+- live output preview should stay in sight without requiring page-level scroll,
+  but should not make the whole app feel like a technical broadcast console
 - advanced settings, hotkeys, source filters, and layout controls should move
   into menus, drawers, command palettes, or visual controls when they are not
   needed immediately
@@ -172,6 +176,8 @@ simple presentation tool than an admin dashboard or control booth:
   text-heavy settings
 - newcomers should see a clean primary workflow before they see power-user
   controls
+- playlist, layout, and font power controls should use drawers, command
+  surfaces, or compact controls instead of overwhelming the first screen
 - the UI should have form as well as function: calmer hierarchy, better spacing,
   polished typography, and tasteful mosque-appropriate visual identity
 - no decorative UI should compete with the content being presented
@@ -250,6 +256,11 @@ moderate usage are active. AI can exceed this if not capped.
 
 ## Phase Roadmap
 
+Phase 1 must be re-reviewed against the corrected interaction model before
+moving to Phase 2. A queue-first Quran app is not v2 parity; the mosque workflow
+needs default Quran Browse Mode, explicit Playlist Mode, and predictable
+next/previous previews.
+
 ### Phase 0: Foundation And Guardrails
 
 Goal: create the repo, docs, contracts, tooling, and provider decisions needed
@@ -274,19 +285,35 @@ Must ship:
 
 - Quran lookup and display
 - Ali Quli Qara'i translation support, with model ready for more translations
+- Quran Browse Mode by default, separate from explicit Playlist Mode
+- Quran next/previous navigation across surah boundaries
+- virtual Bismillah before every new surah except Surah 1 and Surah 9
+- fresh state and direct output route default to `Al-Fatihah 1:1`
+- no separate `/presenter` route in Phase 1; the operator page is the
+  presenter/control surface
 - lower third, lower-third-left, full, presenter-left, transparent-key output
 - hotkeys
-- mixed-content-ready playlist engine, even if only Quran/custom text are live
-- presenter view / output window sync
+- mixed-content-ready playlist engine, even if only Quran is live in Phase 1
+- operator/output window sync
 - local persistence for settings, current queue, and prepared content
 - no loading states on live output
 - bounded auto-resize option for oversized content
+- command/dropdown search with `Present now` and `Add to playlist`
+- single-viewport operator shell with internally scrollable panels only
+- clear now/previous/next context for the active mode
 
 Success criteria:
 
 - one mosque can run a normal program without v2
 - v2 parity checklist passes
+- operator can search a verse and use next/previous Quran browsing without
+  preparing a playlist
+- operator can explicitly enter Playlist Mode and see the active playlist item
+- virtual Bismillah navigation is tested at surah boundaries
+- output route opened directly shows `Al-Fatihah 1:1`
 - browser screenshots cover all output layouts
+- browser screenshots prove the operator page avoids page-level scroll at the
+  booth viewport
 - keyboard workflow is tested
 - old localStorage migration is not required; v3 can start fresh
 
@@ -417,8 +444,8 @@ Success criteria:
 - Which source should be first for Shia duas and ziyarats?
 - Full Quran import for Phase 1 is approved from the existing v2 Quran JSON
   files, with adapter boundaries preserved for future source replacement.
-- Phase 1 web output/presenter windows should update instantly from operator
-  live changes; explicit preview/staging can be added later.
+- Phase 1 web output should update instantly from operator live changes;
+  explicit preview/staging can be added later.
 - What exact AI monthly limit feels safe for approved mosques?
 - What moderation SLA is realistic if public sharing grows?
 - Which mosques should be beta testers after your mosque?

@@ -5,11 +5,15 @@ Owner scope: personal project
 Date: 2026-06-20  
 Stack base: `codex/design-system-foundation`
 
+Post-testing update: this report is historical for the first Phase 1 stack.
+User testing found critical interaction gaps. Phase 1 is not complete until the
+plan updates in `phase-1-current-parity.md` are implemented and re-reviewed.
+
 ## Outcome
 
-Phase 1 now has a stacked draft PR set that rebuilds the core v2 workflow in
-the v3 architecture: search Quran content, add it to a local queue, present it
-in multiple output layouts, use a presenter-style second window, persist the
+The first Phase 1 stack rebuilt a queue-first subset of the v2 workflow in the
+v3 architecture: search Quran content, add it to a local queue, present it in
+multiple output layouts, use a presenter-style second window, persist the
 session locally, and control live navigation with hotkeys.
 
 This does not cut over `wilayahpresenter.com`. It is the reviewable v3 parity
@@ -23,7 +27,8 @@ stack to approve, revise, and then merge in order.
   persistence.
 - PR #6 `codex/phase-1-output-layouts`: reusable output frame layouts.
 - PR #7 `codex/phase-1-operator-workspace`: operator, output, and presenter
-  routes.
+  routes in the first attempt. The revised plan removes the separate presenter
+  route from Phase 1.
 - PR #8 `codex/phase-1-hotkeys`: live hotkey parity.
 
 ## Parity Covered
@@ -33,7 +38,8 @@ stack to approve, revise, and then merge in order.
 - Local queue/playlists for the current session.
 - Local persistence for queue, active item, and display settings.
 - Web output window at `/output`.
-- Web presenter view at `/presenter`.
+- Web presenter view at `/presenter` in the first attempt. Revised Phase 1
+  removes this route until a separate stage-view workflow is proven necessary.
 - Layouts for full, presenter-left, lower-third, lower-third-left,
   transparent-key, and alert-banner.
 - Operator-controlled bounded auto-resize setting.
@@ -56,7 +62,7 @@ of the repository:
 - operator desktop
 - operator narrow viewport
 - lower-third output
-- presenter view
+- presenter view from the first attempt
 
 Design observations from that pass:
 
@@ -95,9 +101,25 @@ Design observations from that pass:
 ## Known Follow-Ups
 
 - Replace fixture Quran data with the approved full import path.
-- Implement instant live sync for output/presenter windows. Preview-only
-  staging can come later as an explicit operator mode.
-- Add `Present now` beside `Add to queue` in search results.
+- Restore v2-style Quran Browse Mode as the default mode, separate from
+  explicit Playlist Mode.
+- Add Quran browse next/previous navigation across surah boundaries.
+- Add virtual Bismillah before every new surah except Surah 1 and Surah 9.
+- Default fresh app state and direct `/output` route to `Al-Fatihah 1:1`.
+- Make `Enter` present the focused search result and `Shift+Enter` add it to
+  the playlist.
+- Replace the large persistent search result panel with a focused
+  command/dropdown result surface.
+- Move playlist into a drawer or compact panel with active item, hover, and
+  pointer states.
+- Ensure the operator page has no page-level scrolling at the booth viewport.
+- Make `/output` flush to the viewport edges and keep lower-third against the
+  bottom/edges.
+- Remove Phase 1/Quran only/Local queue status badges from the primary UI.
+- Remove the separate `/presenter` route from Phase 1; the operator page should
+  be the presenter/control surface.
+- Implement instant live sync for the output window. Preview-only staging can
+  come later as an explicit operator mode.
 - Add a drawer/advanced panel for visible Arabic and translation font controls.
 - Add an operator-facing overflow/line-risk warning in addition to bounded
   auto-shrink.
