@@ -1,0 +1,104 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
+import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
+
+import { OutputFrame, getBoundedTextScale, getVisibleLines } from './index'
+import { defaultPresenterDisplaySettings } from '../services'
+
+const content = quranVerseToContentItem(quranFixtureVerses[1]!, {
+  now: '2026-06-20T00:00:00.000Z',
+})
+
+describe('OutputFrame', () => {
+  it('renders lower-third Quran output from a prepared frame', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        busyBackground
+      />,
+    )
+
+    expect(html).toContain('data-layout="lower-third"')
+    expect(html).toContain('وَقُل رَّبِّ')
+    expect(html).toContain('worthy entrance')
+    expect(html).toContain('Qur&#x27;an 17:80')
+  })
+
+  it('supports every Phase 1 output look without loading markup', () => {
+    const looks = [
+      'full',
+      'presenter-left',
+      'lower-third',
+      'lower-third-left',
+      'transparent-key',
+      'alert-banner',
+    ] as const
+
+    for (const look of looks) {
+      const frame = buildPresentationFrame({
+        content,
+        look: defaultOutputLooks[look],
+      })
+      const html = renderToStaticMarkup(
+        <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+      )
+
+      expect(html).toContain(`data-layout="${look}"`)
+      expect(html.toLowerCase()).not.toContain('loading')
+    }
+  })
+
+  it('filters Arabic and translation lines from display settings', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+
+    expect(
+      getVisibleLines(frame.blocks, {
+        ...defaultPresenterDisplaySettings,
+        showArabic: false,
+      }).arabic,
+    ).toHaveLength(0)
+    expect(
+      getVisibleLines(frame.blocks, {
+        ...defaultPresenterDisplaySettings,
+        showTranslation: false,
+      }).translations,
+    ).toHaveLength(0)
+  })
+
+  it('reduces text scale only when bounded auto-resize is enabled', () => {
+    const longContent = {
+      ...content,
+      segments: content.segments.map((segment) =>
+        segment.role === 'translation'
+          ? {
+              ...segment,
+              text: `${segment.text} ${segment.text} ${segment.text} ${segment.text}`,
+            }
+          : segment,
+      ),
+    }
+    const frame = buildPresentationFrame({
+      content: longContent,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    expect(getBoundedTextScale(frame, defaultPresenterDisplaySettings)).toBeLessThan(1)
+    expect(
+      getBoundedTextScale(frame, {
+        ...defaultPresenterDisplaySettings,
+        autoResize: false,
+      }),
+    ).toBe(1)
+  })
+})
