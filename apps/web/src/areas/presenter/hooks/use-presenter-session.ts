@@ -18,11 +18,13 @@ import {
   restorePresenterSessionState,
   savePresenterSessionState,
   selectQueueIndex,
+  setPresenterMode,
   updatePresenterDisplaySettings,
 } from '../services'
 import type {
   PresenterDisplaySettings,
   PresenterHotkeyAction,
+  PresenterMode,
   PresenterSessionState,
 } from '../services'
 import {
@@ -38,6 +40,7 @@ export interface UsePresenterSessionResult {
   nextContent: ContentItem | null
   setOutputLook: (look: OutputLookKind) => void
   setDisplay: (display: Partial<PresenterDisplaySettings>) => void
+  setMode: (mode: PresenterMode) => void
   presentContentNow: (content: ContentItem) => void
   addContentToQueue: (content: ContentItem) => void
   removeEntry: (entryId: string) => void
@@ -119,6 +122,10 @@ export function usePresenterSession(
     setState((current) => updatePresenterDisplaySettings(current, display))
   }, [])
 
+  const setMode = useCallback((mode: PresenterMode) => {
+    setState((current) => setPresenterMode(current, mode))
+  }, [])
+
   const presentContentNow = useCallback((content: ContentItem) => {
     setState((current) => presentQuranBrowseContent(current, content.id))
   }, [])
@@ -189,6 +196,7 @@ export function usePresenterSession(
     nextContent,
     setOutputLook,
     setDisplay,
+    setMode,
     presentContentNow,
     addContentToQueue,
     removeEntry,

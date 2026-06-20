@@ -16,6 +16,7 @@ import {
   presentQuranBrowseContent,
   removeQueueEntry,
   selectQueueIndex,
+  setPresenterMode,
   updatePresenterDisplaySettings,
 } from './index'
 
@@ -85,6 +86,28 @@ describe('presenter session state', () => {
     expect(state.mode).toBe('playlist')
     expect(state.selectedContentId).toBe('quran:17:80')
     expect(getActivePlaylistEntry(state)).toEqual(entry)
+  })
+
+  it('switches between Quran Browse Mode and Playlist Mode explicitly', () => {
+    const entry = createQueueEntryFromContent(quranContent)
+    const queuedState = addQueueEntry(
+      presentQuranBrowseContent(createPresenterSessionState(), 'quran:36:1'),
+      entry,
+    )
+    const playlistState = setPresenterMode(queuedState, 'playlist')
+    const quranBrowseState = setPresenterMode(playlistState, 'quran-browse')
+
+    expect(playlistState).toMatchObject({
+      mode: 'playlist',
+      activeIndex: 0,
+      selectedContentId: 'quran:17:80',
+      quranBrowseContentId: 'quran:36:1',
+    })
+    expect(quranBrowseState).toMatchObject({
+      mode: 'quran-browse',
+      selectedContentId: 'quran:36:1',
+      quranBrowseContentId: 'quran:36:1',
+    })
   })
 
   it('presents Quran content immediately and exits Playlist Mode', () => {

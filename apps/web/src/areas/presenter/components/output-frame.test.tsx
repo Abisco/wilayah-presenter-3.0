@@ -56,6 +56,30 @@ describe('OutputFrame', () => {
     }
   })
 
+  it('keeps fixed layout regions for full and lower-third looks', () => {
+    const fullFrame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const lowerThirdFrame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    const fullHtml = renderToStaticMarkup(
+      <OutputFrame frame={fullFrame} display={defaultPresenterDisplaySettings} />,
+    )
+    const lowerThirdHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={lowerThirdFrame}
+        display={defaultPresenterDisplaySettings}
+      />,
+    )
+
+    expect(fullHtml).toContain('grid h-full w-full max-w-none')
+    expect(lowerThirdHtml).toContain('h-[28%] min-h-[112px] w-full')
+  })
+
   it('renders operator preview with scaled mobile sizing without changing output mode', () => {
     const frame = buildPresentationFrame({
       content,

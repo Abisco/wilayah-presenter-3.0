@@ -184,6 +184,21 @@ export function selectQueueIndex(
   return withPlaylistSelection(state, state.queue, safeIndex, activeEntry)
 }
 
+export function enterPlaylistMode(state: PresenterSessionState): PresenterSessionState {
+  return selectQueueIndex(state, state.activeIndex)
+}
+
+export function enterQuranBrowseMode(state: PresenterSessionState): PresenterSessionState {
+  return presentQuranBrowseContent(state, state.quranBrowseContentId)
+}
+
+export function setPresenterMode(
+  state: PresenterSessionState,
+  mode: PresenterMode,
+): PresenterSessionState {
+  return mode === 'playlist' ? enterPlaylistMode(state) : enterQuranBrowseMode(state)
+}
+
 export function goToNextQueueItem(state: PresenterSessionState): PresenterSessionState {
   return selectQueueIndex(state, state.activeIndex + 1)
 }

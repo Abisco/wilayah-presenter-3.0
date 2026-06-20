@@ -5,7 +5,6 @@ import { outputLookKinds } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 import {
-  Badge,
   Button,
   LayoutChoice,
   Panel,
@@ -112,6 +111,7 @@ export function PresenterApp() {
   }, [operatorTheme, storage])
 
   const focusedSearchResult = searchResults[focusedSearchIndex] ?? searchResults[0]
+  const normalizedSearchTerm = searchTerm.trim()
 
   function presentSearchResult(result: ContentItem): void {
     presenter.presentContentNow(result)
@@ -128,6 +128,15 @@ export function PresenterApp() {
 
   function toggleOperatorTheme(): void {
     setOperatorTheme((theme) => (theme === 'dark' ? 'light' : 'dark'))
+  }
+
+  function setPresentationMode(mode: 'playlist' | 'quran-browse'): void {
+    if (mode === 'playlist' && presenter.state.queue.length === 0) {
+      setPlaylistOpen(true)
+      return
+    }
+
+    presenter.setMode(mode)
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -173,9 +182,10 @@ export function PresenterApp() {
             </h1>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
-            <Badge tone={presenter.state.mode === 'playlist' ? 'warning' : 'success'}>
-              {presenter.state.mode === 'playlist' ? 'Playlist' : 'Quran browse'}
-            </Badge>
+            <ModeToggle
+              mode={presenter.state.mode}
+              onModeChange={setPresentationMode}
+            />
             <Button onClick={() => setPlaylistOpen(true)}>
               <ListMusic aria-hidden="true" size={18} />
               {presenter.state.queue.length}
@@ -250,41 +260,54 @@ export function PresenterApp() {
                     return (
                       <div
                         className={[
-                          'grid gap-3 rounded-compact border p-3 transition',
+                          'grid gap-3 rounded-compact border p-3 transition sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
                           'hover:border-saffron hover:bg-soft',
                           focused ? 'border-saffron bg-soft' : 'border-transparent',
                         ].join(' ')}
                         key={result.item.id}
                         onMouseEnter={() => setFocusedSearchIndex(index)}
                       >
-                        <div className="min-w-0">
+                        <button
+                          className="min-w-0 cursor-pointer text-left"
+                          onClick={() => presentSearchResult(result.item)}
+                          onFocus={() => setFocusedSearchIndex(index)}
+                          type="button"
+                        >
                           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                             <BookOpen aria-hidden="true" size={14} />
                             Quran
                           </p>
                           <h2 className="mt-1 truncate text-base font-bold">
-                            {result.item.title}
+                            <HighlightedText
+                              query={normalizedSearchTerm}
+                              text={result.item.title}
+                            />
                           </h2>
                           <p className="mt-1 line-clamp-2 text-sm text-muted">
-                            {getContentSummary(result.item)}
+                            <HighlightedText
+                              query={normalizedSearchTerm}
+                              text={getContentSummary(result.item)}
+                            />
                           </p>
-                        </div>
-                        <div className="flex gap-2">
+                        </button>
+                        <div className="flex gap-2 sm:justify-end">
                           <Button
                             intent="primary"
                             onClick={() => presentSearchResult(result.item)}
                             onFocus={() => setFocusedSearchIndex(index)}
+                            size="sm"
                             title="Present now"
                           >
-                            <Play aria-hidden="true" size={16} />
+                            <Play aria-hidden="true" size={14} />
                             Present
                           </Button>
                           <Button
                             onClick={() => addSearchResult(result.item)}
                             onFocus={() => setFocusedSearchIndex(index)}
+                            size="sm"
                             title="Add to playlist"
                           >
-                            <Plus aria-hidden="true" size={16} />
+                            <Plus aria-hidden="true" size={14} />
                             Add
                           </Button>
                         </div>
@@ -406,6 +429,57 @@ export function PresenterApp() {
         <SettingsDrawer onClose={() => setSettingsOpen(false)} presenter={presenter} />
       ) : null}
     </main>
+  )
+}
+
+function ModeToggle({
+  mode,
+  onModeChange,
+}: {
+  mode: 'playlist' | 'quran-browse'
+  onModeChange: (mode: 'playlist' | 'quran-browse') => void
+}) {
+  const options = [
+    {
+      icon: <BookOpen aria-hidden="true" size={14} />,
+      label: 'Quran browse',
+      mode: 'quran-browse' as const,
+    },
+    {
+      icon: <ListMusic aria-hidden="true" size={14} />,
+      label: 'Playlist',
+      mode: 'playlist' as const,
+    },
+  ]
+
+  return (
+    <div
+      aria-label="Presentation mode"
+      className="inline-flex rounded-compact border border-line bg-surface p-1"
+      role="group"
+    >
+      {options.map((option) => {
+        const active = option.mode === mode
+
+        return (
+          <button
+            aria-pressed={active}
+            className={[
+              'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-compact border px-2.5 text-sm font-semibold transition-colors',
+              active
+                ? 'border-blue/45 bg-blue/15 text-ink'
+                : 'border-transparent text-muted hover:bg-soft hover:text-ink',
+            ].join(' ')}
+            key={option.mode}
+            onClick={() => onModeChange(option.mode)}
+            type="button"
+          >
+            {option.icon}
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -538,12 +612,13 @@ function PlaylistDrawer({
                 return (
                   <div
                     className={[
-                      'grid grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
+                      'grid cursor-pointer grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
                       active
                         ? 'border-blue/45 bg-blue/15 text-ink hover:border-blue/55 hover:bg-blue/20'
                         : 'border-line bg-surface hover:border-saffron hover:bg-soft',
                     ].join(' ')}
                     key={entry.id}
+                    onClick={() => onSelect(index)}
                   >
                     <button
                       className="min-w-0 cursor-pointer text-left"
@@ -562,7 +637,10 @@ function PlaylistDrawer({
                     </button>
                     <Button
                       aria-label={`Remove ${entry.title}`}
-                      onClick={() => onRemove(entry.id)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onRemove(entry.id)
+                      }}
                       size="icon"
                     >
                       <Trash2 aria-hidden="true" size={16} />
@@ -679,6 +757,69 @@ function FontStepper({
       </div>
     </div>
   )
+}
+
+function HighlightedText({ query, text }: { query: string; text: string }) {
+  const parts = splitTextByQuery(text, query)
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.highlighted ? (
+          <mark
+            className="rounded-[3px] bg-saffron/25 px-0.5 font-bold text-ink"
+            key={`${part.text}:${index}`}
+          >
+            {part.text}
+          </mark>
+        ) : (
+          <span key={`${part.text}:${index}`}>{part.text}</span>
+        ),
+      )}
+    </>
+  )
+}
+
+function splitTextByQuery(
+  text: string,
+  query: string,
+): { text: string; highlighted: boolean }[] {
+  const needle = query.trim().toLocaleLowerCase()
+
+  if (!needle) {
+    return [{ text, highlighted: false }]
+  }
+
+  const haystack = text.toLocaleLowerCase()
+  const parts: { text: string; highlighted: boolean }[] = []
+  let cursor = 0
+  let matchIndex = haystack.indexOf(needle)
+
+  while (matchIndex !== -1) {
+    if (matchIndex > cursor) {
+      parts.push({
+        text: text.slice(cursor, matchIndex),
+        highlighted: false,
+      })
+    }
+
+    const endIndex = matchIndex + needle.length
+    parts.push({
+      text: text.slice(matchIndex, endIndex),
+      highlighted: true,
+    })
+    cursor = endIndex
+    matchIndex = haystack.indexOf(needle, cursor)
+  }
+
+  if (cursor < text.length) {
+    parts.push({
+      text: text.slice(cursor),
+      highlighted: false,
+    })
+  }
+
+  return parts.length ? parts : [{ text, highlighted: false }]
 }
 
 function clamp(value: number, min: number, max: number): number {

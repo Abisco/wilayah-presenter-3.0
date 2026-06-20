@@ -4,6 +4,8 @@ export {
   createQueueEntryFromContent,
   defaultPresenterDisplaySettings,
   emptyPresenterSessionState,
+  enterPlaylistMode,
+  enterQuranBrowseMode,
   getActivePlaylistEntry,
   getActiveQueueEntry,
   goToNextPresenterItem,
@@ -16,6 +18,7 @@ export {
   presentQuranBrowseContent,
   removeQueueEntry,
   selectQueueIndex,
+  setPresenterMode,
   updatePresenterDisplaySettings,
 } from './presenter-state'
 export {

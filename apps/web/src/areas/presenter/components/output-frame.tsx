@@ -27,13 +27,13 @@ const layoutChrome: Record<OutputLookKind, string> = {
 }
 
 const panelChrome: Record<OutputLookKind, string> = {
-  full: 'max-w-[1180px] rounded-panel border border-white/10 bg-black/45 px-8 py-7 shadow-2xl',
+  full: 'grid h-full w-full max-w-none place-items-center border-0 bg-black/45 px-8 py-7 text-center shadow-none',
   'presenter-left':
     'w-full max-w-[980px] rounded-panel border border-white/10 bg-black/55 px-7 py-6 shadow-2xl md:w-[68%]',
   'lower-third':
-    'w-full border-y border-white/15 bg-black/85 px-6 py-5 text-center shadow-2xl',
+    'grid h-[28%] min-h-[112px] w-full place-items-center border-y border-white/15 bg-black/85 px-6 py-4 text-center shadow-2xl md:min-h-[150px]',
   'lower-third-left':
-    'w-full max-w-[1080px] rounded-panel border border-white/15 bg-black/85 px-6 py-5 text-left shadow-2xl md:w-[72%]',
+    'grid h-[28%] min-h-[112px] w-full max-w-[1080px] items-center rounded-panel border border-white/15 bg-black/85 px-6 py-4 text-left shadow-2xl md:min-h-[150px] md:w-[72%]',
   'transparent-key':
     'w-full px-6 py-5 text-center text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]',
   'alert-banner':
