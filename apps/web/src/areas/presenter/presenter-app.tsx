@@ -538,10 +538,9 @@ function PlaylistDrawer({
                   <div
                     className={[
                       'grid grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
-                      'hover:border-saffron hover:bg-soft',
                       active
-                        ? 'border-ink bg-ink text-surface'
-                        : 'border-line bg-surface',
+                        ? 'border-blue/45 bg-blue/15 text-ink hover:border-blue/55 hover:bg-blue/20'
+                        : 'border-line bg-surface hover:border-saffron hover:bg-soft',
                     ].join(' ')}
                     key={entry.id}
                   >
@@ -556,12 +555,7 @@ function PlaylistDrawer({
                       <span className="block truncate text-base font-bold">
                         {entry.title}
                       </span>
-                      <span
-                        className={[
-                          'block truncate text-sm',
-                          active ? 'text-surface/70' : 'text-muted',
-                        ].join(' ')}
-                      >
+                      <span className="block truncate text-sm text-muted">
                         {entry.sourceLabel}
                       </span>
                     </button>
