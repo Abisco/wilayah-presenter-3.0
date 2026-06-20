@@ -7,12 +7,28 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   globalIgnores([
+    '.git/**',
+    '.github/**',
+    '.playwright-mcp/**',
     '**/dist/**',
+    '**/dist-ssr/**',
     '**/node_modules/**',
+    '**/.vite/**',
+    'coverage/**',
+    'tmp/**',
     '**/*.tsbuildinfo',
     'apps/web/public/**',
   ]),
   js.configs.recommended,
+  {
+    files: ['**/*.{js,mjs,cjs}'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+    },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

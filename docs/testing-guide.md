@@ -52,6 +52,32 @@ Visual tests:
 - auto-resize on/off
 - mobile/narrow viewport sanity
 
+## Phase Mock Runs
+
+A phase mock run is a repeatable booth rehearsal. It launches the app, drives the
+operator workflow like a volunteer would, asserts the expected state, and writes
+temporary screenshots plus a JSON report outside the repository.
+
+Mock runs do not replace unit tests. They catch integration and usability
+failures that unit tests miss: wrong default live content, confusing presenter
+mode, broken hotkeys, drawer controls that no longer work, page-level scroll,
+and output routes that show loading or blank content.
+
+Phase 1 mock run:
+
+```bash
+pnpm mock-run:phase1
+```
+
+Output is written to:
+
+```text
+/tmp/wilayah-presenter-phase-1-mock-run
+```
+
+The generated screenshots are review evidence for the session or PR body. Do
+not commit routine mock-run screenshots to the repository.
+
 ## Required Commands
 
 ```bash
@@ -59,6 +85,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm mock-run:phase1
 pnpm verify
 ```
 
