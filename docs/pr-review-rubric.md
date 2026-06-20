@@ -18,6 +18,8 @@ These must be fixed before merge:
 - code introduces provider lock-in where an adapter was expected
 - PR exceeds the phase-plan size budget without a written reason or obvious
   bootstrap necessity
+- UI-affecting PR lacks screenshot evidence
+- screenshot evidence shows clipping, horizontal overflow, or text overlap
 
 ## Strong Findings
 

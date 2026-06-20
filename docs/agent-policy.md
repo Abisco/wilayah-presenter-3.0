@@ -25,11 +25,15 @@ Do not start broad implementation for a phase until its phase plan exists.
 
 - Prefer a stack of readable PRs over one huge PR.
 - A huge stack is acceptable if each PR is independently reviewable.
+- Follow `docs/agent-coding-practices.md` for PR sizing and screenshot
+  validation.
 - Target PRs under roughly 10 files or 500 changed lines when practical.
 - If a PR needs to exceed that budget, the phase plan must explain why and
   identify whether it can be split into docs, tooling, domain, UI, or test
   atoms instead.
 - Each PR must include verification notes.
+- UI-affecting PRs must include screenshot evidence or be marked not ready for
+  UI review.
 - Each PR gets two assistant review passes before it is considered ready.
 - Mandatory findings must be fixed.
 - Optional findings are fixed when they improve correctness, clarity, or future

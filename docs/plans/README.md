@@ -23,4 +23,11 @@ Aim for PRs that are reviewable in one sitting. A useful default budget is
 roughly 10 files or 500 changed lines. Larger PRs need an explicit reason in
 the phase plan and should be split into a stack when possible.
 
+## Screenshot Rule
+
+UI-affecting PRs must capture screenshots before review. Include desktop,
+narrow, and changed live-output layouts. If screenshots expose clipping,
+overlap, horizontal overflow, or visual clutter, fix those issues before asking
+the user to review.
+
 Conversation decisions are useful, but committed plans are the source of truth.

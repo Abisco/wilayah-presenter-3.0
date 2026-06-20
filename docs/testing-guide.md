@@ -61,10 +61,13 @@ pnpm verify
 
 For each UI PR:
 
-- capture screenshots after implementation
+- capture screenshots after implementation, before review
+- include screenshots in chat when the user is discussing design direction
 - compare against the phase design checklist
 - note whether the UI is less cluttered than the v2 equivalent
 - fix glaring contrast, hierarchy, or overlap issues before PR
+- if screenshot tooling fails, fix the tooling or mark the PR as not ready for
+  UI review
 
 The app should be judged as a booth operator surface: fast, calm, scannable,
 and hard to misuse under pressure.

@@ -46,6 +46,7 @@ Target:
 
 - files changed:
 - changed lines:
+- screenshot evidence needed:
 
 If this atom is expected to exceed roughly 10 files or 500 changed lines,
 explain why it should not be split further.
