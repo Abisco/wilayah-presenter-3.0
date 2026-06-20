@@ -41,7 +41,9 @@ export interface UsePresenterSessionResult {
   openPresenterWindow: () => void
 }
 
-export function usePresenterSession(): UsePresenterSessionResult {
+export function usePresenterSession(
+  contentItems?: readonly ContentItem[],
+): UsePresenterSessionResult {
   const storage = useMemo(() => getBrowserStorage(), [])
   const [state, setState] = useState<PresenterSessionState>(() =>
     storage ? restorePresenterSessionState(storage) : createPresenterSessionState(),
@@ -79,9 +81,13 @@ export function usePresenterSession(): UsePresenterSessionResult {
   }, [storage])
 
   const activeEntry = getActiveQueueEntry(state)
-  const activeContent = activeEntry ? getPhaseOneContentItem(activeEntry.contentId) : null
+  const activeContent = activeEntry
+    ? getPhaseOneContentItem(activeEntry.contentId, contentItems)
+    : null
   const nextEntry = state.queue[state.activeIndex + 1]
-  const nextContent = nextEntry ? getPhaseOneContentItem(nextEntry.contentId) : null
+  const nextContent = nextEntry
+    ? getPhaseOneContentItem(nextEntry.contentId, contentItems)
+    : null
 
   const setOutputLook = useCallback((look: OutputLookKind) => {
     setState((current) =>

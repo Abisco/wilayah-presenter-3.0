@@ -1,10 +1,20 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
 import {
+  createQuranFullDataSet,
   createInMemoryQuranRepository,
   parseQuranVerseReference,
   quranVerseToContentItem,
 } from './index'
+
+const fullQuranData: unknown = JSON.parse(
+  readFileSync(
+    new URL('../../../../apps/web/public/data/quran-full-data.json', import.meta.url),
+    'utf8',
+  ),
+)
 
 describe('Quran repository', () => {
   it('parses verse references from operator search terms', () => {
@@ -67,6 +77,31 @@ describe('Quran repository', () => {
       'en-qarai',
       'en-sample',
     ])
+  })
+
+  it('includes the approved full Phase 1 Quran import', () => {
+    const dataSet = createQuranFullDataSet(fullQuranData)
+    const verse = dataSet.verses.find(
+      (candidate) => candidate.reference.verseKey === '17:80',
+    )
+
+    expect(dataSet.chapters).toHaveLength(114)
+    expect(dataSet.verses).toHaveLength(6236)
+    expect(dataSet.translations).toMatchObject([
+      {
+        id: 'en-qarai',
+        translator: "Ali Quli Qara'i",
+      },
+    ])
+    expect(verse).toMatchObject({
+      arabicText:
+        'وَقُل رَّبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا',
+      translations: [
+        {
+          text: expect.stringContaining('worthy entrance'),
+        },
+      ],
+    })
   })
 
   it('adapts a Quran verse into sourced presentation content', async () => {
