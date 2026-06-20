@@ -1,11 +1,16 @@
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import { OutputFrame } from './components'
-import { usePhaseOneContentLibrary, usePresenterSession } from './hooks'
+import {
+  usePhaseOneContentLibrary,
+  usePresenterHotkeys,
+  usePresenterSession,
+} from './hooks'
 
 export function PresenterOutput() {
   const contentLibrary = usePhaseOneContentLibrary()
-  const presenter = usePresenterSession(contentLibrary.items)
+  const presenter = usePresenterSession(contentLibrary.quran)
+  usePresenterHotkeys(presenter)
   const activeContent = presenter.activeContent
 
   if (!activeContent) {
@@ -25,9 +30,9 @@ export function PresenterOutput() {
   })
 
   return (
-    <main className="grid min-h-svh place-items-center bg-transparent">
+    <main className="h-svh overflow-hidden bg-transparent">
       <OutputFrame
-        className="min-h-svh w-screen"
+        className="h-svh min-h-svh w-screen"
         frame={frame}
         display={presenter.state.display}
         busyBackground

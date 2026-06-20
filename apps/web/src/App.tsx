@@ -1,4 +1,4 @@
-import { PresenterApp, PresenterOutput, PresenterStageView } from './areas/presenter'
+import { PresenterApp, PresenterOutput } from './areas/presenter'
 import { getAppRoute } from './lib/route'
 
 function App() {
@@ -6,10 +6,6 @@ function App() {
 
   if (route === 'output') {
     return <PresenterOutput />
-  }
-
-  if (route === 'presenter') {
-    return <PresenterStageView />
   }
 
   return <PresenterApp />

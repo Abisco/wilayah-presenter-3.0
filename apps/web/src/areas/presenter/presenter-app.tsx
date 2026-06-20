@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
-import { appConfig } from '@wilayah/config'
 import { outputLookKinds } from '@wilayah/domain'
+import type { ContentItem } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 import {
   Badge,
@@ -15,13 +16,22 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  ChevronDown,
+  Eye,
+  Languages,
+  ListMusic,
   MonitorPlay,
+  Moon,
+  Play,
   Plus,
-  Radio,
   Search,
+  Settings2,
+  Sun,
   Trash2,
+  Type,
 } from 'lucide-react'
 
+import { getBrowserStorage } from '../../lib/browser-storage'
 import { OutputFrame } from './components'
 import {
   usePhaseOneContentLibrary,
@@ -29,6 +39,10 @@ import {
   usePresenterSession,
 } from './hooks'
 import { getContentSummary, searchPhaseOneContent } from './services/phase-one-content'
+
+type OperatorTheme = 'light' | 'dark'
+
+const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
 
 const layoutCopy = {
   full: {
@@ -59,12 +73,22 @@ const layoutCopy = {
 
 export function PresenterApp() {
   const contentLibrary = usePhaseOneContentLibrary()
-  const presenter = usePresenterSession(contentLibrary.items)
-  usePresenterHotkeys(presenter)
-  const [searchTerm, setSearchTerm] = useState('17:80')
+  const presenter = usePresenterSession(contentLibrary.quran)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const storage = useMemo(() => getBrowserStorage(), [])
+  const [searchTerm, setSearchTerm] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
+  const [searchSectionOpen, setSearchSectionOpen] = useState(false)
+  const [navigationSectionOpen, setNavigationSectionOpen] = useState(false)
+  const [playlistOpen, setPlaylistOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
+    readPersistedOperatorTheme(storage),
+  )
   const searchResults = useMemo(
-    () => searchPhaseOneContent(searchTerm, contentLibrary.items),
-    [contentLibrary.items, searchTerm],
+    () => searchPhaseOneContent(searchTerm, contentLibrary.quran),
+    [contentLibrary.quran, searchTerm],
   )
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
@@ -73,215 +97,611 @@ export function PresenterApp() {
       })
     : null
 
-  return (
-    <main className="min-h-svh bg-paper px-4 py-4 text-ink md:px-6 md:py-6">
-      <header className="mx-auto flex max-w-[1440px] flex-col gap-4 pb-5 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-muted">{appConfig.domains.beta}</p>
-          <h1 className="mt-1 text-3xl font-bold leading-none md:text-4xl">
-            {appConfig.productName}
-          </h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label="system status">
-          <Badge tone="warning">Phase 1</Badge>
-          <Badge>Quran only</Badge>
-          <Badge tone="success">Local queue</Badge>
-          <Button intent="primary" onClick={() => presenter.openOutputWindow()}>
-            <MonitorPlay aria-hidden="true" size={18} />
-            Output
-          </Button>
-          <Button onClick={() => presenter.openPresenterWindow()}>
-            <Radio aria-hidden="true" size={18} />
-            Presenter
-          </Button>
-        </div>
-      </header>
+  usePresenterHotkeys(presenter, {
+    onSearchShortcut: (initialValue) => {
+      setSearchTerm(initialValue)
+      setSearchOpen(true)
+      setSearchSectionOpen(true)
+      setFocusedSearchIndex(0)
+      window.requestAnimationFrame(() => searchInputRef.current?.focus())
+    },
+  })
 
-      <section className="mx-auto grid max-w-[1440px] gap-5 xl:grid-cols-[minmax(0,0.92fr)_minmax(520px,1.08fr)]">
-        <div className="grid gap-5">
-          <Panel tone="soft" aria-label="library search">
-            <SectionHeading eyebrow="Library" title="Search" />
-            <div className="mt-4">
-              <TextField
-                label="Find content"
-                leading={<Search aria-hidden="true" size={18} />}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Try 17:80 or worthy entrance"
-                value={searchTerm}
+  useEffect(() => {
+    storage?.setItem(operatorThemeStorageKey, operatorTheme)
+  }, [operatorTheme, storage])
+
+  const focusedSearchResult = searchResults[focusedSearchIndex] ?? searchResults[0]
+
+  function presentSearchResult(result: ContentItem): void {
+    presenter.presentContentNow(result)
+    setSearchOpen(false)
+    setSearchTerm('')
+    searchInputRef.current?.blur()
+  }
+
+  function addSearchResult(result: ContentItem): void {
+    presenter.addContentToQueue(result)
+    setPlaylistOpen(true)
+    searchInputRef.current?.blur()
+  }
+
+  function toggleOperatorTheme(): void {
+    setOperatorTheme((theme) => (theme === 'dark' ? 'light' : 'dark'))
+  }
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    if (!searchResults.length) {
+      return
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setSearchOpen(true)
+      setFocusedSearchIndex((index) => Math.min(index + 1, searchResults.length - 1))
+      return
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setFocusedSearchIndex((index) => Math.max(index - 1, 0))
+      return
+    }
+
+    if (event.key === 'Enter' && focusedSearchResult) {
+      event.preventDefault()
+
+      if (event.shiftKey) {
+        addSearchResult(focusedSearchResult.item)
+        return
+      }
+
+      presentSearchResult(focusedSearchResult.item)
+    }
+  }
+
+  return (
+    <main className="h-svh overflow-hidden bg-paper text-ink" data-theme={operatorTheme}>
+      <div className="mx-auto flex h-full max-w-[1500px] flex-col px-4 py-3 md:px-5">
+        <header className="grid shrink-0 gap-2 pb-3 md:flex md:items-center md:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+              Wilayah Presenter
+            </p>
+            <h1 className="truncate text-2xl font-bold leading-tight">
+              {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
+            </h1>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
+            <Badge tone={presenter.state.mode === 'playlist' ? 'warning' : 'success'}>
+              {presenter.state.mode === 'playlist' ? 'Playlist' : 'Quran browse'}
+            </Badge>
+            <Button onClick={() => setPlaylistOpen(true)}>
+              <ListMusic aria-hidden="true" size={18} />
+              {presenter.state.queue.length}
+            </Button>
+            <Button
+              onClick={() => setSettingsOpen(true)}
+              size="icon"
+              aria-label="Settings"
+            >
+              <Settings2 aria-hidden="true" size={18} />
+            </Button>
+            <Button
+              onClick={toggleOperatorTheme}
+              size="icon"
+              aria-label={
+                operatorTheme === 'dark'
+                  ? 'Use light operator theme'
+                  : 'Use dark operator theme'
+              }
+              title={
+                operatorTheme === 'dark'
+                  ? 'Use light operator theme'
+                  : 'Use dark operator theme'
+              }
+            >
+              {operatorTheme === 'dark' ? (
+                <Sun aria-hidden="true" size={18} />
+              ) : (
+                <Moon aria-hidden="true" size={18} />
+              )}
+            </Button>
+            <Button intent="primary" onClick={() => presenter.openOutputWindow()}>
+              <MonitorPlay aria-hidden="true" size={18} />
+              <span className="hidden sm:inline">Output</span>
+            </Button>
+          </div>
+        </header>
+
+        <section className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)] xl:overflow-visible">
+          <div className="order-2 grid min-h-0 content-start gap-4 xl:order-1">
+            <CollapsibleOperatorSection
+              ariaLabel="Quran search"
+              className="relative z-20 overflow-visible"
+              eyebrow="Search"
+              onToggle={() => setSearchSectionOpen((open) => !open)}
+              open={searchSectionOpen}
+              title="Find and present"
+            >
+              <div className="mt-4">
+                <TextField
+                  ref={searchInputRef}
+                  label="Quran reference or text"
+                  leading={<Search aria-hidden="true" size={18} />}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value)
+                    setFocusedSearchIndex(0)
+                    setSearchOpen(Boolean(event.target.value.trim()))
+                    setSearchSectionOpen(true)
+                  }}
+                  onFocus={() => setSearchOpen(Boolean(searchTerm.trim()))}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Try 36, Yasin, 17:80, or worthy entrance"
+                  value={searchTerm}
+                />
+              </div>
+
+              {searchOpen && searchResults.length ? (
+                <div className="absolute left-4 right-4 top-[calc(100%-12px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl">
+                  {searchResults.map((result, index) => {
+                    const focused = index === focusedSearchIndex
+
+                    return (
+                      <div
+                        className={[
+                          'grid gap-3 rounded-compact border p-3 transition',
+                          'hover:border-saffron hover:bg-soft',
+                          focused ? 'border-saffron bg-soft' : 'border-transparent',
+                        ].join(' ')}
+                        key={result.item.id}
+                        onMouseEnter={() => setFocusedSearchIndex(index)}
+                      >
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                            <BookOpen aria-hidden="true" size={14} />
+                            Quran
+                          </p>
+                          <h2 className="mt-1 truncate text-base font-bold">
+                            {result.item.title}
+                          </h2>
+                          <p className="mt-1 line-clamp-2 text-sm text-muted">
+                            {getContentSummary(result.item)}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            intent="primary"
+                            onClick={() => presentSearchResult(result.item)}
+                            onFocus={() => setFocusedSearchIndex(index)}
+                            title="Present now"
+                          >
+                            <Play aria-hidden="true" size={16} />
+                            Present
+                          </Button>
+                          <Button
+                            onClick={() => addSearchResult(result.item)}
+                            onFocus={() => setFocusedSearchIndex(index)}
+                            title="Add to playlist"
+                          >
+                            <Plus aria-hidden="true" size={16} />
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </CollapsibleOperatorSection>
+
+            <CollapsibleOperatorSection
+              ariaLabel="navigation context"
+              desktopHeader={false}
+              eyebrow="Context"
+              onToggle={() => setNavigationSectionOpen((open) => !open)}
+              open={navigationSectionOpen}
+              title="Previous / live / next"
+            >
+              <div className="mt-3 grid gap-2 xl:mt-0">
+                <ContextCard label="Previous" item={presenter.previousContent} />
+                <ContextCard active label="Live now" item={presenter.activeContent} />
+                <ContextCard label="Next" item={presenter.nextContent} />
+              </div>
+            </CollapsibleOperatorSection>
+          </div>
+
+          <Panel
+            className="order-1 flex min-h-0 min-w-0 flex-col self-start overflow-y-auto xl:order-2"
+            aria-label="live output preview"
+          >
+            <div className="grid shrink-0 gap-3 sm:flex sm:items-start sm:justify-between">
+              <SectionHeading
+                eyebrow="Preview"
+                title={presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
               />
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => presenter.previous()}
+                  size="icon"
+                  aria-label="Previous"
+                >
+                  <ArrowLeft aria-hidden="true" size={18} />
+                </Button>
+                <Button
+                  intent="primary"
+                  onClick={() => presenter.next()}
+                  aria-label="Next"
+                >
+                  Next
+                  <ArrowRight aria-hidden="true" size={18} />
+                </Button>
+              </div>
             </div>
 
-            <div className="mt-4 grid gap-3">
-              {searchResults.map((result) => (
-                <article
-                  className="rounded-panel border border-line bg-surface p-4"
-                  key={result.item.id}
+            <div className="mt-4 shrink-0 overflow-hidden rounded-panel bg-ink">
+              {activeFrame ? (
+                <OutputFrame
+                  className="w-full"
+                  frame={activeFrame}
+                  display={presenter.state.display}
+                  busyBackground
+                />
+              ) : (
+                <div className="grid h-full place-items-center text-surface">
+                  Ready to present
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 grid shrink-0 gap-2 rounded-panel border border-line bg-soft p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  intent={presenter.state.display.showArabic ? 'primary' : 'secondary'}
+                  onClick={() =>
+                    presenter.setDisplay({
+                      showArabic: !presenter.state.display.showArabic,
+                    })
+                  }
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-                        <BookOpen aria-hidden="true" size={16} />
-                        Quran
-                      </p>
-                      <h2 className="mt-1 text-lg font-bold">{result.item.title}</h2>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted">
-                        {getContentSummary(result.item)}
-                      </p>
-                    </div>
-                    <Button
-                      aria-label={`Add ${result.item.title}`}
-                      onClick={() => presenter.addContentToQueue(result.item)}
-                      size="icon"
-                    >
-                      <Plus aria-hidden="true" size={18} />
-                    </Button>
-                  </div>
-                </article>
-              ))}
+                  <Languages aria-hidden="true" size={16} />
+                  Arabic
+                </Button>
+                <Button
+                  intent={
+                    presenter.state.display.showTranslation ? 'primary' : 'secondary'
+                  }
+                  onClick={() =>
+                    presenter.setDisplay({
+                      showTranslation: !presenter.state.display.showTranslation,
+                    })
+                  }
+                >
+                  <Eye aria-hidden="true" size={16} />
+                  Translation
+                </Button>
+              </div>
+              <Button onClick={() => setSettingsOpen(true)}>
+                <Type aria-hidden="true" size={16} />
+                Display
+              </Button>
             </div>
           </Panel>
+        </section>
+      </div>
 
-          <Panel aria-label="session queue">
-            <SectionHeading
-              eyebrow="Tonight"
-              title="Session Queue"
-              action={
-                <Badge tone={presenter.state.queue.length ? 'success' : 'neutral'}>
-                  {presenter.state.queue.length} queued
-                </Badge>
-              }
-            />
+      {playlistOpen ? (
+        <PlaylistDrawer
+          activeIndex={presenter.state.activeIndex}
+          mode={presenter.state.mode}
+          onClose={() => setPlaylistOpen(false)}
+          onRemove={presenter.removeEntry}
+          onSelect={presenter.selectEntry}
+          queue={presenter.state.queue}
+        />
+      ) : null}
 
-            <div className="mt-4 grid gap-3">
-              {presenter.state.queue.length ? (
-                presenter.state.queue.map((entry, index) => (
-                  <article
-                    className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 rounded-panel border border-line bg-surface p-3"
+      {settingsOpen ? (
+        <SettingsDrawer onClose={() => setSettingsOpen(false)} presenter={presenter} />
+      ) : null}
+    </main>
+  )
+}
+
+function CollapsibleOperatorSection({
+  ariaLabel,
+  children,
+  className,
+  desktopHeader = true,
+  eyebrow,
+  onToggle,
+  open,
+  title,
+}: {
+  ariaLabel: string
+  children: ReactNode
+  className?: string
+  desktopHeader?: boolean
+  eyebrow: string
+  onToggle: () => void
+  open: boolean
+  title: string
+}) {
+  return (
+    <Panel className={className} aria-label={ariaLabel}>
+      <button
+        aria-expanded={open}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 text-left xl:hidden"
+        onClick={onToggle}
+        type="button"
+      >
+        <span className="min-w-0">
+          <span className="block text-xs font-bold uppercase text-muted">{eyebrow}</span>
+          <span className="block truncate text-lg font-bold text-ink">{title}</span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={[
+            'size-5 shrink-0 text-muted transition-transform',
+            open ? 'rotate-180' : '',
+          ].join(' ')}
+        />
+      </button>
+
+      {desktopHeader ? (
+        <div className="hidden xl:block">
+          <SectionHeading eyebrow={eyebrow} title={title} />
+        </div>
+      ) : null}
+
+      <div className={[open ? 'block' : 'hidden', 'xl:block'].join(' ')}>{children}</div>
+    </Panel>
+  )
+}
+
+function ContextCard({
+  active = false,
+  item,
+  label,
+}: {
+  active?: boolean
+  item: ContentItem | null
+  label: string
+}) {
+  return (
+    <div
+      className={[
+        'grid grid-cols-[82px_minmax(0,1fr)] items-center gap-3 rounded-compact border p-3',
+        active ? 'border-ink bg-ink text-surface' : 'border-line bg-surface',
+      ].join(' ')}
+    >
+      <p
+        className={[
+          'text-xs font-semibold uppercase tracking-[0.14em]',
+          active ? 'text-surface/60' : 'text-muted',
+        ].join(' ')}
+      >
+        {label}
+      </p>
+      <div className="min-w-0">
+        <p className="truncate text-base font-bold">{item?.title ?? 'None'}</p>
+        {item ? (
+          <p
+            className={[
+              'truncate text-sm',
+              active ? 'text-surface/70' : 'text-muted',
+            ].join(' ')}
+          >
+            {getContentSummary(item)}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function PlaylistDrawer({
+  activeIndex,
+  mode,
+  onClose,
+  onRemove,
+  onSelect,
+  queue,
+}: {
+  activeIndex: number
+  mode: 'playlist' | 'quran-browse'
+  onClose: () => void
+  onRemove: (entryId: string) => void
+  onSelect: (index: number) => void
+  queue: ReturnType<typeof usePresenterSession>['state']['queue']
+}) {
+  return (
+    <div className="fixed inset-0 z-40 bg-black/25">
+      <button
+        aria-label="Close playlist"
+        className="absolute inset-0 cursor-default"
+        onClick={onClose}
+        type="button"
+      />
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col border-l border-line bg-paper p-4 shadow-2xl">
+        <div className="flex items-center justify-between gap-3">
+          <SectionHeading eyebrow="Tonight" title="Session playlist" />
+          <Button onClick={onClose}>Close</Button>
+        </div>
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+          {queue.length ? (
+            <div className="grid gap-2">
+              {queue.map((entry, index) => {
+                const active = mode === 'playlist' && index === activeIndex
+
+                return (
+                  <div
+                    className={[
+                      'grid grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
+                      'hover:border-saffron hover:bg-soft',
+                      active
+                        ? 'border-ink bg-ink text-surface'
+                        : 'border-line bg-surface',
+                    ].join(' ')}
                     key={entry.id}
                   >
                     <button
-                      className="text-left text-sm font-bold text-red"
-                      onClick={() => presenter.selectEntry(index)}
+                      className="min-w-0 cursor-pointer text-left"
+                      onClick={() => onSelect(index)}
                       type="button"
                     >
-                      {String(index + 1).padStart(2, '0')}
-                    </button>
-                    <button
-                      className="min-w-0 text-left"
-                      onClick={() => presenter.selectEntry(index)}
-                      type="button"
-                    >
+                      <span className="block text-xs font-bold text-red">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
                       <span className="block truncate text-base font-bold">
                         {entry.title}
                       </span>
-                      <span className="block truncate text-sm text-muted">
+                      <span
+                        className={[
+                          'block truncate text-sm',
+                          active ? 'text-surface/70' : 'text-muted',
+                        ].join(' ')}
+                      >
                         {entry.sourceLabel}
                       </span>
                     </button>
                     <Button
                       aria-label={`Remove ${entry.title}`}
-                      onClick={() => presenter.removeEntry(entry.id)}
+                      onClick={() => onRemove(entry.id)}
                       size="icon"
                     >
                       <Trash2 aria-hidden="true" size={16} />
                     </Button>
-                  </article>
-                ))
-              ) : (
-                <p className="rounded-panel border border-dashed border-line bg-surface p-4 text-sm font-semibold text-muted">
-                  Search and add the first verse.
-                </p>
-              )}
+                  </div>
+                )
+              })}
             </div>
+          ) : (
+            <p className="rounded-panel border border-dashed border-line bg-surface p-4 text-sm font-semibold text-muted">
+              Add search results here when tonight needs a prepared order.
+            </p>
+          )}
+        </div>
+      </aside>
+    </div>
+  )
+}
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button onClick={() => presenter.previous()}>
-                <ArrowLeft aria-hidden="true" size={18} />
-                Previous
-              </Button>
-              <Button intent="primary" onClick={() => presenter.next()}>
-                Next
-                <ArrowRight aria-hidden="true" size={18} />
-              </Button>
-            </div>
-          </Panel>
+function SettingsDrawer({
+  onClose,
+  presenter,
+}: {
+  onClose: () => void
+  presenter: ReturnType<typeof usePresenterSession>
+}) {
+  const display = presenter.state.display
+
+  return (
+    <div className="fixed inset-0 z-40 bg-black/25">
+      <button
+        aria-label="Close display settings"
+        className="absolute inset-0 cursor-default"
+        onClick={onClose}
+        type="button"
+      />
+      <aside className="absolute right-0 top-0 flex h-full w-full max-w-[520px] flex-col border-l border-line bg-paper p-4 shadow-2xl">
+        <div className="flex items-center justify-between gap-3">
+          <SectionHeading eyebrow="Display" title="Output settings" />
+          <Button onClick={onClose}>Close</Button>
         </div>
 
-        <Panel className="min-w-0" aria-label="live output preview">
-          <SectionHeading
-            action={
-              <Badge tone="success">
-                <Radio aria-hidden="true" size={14} />
-                Preview
-              </Badge>
-            }
-            eyebrow="Output"
-            title={presenter.activeContent?.title ?? 'No content selected'}
-          />
+        <div className="mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto">
+          <section>
+            <h2 className="text-sm font-bold">Layout</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {outputLookKinds.map((kind) => (
+                <LayoutChoice
+                  active={kind === display.outputLook}
+                  aria-label={`Use ${layoutCopy[kind].title} layout`}
+                  description={layoutCopy[kind].description}
+                  key={kind}
+                  meta={
+                    defaultOutputLooks[kind].allowTransparentBackground
+                      ? 'Keyable'
+                      : 'Fill'
+                  }
+                  onClick={() => presenter.setOutputLook(kind)}
+                  title={layoutCopy[kind].title}
+                />
+              ))}
+            </div>
+          </section>
 
-          <div className="mt-4">
-            {activeFrame ? (
-              <OutputFrame
-                frame={activeFrame}
-                display={presenter.state.display}
-                busyBackground
-              />
-            ) : (
-              <div className="grid aspect-video place-items-center rounded-panel bg-ink text-surface">
-                No content selected
-              </div>
-            )}
-          </div>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {outputLookKinds.map((kind) => (
-              <LayoutChoice
-                active={kind === presenter.state.display.outputLook}
-                description={layoutCopy[kind].description}
-                key={kind}
-                meta={
-                  defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'
-                }
-                onClick={() => presenter.setOutputLook(kind)}
-                title={layoutCopy[kind].title}
-              />
-            ))}
-          </div>
-
-          <div className="mt-4 grid gap-3 rounded-panel border border-line bg-soft p-3 sm:grid-cols-2">
-            <label className="flex items-center gap-2 text-sm font-semibold">
+          <section className="grid gap-3 rounded-panel border border-line bg-surface p-3">
+            <h2 className="text-sm font-bold">Text</h2>
+            <FontStepper
+              label="Arabic"
+              onChange={(value) => presenter.setDisplay({ arabicFontSize: value })}
+              value={display.arabicFontSize}
+            />
+            <FontStepper
+              label="Translation"
+              onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
+              value={display.translationFontSize}
+            />
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
               <input
-                checked={presenter.state.display.showArabic}
-                onChange={(event) =>
-                  presenter.setDisplay({ showArabic: event.target.checked })
-                }
-                type="checkbox"
-              />
-              Arabic
-            </label>
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              <input
-                checked={presenter.state.display.showTranslation}
-                onChange={(event) =>
-                  presenter.setDisplay({ showTranslation: event.target.checked })
-                }
-                type="checkbox"
-              />
-              Translation
-            </label>
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              <input
-                checked={presenter.state.display.autoResize}
+                checked={display.autoResize}
                 onChange={(event) =>
                   presenter.setDisplay({ autoResize: event.target.checked })
                 }
                 type="checkbox"
               />
-              Auto resize
+              Auto resize oversized text
             </label>
-          </div>
-        </Panel>
-      </section>
-    </main>
+          </section>
+        </div>
+      </aside>
+    </div>
   )
+}
+
+function FontStepper({
+  label,
+  onChange,
+  value,
+}: {
+  label: string
+  onChange: (value: number) => void
+  value: number
+}) {
+  return (
+    <div className="grid grid-cols-[1fr_auto] items-center gap-3">
+      <span className="text-sm font-semibold">{label}</span>
+      <div className="flex items-center gap-2">
+        <Button onClick={() => onChange(clamp(value - 2, 16, 96))} size="sm">
+          -
+        </Button>
+        <span className="w-10 text-center text-sm font-bold">{value}</span>
+        <Button onClick={() => onChange(clamp(value + 2, 16, 96))} size="sm">
+          +
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max)
+}
+
+function readPersistedOperatorTheme(
+  storage: ReturnType<typeof getBrowserStorage>,
+): OperatorTheme {
+  if (typeof window !== 'undefined') {
+    const requestedTheme = new URLSearchParams(window.location.search).get(
+      'operatorTheme',
+    )
+
+    if (requestedTheme === 'dark' || requestedTheme === 'light') {
+      return requestedTheme
+    }
+  }
+
+  return storage?.getItem(operatorThemeStorageKey) === 'dark' ? 'dark' : 'light'
 }

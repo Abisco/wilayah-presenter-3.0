@@ -5,6 +5,7 @@ import {
   applyPresenterHotkeyAction,
   createPresenterSessionState,
   getPresenterHotkeyAction,
+  selectQueueIndex,
 } from './index'
 import type { PresenterQueueEntry } from './index'
 
@@ -20,6 +21,11 @@ const secondEntry: PresenterQueueEntry = {
   contentId: 'quran:17:80',
   contentKind: 'quran_verse',
   title: 'Al-Isra 17:80',
+}
+
+const navigation = {
+  getNextContentId: () => 'quran:1:2',
+  getPreviousContentId: () => 'quran:1:1',
 }
 
 describe('presenter hotkeys', () => {
@@ -39,6 +45,7 @@ describe('presenter hotkeys', () => {
       'toggle-translation',
     )
     expect(getPresenterHotkeyAction({ key: 'f' })).toBe('open-output')
+    expect(getPresenterHotkeyAction({ key: '3' })).toBe('focus-search')
   })
 
   it('does not trigger while typing in editable controls', () => {
@@ -58,16 +65,24 @@ describe('presenter hotkeys', () => {
   })
 
   it('applies navigation and display actions to session state', () => {
-    const state = addQueueEntry(
-      addQueueEntry(createPresenterSessionState(), firstEntry),
-      secondEntry,
+    const state = selectQueueIndex(
+      addQueueEntry(
+        addQueueEntry(createPresenterSessionState(), firstEntry),
+        secondEntry,
+      ),
+      0,
     )
 
-    const nextState = applyPresenterHotkeyAction(state, 'next')
-    const largerArabicState = applyPresenterHotkeyAction(nextState, 'arabic-size-up')
+    const nextState = applyPresenterHotkeyAction(state, 'next', navigation)
+    const largerArabicState = applyPresenterHotkeyAction(
+      nextState,
+      'arabic-size-up',
+      navigation,
+    )
     const noTranslationState = applyPresenterHotkeyAction(
       largerArabicState,
       'toggle-translation',
+      navigation,
     )
 
     expect(nextState.activeIndex).toBe(1)
@@ -91,11 +106,21 @@ describe('presenter hotkeys', () => {
     })
 
     expect(
-      applyPresenterHotkeyAction(largeState, 'arabic-size-up').display.arabicFontSize,
+      applyPresenterHotkeyAction(largeState, 'arabic-size-up', navigation).display
+        .arabicFontSize,
     ).toBe(88)
     expect(
-      applyPresenterHotkeyAction(largeState, 'translation-size-down').display
+      applyPresenterHotkeyAction(largeState, 'translation-size-down', navigation).display
         .translationFontSize,
     ).toBe(18)
+  })
+
+  it('navigates Quran Browse Mode without requiring playlist items', () => {
+    expect(
+      applyPresenterHotkeyAction(createPresenterSessionState(), 'next', navigation),
+    ).toMatchObject({
+      mode: 'quran-browse',
+      selectedContentId: 'quran:1:2',
+    })
   })
 })

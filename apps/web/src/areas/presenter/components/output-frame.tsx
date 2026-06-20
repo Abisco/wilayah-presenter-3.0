@@ -19,7 +19,7 @@ const layoutChrome: Record<OutputLookKind, string> = {
   full: 'flex-col items-center justify-center bg-[#101418] px-[7%] py-[7%] text-center',
   'presenter-left':
     'flex-col items-start justify-center bg-[#101418] px-[5%] py-[6%] text-left md:pr-[34%]',
-  'lower-third': 'flex-col items-stretch justify-end bg-transparent p-[4%]',
+  'lower-third': 'flex-col items-stretch justify-end bg-transparent p-0',
   'lower-third-left': 'flex-col items-start justify-end bg-transparent p-[4%]',
   'transparent-key': 'flex-col items-stretch justify-end bg-transparent p-[4%]',
   'alert-banner': 'flex-col items-center justify-end bg-transparent p-[4%]',
@@ -53,7 +53,7 @@ export function OutputFrame({
     <section
       aria-label={`Live output: ${frame.title}`}
       className={cn(
-        'relative flex aspect-video min-h-[360px] overflow-hidden text-white',
+        'relative flex aspect-video min-h-[320px] overflow-hidden text-white md:min-h-[360px]',
         layoutChrome[look],
         busyBackground &&
           'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',

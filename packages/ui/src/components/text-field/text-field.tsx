@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { forwardRef, useId } from 'react'
 import type { InputHTMLAttributes, ReactNode } from 'react'
 
 import { cn } from '../../lib/cn'
@@ -12,14 +12,10 @@ export interface TextFieldProps extends Omit<
   leading?: ReactNode
 }
 
-export function TextField({
-  className,
-  hint,
-  id,
-  label,
-  leading,
-  ...props
-}: TextFieldProps) {
+export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
+  { className, hint, id, label, leading, ...props },
+  ref,
+) {
   const generatedId = useId()
   const inputId = id ?? generatedId
 
@@ -42,10 +38,11 @@ export function TextField({
             className,
           )}
           id={inputId}
+          ref={ref}
           {...props}
         />
       </div>
       {hint ? <p className="text-sm text-muted">{hint}</p> : null}
     </div>
   )
-}
+})

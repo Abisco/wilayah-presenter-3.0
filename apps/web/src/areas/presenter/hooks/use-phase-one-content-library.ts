@@ -3,21 +3,24 @@ import { useEffect, useState } from 'react'
 import type { ContentItem } from '@wilayah/domain'
 
 import {
-  loadPhaseOneContentItems,
-  phaseOneFallbackContentItems,
+  loadPhaseOneQuranLibrary,
+  phaseOneFallbackQuranLibrary,
 } from '../services/phase-one-content'
+import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 
 export type PhaseOneContentLibraryStatus = 'loading' | 'ready' | 'error'
 
 export interface PhaseOneContentLibrary {
   items: readonly ContentItem[]
+  quran: PhaseOneQuranLibrary
   status: PhaseOneContentLibraryStatus
   errorMessage: string | null
 }
 
 export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
   const [library, setLibrary] = useState<PhaseOneContentLibrary>({
-    items: phaseOneFallbackContentItems,
+    items: phaseOneFallbackQuranLibrary.items,
+    quran: phaseOneFallbackQuranLibrary,
     status: 'loading',
     errorMessage: null,
   })
@@ -25,14 +28,15 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
   useEffect(() => {
     let active = true
 
-    loadPhaseOneContentItems()
-      .then((items) => {
+    loadPhaseOneQuranLibrary()
+      .then((quranLibrary) => {
         if (!active) {
           return
         }
 
         setLibrary({
-          items,
+          items: quranLibrary.items,
+          quran: quranLibrary,
           status: 'ready',
           errorMessage: null,
         })
@@ -43,7 +47,8 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
         }
 
         setLibrary({
-          items: phaseOneFallbackContentItems,
+          items: phaseOneFallbackQuranLibrary.items,
+          quran: phaseOneFallbackQuranLibrary,
           status: 'error',
           errorMessage: error instanceof Error ? error.message : 'Unknown error',
         })

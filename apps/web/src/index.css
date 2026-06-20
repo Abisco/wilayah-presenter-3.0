@@ -31,6 +31,19 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+[data-theme='dark'] {
+  --color-ink: #f3efe4;
+  --color-muted: #a8b0aa;
+  --color-paper: #111512;
+  --color-surface: #191f1a;
+  --color-soft: #20271f;
+  --color-line: #3d463b;
+  --color-saffron: #d2a24a;
+  --color-green: #8dbb96;
+  --color-blue: #86abc4;
+  --color-red: #df7f72;
+}
+
 body {
   margin: 0;
   min-width: 320px;
