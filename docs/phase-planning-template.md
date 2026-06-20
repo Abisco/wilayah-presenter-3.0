@@ -40,6 +40,16 @@ What this phase explicitly does not do.
 
 Each atom should be a readable PR.
 
+## PR Size Budget
+
+Target:
+
+- files changed:
+- changed lines:
+
+If this atom is expected to exceed roughly 10 files or 500 changed lines,
+explain why it should not be split further.
+
 ### Atom 1
 
 Goal:

@@ -225,3 +225,57 @@ button:hover {
     order: -1;
   }
 }
+
+@media (max-width: 520px) {
+  .app-shell {
+    padding: 16px;
+  }
+
+  .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .workspace-grid {
+    gap: 12px;
+    max-width: 100%;
+    overflow-x: hidden;
+    width: 100%;
+  }
+
+  .library-panel,
+  .queue-panel,
+  .output-panel {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    padding: 14px;
+    width: 100%;
+  }
+
+  .stage-preview,
+  .lower-third {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .lower-third {
+    margin-inline: 0;
+    padding: 12px 14px;
+  }
+
+  .lower-third p:first-child {
+    font-size: clamp(20px, 7vw, 28px);
+  }
+
+  .lower-third p:last-child {
+    font-size: 14px;
+    overflow-wrap: break-word;
+  }
+
+  .layout-list span {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+}

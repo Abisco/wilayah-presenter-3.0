@@ -17,4 +17,10 @@ Every phase must have a checked-in plan before implementation starts.
 5. Include testing, browser validation, and documentation updates in the plan.
 6. Commit the plan before implementation begins.
 
+## PR Size Rule
+
+Aim for PRs that are reviewable in one sitting. A useful default budget is
+roughly 10 files or 500 changed lines. Larger PRs need an explicit reason in
+the phase plan and should be split into a stack when possible.
+
 Conversation decisions are useful, but committed plans are the source of truth.
