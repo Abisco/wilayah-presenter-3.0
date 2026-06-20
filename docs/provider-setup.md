@@ -61,7 +61,7 @@ References:
 Questions:
 
 - API availability and rate limits
-- license and attribution expectations
+- usage and source-metadata expectations
 - whether to cache normalized results locally
 
 ## Quran Data
@@ -83,7 +83,11 @@ Potential sources to evaluate:
 - QUL/Tarteel resources:
   https://qul.tarteel.ai/resources/translation
 
-Do not import a Quran translation until licensing and attribution are clear.
+Do not import a Quran translation until usage expectations are clear. For Phase
+1, Ali Quli Qara'i is approved by the project owner for non-commercial
+mosque/open-source usage. Keep translator/source metadata in the data model for
+operator clarity and future translation comparison, not as a formal attribution
+gate.
 
 ## AI Providers
 
