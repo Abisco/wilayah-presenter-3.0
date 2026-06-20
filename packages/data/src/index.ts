@@ -1,5 +1,7 @@
 import type { ContentItem, ContentKind, Playlist } from '@wilayah/domain'
 
+export * from './quran'
+
 export interface ContentSearchQuery {
   term: string
   kinds?: readonly ContentKind[]
@@ -62,7 +64,9 @@ function getMatchedFields(
     fields.push('title')
   }
 
-  if (item.segments.some((segment) => segment.text.toLowerCase().includes(normalizedTerm))) {
+  if (
+    item.segments.some((segment) => segment.text.toLowerCase().includes(normalizedTerm))
+  ) {
     fields.push('segment')
   }
 
