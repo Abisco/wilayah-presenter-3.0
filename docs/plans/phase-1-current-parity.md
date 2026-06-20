@@ -108,6 +108,7 @@ non-commercial, and the user has approved treating Qarai as acceptable for Phase
 Working assumption for the beta stack:
 
 - keep the translation source behind an adapter/import boundary
+- use the existing v2 Quran JSON files as an approved Phase 1 import source
 - include source and translator metadata in generated Quran content items so the
   operator can tell which translation is being shown
 - do not treat the Qarai text as the only possible translation
@@ -155,6 +156,33 @@ It should own:
 Why: state is app-specific, but domain and renderer rules must stay package
 owned. This keeps React components thin without prematurely adding Redux,
 Zustand, or server state libraries.
+
+### Cross-Window Sync
+
+Treat cross-window sync as a reliability feature, not a small browser API call.
+`BroadcastChannel` can create stale-callback, duplicate-listener,
+self-echo-loop, tab-close, and hydration-order bugs if it is wired directly in
+components.
+
+Phase 1 product decision: live output and presenter windows should update
+instantly when the operator changes the live queue item or display settings.
+Later, an explicit preview mode can allow the operator to inspect content
+without pushing it live.
+
+If Phase 1 or a later phase uses `BroadcastChannel`, put it behind an app
+service/hook boundary with:
+
+- stable channel names
+- unique window/session ids
+- explicit message schema and version
+- reducer-style message handling
+- self-sent message suppression
+- listener cleanup on unmount
+- localStorage or direct-state fallback for test and unsupported-browser paths
+- error handling for malformed or unknown messages
+
+Do not call `new BroadcastChannel(...)` directly from page components. Use a
+dedicated service and a hook that can be tested without real browser windows.
 
 ### Data Layer
 
@@ -356,12 +384,17 @@ Implementation notes:
 - Use `window.open('/output')` and `window.open('/presenter')` for Phase 1 web
   multi-window parity.
 - Use `BroadcastChannel` when available, with a local same-window fallback for
-  tests.
+  tests. Keep it behind a cross-window sync service/hook rather than inline
+  component callbacks.
 
 Tests:
 
 - route selector maps paths to operator/output/presenter views
 - broadcast message reducer ignores self-sent messages
+- broadcast hook subscribes once, cleans up listeners, and does not retain stale
+  callbacks after state changes
+- malformed/unknown broadcast messages are ignored safely
+- local fallback path behaves the same as the BroadcastChannel path
 - output route can render from hydrated persisted state
 
 Visual validation:
@@ -500,10 +533,21 @@ The agent must not:
 These do not block autonomous Phase 1 implementation, but they should be
 answered before production cutover:
 
-- Should transparent-key output be required for Phase 1 approval, or is
-  lower-third/full/presenter-left enough for the first mosque demo?
 - Should output windows auto-open on `Present`, or should the operator explicitly
   open output/presenter windows?
-- Should auto-resize default on or off for the mosque booth?
 - Which visual direction feels better after the Phase 1 screenshots: warmer
   paper/surface, cleaner white, or darker broadcast-console accents?
+
+## User Decisions Captured
+
+- Full Quran import is approved from the existing v2 Quran JSON files.
+- Live output and presenter windows should update instantly from operator
+  changes; explicit preview/staging can come later.
+- Oversized output should use both bounded auto-shrink and an operator-facing
+  warning when content is still risky.
+- Auto-shrink should be easy to turn on and off.
+- Search results should offer both `Add to queue` and `Present now`.
+- Visible Arabic and translation font controls should live in a drawer or
+  advanced panel, with hotkeys still supported for live operation.
+- Phase 1 layout set remains: lower third, lower-third-left, full,
+  presenter-left, transparent-key, and alert-banner.

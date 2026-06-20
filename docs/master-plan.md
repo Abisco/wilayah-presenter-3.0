@@ -138,7 +138,7 @@ Required early:
 Future:
 
 - Quran word-by-word data, likely through Quran Foundation/Quran.com APIs or
-  downloadable resources after licensing review.
+  reviewed downloadable resources.
 - Thaqalayn hadith API integration.
 - Shia duas and ziyarats from reviewed sources such as Thaqalayn, duas.org,
   al-islam.org, or licensed/imported local corpus.
@@ -415,8 +415,10 @@ Success criteria:
 ## Open Questions
 
 - Which source should be first for Shia duas and ziyarats?
-- What is the minimum Quran dataset license we are comfortable shipping?
-- Should Phase 1 support desktop output windows in web only, or wait for Tauri?
+- Full Quran import for Phase 1 is approved from the existing v2 Quran JSON
+  files, with adapter boundaries preserved for future source replacement.
+- Phase 1 web output/presenter windows should update instantly from operator
+  live changes; explicit preview/staging can be added later.
 - What exact AI monthly limit feels safe for approved mosques?
 - What moderation SLA is realistic if public sharing grows?
 - Which mosques should be beta testers after your mosque?

@@ -16,6 +16,10 @@ These must be fixed before merge:
 - tests are missing for behavior-bearing domain or permission changes
 - implementation ignores the phase plan
 - code introduces provider lock-in where an adapter was expected
+- cross-window sync uses BroadcastChannel directly in components instead of a
+  tested service/hook boundary
+- cross-window sync lacks tests for self-message suppression, cleanup,
+  malformed messages, fallback behavior, and stale callbacks
 - new UI introduces page-level CSS or repeated reusable CSS without a component
   or variant rationale
 - PR exceeds the phase-plan size budget without a written reason or obvious
