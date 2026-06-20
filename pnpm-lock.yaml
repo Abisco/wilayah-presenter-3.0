@@ -44,6 +44,9 @@ importers:
       '@wilayah/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@wilayah/data':
+        specifier: workspace:*
+        version: link:../../packages/data
       '@wilayah/domain':
         specifier: workspace:*
         version: link:../../packages/domain

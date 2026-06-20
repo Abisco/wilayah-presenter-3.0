@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  addQueueEntry,
+  createPresenterSessionState,
+  parsePresenterSessionState,
+  presenterSessionStorageKey,
+  restorePresenterSessionState,
+  savePresenterSessionState,
+} from './index'
+import type { PresenterQueueEntry } from './index'
+import { createMemoryStorage } from '../../../lib/browser-storage'
+
+const quranEntry: PresenterQueueEntry = {
+  id: 'queue:quran:17:80',
+  contentId: 'quran:17:80',
+  contentKind: 'quran_verse',
+  title: 'Al-Isra 17:80',
+  sourceLabel: "Qur'an 17:80, Ali Quli Qara'i English translation",
+}
+
+describe('presenter session persistence', () => {
+  it('saves and restores queue and display settings', () => {
+    const storage = createMemoryStorage()
+    const state = addQueueEntry(
+      createPresenterSessionState({
+        display: {
+          outputLook: 'full',
+          autoResize: false,
+          arabicFontSize: 52,
+          translationFontSize: 28,
+          showArabic: true,
+          showTranslation: false,
+          textFitMode: 'fixed',
+        },
+      }),
+      quranEntry,
+    )
+
+    savePresenterSessionState(storage, state)
+
+    expect(storage.getItem(presenterSessionStorageKey)).not.toBeNull()
+    expect(restorePresenterSessionState(storage)).toEqual(state)
+  })
+
+  it('resets safely when persisted state is invalid', () => {
+    const storage = createMemoryStorage()
+
+    storage.setItem(presenterSessionStorageKey, '{not-json')
+
+    expect(restorePresenterSessionState(storage)).toEqual(createPresenterSessionState())
+  })
+
+  it('drops invalid queue entries and clamps active index', () => {
+    const state = parsePresenterSessionState({
+      version: 1,
+      state: {
+        queue: [
+          quranEntry,
+          {
+            id: 'bad',
+            contentId: 'bad',
+            contentKind: 'unknown',
+            title: 'Bad',
+          },
+        ],
+        activeIndex: 20,
+        display: {
+          outputLook: 'not-real',
+          arabicFontSize: -10,
+        },
+      },
+    })
+
+    expect(state.queue).toEqual([quranEntry])
+    expect(state.activeIndex).toBe(0)
+    expect(state.display.outputLook).toBe('lower-third')
+    expect(state.display.arabicFontSize).toBe(46)
+  })
+})

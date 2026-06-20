@@ -13,6 +13,7 @@
   "dependencies": {
     "@wilayah/config": "workspace:*",
     "@wilayah/domain": "workspace:*",
+    "@wilayah/data": "workspace:*",
     "@wilayah/presenter": "workspace:*",
     "@wilayah/ui": "workspace:*",
     "lucide-react": "^1.21.0",
