@@ -8,11 +8,19 @@ organizations, providers, billing assumptions, or naming.
 - Keep changes small enough for readable PRs.
 - Follow `docs/agent-coding-practices.md` for PR sizing, screenshot validation,
   and UI evidence.
+- Follow `docs/naming-conventions.md` for file, symbol, schema, and event names.
+- Follow `docs/design-system.md` for Tailwind-first styling and reusable
+  component patterns.
+- Follow `docs/stacked-pr-workflow.md` for stacked PRs. Use `gt` for stack
+  tracking, restacking, and PR submission when available.
 - Every implementation phase starts with a checked-in phase plan under
   `docs/plans/`.
 - Prefer explicit adapters for data, AI, analytics, storage, and external APIs.
 - Do not call Supabase, OpenAI, PostHog, Thaqalayn, Quran providers, or any
   future service directly from UI components.
+- When making or changing an architecture, tooling, naming, provider, or
+  design-system decision, explain the decision and why it was chosen. Include
+  the tradeoff and what it means for future work.
 - Preserve current Wilayah Presenter parity before expanding scope.
 - Treat the live output as sacred: no loading screens, no silent clipping, and
   no AI-generated text going directly live.
@@ -24,6 +32,10 @@ organizations, providers, billing assumptions, or naming.
 - Run `pnpm verify` before a PR is considered ready.
 - Capture screenshots for every UI-affecting PR and fix visible layout issues
   before review.
+- For design changes, include rendered screenshots or durable screenshot links
+  directly in the PR body. Local `tmp/screenshots` paths are working evidence
+  only, not review evidence. Do not commit routine review screenshots to the
+  repo.
 - Add tests for domain rules, adapters, render contracts, and permissions.
 - Document any provider setup the user must do before the phase starts.
 - Use conventional commit messages in the format `type(area): message`.

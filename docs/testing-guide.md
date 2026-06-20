@@ -62,12 +62,20 @@ pnpm verify
 For each UI PR:
 
 - capture screenshots after implementation, before review
+- include rendered screenshots or durable screenshot links in the PR body for
+  every design-changing PR
 - include screenshots in chat when the user is discussing design direction
 - compare against the phase design checklist
 - note whether the UI is less cluttered than the v2 equivalent
 - fix glaring contrast, hierarchy, or overlap issues before PR
 - if screenshot tooling fails, fix the tooling or mark the PR as not ready for
   UI review
+
+Local screenshots under `tmp/screenshots` are acceptable working evidence, but
+they are not enough for PR review. The PR body needs screenshots that reviewers
+can see from GitHub. Prefer GitHub-uploaded image attachments. Do not check
+routine review screenshots into the repository; only commit images when they are
+intentional product assets, fixtures, or explicit long-lived visual baselines.
 
 The app should be judged as a modern guided presentation surface: fast, calm,
 simple for newcomers, and still efficient for power users under pressure.

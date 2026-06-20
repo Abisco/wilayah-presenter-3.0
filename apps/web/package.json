@@ -14,13 +14,17 @@
     "@wilayah/config": "workspace:*",
     "@wilayah/domain": "workspace:*",
     "@wilayah/presenter": "workspace:*",
+    "@wilayah/ui": "workspace:*",
+    "lucide-react": "^1.21.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "tailwindcss": "^4.3.1",
     "vite": "^8.0.12"
   }
 }

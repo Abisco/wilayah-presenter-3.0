@@ -23,11 +23,38 @@ Prefer a small stack over one large PR. Good stack slices include:
 If a PR needs to exceed the size target, the phase plan and PR body must explain
 why it cannot be split further. "It was faster" is not a valid reason.
 
+## Stacked PRs
+
+Use `docs/stacked-pr-workflow.md` for stacked work. The default stack tool is
+Graphite's `gt` CLI.
+
+Before creating or updating a stacked PR:
+
+- run `gt log short --stack`
+- confirm the current branch's parent with `gt branch info --no-interactive`
+- confirm the PR base is the parent branch, not always `main`
+- run `git diff --stat <parent-branch>...HEAD` to verify the review diff is
+  only this PR atom
+
+If `gt` submission fails, use `gh pr create --base <parent-branch> --head
+<branch>` as the fallback and state that fallback in the PR body.
+
 ## UI Screenshot Validation
 
 Every UI-affecting PR must include screenshot validation before it is considered
 ready. This includes CSS, layout, output rendering, controls, navigation, and
 copy changes that affect visible screens.
+
+Every design-changing PR body must include the screenshots directly, either as
+rendered Markdown images or durable links to attached PR assets. Local
+`tmp/screenshots/...` paths are useful while working, but they are not enough
+for review because they do not render for reviewers on GitHub.
+
+Preferred evidence is a GitHub-uploaded image attachment in the PR body. When
+the user is actively reviewing design in chat, also show screenshots directly in
+the session. Do not check screenshot images into the repository for routine
+design review; repository images are only acceptable when they are intentional
+product assets, fixtures, or explicit long-lived test baselines.
 
 Minimum screenshot set:
 
@@ -53,6 +80,28 @@ If screenshots reveal issues, fix them before asking for review. If screenshot
 capture tooling fails, either fix the tooling or explicitly mark the PR as not
 ready for UI review.
 
+PR body screenshot format:
+
+```md
+## Screenshots
+
+### Desktop
+
+![Desktop operator viewport](https://github.com/user-attachments/assets/<desktop-attachment-id>)
+
+### Narrow
+
+![Narrow operator viewport](https://github.com/user-attachments/assets/<narrow-attachment-id>)
+
+### Live Output
+
+![Lower third over busy background](https://github.com/user-attachments/assets/<lower-third-attachment-id>)
+```
+
+When the PR changes an existing design, include before/after screenshots when
+practical. If there is no meaningful before state, include after screenshots and
+say why.
+
 ## Sharing Visual Evidence
 
 When the user asks about design, visuals, clutter, layout quality, or "how it
@@ -62,6 +111,43 @@ locking in the direction.
 Do not rely only on a verbal description for UI work. The agent should look at
 the rendered page and give its own critique.
 
+## Styling Pattern
+
+Follow `docs/design-system.md`.
+
+New UI work should be Tailwind-first. Avoid page-level CSS files. If a class
+group repeats or needs variants, promote it into `@wilayah/ui` instead of
+copying classes or adding reusable CSS.
+
+Reusable UI should expose folder-level imports through `index.ts`, such as
+`@wilayah/ui/components/button`. Do not import component implementation files
+from outside their folder.
+
+## Naming
+
+Follow `docs/naming-conventions.md`.
+
+New files and folders should use `kebab-case` where possible. TypeScript symbols
+should use idiomatic `PascalCase` for types/components and `camelCase` for
+functions, variables, and properties.
+
+## Decision Rationale
+
+When an agent makes or changes an architecture, tooling, naming, provider,
+testing, deployment, or design-system decision, document the rationale in the
+phase plan, PR body, or relevant docs.
+
+Use this shape:
+
+- Decision: what we are standardizing on
+- Why: why this fits Wilayah Presenter
+- Tradeoff: what gets worse or more constrained
+- Consequence: what future code should do because of this decision
+- Revisit trigger: what would make us reconsider
+
+Be direct when correcting terminology or assumptions. The goal is to help the
+user learn, not to smooth over meaningful distinctions.
+
 ## PR Readiness
 
 A PR is not ready until:
@@ -70,5 +156,7 @@ A PR is not ready until:
 - the PR is small enough to review or explains why it is not
 - `pnpm verify` passes, unless a failure is documented and accepted
 - UI screenshots are captured for visible changes
+- design-changing PRs include rendered screenshots or durable screenshot links
+  in the PR body
 - mandatory review findings are fixed
 - remaining questions for the user are listed plainly
