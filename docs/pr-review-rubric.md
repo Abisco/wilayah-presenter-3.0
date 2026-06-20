@@ -26,6 +26,8 @@ These must be fixed before merge:
 Usually fix before merge unless the user explicitly defers:
 
 - UI is visibly more cluttered than the previous equivalent flow
+- UI feels like a dense admin dashboard or technical control booth when a guided
+  presentation flow would work
 - repeated logic should become a domain helper
 - async errors are dropped
 - search or playlists cannot support mixed content later
@@ -56,7 +58,8 @@ Pass 1: correctness and product fit.
 Pass 2: maintainability and UX quality.
 
 - Can a future agent extend this safely?
-- Is the UI calm and operator-focused?
+- Is the UI modern, guided, and approachable for non-technical mosque
+  volunteers?
 - Are tests meaningful?
 - Are docs updated where needed?
 

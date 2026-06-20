@@ -50,6 +50,11 @@ Before implementation starts, decide:
 - Whether Phase 1 stores Quran data bundled, cached from API, or both.
 - Whether web multi-window is sufficient before Tauri.
 - Exact lower-third visual default.
+- Whether the primary UI opens as search-first, queue-first, or a guided
+  presentation workspace.
+- Which controls belong in the first view versus menus, drawers, command
+  palettes, or advanced settings.
+- Whether layout selection should use visual thumbnails instead of text chips.
 - Minimum hotkey set for parity.
 - Local persistence format and reset behavior.
 - Whether Cloudflare Pages beta should be configured during this phase.
@@ -78,8 +83,8 @@ Validation:
 
 ### Atom 2: App Routes And State Skeleton
 
-Goal: create the real app route structure and state boundaries for operator,
-output, and presenter views.
+Goal: create the real app route structure and state boundaries for the guided
+presentation workspace, output, and presenter views.
 
 Likely files:
 
@@ -193,7 +198,8 @@ Validation:
 
 ### Atom 8: Design Review And Beta Readiness
 
-Goal: verify the rebuilt parity UI is calmer and more useful than v2.
+Goal: verify the rebuilt parity UI is modern, approachable, and more useful
+than v2 without losing speed for power users.
 
 Validation:
 
@@ -201,6 +207,8 @@ Validation:
 - narrow viewport screenshot
 - lower-third over busy background
 - compare against v2 clutter issues
+- confirm the primary flow is search/click/present without information overload
+- confirm advanced controls are tucked behind clean menus or visual controls
 - document remaining visual gaps
 
 ## Success Criteria
@@ -222,3 +230,5 @@ Validation:
 - Should transparent-key output be required in Phase 1 or can it follow?
 - Should beta deployment happen before or after Phase 1 parity is usable?
 - Which v2 visual/layout problems annoy operators most besides clutter?
+- Should the primary Phase 1 design feel closer to a modern PowerPoint-style
+  presentation flow or a search-first library tool?

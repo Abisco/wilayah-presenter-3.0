@@ -78,10 +78,16 @@ return isLoading ? <Spinner /> : <LiveOutput item={item} />
 
 ## UI Rules
 
-- The live output preview should dominate operator views.
+- The UI should feel like a modern guided presentation tool, not a dense admin
+  dashboard or technical control booth.
+- The primary path should be search, click, present.
+- The live output preview should be clear and easy to find, but not at the cost
+  of overwhelming newcomers.
 - Avoid nested cards.
 - Use cards only for repeated selectable items or true panels.
 - Keep controls compact and predictable.
+- Put advanced controls in menus, drawers, command palettes, or advanced
+  settings when they are not needed for the main flow.
 - Do not describe how to use the app inside the app unless the operator needs
   the text in the moment.
 - Add screenshots for meaningful UI changes.

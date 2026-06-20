@@ -96,6 +96,9 @@ Manual:
 - operator can identify the live output first
 - primary action is obvious
 - no unnecessary panels
+- default path feels simple for non-technical volunteers
+- power-user controls are progressively disclosed
+- visual controls or icons replace text-heavy settings where useful
 - lower-third readable over busy video
 - long text has a safe behavior
 - no text overlap

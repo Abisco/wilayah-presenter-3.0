@@ -155,16 +155,26 @@ Religious-source policy:
 
 ## Design Direction
 
-The old app was useful but visually busy. Version 3 should feel quieter, faster,
-and more like a booth operator tool:
+The old app was useful but visually busy. Version 3 should feel modern, guided,
+and low-effort for non-technical mosque volunteers. It should feel closer to a
+simple presentation tool than an admin dashboard or control booth:
 
-- live output preview is the dominant visual object
-- search and queue are fast, compact, and predictable
-- fewer always-visible controls
-- layouts are selected by clear visual previews, not crowded settings
-- lower-third readability is validated over realistic video backgrounds
-- announcements are easy to make without leaving the operator flow
-- no decorative UI that competes with the live output
+- search and click-to-present are the fastest path
+- full-screen presentation should be easy to start, like a lightweight
+  PowerPoint flow
+- lower-third mode remains easy for regular mosque livestream use
+- live output preview is important, but should not make the whole app feel like
+  a technical broadcast console
+- advanced settings, hotkeys, source filters, and layout controls should move
+  into menus, drawers, command palettes, or visual controls when they are not
+  needed immediately
+- icons, symbols, segmented controls, and visual layout thumbnails should reduce
+  text-heavy settings
+- newcomers should see a clean primary workflow before they see power-user
+  controls
+- the UI should have form as well as function: calmer hierarchy, better spacing,
+  polished typography, and tasteful mosque-appropriate visual identity
+- no decorative UI should compete with the content being presented
 
 Design validation is required for each UI phase:
 
@@ -173,6 +183,8 @@ Design validation is required for each UI phase:
 - lower-third screenshot over a busy video-like background
 - checklist review for hierarchy, clutter, contrast, text fit, and no overlap
 - compare against current v2 failure modes before calling the UI ready
+- confirm the UI is modern and approachable, not dense, admin-like, or
+  intimidating for first-time volunteers
 
 ## Analogous Tools
 
@@ -408,5 +420,5 @@ Success criteria:
 - What exact AI monthly limit feels safe for approved mosques?
 - What moderation SLA is realistic if public sharing grows?
 - Which mosques should be beta testers after your mosque?
-- What visual style should become the default for mosque slides: minimal
-  lower-third first, full-slide first, or a set of curated presets?
+- What visual style should become the default for mosque slides: modern minimal,
+  mosque-branded, full-slide first, lower-third first, or curated presets?

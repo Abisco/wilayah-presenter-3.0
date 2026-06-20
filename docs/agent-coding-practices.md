@@ -43,6 +43,9 @@ For each screenshot pass, the agent must check:
 - no clipped headings or controls
 - no overlapping text
 - live output remains visually dominant where relevant
+- the default path feels modern and approachable, not like a dense admin panel
+- advanced controls are hidden or grouped unless they are needed for the main
+  flow
 - Arabic and translation text remain readable
 - long text has a deliberate behavior
 

@@ -69,8 +69,8 @@ For each UI PR:
 - if screenshot tooling fails, fix the tooling or mark the PR as not ready for
   UI review
 
-The app should be judged as a booth operator surface: fast, calm, scannable,
-and hard to misuse under pressure.
+The app should be judged as a modern guided presentation surface: fast, calm,
+simple for newcomers, and still efficient for power users under pressure.
 
 ## Documentation Tests
 
