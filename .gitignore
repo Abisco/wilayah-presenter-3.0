@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+coverage
+.turbo
+.vite
+.playwright-mcp
+*.tsbuildinfo
+apps/web/node_modules
+packages/*/node_modules

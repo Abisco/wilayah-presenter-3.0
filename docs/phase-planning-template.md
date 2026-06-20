@@ -1,0 +1,98 @@
+# Phase Planning Template
+
+Copy this file into `docs/plans/phase-N-name.md`.
+
+## Phase
+
+Name:
+
+Status:
+
+Owner:
+
+Date:
+
+## Goal
+
+What this phase accomplishes in one paragraph.
+
+## Non-Goals
+
+What this phase explicitly does not do.
+
+## Inputs Needed From User
+
+- provider setup
+- source decisions
+- design direction
+- cost approvals
+- beta tester access
+
+## Success Criteria
+
+- measurable outcome
+- tests passing
+- screenshots or demos
+- docs updated
+- user review completed
+
+## Work Atoms
+
+Each atom should be a readable PR.
+
+### Atom 1
+
+Goal:
+
+Files likely touched:
+
+Tests:
+
+Validation:
+
+Provider/user setup:
+
+Review risks:
+
+### Atom 2
+
+Goal:
+
+Files likely touched:
+
+Tests:
+
+Validation:
+
+Provider/user setup:
+
+Review risks:
+
+## Test Plan
+
+Unit:
+
+Integration:
+
+Browser:
+
+Visual:
+
+Manual:
+
+## Design Checklist
+
+- operator can identify the live output first
+- primary action is obvious
+- no unnecessary panels
+- lower-third readable over busy video
+- long text has a safe behavior
+- no text overlap
+
+## Rollback Plan
+
+How this phase can be backed out or hidden.
+
+## Open Questions
+
+Questions that must be answered before implementation.

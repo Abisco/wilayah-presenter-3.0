@@ -1,0 +1,59 @@
+# Source Import Policy
+
+## Religious Identity
+
+Wilayah Presenter is a Shia Ithna Ashari program. All religious corpus import,
+search, AI assistance, and publishing must respect that.
+
+## Source Requirements
+
+Every imported religious item needs:
+
+- source name
+- source kind
+- citation label
+- source URL or import provenance where possible
+- language
+- translator where applicable
+- import date
+- moderation state
+
+## Import Flow
+
+Recommended flow:
+
+1. Add an importer script or adapter.
+2. Normalize source data into content items and segments.
+3. Validate required citation metadata.
+4. Save imported items as private or workspace-only review items.
+5. Review a sample manually.
+6. Only then allow wider availability.
+
+AI may help normalize, split, tag, or suggest cleanup. AI must not become the
+source of truth.
+
+## Public Publishing
+
+Public publishing is a future feature and starts disabled.
+
+To publish religious content publicly:
+
+- item must cite a reviewed source
+- item must be compatible with Shia Ithna Ashari usage
+- item must pass platform moderation
+- platform super admin or delegated reviewer must approve
+- audit event must be recorded
+
+## Tags
+
+Tags should support search and discovery for:
+
+- people, such as Bibi Fatemah
+- events, such as the event of the door
+- emotions, such as happy, sad, mourning, hopeful
+- occasions, such as Muharram, Arbaeen, Ramadan, Eid
+- rituals, such as dua, ziyarat, majlis, matam
+- languages
+- topics
+
+Tags should never imply a theological claim unless reviewed.
