@@ -5,6 +5,7 @@ import type { ContentItem, OutputLookKind } from '@wilayah/domain'
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import {
   addQueueEntry,
+  applyPresenterHotkeyAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
   getActiveQueueEntry,
@@ -17,22 +18,27 @@ import {
   selectQueueIndex,
   updatePresenterDisplaySettings,
 } from '../services'
-import type { PresenterDisplaySettings, PresenterSessionState } from '../services'
+import type {
+  PresenterDisplaySettings,
+  PresenterHotkeyAction,
+  PresenterSessionState,
+} from '../services'
 import { getPhaseOneContentItem } from '../services/phase-one-content'
 
 export interface UsePresenterSessionResult {
   state: PresenterSessionState
   activeContent: ContentItem | null
   nextContent: ContentItem | null
-  setOutputLook(look: OutputLookKind): void
-  setDisplay(display: Partial<PresenterDisplaySettings>): void
-  addContentToQueue(content: ContentItem): void
-  removeEntry(entryId: string): void
-  selectEntry(index: number): void
-  next(): void
-  previous(): void
-  openOutputWindow(): void
-  openPresenterWindow(): void
+  setOutputLook: (look: OutputLookKind) => void
+  setDisplay: (display: Partial<PresenterDisplaySettings>) => void
+  addContentToQueue: (content: ContentItem) => void
+  removeEntry: (entryId: string) => void
+  selectEntry: (index: number) => void
+  next: () => void
+  previous: () => void
+  applyHotkeyAction: (action: Exclude<PresenterHotkeyAction, 'open-output'>) => void
+  openOutputWindow: () => void
+  openPresenterWindow: () => void
 }
 
 export function usePresenterSession(): UsePresenterSessionResult {
@@ -116,6 +122,13 @@ export function usePresenterSession(): UsePresenterSessionResult {
     setState((current) => goToPreviousQueueItem(current))
   }, [])
 
+  const applyHotkeyAction = useCallback(
+    (action: Exclude<PresenterHotkeyAction, 'open-output'>) => {
+      setState((current) => applyPresenterHotkeyAction(current, action))
+    },
+    [],
+  )
+
   const openOutputWindow = useCallback(() => {
     window.open('/output', 'wilayah-output')
   }, [])
@@ -135,6 +148,7 @@ export function usePresenterSession(): UsePresenterSessionResult {
     selectEntry,
     next,
     previous,
+    applyHotkeyAction,
     openOutputWindow,
     openPresenterWindow,
   }
