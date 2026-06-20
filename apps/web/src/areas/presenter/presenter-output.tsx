@@ -1,10 +1,11 @@
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import { OutputFrame } from './components'
-import { usePresenterSession } from './hooks'
+import { usePhaseOneContentLibrary, usePresenterSession } from './hooks'
 
 export function PresenterOutput() {
-  const presenter = usePresenterSession()
+  const contentLibrary = usePhaseOneContentLibrary()
+  const presenter = usePresenterSession(contentLibrary.items)
   const activeContent = presenter.activeContent
 
   if (!activeContent) {

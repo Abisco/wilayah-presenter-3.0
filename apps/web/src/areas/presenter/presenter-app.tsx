@@ -23,7 +23,11 @@ import {
 } from 'lucide-react'
 
 import { OutputFrame } from './components'
-import { usePresenterHotkeys, usePresenterSession } from './hooks'
+import {
+  usePhaseOneContentLibrary,
+  usePresenterHotkeys,
+  usePresenterSession,
+} from './hooks'
 import { getContentSummary, searchPhaseOneContent } from './services/phase-one-content'
 
 const layoutCopy = {
@@ -54,10 +58,14 @@ const layoutCopy = {
 } as const
 
 export function PresenterApp() {
-  const presenter = usePresenterSession()
+  const contentLibrary = usePhaseOneContentLibrary()
+  const presenter = usePresenterSession(contentLibrary.items)
   usePresenterHotkeys(presenter)
   const [searchTerm, setSearchTerm] = useState('17:80')
-  const searchResults = useMemo(() => searchPhaseOneContent(searchTerm), [searchTerm])
+  const searchResults = useMemo(
+    () => searchPhaseOneContent(searchTerm, contentLibrary.items),
+    [contentLibrary.items, searchTerm],
+  )
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
         content: presenter.activeContent,
