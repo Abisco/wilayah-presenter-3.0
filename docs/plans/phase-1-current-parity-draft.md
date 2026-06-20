@@ -46,7 +46,8 @@ acceptable.
 Before implementation starts, decide:
 
 - Quran source for Arabic text.
-- Licensing and attribution path for Ali Quli Qara'i translation.
+- Ali Quli Qara'i source/import path, keeping translator metadata for operator
+  clarity and future translation comparison.
 - Whether Phase 1 stores Quran data bundled, cached from API, or both.
 - Whether web multi-window is sufficient before Tauri.
 - Exact lower-third visual default.
@@ -64,7 +65,7 @@ Before implementation starts, decide:
 
 ### Atom 1: Phase 1 Data Source Decision
 
-Goal: choose the Quran data source and document licensing/attribution.
+Goal: choose the Quran data source and document import/source metadata.
 
 Likely files:
 
@@ -79,7 +80,7 @@ Tests:
 Validation:
 
 - user approves the source decision
-- attribution requirements are documented
+- source metadata expectations are documented
 
 ### Atom 2: App Routes And State Skeleton
 
@@ -223,7 +224,8 @@ Validation:
 
 ## Open Questions For User
 
-- Which exact Ali Quli Qara'i data source do you want to approve?
+- Which exact Ali Quli Qara'i data source do you want to approve for the
+  non-commercial beta import?
 - Should Phase 1 ship with only English translation, while preserving multi
   translation/language data structure?
 - What are the must-have hotkeys from current mosque usage?

@@ -64,6 +64,26 @@ Application code still owns:
 Do not let generated Supabase types become the product domain. Map them through
 repositories.
 
+## Cross-Window Sync
+
+Presenter/output synchronization must live behind an app service and hook. Page
+components should dispatch presenter actions and subscribe to a typed sync API;
+they should not own `BroadcastChannel` setup, teardown, or message parsing.
+
+BroadcastChannel usage must include:
+
+- a stable channel name
+- a per-window id to suppress self-sent messages
+- typed and versioned message payloads
+- reducer-style state transitions
+- cleanup for every listener
+- fallback behavior for tests and browsers without BroadcastChannel
+
+Why: live output is high-pressure. A duplicate listener, stale callback, or
+self-echo loop can advance the wrong verse or leave the output window behind the
+operator window. This deserves unit tests around the service and hook tests
+around React subscription behavior before browser smoke tests.
+
 ## Presenter Contract
 
 Live presentation uses this flow:

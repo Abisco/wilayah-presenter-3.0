@@ -20,6 +20,18 @@ Integration tests:
 - Supabase RLS policy tests when backend exists
 - output-window sync
 
+Cross-window sync tests:
+
+- message schema validation for every broadcast payload
+- reducer ignores self-sent messages
+- reducer ignores malformed, unknown, and future-version messages safely
+- hook subscribes once per channel and removes listeners on unmount
+- hook uses the latest callback/state and does not retain stale closures
+- repeated mount/unmount does not duplicate listeners
+- local fallback produces the same state transitions as BroadcastChannel
+- output and presenter windows hydrate from persisted state before applying
+  incoming live updates
+
 Browser/E2E tests:
 
 - keyboard navigation
@@ -28,6 +40,8 @@ Browser/E2E tests:
 - alert banner
 - search-to-queue-to-live flow
 - no loading on prepared live output
+- two-window smoke test for operator-to-output updates before any PR that
+  changes cross-window sync
 
 Visual tests:
 
@@ -52,6 +66,8 @@ pnpm verify
 
 - output never renders a spinner or "loading" label
 - oversized text is handled by bounded auto-resize or visible overflow warning
+- if auto-resize is off, the operator receives a clear warning before risky
+  content goes live
 - Arabic and translation lines do not overlap
 - lower third remains readable over bright and dark backgrounds
 - source citation can be shown or hidden according to template rules
