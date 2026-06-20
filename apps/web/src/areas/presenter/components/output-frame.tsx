@@ -1,0 +1,130 @@
+import type { CSSProperties } from 'react'
+
+import type { OutputLookKind } from '@wilayah/domain'
+import type { PresentationFrame } from '@wilayah/presenter'
+import { cn } from '@wilayah/ui/lib/cn'
+
+import type { PresenterDisplaySettings } from '../services'
+import { getBoundedTextScale, getVisibleLines } from './output-frame-utils'
+import type { VisibleOutputLines } from './output-frame-utils'
+
+export interface OutputFrameProps {
+  frame: PresentationFrame
+  display: PresenterDisplaySettings
+  busyBackground?: boolean
+}
+
+const layoutChrome: Record<OutputLookKind, string> = {
+  full: 'items-center justify-center bg-[#101418] px-[7%] py-[7%] text-center',
+  'presenter-left':
+    'items-start justify-center bg-[#101418] px-[5%] py-[6%] text-left md:pr-[34%]',
+  'lower-third': 'items-stretch justify-end bg-transparent p-[4%]',
+  'lower-third-left': 'items-start justify-end bg-transparent p-[4%]',
+  'transparent-key': 'items-stretch justify-end bg-transparent p-[4%]',
+  'alert-banner': 'items-center justify-end bg-transparent p-[4%]',
+}
+
+const panelChrome: Record<OutputLookKind, string> = {
+  full: 'max-w-[1180px] rounded-panel border border-white/10 bg-black/45 px-8 py-7 shadow-2xl',
+  'presenter-left':
+    'w-[68%] max-w-[980px] rounded-panel border border-white/10 bg-black/55 px-7 py-6 shadow-2xl',
+  'lower-third':
+    'w-full border-y border-white/15 bg-black/85 px-6 py-5 text-center shadow-2xl',
+  'lower-third-left':
+    'w-[72%] min-w-[520px] max-w-[1080px] rounded-panel border border-white/15 bg-black/85 px-6 py-5 text-left shadow-2xl',
+  'transparent-key':
+    'w-full px-6 py-5 text-center text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]',
+  'alert-banner':
+    'max-w-[1160px] rounded-compact border border-black/20 bg-saffron px-8 py-4 text-center text-ink shadow-2xl',
+}
+
+export function OutputFrame({
+  frame,
+  display,
+  busyBackground = false,
+}: OutputFrameProps) {
+  const visibleLines = getVisibleLines(frame.blocks, display)
+  const textScale = getBoundedTextScale(frame, display)
+  const look = frame.look.kind
+
+  return (
+    <section
+      aria-label={`Live output: ${frame.title}`}
+      className={cn(
+        'relative flex aspect-video min-h-[360px] overflow-hidden text-white',
+        layoutChrome[look],
+        busyBackground &&
+          'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',
+      )}
+      data-layout={look}
+    >
+      {busyBackground ? <BusyBackgroundOrnament /> : null}
+      <div className={cn('relative z-10', panelChrome[look])}>
+        <OutputLines lines={visibleLines} display={display} textScale={textScale} />
+      </div>
+    </section>
+  )
+}
+
+function OutputLines({
+  lines,
+  display,
+  textScale,
+}: {
+  lines: VisibleOutputLines
+  display: PresenterDisplaySettings
+  textScale: number
+}) {
+  return (
+    <div className="grid gap-3">
+      {lines.arabic.map((line) => (
+        <p
+          className="font-arabic font-semibold leading-tight"
+          dir="rtl"
+          key={line.id}
+          lang={line.language}
+          style={createFontSizeStyle(display.arabicFontSize, textScale, 26)}
+        >
+          {line.text}
+        </p>
+      ))}
+
+      {lines.translations.map((line) => (
+        <p
+          className="font-bold leading-snug text-[#f6e7bc]"
+          dir={line.direction === 'auto' ? undefined : line.direction}
+          key={line.id}
+          lang={line.language}
+          style={createFontSizeStyle(display.translationFontSize, textScale, 20)}
+        >
+          {line.text}
+        </p>
+      ))}
+
+      {lines.metadata.map((line) => (
+        <p className="text-sm font-semibold text-white/70" key={line.id}>
+          {'label' in line ? line.label : line.text}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function createFontSizeStyle(
+  baseSize: number,
+  textScale: number,
+  minimumSize: number,
+): CSSProperties {
+  return {
+    fontSize: `${Math.max(minimumSize, Math.round(baseSize * textScale))}px`,
+  }
+}
+
+function BusyBackgroundOrnament() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute bottom-[18%] right-[8%] h-[22%] w-[22%] rounded-t-full border-[10px] border-b-0 border-white/20"
+    />
+  )
+}
