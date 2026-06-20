@@ -27,7 +27,8 @@ requirement unless the source specifically requires that.
 Recommended flow:
 
 1. Add an importer script or adapter.
-2. Normalize source data into content items and segments.
+2. Normalize source data into corpus works, passages, lines, translations,
+   tags, and presentation-ready content items.
 3. Validate required citation metadata.
 4. Save imported items as private or workspace-only review items.
 5. Review a sample manually.
@@ -36,9 +37,38 @@ Recommended flow:
 AI may help normalize, split, tag, or suggest cleanup. AI must not become the
 source of truth.
 
+## Corpus API Readiness
+
+The internal corpus layer may later become a public API, so imports must avoid
+shortcuts that would make public exposure unsafe.
+
+Every adapter should preserve:
+
+- original source identifiers where available
+- stable internal ids that do not expose private database ids
+- work/passsage hierarchy
+- line order
+- language and direction
+- translator/source metadata
+- review status
+- whether the item is public-approved, workspace-private, personal-private, or
+  local-only
+
+Do not expose private mosque or personal content through a public-search shape
+without explicit permission and access checks.
+
 ## Public Publishing
 
 Public publishing is a future feature and starts disabled.
+
+Initial moderation states:
+
+- `draft`
+- `private`
+- `review_pending`
+- `approved_public`
+- `rejected`
+- `archived`
 
 To publish religious content publicly:
 
@@ -47,6 +77,10 @@ To publish religious content publicly:
 - item must pass platform moderation
 - platform super admin or delegated reviewer must approve
 - audit event must be recorded
+
+Saved mosque/user content may later be promoted into the public corpus, but only
+through explicit review. Community-submitted translations are allowed as a
+future feature, but they require moderation before public visibility.
 
 ## Tags
 
