@@ -13,6 +13,7 @@ export interface OutputFrameProps {
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  surface?: 'output' | 'operator-preview'
 }
 
 const layoutChrome: Record<OutputLookKind, string> = {
@@ -44,6 +45,7 @@ export function OutputFrame({
   display,
   busyBackground = false,
   className,
+  surface = 'output',
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
   const textScale = getBoundedTextScale(frame, display)
@@ -53,7 +55,10 @@ export function OutputFrame({
     <section
       aria-label={`Live output: ${frame.title}`}
       className={cn(
-        'relative flex aspect-video min-h-[320px] overflow-hidden text-white md:min-h-[360px]',
+        'relative flex aspect-video overflow-hidden text-white',
+        surface === 'operator-preview'
+          ? 'min-h-0 [--output-preview-scale:0.62] sm:min-h-[260px] sm:[--output-preview-scale:0.78] md:min-h-[360px] md:[--output-preview-scale:1]'
+          : 'min-h-[320px] [--output-preview-scale:1] md:min-h-[360px]',
         layoutChrome[look],
         busyBackground &&
           'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',
@@ -105,7 +110,11 @@ function OutputLines({
       ))}
 
       {lines.metadata.map((line) => (
-        <p className="text-sm font-semibold text-white/70" key={line.id}>
+        <p
+          className="font-semibold text-white/70"
+          key={line.id}
+          style={createScaledFontSizeStyle(14)}
+        >
           {'label' in line ? line.label : line.text}
         </p>
       ))}
@@ -119,7 +128,16 @@ function createFontSizeStyle(
   minimumSize: number,
 ): CSSProperties {
   return {
-    fontSize: `${Math.max(minimumSize, Math.round(baseSize * textScale))}px`,
+    fontSize: `calc(${Math.max(
+      minimumSize,
+      Math.round(baseSize * textScale),
+    )}px * var(--output-preview-scale, 1))`,
+  }
+}
+
+function createScaledFontSizeStyle(baseSize: number): CSSProperties {
+  return {
+    fontSize: `calc(${baseSize}px * var(--output-preview-scale, 1))`,
   }
 }
 

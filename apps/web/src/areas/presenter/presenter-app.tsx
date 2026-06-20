@@ -346,6 +346,7 @@ export function PresenterApp() {
                   frame={activeFrame}
                   display={presenter.state.display}
                   busyBackground
+                  surface="operator-preview"
                 />
               ) : (
                 <div className="grid h-full place-items-center text-surface">
