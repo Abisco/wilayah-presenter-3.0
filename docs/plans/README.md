@@ -15,7 +15,8 @@ Every phase must have a checked-in plan before implementation starts.
 3. List what the user must provide before work starts.
 4. Break the phase into reviewable PR atoms.
 5. Include testing, browser validation, and documentation updates in the plan.
-6. Commit the plan before implementation begins.
+6. Define the stack shape when atoms depend on each other.
+7. Commit the plan before implementation begins.
 
 ## PR Size Rule
 
@@ -23,11 +24,22 @@ Aim for PRs that are reviewable in one sitting. A useful default budget is
 roughly 10 files or 500 changed lines. Larger PRs need an explicit reason in
 the phase plan and should be split into a stack when possible.
 
+## Stack Rule
+
+Use `docs/stacked-pr-workflow.md` when a phase becomes multiple dependent PRs.
+Each atom should name its parent branch or state that it branches from `main`.
+Child PRs must target their direct parent branch.
+
 ## Screenshot Rule
 
 UI-affecting PRs must capture screenshots before review. Include desktop,
 narrow, and changed live-output layouts. If screenshots expose clipping,
 overlap, horizontal overflow, or visual clutter, fix those issues before asking
 the user to review.
+
+Design-changing PRs must also include rendered screenshots or durable screenshot
+links directly in the PR body. Local screenshot paths are not enough for review.
+Do not check routine review screenshots into the repository; use PR body
+attachments or screenshots shown in the session.
 
 Conversation decisions are useful, but committed plans are the source of truth.

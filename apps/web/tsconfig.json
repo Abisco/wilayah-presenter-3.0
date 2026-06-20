@@ -4,6 +4,7 @@
     { "path": "../../packages/config" },
     { "path": "../../packages/domain" },
     { "path": "../../packages/presenter" },
+    { "path": "../../packages/ui" },
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" }
   ]

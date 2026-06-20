@@ -40,6 +40,33 @@ What this phase explicitly does not do.
 
 Each atom should be a readable PR.
 
+## Architecture Decisions
+
+List any architecture, tooling, naming, provider, testing, deployment, or
+design-system decisions introduced by this phase.
+
+For each decision include:
+
+- Decision:
+- Why:
+- Tradeoff:
+- Consequence:
+- Revisit trigger:
+
+## Stack Plan
+
+State whether this phase uses independent PRs or a stack.
+
+If stacked, define the branch order:
+
+```text
+main
+  codex/example-parent
+    codex/example-child
+```
+
+Each atom must name its intended parent branch.
+
 ## PR Size Budget
 
 Target:
@@ -55,6 +82,8 @@ explain why it should not be split further.
 
 Goal:
 
+Parent branch:
+
 Files likely touched:
 
 Tests:
@@ -68,6 +97,8 @@ Review risks:
 ### Atom 2
 
 Goal:
+
+Parent branch:
 
 Files likely touched:
 
@@ -88,6 +119,8 @@ Integration:
 Browser:
 
 Visual:
+
+PR body screenshot evidence:
 
 Manual:
 

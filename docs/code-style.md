@@ -75,6 +75,8 @@ return isLoading ? <Spinner /> : <LiveOutput item={item} />
 - Avoid large generic utility folders.
 - Add abstractions only when they protect a real boundary or remove repeated
   product logic.
+- Follow `docs/naming-conventions.md` for files, folders, symbols, schema names,
+  and analytics events.
 
 ## UI Rules
 
@@ -90,4 +92,6 @@ return isLoading ? <Spinner /> : <LiveOutput item={item} />
   settings when they are not needed for the main flow.
 - Do not describe how to use the app inside the app unless the operator needs
   the text in the moment.
-- Add screenshots for meaningful UI changes.
+- Add screenshots for meaningful UI changes, and make them visible in the PR
+  body for design-changing work. Do not commit routine review screenshots to
+  the repo.

@@ -16,9 +16,17 @@ These must be fixed before merge:
 - tests are missing for behavior-bearing domain or permission changes
 - implementation ignores the phase plan
 - code introduces provider lock-in where an adapter was expected
+- new UI introduces page-level CSS or repeated reusable CSS without a component
+  or variant rationale
 - PR exceeds the phase-plan size budget without a written reason or obvious
   bootstrap necessity
+- stacked PR targets the wrong base branch, causing reviewers to see unrelated
+  parent diffs
 - UI-affecting PR lacks screenshot evidence
+- design-changing PR body does not include rendered screenshots or durable
+  screenshot links
+- routine review screenshots are committed to the repository instead of attached
+  or linked in the PR body
 - screenshot evidence shows clipping, horizontal overflow, or text overlap
 
 ## Strong Findings
@@ -28,6 +36,10 @@ Usually fix before merge unless the user explicitly defers:
 - UI is visibly more cluttered than the previous equivalent flow
 - UI feels like a dense admin dashboard or technical control booth when a guided
   presentation flow would work
+- architecture, tooling, provider, naming, or design-system decisions lack a
+  clear "why" and consequence for future work
+- repeated Tailwind class groups should become `@wilayah/ui` components or CVA
+  variants
 - repeated logic should become a domain helper
 - async errors are dropped
 - search or playlists cannot support mixed content later
@@ -69,7 +81,9 @@ Each PR should state:
 
 - what changed
 - what did not change
-- screenshots for UI work
+- stack position and parent branch when stacked
+- architecture or convention decisions made, including why and tradeoffs
+- rendered screenshots or durable screenshot links for design/UI work
 - tests run
 - provider setup needed from the user
 - known follow-ups

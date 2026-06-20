@@ -9,10 +9,57 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./components": {
+      "types": "./src/components/index.ts",
+      "import": "./src/components/index.ts"
+    },
+    "./components/badge": {
+      "types": "./src/components/badge/index.ts",
+      "import": "./src/components/badge/index.ts"
+    },
+    "./components/button": {
+      "types": "./src/components/button/index.ts",
+      "import": "./src/components/button/index.ts"
+    },
+    "./components/layout-choice": {
+      "types": "./src/components/layout-choice/index.ts",
+      "import": "./src/components/layout-choice/index.ts"
+    },
+    "./components/panel": {
+      "types": "./src/components/panel/index.ts",
+      "import": "./src/components/panel/index.ts"
+    },
+    "./components/section-heading": {
+      "types": "./src/components/section-heading/index.ts",
+      "import": "./src/components/section-heading/index.ts"
+    },
+    "./components/text-field": {
+      "types": "./src/components/text-field/index.ts",
+      "import": "./src/components/text-field/index.ts"
+    },
+    "./lib/cn": {
+      "types": "./src/lib/cn.ts",
+      "import": "./src/lib/cn.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens.ts",
+      "import": "./src/tokens.ts"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -b --pretty false"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14"
   }
 }
