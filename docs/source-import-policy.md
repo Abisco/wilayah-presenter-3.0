@@ -18,6 +18,10 @@ Every imported religious item needs:
 - import date
 - moderation state
 
+This metadata is required for operator trust, review, translation comparison,
+and future search quality. It is not automatically a legal attribution
+requirement unless the source specifically requires that.
+
 ## Import Flow
 
 Recommended flow:
