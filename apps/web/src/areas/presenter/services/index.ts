@@ -14,6 +14,7 @@ export {
   selectQueueIndex,
   updatePresenterDisplaySettings,
 } from './presenter-state'
+export { applyPresenterHotkeyAction, getPresenterHotkeyAction } from './presenter-hotkeys'
 export {
   clearPresenterSessionState,
   parsePresenterSessionState,
@@ -21,6 +22,10 @@ export {
   restorePresenterSessionState,
   savePresenterSessionState,
 } from './presenter-persistence'
+export type {
+  PresenterHotkeyAction,
+  PresenterKeyboardDescriptor,
+} from './presenter-hotkeys'
 export type {
   PresenterDisplaySettings,
   PresenterQueueEntry,

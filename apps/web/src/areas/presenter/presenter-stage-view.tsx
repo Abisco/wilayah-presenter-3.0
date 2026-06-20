@@ -3,10 +3,11 @@ import { Badge, Button, Panel, SectionHeading } from '@wilayah/ui/components'
 import { ArrowLeft, ArrowRight, MonitorPlay } from 'lucide-react'
 
 import { OutputFrame } from './components'
-import { usePresenterSession } from './hooks'
+import { usePresenterHotkeys, usePresenterSession } from './hooks'
 
 export function PresenterStageView() {
   const presenter = usePresenterSession()
+  usePresenterHotkeys(presenter)
   const activeContent = presenter.activeContent
   const frame = activeContent
     ? buildPresentationFrame({
