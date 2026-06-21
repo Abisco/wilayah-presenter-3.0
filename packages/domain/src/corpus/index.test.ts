@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest'
 import {
   contentKinds,
   corpusLineRoles,
+  canAccessCorpusWork,
   createCorpusId,
+  guestCorpusAccess,
   isCorpusId,
   parseCorpusId,
   sourceKinds,
+  validateCorpusWork,
+  type CorpusWork,
   type ModerationState,
 } from '../index'
 
@@ -89,4 +93,125 @@ describe('corpus vocabulary', () => {
     )
     expect(isCorpusId('42')).toBe(false)
   })
+
+  it('allows guest access only to approved public and local corpus works', () => {
+    expect(canAccessCorpusWork(createCorpusWork(), guestCorpusAccess)).toBe(true)
+    expect(
+      canAccessCorpusWork(
+        createCorpusWork({ moderationState: 'review_pending' }),
+        guestCorpusAccess,
+      ),
+    ).toBe(false)
+    expect(
+      canAccessCorpusWork(
+        createCorpusWork({
+          moderationState: 'private',
+          owner: { type: 'workspace', workspaceId: 'mosque_1' },
+        }),
+        guestCorpusAccess,
+      ),
+    ).toBe(false)
+    expect(
+      canAccessCorpusWork(
+        createCorpusWork({ moderationState: 'private', owner: { type: 'local' } }),
+        guestCorpusAccess,
+      ),
+    ).toBe(true)
+  })
+
+  it('requires matching workspace or personal access for private works', () => {
+    const workspaceWork = createCorpusWork({
+      moderationState: 'private',
+      owner: { type: 'workspace', workspaceId: 'mosque_1' },
+    })
+    const personalWork = createCorpusWork({
+      moderationState: 'private',
+      owner: { type: 'personal', userId: 'user_1' },
+    })
+
+    expect(
+      canAccessCorpusWork(workspaceWork, {
+        ...guestCorpusAccess,
+        workspaceIds: ['mosque_1'],
+      }),
+    ).toBe(true)
+    expect(
+      canAccessCorpusWork(personalWork, {
+        ...guestCorpusAccess,
+        personalUserId: 'user_1',
+      }),
+    ).toBe(true)
+    expect(
+      canAccessCorpusWork(personalWork, {
+        ...guestCorpusAccess,
+        personalUserId: 'user_2',
+      }),
+    ).toBe(false)
+  })
+
+  it('keeps draft-like states behind explicit draft access', () => {
+    const draftWork = createCorpusWork({
+      moderationState: 'draft',
+      owner: { type: 'workspace', workspaceId: 'mosque_1' },
+    })
+
+    expect(
+      canAccessCorpusWork(draftWork, {
+        ...guestCorpusAccess,
+        workspaceIds: ['mosque_1'],
+      }),
+    ).toBe(false)
+    expect(
+      canAccessCorpusWork(draftWork, {
+        ...guestCorpusAccess,
+        includeDrafts: true,
+        workspaceIds: ['mosque_1'],
+      }),
+    ).toBe(true)
+  })
+
+  it('validates provenance for religious works without blocking manual announcements', () => {
+    expect(validateCorpusWork(createCorpusWork()).valid).toBe(true)
+    expect(
+      validateCorpusWork(
+        createCorpusWork({
+          source: {
+            sourceKind: 'manual',
+            name: 'Manual entry',
+            citationLabel: 'Manual entry',
+          },
+        }),
+      ).errors,
+    ).toContain('quran:1 religious content cannot use manual-only provenance')
+    expect(
+      validateCorpusWork(
+        createCorpusWork({
+          kind: 'announcement',
+          source: {
+            sourceKind: 'manual',
+            name: 'Operator entry',
+            citationLabel: 'Manual operator entry',
+          },
+        }),
+      ).valid,
+    ).toBe(true)
+  })
 })
+
+function createCorpusWork(input: Partial<CorpusWork> = {}): CorpusWork {
+  return {
+    id: createCorpusId('quran', '1'),
+    kind: 'quran',
+    title: 'Al-Fatihah',
+    source: {
+      sourceKind: 'quran',
+      name: 'Quran',
+      citationLabel: 'Quran',
+      usage: 'approved_public',
+    },
+    tags: [],
+    moderationState: 'approved_public',
+    owner: { type: 'public' },
+    ...input,
+  }
+}
