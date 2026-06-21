@@ -192,6 +192,7 @@ describe('presenter session state', () => {
     expect(state.display).toMatchObject({
       outputLook: 'full',
       autoResize: false,
+      minimumAutoResizeFontSize: 12,
       showArabic: true,
       showTranslation: true,
     })

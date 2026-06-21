@@ -16,6 +16,7 @@ export interface PresenterDisplaySettings {
   translationFontSize: number
   textFitMode: TextFitMode
   autoResize: boolean
+  minimumAutoResizeFontSize: number
 }
 
 export interface PresenterQueueEntry {
@@ -51,6 +52,7 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   translationFontSize: 30,
   textFitMode: 'bounded-autofit',
   autoResize: true,
+  minimumAutoResizeFontSize: 12,
 }
 
 export const emptyPresenterSessionState: PresenterSessionState = {

@@ -32,6 +32,7 @@ describe('presenter session persistence', () => {
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
+          minimumAutoResizeFontSize: 18,
         },
       }),
       quranEntry,
@@ -76,5 +77,6 @@ describe('presenter session persistence', () => {
     expect(state.activeIndex).toBe(0)
     expect(state.display.outputLook).toBe('lower-third')
     expect(state.display.arabicFontSize).toBe(46)
+    expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
 })
