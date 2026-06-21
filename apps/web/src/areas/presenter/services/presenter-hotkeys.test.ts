@@ -98,6 +98,7 @@ describe('presenter hotkeys', () => {
         arabicFontSize: 100,
         translationFontSize: 2,
         outputLook: 'lower-third',
+        templateFamilyId: null,
         showArabic: true,
         showTranslation: true,
         textFitMode: 'bounded-autofit',

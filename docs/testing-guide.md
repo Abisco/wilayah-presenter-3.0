@@ -50,7 +50,10 @@ Visual tests:
 - full slide with Arabic/translation
 - long custom announcement
 - auto-resize on/off
-- mobile/narrow viewport sanity
+- phone portrait operator flow
+- foldable/tablet portrait operator flow
+- foldable/tablet landscape operator flow
+- narrow viewport sanity
 
 ## Phase Mock Runs
 
@@ -77,6 +80,19 @@ Output is written to:
 
 The generated screenshots are review evidence for the session or PR body. Do
 not commit routine mock-run screenshots to the repository.
+
+Mobile mock runs must be treated as real operator rehearsals, not decorative
+responsive screenshots. At minimum, a mobile mock run should cover:
+
+- phone portrait, where preview must not be covered by open sections
+- foldable/tablet portrait, where header actions must not crowd the preview
+- foldable/tablet landscape, which may use a compact desktop-like controller
+- search, next/previous, Present, Create, Display, and Playlist reachability
+- screenshot evidence proving no floating section covers the live preview
+
+If a phone is expected to remote-control an output in a future phase, mock runs
+must also prove the controller can switch content without relying on desktop
+keyboard shortcuts.
 
 ## Required Commands
 
@@ -110,6 +126,8 @@ For each UI PR:
 - include screenshots in chat when the user is discussing design direction
 - compare against the phase design checklist
 - note whether the UI is less cluttered than the v2 equivalent
+- for mobile-sensitive UI, include phone portrait plus foldable/tablet
+  portrait/landscape screenshots or mark the PR not ready for mobile review
 - fix glaring contrast, hierarchy, or overlap issues before PR
 - if screenshot tooling fails, fix the tooling or mark the PR as not ready for
   UI review

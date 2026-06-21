@@ -169,6 +169,44 @@ describe('presentation templates', () => {
     expect(resolved.family.id).toBe('template-family:quran-calm')
   })
 
+  it('keeps operator-facing purpose labels separate from discovery tags', () => {
+    const quranFamily = builtInDisplayTemplateCatalog.families.find(
+      (family) => family.id === 'template-family:quran-calm',
+    )
+    const ashuraFamily = builtInDisplayTemplateCatalog.families.find(
+      (family) => family.id === 'template-family:ziyarat-ashura-karbala',
+    )
+
+    expect(quranFamily?.purposeLabel).toBe('Use for: Quran verses')
+    expect(ashuraFamily?.purposeLabel).toBe('Default for: Ziyarat Ashura')
+  })
+
+  it('uses theme palettes for visible text-layer styles', () => {
+    const quranResolved = resolveDisplayTemplate({
+      catalog: builtInDisplayTemplateCatalog,
+      context: {
+        contentKind: 'quran_verse',
+        sourceKind: 'quran',
+        outputLook: 'lower-third',
+      },
+    })
+    const ashuraResolved = resolveDisplayTemplate({
+      catalog: builtInDisplayTemplateCatalog,
+      context: {
+        contentKind: 'ziyarat',
+        sourceKind: 'duas_org',
+        workId: 'ziyarat:ashura',
+        outputLook: 'lower-third',
+      },
+    })
+
+    expect(quranResolved.variant.layerStyles.translation?.color).toBe('#f6e7bc')
+    expect(ashuraResolved.variant.layerStyles.translation?.color).toBe('#f7ddb0')
+    expect(ashuraResolved.variant.layerStyles.instruction?.backgroundColor).toBe(
+      'rgba(179, 58, 45, 0.14)',
+    )
+  })
+
   it('tracks local example assets with source metadata for later hosting swaps', () => {
     const asset = builtInBackgroundAssets.find(
       (candidate) => candidate.id === 'background:example:yasin-night',

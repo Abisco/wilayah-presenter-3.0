@@ -199,43 +199,50 @@ const outputLooks: readonly OutputLookKind[] = [
 export const builtInDisplayTemplateFamilies: readonly DisplayTemplateFamily[] = [
   createFamily({
     id: 'template-family:neutral-readable',
-    title: 'Neutral Readable',
-    description: 'Safe fallback for mixed source material.',
+    title: 'General Purpose',
+    description: 'Safe default when a playlist mixes Quran, dua, hadith, or custom text.',
+    purposeLabel: 'Use for: mixed playlists',
     themeId: 'theme:neutral-readable',
     tags: [builtInTemplateTags.neutralMajlis],
   }),
   createFamily({
     id: 'template-family:quran-calm',
-    title: 'Quran Calm',
-    description: 'General Quran output with calm contrast and stable metadata.',
+    title: 'Quran Standard',
+    description: 'Default Quran verse style with stable metadata and high contrast.',
+    purposeLabel: 'Use for: Quran verses',
     themeId: 'theme:quran-calm',
     tags: [builtInTemplateTags.quran, builtInTemplateTags.neutralMajlis],
   }),
   createFamily({
     id: 'template-family:yasin-night',
-    title: 'Yasin Night',
-    description: 'Work-specific default for Surah Yasin.',
+    title: 'Surah Yasin',
+    description: 'Surah Yasin-specific style using the Yasin background.',
+    purposeLabel: 'Default for: Surah Yasin',
     themeId: 'theme:yasin-night',
     tags: [builtInTemplateTags.quran, builtInTemplateTags.yasin],
   }),
   createFamily({
     id: 'template-family:dua-ziyarat-soft',
-    title: 'Dua / Ziyarat Soft',
-    description: 'Readable dua and ziyarat output with room for instructions.',
+    title: 'Dua / Ziyarat Standard',
+    description:
+      'Default dua and ziyarat style with room for transliteration and instructions.',
+    purposeLabel: 'Use for: duas and ziyaraat',
     themeId: 'theme:quran-calm',
     tags: [builtInTemplateTags.duaZiyarat, builtInTemplateTags.neutralMajlis],
   }),
   createFamily({
     id: 'template-family:ziyarat-ashura-karbala',
-    title: 'Ziyarat Ashura Karbala',
-    description: 'Work-specific default for Ziyarat Ashura.',
+    title: 'Ziyarat Ashura',
+    description: 'Ziyarat Ashura-specific style using the Karbala and Ashura background.',
+    purposeLabel: 'Default for: Ziyarat Ashura',
     themeId: 'theme:ashura-karbala',
     tags: [builtInTemplateTags.duaZiyarat, builtInTemplateTags.karbalaAshura],
   }),
   createFamily({
     id: 'template-family:announcement-alert',
-    title: 'Announcement Alert',
-    description: 'High-contrast template for parking and room announcements.',
+    title: 'Announcement',
+    description: 'High-contrast style for parking, room, and quick announcements.',
+    purposeLabel: 'Use for: announcements',
     themeId: 'theme:alert-clean',
     tags: [builtInTemplateTags.alert],
   }),
@@ -303,6 +310,7 @@ function createFamily(input: {
   id: string
   title: string
   description: string
+  purposeLabel: string
   themeId: string
   tags: readonly ContentTag[]
 }): DisplayTemplateFamily {
@@ -317,15 +325,22 @@ function createFamily(input: {
       createVariant({
         familyId: input.id,
         outputLook,
+        themeId: input.themeId,
       }),
     ),
+    purposeLabel: input.purposeLabel,
   }
 }
 
 function createVariant(input: {
   familyId: string
   outputLook: OutputLookKind
+  themeId: string
 }): DisplayTemplateVariant {
+  const theme = builtInThemePresets.find((candidate) => candidate.id === input.themeId)
+  const palette = theme?.palette
+  const accent = palette?.accent ?? '#f7c766'
+
   return {
     id: `${input.familyId}:${input.outputLook}`,
     familyId: input.familyId,
@@ -337,14 +352,38 @@ function createVariant(input: {
         ? 'hidden'
         : 'compact',
     layerStyles: {
-      source: { color: '#ffffff', fontScale: 1 },
-      primary: { color: '#fff7dc', fontScale: 1 },
-      translation: { color: '#f6e7bc', fontScale: 1 },
-      transliteration: { color: '#ead9ad', fontScale: 0.78 },
-      chorus: { color: '#fff7dc', fontScale: 1.08 },
-      instruction: { color: '#f7c766', backgroundColor: 'rgba(247, 199, 102, 0.14)' },
-      metadata: { color: 'rgba(255, 255, 255, 0.68)', fontScale: 0.72 },
-      announcement: { color: '#171a1c', fontScale: 1.16 },
+      source: { color: palette?.primaryText ?? '#ffffff', fontScale: 1 },
+      primary: { color: palette?.primaryText ?? '#fff7dc', fontScale: 1 },
+      translation: { color: palette?.translationText ?? '#f6e7bc', fontScale: 1 },
+      transliteration: {
+        color: palette?.transliterationText ?? '#ead9ad',
+        fontScale: 0.78,
+      },
+      chorus: { color: palette?.primaryText ?? '#fff7dc', fontScale: 1.08 },
+      instruction: {
+        color: palette?.instructionText ?? accent,
+        backgroundColor: createTransparentColor(accent, 0.14),
+      },
+      metadata: {
+        color: palette?.metadataText ?? 'rgba(255, 255, 255, 0.68)',
+        fontScale: 0.72,
+      },
+      announcement: {
+        color: palette?.primaryText ?? '#171a1c',
+        fontScale: 1.16,
+      },
     },
   }
+}
+
+function createTransparentColor(color: string, alpha: number): string {
+  if (!color.startsWith('#') || color.length !== 7) {
+    return `rgba(247, 199, 102, ${alpha})`
+  }
+
+  const red = Number.parseInt(color.slice(1, 3), 16)
+  const green = Number.parseInt(color.slice(3, 5), 16)
+  const blue = Number.parseInt(color.slice(5, 7), 16)
+
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`
 }

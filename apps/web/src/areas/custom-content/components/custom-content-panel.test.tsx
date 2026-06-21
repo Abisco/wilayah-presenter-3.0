@@ -33,14 +33,15 @@ describe('CustomContentPanel', () => {
       />,
     )
 
-    expect(html).toContain('Templates')
+    expect(html).toContain('Quick starts')
     expect(html).toContain('Parking / towing')
+    expect(html).toContain('Built-in')
     expect(html).toContain('Alert')
     expect(html).toContain('Text')
     expect(html).toContain('Note')
     expect(html).toContain('More options')
     expect(html).toContain('Alert banner')
-    expect(html).toContain('Save template')
+    expect(html).toContain('Save as new')
     expect(html).toContain('Present')
   })
 })

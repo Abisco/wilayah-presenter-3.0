@@ -21,7 +21,7 @@ export function SectionHeading({
         {eyebrow ? (
           <p className="mb-1 text-xs font-bold uppercase text-muted">{eyebrow}</p>
         ) : null}
-        <h2 className="truncate text-xl font-bold text-ink">{title}</h2>
+        <h2 className="truncate text-lg font-bold text-ink">{title}</h2>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

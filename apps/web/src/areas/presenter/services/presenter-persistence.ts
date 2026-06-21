@@ -130,6 +130,7 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   }
 
   const outputLook = readString(value.outputLook)
+  const templateFamilyId = readString(value.templateFamilyId)
   const textFitMode = readString(value.textFitMode)
 
   return {
@@ -137,6 +138,7 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
       outputLook && isOutputLookKind(outputLook)
         ? outputLook
         : defaultPresenterDisplaySettings.outputLook,
+    templateFamilyId,
     showArabic:
       readBoolean(value.showArabic) ?? defaultPresenterDisplaySettings.showArabic,
     showTranslation:

@@ -136,6 +136,14 @@ path, currently `Present`, plus truly presentation-critical controls. Secondary
 actions such as feedback, operator theme, and help should live in lower-priority
 locations and may be icon-first with tooltips.
 
+Button and text density should match action importance. Primary live actions can
+stay comfortable and prominent, but routine desktop controls should use compact
+variants so the operator is not visually overwhelmed. Operator headings and
+button labels should be smaller than output text; do not use presentation-scale
+type for non-output chrome. Do not shrink controls so far that mobile tap
+targets become unreliable; desktop density and mobile tap targets may need
+separate variants.
+
 Add a compact help popover/menu when a workflow needs explanation. It should
 explain concepts like Browse vs Playlist, Present/output behavior, search
 filters, next/previous behavior, display settings, create/custom content, and
@@ -145,6 +153,22 @@ Do not concatenate class strings manually. Use `cn`.
 
 Avoid long repeated class lists. If the same class group appears twice, it is a
 candidate for a component or variant.
+
+## Ownership And Editability
+
+Built-in defaults must be visibly different from user-owned saved items.
+
+- Built-in styles, quick starts, corpus defaults, and platform-curated examples
+  are usable but not directly editable by ordinary operators.
+- If a built-in item can be customized, the UI must say that the operator is
+  saving a new copy, not editing the built-in original.
+- User-owned saved items may expose `Edit`, `Update saved`, and `Save as new`
+  actions when the backing storage supports updates.
+- If an item is not editable, explain why in compact copy or a tooltip. Do not
+  silently hide edit affordances in a way that feels broken.
+- Avoid overloading the word `template` in visible UI. Prefer user-facing nouns
+  such as `Visual style`, `Quick start`, `Layout`, or `Saved style` when they
+  clarify what the operator is changing.
 
 ## Variants
 

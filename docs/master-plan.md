@@ -549,6 +549,8 @@ Success criteria:
 - Surah Yasin and Ziyarat Ashura prove work-specific defaults
 - changing layout resolves to a safe variant/fallback and does not make the
   content ugly
+- built-in/default styles indicate they cannot be edited directly and can be
+  saved as a new user-owned copy
 - preview and output route match
 - default-template rules are ready to move to backend storage
 
@@ -566,6 +568,8 @@ Must ship:
 - move low-priority controls such as feedback and operator dark mode to the
   top-left or another secondary location
 - make feedback and dark mode icon-first buttons with clear tooltips
+- audit desktop control density and reduce oversized buttons where the action is
+  routine rather than primary
 - add tooltips to icon-only or unclear controls across the operator view
 - add a small help button that opens a popover/menu explaining Browse vs
   Playlist, Present/output behavior, search filters, next/previous behavior,
@@ -577,6 +581,35 @@ Success criteria:
 - new operators can understand unclear controls through tooltips or help
 - desktop and mobile screenshots show reduced header clutter
 - no help or tooltip text appears on the live output route
+
+### Phase 4.6: Mobile Operator Controller Pass
+
+Goal: make the operator experience usable on phones and foldables before adding
+the Phase 5 deck builder. The mobile app should feel like a deliberate remote
+controller, not a squeezed desktop.
+
+Phase plan: `docs/plans/phase-4-6-mobile-operator-controller.md`.
+
+Must ship:
+
+- mobile header action audit and compression
+- preview-first mobile layout where open Search/Session sections never cover the
+  live preview
+- smaller mobile preview proportions with a clear path to expand when needed
+- phone portrait controller flow for search, next/previous, Present, Create,
+  Display, and Playlist
+- foldable/tablet portrait flow with reduced chrome and reachable controls
+- foldable/tablet landscape breakpoint that can use a desktop-like layout
+- mobile mock run that captures phone portrait, foldable/tablet portrait, and
+  foldable/tablet landscape screenshots
+
+Success criteria:
+
+- no mobile screenshot shows Search or Session covering the preview
+- `Present` and next/previous are reachable without scrolling past the preview
+- secondary controls do not dominate the first viewport
+- foldable/tablet landscape can present a desktop-like controller view
+- the mobile mock run is added to phase validation before Phase 5 starts
 
 ### Phase 5: Deck Builder For Marshiya, Noha, Matam
 
