@@ -43,6 +43,7 @@ export function PresenterOutput() {
   const template = resolvePresenterDisplayTemplate({
     content: activeContent,
     outputLook: presenter.state.display.outputLook,
+    templateFamilyId: presenter.state.display.templateFamilyId,
   })
 
   return (

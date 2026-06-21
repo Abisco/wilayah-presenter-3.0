@@ -53,6 +53,32 @@ describe('presenter display template adapter', () => {
     expect(resolved.family.id).toBe('template-family:yasin-night')
   })
 
+  it('lets a session template choice override work defaults', () => {
+    const yasin = quranVerseToContentItem(quranFixtureVerses[0]!, {
+      now: '2026-06-21T00:00:00.000Z',
+    })
+    const content = {
+      ...yasin,
+      id: 'quran:36:1',
+      title: 'Yasin 36:1',
+      source: {
+        ...yasin.source,
+        referenceLabel: '36:1',
+        sourceId: 'quran:36:1:qarai',
+        workLabel: 'Yasin',
+      },
+    }
+
+    const resolved = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'lower-third',
+      templateFamilyId: 'template-family:neutral-readable',
+    })
+
+    expect(resolved.source).toBe('session_override')
+    expect(resolved.family.id).toBe('template-family:neutral-readable')
+  })
+
   it('uses the Surah default for virtual Bismillah before a surah', () => {
     const content = quranVerseToContentItem(quranFixtureVerses[0]!, {
       now: '2026-06-21T00:00:00.000Z',

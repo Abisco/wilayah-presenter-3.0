@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
-import { outputLookKinds } from '@wilayah/domain'
-import type { ContentItem, OutputLookKind } from '@wilayah/domain'
+import { builtInDisplayTemplateCatalog, outputLookKinds } from '@wilayah/domain'
+import type {
+  ContentItem,
+  OutputLookKind,
+  ResolvedDisplayTemplate,
+} from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 import {
   Button,
@@ -155,6 +159,7 @@ export function PresenterApp() {
     ? resolvePresenterDisplayTemplate({
         content: presenter.activeContent,
         outputLook: presenter.state.display.outputLook,
+        templateFamilyId: presenter.state.display.templateFamilyId,
       })
     : null
 
@@ -282,8 +287,11 @@ export function PresenterApp() {
   }
 
   return (
-    <main className="h-svh overflow-hidden bg-paper text-ink" data-theme={operatorTheme}>
-      <div className="mx-auto flex h-full max-w-[1500px] flex-col px-4 py-3 md:px-5">
+    <main
+      className="min-h-svh overflow-x-hidden bg-paper text-ink xl:h-svh xl:overflow-hidden"
+      data-theme={operatorTheme}
+    >
+      <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 xl:h-full xl:min-h-0">
         <header className="grid shrink-0 gap-2 pb-3 md:flex md:items-center md:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
@@ -333,7 +341,7 @@ export function PresenterApp() {
           </div>
         </header>
 
-        <section className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)] xl:overflow-hidden">
+        <section className="grid flex-1 gap-4 xl:min-h-0 xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)] xl:overflow-hidden">
           <div className="order-2 grid min-h-0 content-start gap-4 xl:order-1 xl:grid-rows-[auto_minmax(0,1fr)]">
             <CollapsibleOperatorSection
               ariaLabel="Quran search"
@@ -467,6 +475,7 @@ export function PresenterApp() {
               <OperatorSessionPanel
                 activeIndex={presenter.state.activeIndex}
                 activePanel={activeOperatorPanel}
+                activeTemplate={activeTemplate}
                 mode={presenter.state.mode}
                 onPanelChange={showOperatorPanel}
                 onRemove={presenter.removeEntry}
@@ -769,6 +778,7 @@ function ContextCard({
 function OperatorSessionPanel({
   activePanel,
   activeIndex,
+  activeTemplate,
   customContentTemplates,
   liveContent,
   mode,
@@ -788,6 +798,7 @@ function OperatorSessionPanel({
 }: {
   activePanel: OperatorPanelTab
   activeIndex: number
+  activeTemplate: ResolvedDisplayTemplate | null
   customContentTemplates: readonly CustomContentTemplate[]
   liveContent: ContentItem | null
   mode: 'playlist' | 'source-browse'
@@ -877,7 +888,7 @@ function OperatorSessionPanel({
             queue={queue}
           />
         ) : activePanel === 'display' ? (
-          <DisplaySettingsPanel presenter={presenter} />
+          <DisplaySettingsPanel presenter={presenter} template={activeTemplate} />
         ) : (
           <CustomContentPanel
             onAddToPlaylist={onAddCustomContentToPlaylist}
@@ -995,13 +1006,61 @@ function PlaylistPanel({
 
 function DisplaySettingsPanel({
   presenter,
+  template,
 }: {
   presenter: ReturnType<typeof usePresenterSession>
+  template: ResolvedDisplayTemplate | null
 }) {
   const display = presenter.state.display
+  const templateFamilies = builtInDisplayTemplateCatalog.families
+  const automaticTemplateMeta = display.templateFamilyId
+    ? 'Source default'
+    : (template?.family.title ?? 'Built-in default')
 
   return (
     <div className="space-y-5">
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold">Template</h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              {display.templateFamilyId
+                ? 'Manual session choice'
+                : `Automatic: ${template?.family.title ?? 'Safe fallback'}`}
+            </p>
+          </div>
+          {display.templateFamilyId ? (
+            <Button
+              intent="secondary"
+              onClick={() => presenter.setDisplay({ templateFamilyId: null })}
+              size="sm"
+            >
+              Use automatic
+            </Button>
+          ) : null}
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <TemplateChoice
+            active={!display.templateFamilyId}
+            description="Best match for the current source or work."
+            meta={automaticTemplateMeta}
+            onClick={() => presenter.setDisplay({ templateFamilyId: null })}
+            title="Automatic"
+          />
+          {templateFamilies.map((family) => (
+            <TemplateChoice
+              active={family.id === display.templateFamilyId}
+              description={family.description ?? 'Built-in display style.'}
+              key={family.id}
+              meta={formatTemplateTags(family.tags)}
+              onClick={() => presenter.setDisplay({ templateFamilyId: family.id })}
+              title={family.title}
+            />
+          ))}
+        </div>
+      </section>
+
       <section>
         <h2 className="text-sm font-bold">Layout</h2>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -1070,6 +1129,52 @@ function DisplaySettingsPanel({
       </section>
     </div>
   )
+}
+
+function TemplateChoice({
+  active,
+  description,
+  meta,
+  onClick,
+  title,
+}: {
+  active: boolean
+  description: string
+  meta: string
+  onClick: () => void
+  title: string
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={[
+        'grid min-h-[72px] cursor-pointer gap-1 rounded-panel border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        active
+          ? 'border-saffron bg-saffron/10 text-ink'
+          : 'border-line bg-surface hover:border-saffron hover:bg-soft',
+      ].join(' ')}
+      onClick={onClick}
+      type="button"
+    >
+      <span className="block text-sm font-bold">{title}</span>
+      <span className="block text-xs text-muted">{description}</span>
+      <span
+        className={[
+          'block truncate text-xs font-semibold',
+          active ? 'text-saffron' : 'text-red',
+        ].join(' ')}
+      >
+        {meta}
+      </span>
+    </button>
+  )
+}
+
+function formatTemplateTags(tags: readonly { label: string }[]): string {
+  return tags
+    .slice(0, 2)
+    .map((tag) => tag.label)
+    .join(' / ')
 }
 
 function FontStepper({

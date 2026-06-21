@@ -10,6 +10,7 @@ import { defaultQuranBrowseContentId } from './quran-navigation'
 
 export interface PresenterDisplaySettings {
   outputLook: OutputLookKind
+  templateFamilyId: string | null
   showArabic: boolean
   showTranslation: boolean
   arabicFontSize: number
@@ -46,6 +47,7 @@ export interface PresenterSessionState {
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   outputLook: 'lower-third',
+  templateFamilyId: null,
   showArabic: true,
   showTranslation: true,
   arabicFontSize: 46,

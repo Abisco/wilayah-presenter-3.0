@@ -8,9 +8,11 @@ import type {
 export function resolvePresenterDisplayTemplate({
   content,
   outputLook,
+  templateFamilyId,
 }: {
   content: ContentItem
   outputLook: OutputLookKind
+  templateFamilyId?: string | null
 }): ResolvedDisplayTemplate {
   return resolveDisplayTemplate({
     catalog: builtInDisplayTemplateCatalog,
@@ -18,6 +20,7 @@ export function resolvePresenterDisplayTemplate({
       contentKind: content.kind,
       sourceKind: content.source.sourceKind,
       outputLook,
+      ...(templateFamilyId ? { sessionOverride: { familyId: templateFamilyId } } : {}),
       ...createOptionalWorkContext(content),
     },
   })

@@ -26,6 +26,7 @@ describe('presenter session persistence', () => {
       createPresenterSessionState({
         display: {
           outputLook: 'full',
+          templateFamilyId: 'template-family:quran-calm',
           autoResize: false,
           arabicFontSize: 52,
           translationFontSize: 28,
@@ -76,6 +77,7 @@ describe('presenter session persistence', () => {
     expect(state.queue).toEqual([quranEntry])
     expect(state.activeIndex).toBe(0)
     expect(state.display.outputLook).toBe('lower-third')
+    expect(state.display.templateFamilyId).toBeNull()
     expect(state.display.arabicFontSize).toBe(46)
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
@@ -97,5 +99,19 @@ describe('presenter session persistence', () => {
       selectedContentId: 'quran:36:1',
       browseContentId: 'quran:36:1',
     })
+  })
+
+  it('restores the selected template family when present', () => {
+    const state = parsePresenterSessionState({
+      version: 3,
+      state: {
+        queue: [],
+        display: {
+          templateFamilyId: 'template-family:ziyarat-ashura-karbala',
+        },
+      },
+    })
+
+    expect(state.display.templateFamilyId).toBe('template-family:ziyarat-ashura-karbala')
   })
 })
