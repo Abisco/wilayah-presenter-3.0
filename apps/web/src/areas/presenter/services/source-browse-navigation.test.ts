@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createZiyaratAshuraFixtures,
   quranFixtureChapters,
   quranFixtureVerses,
   quranVerseToContentItem,
@@ -11,6 +12,7 @@ import {
   getNextSourceBrowseContentId,
   getPreviousSourceBrowseContentId,
 } from './source-browse-navigation'
+import { corpusItemToPresenterContentItem } from './corpus-presenter-adapter'
 import { createPhaseOneQuranLibraryFromItems } from './phase-one-content'
 
 const quranItems = quranFixtureVerses.map((verse) =>
@@ -28,6 +30,13 @@ const ziyaratItems: readonly ContentItem[] = [
 ]
 const library = {
   items: [...quranItems, ...ziyaratItems],
+  quran: createPhaseOneQuranLibraryFromItems(quranItems, quranFixtureChapters),
+}
+const realZiyaratItems = createZiyaratAshuraFixtures().map((item) =>
+  corpusItemToPresenterContentItem(item),
+)
+const realLibrary = {
+  items: [...quranItems, ...realZiyaratItems],
   quran: createPhaseOneQuranLibraryFromItems(quranItems, quranFixtureChapters),
 }
 
@@ -60,6 +69,18 @@ describe('source Browse navigation', () => {
     expect(getNextSourceBrowseContentId('ziyarat:ashura:passage:003', library)).toBe(
       'ziyarat:ashura:passage:003',
     )
+  })
+
+  it('keeps ordered Ziyarat instructions in the Browse sequence', () => {
+    expect(getNextSourceBrowseContentId('ziyarat:ashura:passage:132', realLibrary)).toBe(
+      'ziyarat:ashura:passage:133',
+    )
+    expect(getNextSourceBrowseContentId('ziyarat:ashura:passage:133', realLibrary)).toBe(
+      'ziyarat:ashura:passage:134',
+    )
+    expect(
+      getPreviousSourceBrowseContentId('ziyarat:ashura:passage:134', realLibrary),
+    ).toBe('ziyarat:ashura:passage:133')
   })
 })
 

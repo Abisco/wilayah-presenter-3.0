@@ -2,6 +2,7 @@ import {
   createAlKafiHadithFixture,
   createQuranCorpusRepository,
   createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
 } from '@wilayah/data'
 import { createCorpusId, guestCorpusAccess } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
@@ -128,6 +129,39 @@ describe('corpus presenter adapter', () => {
           id: 'ziyarat:ashura:passage:opening-salams:note:operator',
           role: 'metadata',
           text: 'Operator note',
+        }),
+      ]),
+    )
+  })
+
+  it('keeps ordered Ziyarat instructions presentable by default', () => {
+    const instruction = createZiyaratAshuraFixtures().find(
+      (item) => item.passage.referenceLabel === 'Instruction 133',
+    )
+
+    expect(instruction).toBeDefined()
+
+    const item = corpusItemToPresenterContentItem(instruction!)
+    const frame = buildPresentationFrame({
+      content: item,
+      look: defaultOutputLooks.full,
+    })
+
+    expect(item).toMatchObject({
+      kind: 'ziyarat',
+      title: 'Ziyarat Ashura - Instruction 133',
+      segments: [
+        {
+          role: 'instruction',
+          text: 'You may then prostrate yourself and say the following words :',
+        },
+      ],
+    })
+    expect(frame.blocks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'instruction',
+          text: 'You may then prostrate yourself and say the following words :',
         }),
       ]),
     )
