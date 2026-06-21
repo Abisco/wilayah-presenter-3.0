@@ -105,6 +105,7 @@ export interface DisplayTemplateFamily {
   tags: readonly ContentTag[]
   variants: readonly DisplayTemplateVariant[]
   description?: string
+  purposeLabel?: string
   themeId?: string
 }
 

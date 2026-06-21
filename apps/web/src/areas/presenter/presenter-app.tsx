@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 
-import { builtInDisplayTemplateCatalog, outputLookKinds } from '@wilayah/domain'
+import {
+  builtInBackgroundAssets,
+  builtInDisplayTemplateCatalog,
+  builtInThemePresets,
+  outputLookKinds,
+} from '@wilayah/domain'
 import type {
   ContentItem,
+  DisplayTemplateFamily,
   OutputLookKind,
   ResolvedDisplayTemplate,
+  ThemePreset,
 } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
-import {
-  Button,
-  LayoutChoice,
-  Panel,
-  SectionHeading,
-  TextField,
-} from '@wilayah/ui/components'
+import { Button, Panel, SectionHeading, TextField } from '@wilayah/ui/components'
 import {
   ArrowLeft,
   ArrowRight,
@@ -109,6 +110,11 @@ const layoutCopy = {
   },
 } as const
 
+const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, theme]))
+const builtInBackgroundAssetById = new Map(
+  builtInBackgroundAssets.map((asset) => [asset.id, asset]),
+)
+
 export function PresenterApp() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const customContentLibrary = useLocalCustomContentLibrary()
@@ -153,6 +159,12 @@ export function PresenterApp() {
     ? buildPresentationFrame({
         content: presenter.activeContent,
         look: defaultOutputLooks[presenter.state.display.outputLook],
+      })
+    : null
+  const automaticTemplate = presenter.activeContent
+    ? resolvePresenterDisplayTemplate({
+        content: presenter.activeContent,
+        outputLook: presenter.state.display.outputLook,
       })
     : null
   const activeTemplate = presenter.activeContent
@@ -297,7 +309,7 @@ export function PresenterApp() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
               Wilayah Presenter
             </p>
-            <h1 className="truncate text-2xl font-bold leading-tight">
+            <h1 className="truncate text-xl font-bold leading-tight">
               {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
             </h1>
           </div>
@@ -415,7 +427,7 @@ export function PresenterApp() {
                           type="button"
                         >
                           <SearchResultMeta item={result.item} />
-                          <h2 className="mt-1 truncate text-base font-bold">
+                          <h2 className="mt-1 truncate text-sm font-bold">
                             <HighlightedText
                               query={normalizedSearchTerm}
                               text={result.item.title}
@@ -476,6 +488,7 @@ export function PresenterApp() {
                 activeIndex={presenter.state.activeIndex}
                 activePanel={activeOperatorPanel}
                 activeTemplate={activeTemplate}
+                automaticTemplate={automaticTemplate}
                 mode={presenter.state.mode}
                 onPanelChange={showOperatorPanel}
                 onRemove={presenter.removeEntry}
@@ -621,7 +634,7 @@ function ModeToggle({
           <button
             aria-pressed={active}
             className={[
-              'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-compact border px-2.5 text-sm font-semibold transition-colors',
+              'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-compact border px-2 text-[13px] font-semibold transition-colors',
               active
                 ? 'border-blue/45 bg-blue/15 text-ink'
                 : 'border-transparent text-muted hover:bg-soft hover:text-ink',
@@ -668,7 +681,7 @@ function CollapsibleOperatorSection({
       >
         <span className="min-w-0">
           <span className="block text-xs font-bold uppercase text-muted">{eyebrow}</span>
-          <span className="block truncate text-lg font-bold text-ink">{title}</span>
+          <span className="block truncate text-base font-bold text-ink">{title}</span>
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -732,7 +745,7 @@ function ContextCard({
         {label}
       </p>
       <div className="min-w-0">
-        <p className="truncate text-base font-bold">{item?.title ?? 'None'}</p>
+        <p className="truncate text-sm font-bold">{item?.title ?? 'None'}</p>
         {item ? (
           <p
             className={[
@@ -779,6 +792,7 @@ function OperatorSessionPanel({
   activePanel,
   activeIndex,
   activeTemplate,
+  automaticTemplate,
   customContentTemplates,
   liveContent,
   mode,
@@ -799,6 +813,7 @@ function OperatorSessionPanel({
   activePanel: OperatorPanelTab
   activeIndex: number
   activeTemplate: ResolvedDisplayTemplate | null
+  automaticTemplate: ResolvedDisplayTemplate | null
   customContentTemplates: readonly CustomContentTemplate[]
   liveContent: ContentItem | null
   mode: 'playlist' | 'source-browse'
@@ -888,7 +903,11 @@ function OperatorSessionPanel({
             queue={queue}
           />
         ) : activePanel === 'display' ? (
-          <DisplaySettingsPanel presenter={presenter} template={activeTemplate} />
+          <DisplaySettingsPanel
+            automaticTemplate={automaticTemplate}
+            presenter={presenter}
+            template={activeTemplate}
+          />
         ) : (
           <CustomContentPanel
             onAddToPlaylist={onAddCustomContentToPlaylist}
@@ -974,9 +993,7 @@ function PlaylistPanel({
                   <span className="block text-xs font-bold text-red">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <span className="block truncate text-base font-bold">
-                    {entry.title}
-                  </span>
+                  <span className="block truncate text-sm font-bold">{entry.title}</span>
                   <span className="block truncate text-sm text-muted">
                     {entry.sourceLabel}
                   </span>
@@ -1005,71 +1022,137 @@ function PlaylistPanel({
 }
 
 function DisplaySettingsPanel({
+  automaticTemplate,
   presenter,
   template,
 }: {
+  automaticTemplate: ResolvedDisplayTemplate | null
   presenter: ReturnType<typeof usePresenterSession>
   template: ResolvedDisplayTemplate | null
 }) {
   const display = presenter.state.display
   const templateFamilies = builtInDisplayTemplateCatalog.families
+  const [stylePickerOpen, setStylePickerOpen] = useState(false)
+  const [styleCatalogExpanded, setStyleCatalogExpanded] = useState(false)
+  const [styleSearchTerm, setStyleSearchTerm] = useState('')
+  const automaticTemplateTitle = automaticTemplate?.family.title ?? 'Built-in default'
   const automaticTemplateMeta = display.templateFamilyId
     ? 'Source default'
-    : (template?.family.title ?? 'Built-in default')
+    : automaticTemplateTitle
+  const automaticTemplateTheme = automaticTemplate?.family
+    ? getDisplayTemplateFamilyTheme(automaticTemplate.family)
+    : null
+  const activeTemplateFamily = template?.family ?? automaticTemplate?.family ?? null
+  const activeTemplateTheme = activeTemplateFamily
+    ? getDisplayTemplateFamilyTheme(activeTemplateFamily)
+    : automaticTemplateTheme
+  const activeTemplateName = display.templateFamilyId
+    ? (activeTemplateFamily?.title ?? 'Manual style')
+    : `Automatic: ${automaticTemplateTitle}`
+  const recommendedTemplateFamilies = getRecommendedTemplateFamilies({
+    activeFamily: display.templateFamilyId ? activeTemplateFamily : null,
+    automaticFamily: automaticTemplate?.family ?? null,
+    families: templateFamilies,
+  })
+  const visibleTemplateFamilies = styleCatalogExpanded
+    ? filterTemplateFamilies(templateFamilies, styleSearchTerm)
+    : recommendedTemplateFamilies
 
   return (
-    <div className="space-y-5">
-      <section>
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold">Template</h2>
+    <div className="space-y-4">
+      <section className="rounded-panel border border-line bg-surface p-3">
+        <div className="grid gap-3 sm:grid-cols-[104px_minmax(0,1fr)_auto] sm:items-center">
+          <TemplateThumbnail theme={activeTemplateTheme} />
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold">Visual style</h2>
+            <p className="mt-1 truncate text-sm font-bold">{activeTemplateName}</p>
             <p className="mt-1 text-xs font-semibold text-muted">
-              {display.templateFamilyId
-                ? 'Manual session choice'
-                : `Automatic: ${template?.family.title ?? 'Safe fallback'}`}
+              Built-in style. You can use it as a starting point, but it cannot be edited
+              directly.
             </p>
           </div>
-          {display.templateFamilyId ? (
+          <div className="flex flex-wrap gap-2 sm:justify-end">
             <Button
               intent="secondary"
-              onClick={() => presenter.setDisplay({ templateFamilyId: null })}
+              onClick={() => setStylePickerOpen((open) => !open)}
               size="sm"
             >
-              Use automatic
+              {stylePickerOpen ? 'Close' : 'Change'}
             </Button>
-          ) : null}
+            {display.templateFamilyId ? (
+              <Button
+                intent="quiet"
+                onClick={() => presenter.setDisplay({ templateFamilyId: null })}
+                size="sm"
+              >
+                Use automatic
+              </Button>
+            ) : null}
+          </div>
         </div>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <TemplateChoice
-            active={!display.templateFamilyId}
-            description="Best match for the current source or work."
-            meta={automaticTemplateMeta}
-            onClick={() => presenter.setDisplay({ templateFamilyId: null })}
-            title="Automatic"
-          />
-          {templateFamilies.map((family) => (
-            <TemplateChoice
-              active={family.id === display.templateFamilyId}
-              description={family.description ?? 'Built-in display style.'}
-              key={family.id}
-              meta={formatTemplateTags(family.tags)}
-              onClick={() => presenter.setDisplay({ templateFamilyId: family.id })}
-              title={family.title}
-            />
-          ))}
-        </div>
+        {stylePickerOpen ? (
+          <div className="mt-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                {styleCatalogExpanded ? 'All styles' : 'Recommended'}
+              </p>
+              <Button
+                intent="quiet"
+                onClick={() => {
+                  setStyleCatalogExpanded((expanded) => !expanded)
+                  setStyleSearchTerm('')
+                }}
+                size="sm"
+              >
+                {styleCatalogExpanded ? 'Show recommended' : 'View all'}
+              </Button>
+            </div>
+            {styleCatalogExpanded ? (
+              <input
+                aria-label="Search visual styles"
+                className="h-9 w-full rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) => setStyleSearchTerm(event.target.value)}
+                placeholder="Search styles"
+                value={styleSearchTerm}
+              />
+            ) : null}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <TemplateChoice
+                active={!display.templateFamilyId}
+                description="Best match for the current source or work."
+                meta={automaticTemplateMeta}
+                onClick={() => presenter.setDisplay({ templateFamilyId: null })}
+                theme={automaticTemplateTheme}
+                title="Automatic"
+              />
+              {visibleTemplateFamilies.map((family) => (
+                <TemplateChoice
+                  active={family.id === display.templateFamilyId}
+                  description={family.description ?? 'Built-in display style.'}
+                  key={family.id}
+                  meta={family.purposeLabel ?? formatTemplateTags(family.tags)}
+                  onClick={() => presenter.setDisplay({ templateFamilyId: family.id })}
+                  theme={getDisplayTemplateFamilyTheme(family)}
+                  title={family.title}
+                />
+              ))}
+            </div>
+            {visibleTemplateFamilies.length === 0 ? (
+              <p className="rounded-compact border border-dashed border-line bg-soft p-3 text-sm font-semibold text-muted">
+                No styles match that search.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <section>
         <h2 className="text-sm font-bold">Layout</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {outputLookKinds.map((kind) => (
-            <LayoutChoice
+            <LayoutOptionButton
               active={kind === display.outputLook}
-              aria-label={`Use ${layoutCopy[kind].title} layout`}
-              className="min-h-[76px] gap-1.5 p-2.5 [&>span:nth-child(2)]:line-clamp-2"
-              description={layoutCopy[kind].description}
               key={kind}
               meta={
                 defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'
@@ -1081,20 +1164,15 @@ function DisplaySettingsPanel({
         </div>
       </section>
 
-      <section className="grid gap-3 rounded-panel border border-line bg-surface p-3">
-        <h2 className="text-sm font-bold">Text</h2>
-        <FontStepper
-          label="Arabic"
-          onChange={(value) => presenter.setDisplay({ arabicFontSize: value })}
-          value={display.arabicFontSize}
-        />
-        <FontStepper
-          label="Translation"
-          onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
-          value={display.translationFontSize}
-        />
+      <section className="rounded-panel border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+          <div>
+            <h2 className="text-sm font-bold">Text fit</h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              Keep text inside the selected layout.
+            </p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
             <input
               checked={display.autoResize}
               onChange={(event) =>
@@ -1104,42 +1182,61 @@ function DisplaySettingsPanel({
             />
             Auto resize oversized text
           </label>
-          <label
-            className="flex items-center gap-2 text-xs font-bold uppercase text-muted"
-            title="Auto resize may shrink text down to this size to keep it inside the selected layout."
-          >
-            Min
-            <input
-              aria-label="Minimum auto resize font size"
-              className="h-9 w-16 rounded-compact border border-line bg-surface px-2 text-center text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-              inputMode="numeric"
-              max={48}
-              min={8}
-              onChange={(event) =>
-                presenter.setDisplay({
-                  minimumAutoResizeFontSize: clamp(Number(event.target.value), 8, 48),
-                })
-              }
-              type="number"
-              value={display.minimumAutoResizeFontSize}
-            />
-            px
-          </label>
         </div>
+        <details className="group mt-3 rounded-compact border border-line bg-soft p-2.5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
+            Advanced text controls
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 text-muted transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="mt-3 grid gap-3">
+            <FontStepper
+              label="Arabic"
+              onChange={(value) => presenter.setDisplay({ arabicFontSize: value })}
+              value={display.arabicFontSize}
+            />
+            <FontStepper
+              label="Translation"
+              onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
+              value={display.translationFontSize}
+            />
+            <label
+              className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase text-muted"
+              title="Auto resize may shrink text down to this size to keep it inside the selected layout."
+            >
+              Minimum auto-resize size
+              <input
+                aria-label="Minimum auto resize font size"
+                className="h-9 w-16 rounded-compact border border-line bg-surface px-2 text-center text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                inputMode="numeric"
+                max={48}
+                min={8}
+                onChange={(event) =>
+                  presenter.setDisplay({
+                    minimumAutoResizeFontSize: clamp(Number(event.target.value), 8, 48),
+                  })
+                }
+                type="number"
+                value={display.minimumAutoResizeFontSize}
+              />
+              px
+            </label>
+          </div>
+        </details>
       </section>
     </div>
   )
 }
 
-function TemplateChoice({
+function LayoutOptionButton({
   active,
-  description,
   meta,
   onClick,
   title,
 }: {
   active: boolean
-  description: string
   meta: string
   onClick: () => void
   title: string
@@ -1148,7 +1245,7 @@ function TemplateChoice({
     <button
       aria-pressed={active}
       className={[
-        'grid min-h-[72px] cursor-pointer gap-1 rounded-panel border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        'flex h-10 cursor-pointer items-center justify-between gap-3 rounded-compact border px-3 text-left text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
         active
           ? 'border-saffron bg-saffron/10 text-ink'
           : 'border-line bg-surface hover:border-saffron hover:bg-soft',
@@ -1156,18 +1253,206 @@ function TemplateChoice({
       onClick={onClick}
       type="button"
     >
-      <span className="block text-sm font-bold">{title}</span>
-      <span className="block text-xs text-muted">{description}</span>
+      <span className="min-w-0 truncate">{title}</span>
       <span
-        className={[
-          'block truncate text-xs font-semibold',
-          active ? 'text-saffron' : 'text-red',
-        ].join(' ')}
+        className={
+          active ? 'shrink-0 text-xs text-saffron' : 'shrink-0 text-xs text-muted'
+        }
       >
         {meta}
       </span>
     </button>
   )
+}
+
+function TemplateChoice({
+  active,
+  description,
+  meta,
+  onClick,
+  theme,
+  title,
+}: {
+  active: boolean
+  description: string
+  meta: string
+  onClick: () => void
+  theme: ThemePreset | null
+  title: string
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={[
+        'grid cursor-pointer grid-cols-[76px_minmax(0,1fr)] items-center gap-3 rounded-panel border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        active
+          ? 'border-saffron bg-saffron/10 text-ink'
+          : 'border-line bg-surface hover:border-saffron hover:bg-soft',
+      ].join(' ')}
+      onClick={onClick}
+      type="button"
+    >
+      <TemplateThumbnail theme={theme} />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold">{title}</span>
+        <span className="mt-0.5 block line-clamp-2 text-xs text-muted">
+          {description}
+        </span>
+        <span
+          className={[
+            'mt-1 block truncate text-xs font-semibold',
+            active ? 'text-saffron' : 'text-red',
+          ].join(' ')}
+        >
+          {meta}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function TemplateThumbnail({ theme }: { theme: ThemePreset | null }) {
+  const style = createTemplateThumbnailStyle(theme)
+  const panelStyle: CSSProperties = theme?.palette.surface
+    ? { backgroundColor: theme.palette.surface }
+    : {}
+  const primaryStyle: CSSProperties = theme
+    ? { backgroundColor: theme.palette.primaryText }
+    : {}
+  const translationStyle: CSSProperties = theme
+    ? { backgroundColor: theme.palette.translationText }
+    : {}
+  const accentStyle: CSSProperties = theme
+    ? { backgroundColor: theme.palette.accent }
+    : {}
+
+  return (
+    <span
+      aria-hidden="true"
+      className="relative block h-10 overflow-hidden rounded-compact border border-black/10 bg-ink"
+      style={style}
+    >
+      <span
+        className="absolute inset-x-2 bottom-2 grid gap-1 rounded-[4px] bg-black/65 p-1"
+        style={panelStyle}
+      >
+        <span className="h-1.5 w-2/3 rounded-full bg-white" style={primaryStyle} />
+        <span className="h-1.5 w-1/2 rounded-full bg-white/70" style={translationStyle} />
+      </span>
+      <span
+        className="absolute right-2 top-2 size-2 rounded-full bg-saffron"
+        style={accentStyle}
+      />
+    </span>
+  )
+}
+
+function createTemplateThumbnailStyle(theme: ThemePreset | null): CSSProperties {
+  if (!theme) {
+    return {}
+  }
+
+  const asset = theme.background.assetId
+    ? builtInBackgroundAssetById.get(theme.background.assetId)
+    : null
+  const backgroundImage =
+    theme.background.style === 'image' && asset
+      ? `${theme.background.cssValue}, url("${asset.src}")`
+      : theme.background.style === 'gradient'
+        ? theme.background.cssValue
+        : undefined
+
+  return {
+    backgroundColor: theme.palette.background,
+    ...(backgroundImage
+      ? {
+          backgroundImage,
+          backgroundPosition: 'center',
+          backgroundSize: 'cover',
+        }
+      : {}),
+  }
+}
+
+function getDisplayTemplateFamilyTheme(
+  family: DisplayTemplateFamily,
+): ThemePreset | null {
+  return family.themeId ? (builtInThemeById.get(family.themeId) ?? null) : null
+}
+
+function getRecommendedTemplateFamilies({
+  activeFamily,
+  automaticFamily,
+  families,
+}: {
+  activeFamily: DisplayTemplateFamily | null
+  automaticFamily: DisplayTemplateFamily | null
+  families: readonly DisplayTemplateFamily[]
+}): readonly DisplayTemplateFamily[] {
+  const relatedIdsByAutomaticFamily: Record<string, readonly string[]> = {
+    'template-family:announcement-alert': [
+      'template-family:announcement-alert',
+      'template-family:neutral-readable',
+    ],
+    'template-family:dua-ziyarat-soft': [
+      'template-family:dua-ziyarat-soft',
+      'template-family:neutral-readable',
+    ],
+    'template-family:neutral-readable': [
+      'template-family:neutral-readable',
+      'template-family:quran-calm',
+    ],
+    'template-family:quran-calm': [
+      'template-family:quran-calm',
+      'template-family:neutral-readable',
+    ],
+    'template-family:yasin-night': [
+      'template-family:yasin-night',
+      'template-family:quran-calm',
+    ],
+    'template-family:ziyarat-ashura-karbala': [
+      'template-family:ziyarat-ashura-karbala',
+      'template-family:dua-ziyarat-soft',
+    ],
+  }
+  const candidateIds = [
+    activeFamily?.id,
+    ...(automaticFamily
+      ? (relatedIdsByAutomaticFamily[automaticFamily.id] ?? [automaticFamily.id])
+      : ['template-family:neutral-readable']),
+  ].filter(Boolean)
+  const uniqueIds = [...new Set(candidateIds)].slice(0, 2)
+
+  return uniqueIds.flatMap((id) => {
+    const family = families.find((candidate) => candidate.id === id)
+
+    return family ? [family] : []
+  })
+}
+
+function filterTemplateFamilies(
+  families: readonly DisplayTemplateFamily[],
+  searchTerm: string,
+): readonly DisplayTemplateFamily[] {
+  const normalizedSearchTerm = searchTerm.trim().toLowerCase()
+
+  if (!normalizedSearchTerm) {
+    return families
+  }
+
+  return families.filter((family) => {
+    const searchableText = [
+      family.title,
+      family.description,
+      family.purposeLabel,
+      ...family.tags.map((tag) => tag.label),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+
+    return searchableText.includes(normalizedSearchTerm)
+  })
 }
 
 function formatTemplateTags(tags: readonly { label: string }[]): string {
