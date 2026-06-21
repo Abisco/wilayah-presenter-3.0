@@ -183,7 +183,11 @@ Core future tables:
 - workspace_calendar_settings
 - playlists
 - playlist_entries
-- output_templates
+- theme_presets
+- output_template_families
+- output_template_variants
+- output_template_defaults
+- output_template_tags
 - background_assets
 - import_jobs
 - ai_entitlements
@@ -196,6 +200,52 @@ Core future tables:
 
 Guest-local mode stores equivalent local drafts in browser storage and later in
 desktop filesystem storage.
+
+`output_template_families` and `output_template_variants` must be real reusable
+records, not anonymous JSON embedded inside content rows. They should preserve
+Wilayah Presenter 2 behavior where operators could save display templates and
+choose custom colors for individual text layers. A family is the user-facing
+template choice; variants are layout-specific rendering recipes. A variant
+should be able to define layout, safe area, text fit, background treatment, and
+layer styles for primary/source text, translation, transliteration, chorus,
+instruction, and metadata. Content, deck sets, and playlist entries may
+reference a preferred template family or variant, but live operators must still
+be able to override the template for the current session.
+
+Layout changes should resolve to a compatible variant in the selected family or
+fall back to a known-safe built-in variant. The renderer must not blindly
+stretch a full-slide template into lower-third output.
+
+`theme_presets` should hold reusable visual mood kits: palette, background
+style or asset reference, accent colors, and occasion tags. Template families
+or variants may reference a theme preset but should not duplicate theme data.
+The same theme can be used by multiple layouts.
+
+`background_assets` should begin as a small curated manifest of hosted static
+asset references before database/admin tooling exists. Prefer
+mosque-provided or approved community assets first, generated/owned artwork
+second, and permissively licensed or public-domain images third. The repo should
+store ids, hosted URLs, tags, source/license metadata, and recommended overlay
+treatment; it should not check image binaries into routine PRs. Cloudflare R2
+behind a public custom domain such as `assets.wilayahpresenter.com` or
+`static.wilayahpresenter.com` is the preferred Phase 4 storage path because it
+fits the Cloudflare Pages deploy path without coupling template assets to
+Supabase auth/database decisions. User upload should wait until backend
+storage, moderation, and asset review are designed.
+
+`output_template_defaults` should be data-driven rules rather than hard-coded
+renderer conditionals. Rules can target a content kind, source kind, work id,
+tag id, user, workspace, or global fallback. Resolution should prefer
+live/session override, playlist override, content/deck preference,
+passage/slide preference, work default, source default, content-kind default,
+workspace/user default, then built-in fallback. Tags should help template
+discovery and can participate in explicit rules, but they should not silently
+override more specific defaults.
+
+Platform super admins eventually need a safe UI for defining template families,
+variants, background images, font colors, tags, and default-template rules. In
+early phases these can be constants or seed data; backend/admin editing should
+come after the persistence and admin foundations exist.
 
 Feedback intake should be provider-adapted. The presenter UI should call an
 application service that accepts a typed bug report or product feedback payload,
