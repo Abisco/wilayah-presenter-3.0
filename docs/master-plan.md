@@ -524,13 +524,13 @@ Must ship:
 
 - built-in theme presets
 - curated built-in image/artwork backgrounds for common tags and mosque-style
-  slide designs, with no user upload yet
+  slide designs, referenced from hosted assets with no user upload yet
 - saved display template families with safe variants for each supported layout
 - custom colors for primary/source text, translation, transliteration, chorus,
   instruction, and metadata layers
-- built-in default templates for Quran, specific works such as Surah Yasin,
-  hadith, dua/ziyarat, noha/matam/marshiya/qasida, announcements, and custom
-  text so first-run output is pleasant without setup
+- built-in default templates for Quran, specific works such as Surah Yasin and
+  Ziyarat Ashura, hadith, dua/ziyarat, noha/matam/marshiya/qasida,
+  announcements, and custom text so first-run output is pleasant without setup
 - data-driven default-template rules for content kinds, source kinds, works,
   users, and future workspaces
 - template tags to help users discover designs for occasions, people, emotions,
@@ -544,6 +544,9 @@ Success criteria:
 - operators can save and reuse a display template locally
 - custom text-layer colors survive reload
 - curated image-backed templates remain readable
+- image assets are referenced from hosted storage with source metadata, not
+  checked into ordinary PRs as binaries
+- Surah Yasin and Ziyarat Ashura prove work-specific defaults
 - changing layout resolves to a safe variant/fallback and does not make the
   content ugly
 - preview and output route match

@@ -139,7 +139,8 @@ assets can be constants or seeded data that are easy to move to a database.
 
 - built-in theme presets
 - curated built-in background/image presets for common tags, occasions, and
-  mosque slide styles
+  mosque slide styles, referenced from hosted static assets rather than checked
+  into the repo
 - built-in display template families with variants for common full-slide,
   lower-third, lower-left, transparent/keyable, and alert looks
 - custom color controls for primary/source text, translation, transliteration,
@@ -188,6 +189,7 @@ interface BackgroundAssetDraft {
   id: string
   title: string
   kind: 'image' | 'pattern' | 'artwork' | 'texture'
+  storage: 'hosted_static_asset'
   src: string
   tags: readonly ContentTag[]
   source: {
@@ -258,8 +260,10 @@ Tests:
 
 ### Atom 2: Curated Background Library
 
-Goal: add a small built-in set of image/artwork/design backgrounds that mimic
-common mosque slide styles without requiring upload or database storage.
+Goal: add a small built-in manifest of image/artwork/design backgrounds that
+mimic common mosque slide styles without requiring upload or database storage.
+The repo should store typed hosted asset references and metadata, not the image
+binaries themselves.
 
 Initial tag coverage:
 
@@ -273,10 +277,18 @@ Initial tag coverage:
 
 Asset rules:
 
-- use reviewed, allowed assets only: generated/owned artwork, public-domain or
-  permissively licensed images, or mosque-provided assets we are allowed to use
+- prefer mosque-provided or approved community assets first, because those best
+  match the visual language centres already use
+- use generated/owned artwork second when mosque-provided assets do not cover a
+  tag or occasion
+- use public-domain or permissively licensed images only when the source,
+  license, and fit are clear
 - store source/credit/license metadata even if attribution is not displayed
-- optimize assets for web delivery before bundling
+- store hosted URLs in the app manifest; do not check image binaries into the
+  repo for routine Phase 4 work
+- recommended hosting: Cloudflare R2 with a public custom domain such as
+  `assets.wilayahpresenter.com` or `static.wilayahpresenter.com`
+- optimize assets for web delivery before upload
 - keep a plain CSS/token fallback for every image-backed theme
 - do not check routine screenshots into the repo
 - do not allow user upload in Phase 4
@@ -285,9 +297,17 @@ Tests/screenshots:
 
 - each initial tag has at least one candidate asset
 - image-backed templates remain readable with default text layers
-- asset metadata exists for every bundled image
+- asset metadata exists for every hosted image reference
 - desktop and output screenshots for at least Quran, Karbala/Ashura, and alert
   backgrounds
+
+Setup needed from Abbas:
+
+- create or approve a static asset home, ideally a Cloudflare R2 bucket with a
+  public custom domain such as `assets.wilayahpresenter.com`
+- provide or approve the first mosque/community assets for Quran, Ziyarat
+  Ashura, neutral majlis, and alert use cases
+- confirm whether asset credit should be visible in-app, metadata-only, or both
 
 ### Atom 3: Template Controls UI
 
@@ -308,9 +328,10 @@ Goal: apply display templates to operator preview and output route.
 Tests/screenshots:
 
 - Quran default template
-- Surah-specific default template, such as Yasin
+- Surah-specific default template for Surah Yasin
 - hadith default template
 - dua/ziyarat default template
+- work-specific default template for Ziyarat Ashura
 - announcement default template
 - image-backed template with readable overlay
 - layout switch uses a safe variant/fallback
@@ -325,7 +346,8 @@ Mock run should cover:
 
 - fresh app starts with pleasant Quran default
 - switch to hadith and dua/ziyarat default templates
-- show a specific surah/work default where configured
+- show Surah Yasin with its work-specific default
+- show Ziyarat Ashura with its work-specific default
 - choose an image-backed background tagged for the content
 - save a custom display template
 - apply a custom color template to live output
@@ -337,6 +359,7 @@ Mock run should cover:
 
 - Quran, hadith, dua/ziyarat, announcements, and custom text have pleasant
   built-in defaults.
+- Surah Yasin and Ziyarat Ashura prove the work-specific default path.
 - Operators can save and reuse a display template locally.
 - Curated built-in image/artwork backgrounds exist for key tags and occasions.
 - Custom text-layer colors survive reload.
@@ -358,7 +381,8 @@ Mock run should cover:
    Recommendation: compact advanced panel.
 2. Should image-backed themes ship in Phase 4?
    Decision: yes, ship a small curated built-in image/artwork/background set for
-   key tags and occasions. Do not allow upload yet.
+   key tags and occasions. Do not allow upload yet. Store hosted asset
+   references and metadata in the repo, not image binaries.
 3. Should a work/source default be editable in Phase 4, or only built in?
    Recommendation: built in locally; editable work/source defaults wait for
    backend/admin phases.
@@ -369,7 +393,12 @@ Mock run should cover:
 5. Should Phase 4 ship a platform-admin template editor?
    Recommendation: no; use constants/seed data now, then platform admin editing
    after backend/admin foundations exist.
-6. What sources are acceptable for the initial bundled images?
-   Recommendation: generated/owned artwork, permissively licensed/public-domain
-   images, or mosque-provided assets we are allowed to bundle. Keep metadata
-   even when attribution is not required.
+6. What sources are acceptable for the initial image-backed backgrounds?
+   Decision: mosque-provided or approved community assets first,
+   generated/owned artwork second, permissively licensed/public-domain images
+   third. Keep metadata even when attribution is not required.
+7. Where should Phase 4 image assets live?
+   Decision: reference hosted static assets. Prefer Cloudflare R2 behind
+   `assets.wilayahpresenter.com` or `static.wilayahpresenter.com`; Supabase
+   Storage can be reconsidered after backend/auth work, but Phase 4 should not
+   couple templates to the app database.

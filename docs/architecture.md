@@ -221,11 +221,16 @@ style or asset reference, accent colors, and occasion tags. Template families
 or variants may reference a theme preset but should not duplicate theme data.
 The same theme can be used by multiple layouts.
 
-`background_assets` should begin as a small curated built-in asset library
-before database/admin tooling exists. Assets can be generated/owned artwork,
-permissively licensed or public-domain images, or mosque-provided files we are
-allowed to bundle. Each asset still needs metadata for source, license, tags,
-and recommended overlay treatment. User upload should wait until backend
+`background_assets` should begin as a small curated manifest of hosted static
+asset references before database/admin tooling exists. Prefer
+mosque-provided or approved community assets first, generated/owned artwork
+second, and permissively licensed or public-domain images third. The repo should
+store ids, hosted URLs, tags, source/license metadata, and recommended overlay
+treatment; it should not check image binaries into routine PRs. Cloudflare R2
+behind a public custom domain such as `assets.wilayahpresenter.com` or
+`static.wilayahpresenter.com` is the preferred Phase 4 storage path because it
+fits the Cloudflare Pages deploy path without coupling template assets to
+Supabase auth/database decisions. User upload should wait until backend
 storage, moderation, and asset review are designed.
 
 `output_template_defaults` should be data-driven rules rather than hard-coded
