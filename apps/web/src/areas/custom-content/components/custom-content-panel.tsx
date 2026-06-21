@@ -176,11 +176,16 @@ export function CustomContentPanel({
         </section>
       ) : null}
 
-      <fieldset className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
-        <legend className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-          Type
-        </legend>
-        <div className="grid grid-cols-3 gap-1.5 rounded-compact border border-line bg-soft p-1">
+      <div
+        aria-label="Content type"
+        className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
+      >
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Type</p>
+        <div
+          aria-label="Content type"
+          className="grid grid-cols-3 gap-1.5 rounded-compact border border-line bg-soft p-1"
+          role="group"
+        >
           <KindButton
             active={input.kind === 'announcement'}
             icon={<Bell aria-hidden="true" size={14} />}
@@ -200,7 +205,7 @@ export function CustomContentPanel({
             onClick={() => handleKindChange('lecture_note')}
           />
         </div>
-      </fieldset>
+      </div>
 
       <label
         className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2"
