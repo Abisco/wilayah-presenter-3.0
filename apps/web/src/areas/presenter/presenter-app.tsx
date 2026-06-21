@@ -24,7 +24,6 @@ import {
   Play,
   Plus,
   Search,
-  Settings2,
   Sun,
   Trash2,
   Type,
@@ -40,6 +39,7 @@ import {
 import { getContentSummary, searchPhaseOneContent } from './services/phase-one-content'
 
 type OperatorTheme = 'light' | 'dark'
+type OperatorPanelTab = 'context' | 'playlist' | 'display'
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
 
@@ -80,8 +80,8 @@ export function PresenterApp() {
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
   const [navigationSectionOpen, setNavigationSectionOpen] = useState(false)
-  const [playlistOpen, setPlaylistOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [activeOperatorPanel, setActiveOperatorPanel] =
+    useState<OperatorPanelTab>('context')
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -122,7 +122,7 @@ export function PresenterApp() {
 
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
-    setPlaylistOpen(true)
+    showOperatorPanel('playlist')
     searchInputRef.current?.blur()
   }
 
@@ -132,11 +132,16 @@ export function PresenterApp() {
 
   function setPresentationMode(mode: 'playlist' | 'quran-browse'): void {
     if (mode === 'playlist' && presenter.state.queue.length === 0) {
-      setPlaylistOpen(true)
+      showOperatorPanel('playlist')
       return
     }
 
     presenter.setMode(mode)
+  }
+
+  function showOperatorPanel(panel: OperatorPanelTab): void {
+    setActiveOperatorPanel(panel)
+    setNavigationSectionOpen(true)
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -186,17 +191,6 @@ export function PresenterApp() {
               mode={presenter.state.mode}
               onModeChange={setPresentationMode}
             />
-            <Button onClick={() => setPlaylistOpen(true)}>
-              <ListMusic aria-hidden="true" size={18} />
-              {presenter.state.queue.length}
-            </Button>
-            <Button
-              onClick={() => setSettingsOpen(true)}
-              size="icon"
-              aria-label="Settings"
-            >
-              <Settings2 aria-hidden="true" size={18} />
-            </Button>
             <Button
               onClick={toggleOperatorTheme}
               size="icon"
@@ -224,8 +218,8 @@ export function PresenterApp() {
           </div>
         </header>
 
-        <section className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)] xl:overflow-visible">
-          <div className="order-2 grid min-h-0 content-start gap-4 xl:order-1">
+        <section className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)] xl:overflow-hidden">
+          <div className="order-2 grid min-h-0 content-start gap-4 xl:order-1 xl:grid-rows-[auto_minmax(0,1fr)]">
             <CollapsibleOperatorSection
               ariaLabel="Quran search"
               className="relative z-20 overflow-visible"
@@ -319,28 +313,34 @@ export function PresenterApp() {
             </CollapsibleOperatorSection>
 
             <CollapsibleOperatorSection
-              ariaLabel="navigation context"
-              desktopHeader={false}
-              eyebrow="Context"
+              ariaLabel="operator workspace"
+              className="flex min-h-0 flex-col overflow-hidden"
+              eyebrow="Session"
               onToggle={() => setNavigationSectionOpen((open) => !open)}
               open={navigationSectionOpen}
-              title="Previous / live / next"
+              title={
+                activeOperatorPanel === 'context'
+                  ? 'Previous / live / next'
+                  : activeOperatorPanel === 'playlist'
+                    ? 'Session playlist'
+                    : 'Output settings'
+              }
             >
-              <div className="mt-3 grid gap-2 xl:mt-0">
-                <ContextCard
-                  actionIcon={<ArrowLeft aria-hidden="true" size={16} />}
-                  label="Previous"
-                  item={presenter.previousContent}
-                  onActivate={presenter.previous}
-                />
-                <ContextCard active label="Live now" item={presenter.activeContent} />
-                <ContextCard
-                  actionIcon={<ArrowRight aria-hidden="true" size={16} />}
-                  label="Next"
-                  item={presenter.nextContent}
-                  onActivate={presenter.next}
-                />
-              </div>
+              <OperatorSessionPanel
+                activeIndex={presenter.state.activeIndex}
+                activePanel={activeOperatorPanel}
+                mode={presenter.state.mode}
+                onPanelChange={showOperatorPanel}
+                onRemove={presenter.removeEntry}
+                onSelect={presenter.selectEntry}
+                presenter={presenter}
+                previousContent={presenter.previousContent}
+                liveContent={presenter.activeContent}
+                nextContent={presenter.nextContent}
+                onPrevious={presenter.previous}
+                onNext={presenter.next}
+                queue={presenter.state.queue}
+              />
             </CollapsibleOperatorSection>
           </div>
 
@@ -387,7 +387,7 @@ export function PresenterApp() {
               )}
             </div>
 
-            <div className="mt-3 grid shrink-0 gap-2 rounded-panel border border-line bg-soft p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div className="mt-3 shrink-0 rounded-panel border border-line bg-soft p-3">
               <div className="flex flex-wrap gap-2">
                 <Button
                   intent={presenter.state.display.showArabic ? 'primary' : 'secondary'}
@@ -414,29 +414,10 @@ export function PresenterApp() {
                   Translation
                 </Button>
               </div>
-              <Button onClick={() => setSettingsOpen(true)}>
-                <Type aria-hidden="true" size={16} />
-                Display
-              </Button>
             </div>
           </Panel>
         </section>
       </div>
-
-      {playlistOpen ? (
-        <PlaylistDrawer
-          activeIndex={presenter.state.activeIndex}
-          mode={presenter.state.mode}
-          onClose={() => setPlaylistOpen(false)}
-          onRemove={presenter.removeEntry}
-          onSelect={presenter.selectEntry}
-          queue={presenter.state.queue}
-        />
-      ) : null}
-
-      {settingsOpen ? (
-        <SettingsDrawer onClose={() => setSettingsOpen(false)} presenter={presenter} />
-      ) : null}
     </main>
   )
 }
@@ -538,7 +519,9 @@ function CollapsibleOperatorSection({
         </div>
       ) : null}
 
-      <div className={[open ? 'block' : 'hidden', 'xl:block'].join(' ')}>{children}</div>
+      <div className={[open ? 'block' : 'hidden', 'min-h-0 xl:block'].join(' ')}>
+        {children}
+      </div>
     </Panel>
   )
 }
@@ -628,161 +611,246 @@ function ContextCard({
   )
 }
 
-function PlaylistDrawer({
+function OperatorSessionPanel({
+  activePanel,
+  activeIndex,
+  liveContent,
+  mode,
+  nextContent,
+  onNext,
+  onPanelChange,
+  onPrevious,
+  previousContent,
+  onRemove,
+  onSelect,
+  presenter,
+  queue,
+}: {
+  activePanel: OperatorPanelTab
+  activeIndex: number
+  liveContent: ContentItem | null
+  mode: 'playlist' | 'quran-browse'
+  nextContent: ContentItem | null
+  onNext: () => void
+  onPanelChange: (panel: OperatorPanelTab) => void
+  onPrevious: () => void
+  previousContent: ContentItem | null
+  onRemove: (entryId: string) => void
+  onSelect: (index: number) => void
+  presenter: ReturnType<typeof usePresenterSession>
+  queue: ReturnType<typeof usePresenterSession>['state']['queue']
+}) {
+  return (
+    <div className="mt-3 flex min-h-0 flex-col xl:mt-4">
+      <div
+        aria-label="Session panel"
+        className="grid grid-cols-3 gap-2 rounded-compact border border-line bg-soft p-1"
+        role="group"
+      >
+        <Button
+          aria-pressed={activePanel === 'context'}
+          intent={activePanel === 'context' ? 'primary' : 'quiet'}
+          onClick={() => onPanelChange('context')}
+          size="sm"
+        >
+          <ArrowRight aria-hidden="true" size={16} />
+          Context
+        </Button>
+        <Button
+          aria-pressed={activePanel === 'playlist'}
+          intent={activePanel === 'playlist' ? 'primary' : 'quiet'}
+          onClick={() => onPanelChange('playlist')}
+          size="sm"
+        >
+          <ListMusic aria-hidden="true" size={16} />
+          Playlist
+        </Button>
+        <Button
+          aria-pressed={activePanel === 'display'}
+          intent={activePanel === 'display' ? 'primary' : 'quiet'}
+          onClick={() => onPanelChange('display')}
+          size="sm"
+        >
+          <Type aria-hidden="true" size={16} />
+          Display
+        </Button>
+      </div>
+
+      <div className="mt-4 min-h-0 overflow-y-auto pr-1 xl:max-h-none">
+        {activePanel === 'context' ? (
+          <ContextPanel
+            liveContent={liveContent}
+            nextContent={nextContent}
+            onNext={onNext}
+            onPrevious={onPrevious}
+            previousContent={previousContent}
+          />
+        ) : activePanel === 'playlist' ? (
+          <PlaylistPanel
+            activeIndex={activeIndex}
+            mode={mode}
+            onRemove={onRemove}
+            onSelect={onSelect}
+            queue={queue}
+          />
+        ) : (
+          <DisplaySettingsPanel presenter={presenter} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ContextPanel({
+  liveContent,
+  nextContent,
+  onNext,
+  onPrevious,
+  previousContent,
+}: {
+  liveContent: ContentItem | null
+  nextContent: ContentItem | null
+  onNext: () => void
+  onPrevious: () => void
+  previousContent: ContentItem | null
+}) {
+  return (
+    <div className="grid gap-2">
+      <ContextCard
+        actionIcon={<ArrowLeft aria-hidden="true" size={16} />}
+        label="Previous"
+        item={previousContent}
+        onActivate={onPrevious}
+      />
+      <ContextCard active label="Live now" item={liveContent} />
+      <ContextCard
+        actionIcon={<ArrowRight aria-hidden="true" size={16} />}
+        label="Next"
+        item={nextContent}
+        onActivate={onNext}
+      />
+    </div>
+  )
+}
+
+function PlaylistPanel({
   activeIndex,
   mode,
-  onClose,
   onRemove,
   onSelect,
   queue,
 }: {
   activeIndex: number
   mode: 'playlist' | 'quran-browse'
-  onClose: () => void
   onRemove: (entryId: string) => void
   onSelect: (index: number) => void
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
 }) {
   return (
-    <div className="fixed inset-0 z-40 bg-black/25">
-      <button
-        aria-label="Close playlist"
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-        type="button"
-      />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col border-l border-line bg-paper p-4 shadow-2xl">
-        <div className="flex items-center justify-between gap-3">
-          <SectionHeading eyebrow="Tonight" title="Session playlist" />
-          <Button onClick={onClose}>Close</Button>
-        </div>
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-          {queue.length ? (
-            <div className="grid gap-2">
-              {queue.map((entry, index) => {
-                const active = mode === 'playlist' && index === activeIndex
+    <div className="min-h-0">
+      {queue.length ? (
+        <div className="grid gap-2">
+          {queue.map((entry, index) => {
+            const active = mode === 'playlist' && index === activeIndex
 
-                return (
-                  <div
-                    className={[
-                      'grid cursor-pointer grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
-                      active
-                        ? 'border-blue/45 bg-blue/15 text-ink hover:border-blue/55 hover:bg-blue/20'
-                        : 'border-line bg-surface hover:border-saffron hover:bg-soft',
-                    ].join(' ')}
-                    key={entry.id}
-                    onClick={() => onSelect(index)}
-                  >
-                    <button
-                      className="min-w-0 cursor-pointer text-left"
-                      onClick={() => onSelect(index)}
-                      type="button"
-                    >
-                      <span className="block text-xs font-bold text-red">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <span className="block truncate text-base font-bold">
-                        {entry.title}
-                      </span>
-                      <span className="block truncate text-sm text-muted">
-                        {entry.sourceLabel}
-                      </span>
-                    </button>
-                    <Button
-                      aria-label={`Remove ${entry.title}`}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onRemove(entry.id)
-                      }}
-                      size="icon"
-                    >
-                      <Trash2 aria-hidden="true" size={16} />
-                    </Button>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <p className="rounded-panel border border-dashed border-line bg-surface p-4 text-sm font-semibold text-muted">
-              Add search results here when tonight needs a prepared order.
-            </p>
-          )}
+            return (
+              <div
+                className={[
+                  'grid cursor-pointer grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
+                  active
+                    ? 'border-blue/45 bg-blue/15 text-ink hover:border-blue/55 hover:bg-blue/20'
+                    : 'border-line bg-surface hover:border-saffron hover:bg-soft',
+                ].join(' ')}
+                key={entry.id}
+                onClick={() => onSelect(index)}
+              >
+                <button
+                  className="min-w-0 cursor-pointer text-left"
+                  onClick={() => onSelect(index)}
+                  type="button"
+                >
+                  <span className="block text-xs font-bold text-red">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="block truncate text-base font-bold">
+                    {entry.title}
+                  </span>
+                  <span className="block truncate text-sm text-muted">
+                    {entry.sourceLabel}
+                  </span>
+                </button>
+                <Button
+                  aria-label={`Remove ${entry.title}`}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onRemove(entry.id)
+                  }}
+                  size="icon"
+                >
+                  <Trash2 aria-hidden="true" size={16} />
+                </Button>
+              </div>
+            )
+          })}
         </div>
-      </aside>
+      ) : (
+        <p className="rounded-panel border border-dashed border-line bg-surface p-4 text-sm font-semibold text-muted">
+          Add search results here when tonight needs a prepared order.
+        </p>
+      )}
     </div>
   )
 }
 
-function SettingsDrawer({
-  onClose,
+function DisplaySettingsPanel({
   presenter,
 }: {
-  onClose: () => void
   presenter: ReturnType<typeof usePresenterSession>
 }) {
   const display = presenter.state.display
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/25">
-      <button
-        aria-label="Close display settings"
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-        type="button"
-      />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-[520px] flex-col border-l border-line bg-paper p-4 shadow-2xl">
-        <div className="flex items-center justify-between gap-3">
-          <SectionHeading eyebrow="Display" title="Output settings" />
-          <Button onClick={onClose}>Close</Button>
-        </div>
-
-        <div className="mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto">
-          <section>
-            <h2 className="text-sm font-bold">Layout</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {outputLookKinds.map((kind) => (
-                <LayoutChoice
-                  active={kind === display.outputLook}
-                  aria-label={`Use ${layoutCopy[kind].title} layout`}
-                  description={layoutCopy[kind].description}
-                  key={kind}
-                  meta={
-                    defaultOutputLooks[kind].allowTransparentBackground
-                      ? 'Keyable'
-                      : 'Fill'
-                  }
-                  onClick={() => presenter.setOutputLook(kind)}
-                  title={layoutCopy[kind].title}
-                />
-              ))}
-            </div>
-          </section>
-
-          <section className="grid gap-3 rounded-panel border border-line bg-surface p-3">
-            <h2 className="text-sm font-bold">Text</h2>
-            <FontStepper
-              label="Arabic"
-              onChange={(value) => presenter.setDisplay({ arabicFontSize: value })}
-              value={display.arabicFontSize}
+    <div className="space-y-5">
+      <section>
+        <h2 className="text-sm font-bold">Layout</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {outputLookKinds.map((kind) => (
+            <LayoutChoice
+              active={kind === display.outputLook}
+              aria-label={`Use ${layoutCopy[kind].title} layout`}
+              description={layoutCopy[kind].description}
+              key={kind}
+              meta={defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'}
+              onClick={() => presenter.setOutputLook(kind)}
+              title={layoutCopy[kind].title}
             />
-            <FontStepper
-              label="Translation"
-              onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
-              value={display.translationFontSize}
-            />
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-              <input
-                checked={display.autoResize}
-                onChange={(event) =>
-                  presenter.setDisplay({ autoResize: event.target.checked })
-                }
-                type="checkbox"
-              />
-              Auto resize oversized text
-            </label>
-          </section>
+          ))}
         </div>
-      </aside>
+      </section>
+
+      <section className="grid gap-3 rounded-panel border border-line bg-surface p-3">
+        <h2 className="text-sm font-bold">Text</h2>
+        <FontStepper
+          label="Arabic"
+          onChange={(value) => presenter.setDisplay({ arabicFontSize: value })}
+          value={display.arabicFontSize}
+        />
+        <FontStepper
+          label="Translation"
+          onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
+          value={display.translationFontSize}
+        />
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+          <input
+            checked={display.autoResize}
+            onChange={(event) =>
+              presenter.setDisplay({ autoResize: event.target.checked })
+            }
+            type="checkbox"
+          />
+          Auto resize oversized text
+        </label>
+      </section>
     </div>
   )
 }
