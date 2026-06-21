@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 
 import {
@@ -68,7 +68,10 @@ import {
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type { PresenterSearchFilter, PresenterSearchResult } from './services'
-import { resolvePresenterDisplayTemplate } from './services'
+import {
+  defaultPresenterDisplaySettings,
+  resolvePresenterDisplayTemplate,
+} from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type OperatorPanelTab = 'context' | 'playlist' | 'display' | 'create'
@@ -83,6 +86,21 @@ const searchFilterOptions: ReadonlyArray<{
   { label: 'Dua / Ziyarat', value: 'dua-ziyarat' },
   { label: 'Hadith', value: 'hadith' },
   { label: 'Created', value: 'created' },
+]
+
+const colorSwatches = [
+  '#000000',
+  '#111820',
+  '#223344',
+  '#2f2118',
+  '#ffffff',
+  '#f6e7bc',
+  '#fff7c2',
+  '#ffd166',
+  '#bde0fe',
+  '#c7f9cc',
+  '#d9b8ff',
+  '#f8b4b4',
 ]
 
 const layoutCopy = {
@@ -138,6 +156,7 @@ export function PresenterApp() {
   )
   const presenter = usePresenterSession(contentLibrary)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchFilterMenuRef = useRef<HTMLDivElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
@@ -191,6 +210,25 @@ export function PresenterApp() {
   useEffect(() => {
     storage?.setItem(operatorThemeStorageKey, operatorTheme)
   }, [operatorTheme, storage])
+
+  useEffect(() => {
+    if (!searchFilterMenuOpen) {
+      return
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (
+        event.target instanceof Node &&
+        !searchFilterMenuRef.current?.contains(event.target)
+      ) {
+        setSearchFilterMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+
+    return () => document.removeEventListener('pointerdown', handlePointerDown)
+  }, [searchFilterMenuOpen])
 
   useEffect(() => {
     let active = true
@@ -388,7 +426,7 @@ export function PresenterApp() {
               open={searchSectionOpen}
               title="Find and present"
             >
-              <div className="relative mt-4">
+              <div className="relative mt-4" ref={searchFilterMenuRef}>
                 <TextField
                   ref={searchInputRef}
                   label="Reference, title, or text"
@@ -1124,6 +1162,7 @@ function DisplaySettingsPanel({
   const [stylePickerOpen, setStylePickerOpen] = useState(false)
   const [styleCatalogExpanded, setStyleCatalogExpanded] = useState(false)
   const [styleSearchTerm, setStyleSearchTerm] = useState('')
+  const stylePickerRef = useRef<HTMLElement>(null)
   const automaticTemplateTitle = automaticTemplate?.family.title ?? 'Built-in default'
   const automaticTemplateMeta = display.templateFamilyId
     ? 'Source default'
@@ -1147,9 +1186,31 @@ function DisplaySettingsPanel({
     ? filterTemplateFamilies(templateFamilies, styleSearchTerm)
     : recommendedTemplateFamilies
 
+  useEffect(() => {
+    if (!stylePickerOpen) {
+      return
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (
+        event.target instanceof Node &&
+        !stylePickerRef.current?.contains(event.target)
+      ) {
+        setStylePickerOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+
+    return () => document.removeEventListener('pointerdown', handlePointerDown)
+  }, [stylePickerOpen])
+
   return (
     <div className="space-y-4">
-      <section className="rounded-panel border border-line bg-surface p-3">
+      <section
+        className="rounded-panel border border-line bg-surface p-3"
+        ref={stylePickerRef}
+      >
         <div className="grid gap-3 sm:grid-cols-[104px_minmax(0,1fr)_auto] sm:items-center">
           <TemplateThumbnail theme={activeTemplateTheme} />
           <div className="min-w-0">
@@ -1234,6 +1295,78 @@ function DisplaySettingsPanel({
             ) : null}
           </div>
         ) : null}
+      </section>
+
+      <section className="rounded-panel border border-line bg-surface p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold">Box and text colors</h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              Override the selected style for this session.
+            </p>
+          </div>
+          <Button
+            intent="quiet"
+            onClick={() =>
+              presenter.setDisplay({
+                panelBackgroundColor:
+                  defaultPresenterDisplaySettings.panelBackgroundColor,
+                panelBackgroundOpacity:
+                  defaultPresenterDisplaySettings.panelBackgroundOpacity,
+                arabicTextColor: defaultPresenterDisplaySettings.arabicTextColor,
+                translationTextColor:
+                  defaultPresenterDisplaySettings.translationTextColor,
+                metadataTextColor: defaultPresenterDisplaySettings.metadataTextColor,
+              })
+            }
+            size="sm"
+          >
+            Reset
+          </Button>
+        </div>
+        <div className="mt-3 grid gap-3">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <ColorControl
+              label="Box"
+              onChange={(value) => presenter.setDisplay({ panelBackgroundColor: value })}
+              value={display.panelBackgroundColor ?? '#000000'}
+            />
+            <ColorControl
+              label="Arabic"
+              onChange={(value) => presenter.setDisplay({ arabicTextColor: value })}
+              value={display.arabicTextColor ?? '#ffffff'}
+            />
+            <ColorControl
+              label="Translation"
+              onChange={(value) => presenter.setDisplay({ translationTextColor: value })}
+              value={display.translationTextColor ?? '#f6e7bc'}
+            />
+          </div>
+          <ColorControl
+            label="Metadata"
+            onChange={(value) => presenter.setDisplay({ metadataTextColor: value })}
+            value={display.metadataTextColor ?? '#b8b8b8'}
+          />
+          <label className="grid gap-1.5">
+            <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              <span>Box opacity</span>
+              <span>{display.panelBackgroundOpacity}%</span>
+            </span>
+            <input
+              aria-label="Box opacity"
+              className="w-full accent-saffron"
+              max={100}
+              min={0}
+              onChange={(event) =>
+                presenter.setDisplay({
+                  panelBackgroundOpacity: clamp(Number(event.target.value), 0, 100),
+                })
+              }
+              type="range"
+              value={display.panelBackgroundOpacity}
+            />
+          </label>
+        </div>
       </section>
 
       <section>
@@ -1352,6 +1485,139 @@ function LayoutOptionButton({
       </span>
     </button>
   )
+}
+
+function ColorControl({
+  label,
+  onChange,
+  value,
+}: {
+  label: string
+  onChange: (value: string) => void
+  value: string
+}) {
+  const inputId = useId()
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [draftValue, setDraftValue] = useState(value)
+  const normalizedValue = normalizeHexColor(value) ?? '#000000'
+  const validDraftValue = normalizeHexColor(draftValue)
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (event.target instanceof Node && !popoverRef.current?.contains(event.target)) {
+        setOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+
+    return () => document.removeEventListener('pointerdown', handlePointerDown)
+  }, [open])
+
+  function handleHexChange(nextValue: string): void {
+    setDraftValue(nextValue)
+
+    const normalizedColor = normalizeHexColor(nextValue)
+    if (normalizedColor) {
+      onChange(normalizedColor)
+    }
+  }
+
+  return (
+    <div className="relative grid gap-1.5" ref={popoverRef}>
+      <label
+        className="text-xs font-bold uppercase tracking-[0.1em] text-muted"
+        htmlFor={inputId}
+      >
+        {label}
+      </label>
+      <button
+        aria-expanded={open}
+        aria-label={`${label} color ${normalizedValue}`}
+        className="flex h-9 cursor-pointer items-center gap-2 rounded-compact border border-line bg-soft px-2 text-left transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+        onClick={() => {
+          setDraftValue(normalizedValue)
+          setOpen((value) => !value)
+        }}
+        type="button"
+      >
+        <span
+          aria-hidden="true"
+          className="size-5 shrink-0 rounded border border-line shadow-inner"
+          style={{ backgroundColor: normalizedValue }}
+        />
+        <span className="font-mono text-xs font-bold uppercase text-ink">
+          {normalizedValue}
+        </span>
+      </button>
+      {open ? (
+        <div className="absolute left-0 top-[calc(100%+6px)] z-50 w-[min(280px,calc(100vw-48px))] rounded-panel border border-line bg-surface p-3 shadow-2xl">
+          <div className="grid grid-cols-6 gap-1.5">
+            {colorSwatches.map((swatch) => {
+              const active = swatch === normalizedValue
+
+              return (
+                <button
+                  aria-label={`Use ${swatch}`}
+                  aria-pressed={active}
+                  className={[
+                    'size-8 cursor-pointer rounded-compact border transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+                    active ? 'border-ink ring-2 ring-saffron' : 'border-line',
+                  ].join(' ')}
+                  key={swatch}
+                  onClick={() => {
+                    setDraftValue(swatch)
+                    onChange(swatch)
+                  }}
+                  style={{ backgroundColor: swatch }}
+                  type="button"
+                />
+              )
+            })}
+          </div>
+          <div className="mt-3 grid gap-1.5">
+            <label
+              className="text-xs font-bold uppercase tracking-[0.1em] text-muted"
+              htmlFor={inputId}
+            >
+              Exact hex
+            </label>
+            <input
+              className={[
+                'h-9 rounded-compact border bg-surface px-2 font-mono text-sm font-bold uppercase text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-saffron/20',
+                validDraftValue ? 'border-line focus:border-saffron' : 'border-red',
+              ].join(' ')}
+              id={inputId}
+              inputMode="text"
+              onChange={(event) => handleHexChange(event.target.value)}
+              placeholder="#223344"
+              value={draftValue}
+            />
+            {!validDraftValue ? (
+              <span className="text-xs font-semibold text-red">
+                Use a 6 digit hex color, like #223344.
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function normalizeHexColor(value: string): string | null {
+  const normalized = value.trim().toLowerCase()
+
+  if (/^#[\da-f]{6}$/.test(normalized)) {
+    return normalized
+  }
+
+  return null
 }
 
 function TemplateChoice({

@@ -150,6 +150,13 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     translationFontSize:
       readPositiveNumber(value.translationFontSize) ??
       defaultPresenterDisplaySettings.translationFontSize,
+    panelBackgroundColor: readHexColor(value.panelBackgroundColor),
+    panelBackgroundOpacity:
+      readPercentage(value.panelBackgroundOpacity) ??
+      defaultPresenterDisplaySettings.panelBackgroundOpacity,
+    arabicTextColor: readHexColor(value.arabicTextColor),
+    translationTextColor: readHexColor(value.translationTextColor),
+    metadataTextColor: readHexColor(value.metadataTextColor),
     textFitMode:
       textFitMode === 'fixed' || textFitMode === 'bounded-autofit'
         ? textFitMode
@@ -184,4 +191,22 @@ function readBoolean(value: unknown): boolean | null {
 
 function readPositiveNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+}
+
+function readPercentage(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return null
+  }
+
+  return Math.min(Math.max(Math.round(value), 0), 100)
+}
+
+function readHexColor(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null
+  }
+
+  const normalizedValue = value.trim()
+
+  return /^#[0-9a-fA-F]{6}$/.test(normalizedValue) ? normalizedValue : null
 }

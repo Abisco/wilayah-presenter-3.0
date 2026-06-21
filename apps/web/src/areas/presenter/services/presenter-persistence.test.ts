@@ -30,6 +30,11 @@ describe('presenter session persistence', () => {
           autoResize: false,
           arabicFontSize: 52,
           translationFontSize: 28,
+          panelBackgroundColor: '#223344',
+          panelBackgroundOpacity: 42,
+          arabicTextColor: '#ffffff',
+          translationTextColor: '#f6e7bc',
+          metadataTextColor: '#cccccc',
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
@@ -70,6 +75,10 @@ describe('presenter session persistence', () => {
         display: {
           outputLook: 'not-real',
           arabicFontSize: -10,
+          panelBackgroundColor: 'not-a-color',
+          panelBackgroundOpacity: 300,
+          arabicTextColor: '#bad',
+          translationTextColor: '#f6e7bc',
         },
       },
     })
@@ -79,6 +88,10 @@ describe('presenter session persistence', () => {
     expect(state.display.outputLook).toBe('lower-third')
     expect(state.display.templateFamilyId).toBeNull()
     expect(state.display.arabicFontSize).toBe(46)
+    expect(state.display.panelBackgroundColor).toBeNull()
+    expect(state.display.panelBackgroundOpacity).toBe(100)
+    expect(state.display.arabicTextColor).toBeNull()
+    expect(state.display.translationTextColor).toBe('#f6e7bc')
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
 
