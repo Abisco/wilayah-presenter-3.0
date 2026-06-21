@@ -1,9 +1,9 @@
 # Phase 2: Corpus API Foundation
 
-Status: draft for review  
-Owner scope: personal open-source project  
-Date: 2026-06-20  
-Parent branch: after Phase 1 parity branch is accepted
+Status: ready for first implementation PR
+Owner scope: personal open-source project
+Date: 2026-06-21
+Parent branch: `main` after Phase 1 PR 12 merge
 
 ## Goal
 
@@ -15,6 +15,17 @@ the first customer and validation surface. The corpus/API layer exists so Quran,
 hadith, duas, ziyarat, custom text, and future noha/matam/marshiya works can be
 searched, queued, rendered, cached, and eventually shared through one coherent
 contract.
+
+## Phase Entry Gate
+
+Phase 2 may start because Phase 1 is complete and merged. The implementation
+must start from `main`, preserve the Phase 1 mock run, and keep the presenter
+usable while internals move behind corpus contracts.
+
+This phase starts with data contracts and adapters. It should not begin with a
+new UI surface, Supabase auth, public API deployment, AI, or public publishing.
+Those paths are intentionally protected by the corpus shape but remain out of
+scope.
 
 ## Product Decision
 
@@ -39,6 +50,22 @@ Do not:
 - require auth, organizations, or Supabase deployment to prove the contract
 - import large unreviewed corpuses without a source policy decision
 - let AI become a source of religious truth
+
+## Lean Phase Boundary
+
+The minimum valuable Phase 2 outcome is:
+
+- Quran content is available through a corpus repository instead of direct
+  Quran-specific app calls.
+- At least one dua/ziyarat proof and one hadith hierarchy proof normalize into
+  the same model.
+- Unified search can return Quran plus non-Quran results after visibility
+  filtering.
+- The presenter can queue and render a non-Quran fixture through the same
+  presentation adapter boundary without adding source-specific UI branches.
+
+Anything beyond that is deferred unless it is required to avoid a near-term
+rewrite.
 
 ## Why This Phase Exists
 
@@ -402,48 +429,164 @@ Playlist behavior remains a Wilayah Presenter frontend/session concern:
 
 ## Phase PR Atoms
 
-### PR 1: Phase Plan
+Keep each PR reviewable in one sitting. The default target is roughly 10 files
+or 500 changed lines. A larger PR needs a clear reason in its PR body and should
+usually become a stack.
 
-Goal: check in this plan and review it against the master plan.
+Every PR must include:
+
+- what changed and why
+- the files or package boundaries affected
+- tests run
+- whether Phase 1 mock-run behavior is affected
+- screenshots only when a UI change is included
+
+### PR 1: Phase Plan Finalization
+
+Goal: mark Phase 1 as complete, remove stale duplicate planning artifacts, and
+finalize this Phase 2 plan against the master plan.
+
+Likely files:
+
+- `docs/master-plan.md`
+- `docs/plans/README.md`
+- `docs/plans/phase-1-current-parity.md`
+- `docs/plans/phase-1-implementation-report.md`
+- `docs/plans/phase-2-corpus-api-foundation.md`
 
 Validation:
 
-- targeted Prettier on this file
+- targeted Prettier on edited docs
+- review that no stale duplicate plan files remain
 
-### PR 2: Corpus Domain Types
+### PR 2: Corpus Domain Vocabulary
 
 Goal: add corpus vocabulary to package boundaries without changing the UI.
 
 Likely files:
 
-- `packages/domain/src/*`
-- `packages/data/src/corpus/*`
+- `packages/domain/src/index.ts`
+- `packages/domain/src/corpus/*`
+- `packages/domain/src/corpus/*.test.ts`
 - `docs/architecture.md`
 - `docs/source-import-policy.md`
 
 Tests:
 
-- content kinds cover Quran, hadith, dua, ziyarat, custom text, deck content
-- source metadata validation rejects religious items without provenance
-- line roles support source, translation, transliteration, note, and chorus
+- content kinds cover Quran, hadith, dua, ziyarat, custom text, announcement,
+  noha, matam, marshiya, qasida, and saved deck-like content
+- source kinds distinguish Quran, Thaqalayn, duas.org, curated Shia library,
+  manual, and community/user sources without coupling UI to a provider
+- line roles support source, translation, transliteration, note, instruction,
+  and chorus
+- moderation states match this plan exactly
+- stable id helpers reject empty ids and avoid database-id shaped assumptions
 
-### PR 3: Corpus Repository Interface And Local Implementation
+### PR 3: Corpus Access And Validation Rules
 
-Goal: expose a unified repository over existing Quran data plus one non-Quran
-fixture.
+Goal: make visibility, moderation, and provenance explicit before search or
+presenter integration depends on the model.
+
+Likely files:
+
+- `packages/domain/src/corpus/*`
+- `packages/data/src/corpus/*`
+- `packages/importers/src/*`
+- `docs/source-import-policy.md`
 
 Tests:
 
-- search by Quran reference still works
-- search by text across Quran and non-Quran fixture works
-- `getWork`, `getPassage`, and `getItem` return stable objects
-- missing ids return safe nulls
-- search remains bounded for operator usability
+- public-approved corpus is visible to guest access
+- draft, review-pending, rejected, and archived items are hidden from guest
+  search
+- private workspace/personal items require matching access context
+- search filtering happens before ranking or snippets are produced
+- religious items without required source metadata fail validation
+- non-religious manual announcements can be valid with manual provenance
 
-### PR 4: Presenter Uses Corpus Service
+### PR 4: Local Corpus Repository Over Quran
+
+Goal: wrap the existing Phase 1 Quran source behind the `CorpusRepository`
+shape while keeping Phase 1 behavior unchanged.
+
+Likely files:
+
+- `packages/data/src/corpus/*`
+- `packages/data/src/quran/*`
+- `packages/domain/src/corpus/*`
+- `apps/web/src/areas/presenter/services/*`
+
+Tests:
+
+- Quran reference search still handles terms like `17:80`, `36`, and `Yasin`
+- Quran text search returns bounded results
+- `getItem`, `getWork`, and `getPassage` return stable objects for Quran data
+- missing ids return safe nulls
+- Ali Quli Qara'i metadata remains available as one translation layer, not the
+  only possible translation shape
+- Phase 1 Quran navigation and virtual Bismillah tests still pass
+
+### PR 5: Dua/Ziyarat And Hadith Fixture Adapters
+
+Goal: prove that non-Quran sources normalize into the same work/passage/line
+model before broad importing begins.
+
+Likely files:
+
+- `packages/data/src/corpus/fixtures/*`
+- `packages/data/src/corpus/adapters/*`
+- `packages/data/src/corpus/*.test.ts`
+- `docs/source-import-policy.md`
+
+Fixtures:
+
+- Ziyarat Ashura from duas.org, with Arabic, English, transliteration, and
+  instructions/context metadata separate from recited text
+- a small manually scrubbed Al-Kafi / Thaqalayn sample that proves series,
+  volume, book, chapter/section, and hadith hierarchy
+
+Tests:
+
+- Ziyarat Ashura lines keep layer roles, language, direction, and order
+- Ziyarat Ashura instructions are metadata by default, not live output lines
+- Al-Kafi hierarchy can be addressed at work, passage, and line levels
+- hadith source metadata includes Thaqalayn/source provenance
+- non-Quran passages can become content items without Quran-only assumptions
+
+### PR 6: Unified Search And Ranking Policy
+
+Goal: search across Quran and the non-Quran fixtures through one policy that is
+easy to tune after operator testing.
+
+Likely files:
+
+- `packages/data/src/corpus/*`
+- `packages/domain/src/corpus/*`
+- `packages/test-utils/src/*`
+
+Tests:
+
+- unified search returns Quran, dua/ziyarat, and hadith result types
+- visibility filtering runs before ranking and snippets
+- ranking starts with Quran, dua/ziyarat, hadith, then other sources, but the
+  policy is configurable
+- query matches can come from source text, translation, transliteration, title,
+  tags, or reference labels
+- empty and very broad queries stay bounded for operator use
+- result ids remain stable and human-readable
+
+### PR 7: Presenter Uses Corpus Service
 
 Goal: route the Phase 1 presenter through the corpus service without changing
 operator behavior.
+
+Likely files:
+
+- `apps/web/src/areas/presenter/services/*`
+- `apps/web/src/areas/presenter/hooks/*`
+- `apps/web/src/areas/presenter/presenter-app.tsx`
+- `packages/presenter/src/*`
+- `packages/data/src/corpus/*`
 
 Tests:
 
@@ -451,17 +594,29 @@ Tests:
 - Quran Browse Mode still uses Quran navigation correctly
 - Playlist entries can hold a non-Quran fixture content item
 - presentation frames remain deterministic
+- search result actions still support `Present now` and `Add to playlist`
+- output route still defaults to `Al-Fatihah 1:1` when no state exists
 
-### PR 5: API Contract Draft And Fixture Endpoint Shape
+### PR 8: API Contract Draft And Import CLI Shape
 
-Goal: document and optionally implement a private/local API-shaped service layer
-without launching a public API.
+Goal: document and lightly test the future API/CLI shape without launching a
+public API or automatic import jobs.
+
+Likely files:
+
+- `packages/data/src/corpus/*`
+- `packages/importers/src/*`
+- `docs/architecture.md`
+- `docs/source-import-policy.md`
+- `docs/plans/phase-2-corpus-api-foundation.md`
 
 Tests:
 
 - response serialization is stable
 - ids do not leak storage-specific implementation details
 - schema snapshots or contract tests cover search/item/work/passage responses
+- importer validation reports source, language, moderation, and provenance gaps
+- CLI/report output is readable enough for an LLM or maintainer to inspect
 
 ## Success Criteria
 
@@ -481,10 +636,28 @@ Phase 2 is complete only when all of these are true:
 
 ## Implementation Questions To Answer Before Coding
 
-1. Which exact Al-Kafi chapter or section should be the first fixture?
-2. What should the first CLI refresh command be named and what report should it
-   print for LLM/maintainer review?
-3. What scoring signals should search ranking consider after the first trial?
+No user-blocking questions remain before PR 2 can start.
+
+Implementation-owned questions:
+
+1. Which small Al-Kafi chapter or section is easiest to scrub while preserving
+   the series/volume/book/chapter/hadith hierarchy?
+2. What should the first CLI refresh command be named, and what exact summary
+   should it print for LLM/maintainer review?
+3. What scoring signals should search ranking expose after the first trial?
+
+Ask the user only if the source choice changes religious meaning, public
+positioning, cost, or scope. Do not block implementation merely because several
+valid fixture candidates exist.
+
+## What Is Needed From The User
+
+Nothing is needed before PR 2.
+
+Before PR 5, the user should review the selected Ziyarat Ashura and Al-Kafi
+fixture sources if the implementer is unsure about source quality or section
+choice. No Supabase secrets, PostHog setup, Sentry setup, AI key, or production
+domain change is required for Phase 2.
 
 ## User Decisions Captured
 
