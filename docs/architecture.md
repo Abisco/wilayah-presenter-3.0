@@ -178,6 +178,9 @@ Core future tables:
 - corpus_passages
 - corpus_lines
 - corpus_sources
+- recommendation_rules
+- recommendation_dismissals
+- workspace_calendar_settings
 - playlists
 - playlist_entries
 - output_templates
@@ -190,6 +193,13 @@ Core future tables:
 
 Guest-local mode stores equivalent local drafts in browser storage and later in
 desktop filesystem storage.
+
+Future contextual suggestions should be data-driven, not hardcoded in UI
+components. A recommendation rule should connect a reviewed content item, tag,
+or corpus work to a condition such as day of week, Hijri date range, Gregorian
+date range, workspace pin, or recurring local program. Rule evaluation must
+accept an access context and calendar context so private workspace content does
+not leak into guest/public suggestion surfaces.
 
 ## Desktop Strategy
 
