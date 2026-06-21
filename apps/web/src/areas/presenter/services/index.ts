@@ -45,14 +45,22 @@ export {
   getPhaseOneContentItem,
   searchPhaseOneContent,
 } from './phase-one-content'
-export { searchPresenterContentLibrary } from './presenter-content-search'
+export {
+  rankPresenterSearchResults,
+  searchLocalPresenterContent,
+  searchPresenterContentLibrary,
+} from './presenter-content-search'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
 export type {
   PresenterHotkeyAction,
   PresenterKeyboardDescriptor,
 } from './presenter-hotkeys'
 export type { PhaseOneQuranLibrary } from './phase-one-content'
-export type { PresenterSearchResult } from './presenter-search'
+export type {
+  PresenterSearchFilter,
+  PresenterSearchOptions,
+  PresenterSearchResult,
+} from './presenter-search'
 export type {
   PresenterDisplaySettings,
   PresenterMode,

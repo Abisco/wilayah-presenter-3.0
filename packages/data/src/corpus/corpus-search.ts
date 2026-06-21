@@ -16,6 +16,7 @@ import type {
 
 export interface CorpusSearchRankingPolicy {
   workKindOrder: readonly CorpusWorkKind[]
+  matchedFieldWeights?: Partial<Record<CorpusMatchedField, number>>
 }
 
 export const defaultCorpusSearchRankingPolicy: CorpusSearchRankingPolicy = {
@@ -32,6 +33,15 @@ export const defaultCorpusSearchRankingPolicy: CorpusSearchRankingPolicy = {
     'custom_text',
     'saved_deck',
   ],
+  matchedFieldWeights: {
+    reference: 700,
+    title: 600,
+    source_text: 420,
+    translation: 380,
+    transliteration: 320,
+    tag: 260,
+    source: 120,
+  },
 }
 
 export interface CreateInMemoryCorpusRepositoryInput {
@@ -189,6 +199,14 @@ export function rankCorpusSearchResults(
   rankingPolicy: CorpusSearchRankingPolicy = defaultCorpusSearchRankingPolicy,
 ): readonly CorpusSearchResult[] {
   return [...results].sort((left, right) => {
+    const fieldScore =
+      getCorpusFieldScore(right, rankingPolicy) -
+      getCorpusFieldScore(left, rankingPolicy)
+
+    if (fieldScore !== 0) {
+      return fieldScore
+    }
+
     const leftKindRank = getKindRank(left.item.work.kind, rankingPolicy)
     const rightKindRank = getKindRank(right.item.work.kind, rankingPolicy)
 
@@ -280,7 +298,12 @@ function matchesLine(line: CorpusLine, normalizedTerm: string): boolean {
 }
 
 function matches(value: string | undefined, normalizedTerm: string): boolean {
-  return normalizeCorpusSearchTerm(value ?? '').includes(normalizedTerm)
+  const normalizedValue = normalizeCorpusSearchTerm(value ?? '')
+
+  return (
+    normalizedValue.includes(normalizedTerm) ||
+    normalizedTerm.split(' ').every((token) => normalizedValue.includes(token))
+  )
 }
 
 function normalizeCorpusSearchTerm(value: string): string {
@@ -289,9 +312,23 @@ function normalizeCorpusSearchTerm(value: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u064b-\u065f\u0670]/g, '')
+    .replace(/\u0640/g, '')
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/\s+/g, ' ')
+}
+
+function getCorpusFieldScore(
+  result: CorpusSearchResult,
+  rankingPolicy: CorpusSearchRankingPolicy,
+): number {
+  const weights =
+    rankingPolicy.matchedFieldWeights ??
+    defaultCorpusSearchRankingPolicy.matchedFieldWeights ??
+    {}
+
+  return Math.max(...result.matchedFields.map((field) => weights[field] ?? 0), 0)
 }
 
 function getKindRank(

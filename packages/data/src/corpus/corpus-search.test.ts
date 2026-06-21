@@ -132,6 +132,23 @@ describe('unified corpus search', () => {
     ).resolves.toMatchObject([{ matchedFields: ['source'] }])
   })
 
+  it('matches query tokens out of order for operators typing fragments', async () => {
+    const repository = createInMemoryCorpusRepository({
+      items: reviewFixtureItems,
+    })
+
+    await expect(
+      repository.search({ term: 'yourself prostrate' }, reviewAccess),
+    ).resolves.toMatchObject([
+      {
+        item: {
+          id: 'ziyarat:ashura:passage:133',
+        },
+        matchedFields: ['source_text'],
+      },
+    ])
+  })
+
   it('honors source and work filters', async () => {
     const repository = createInMemoryCorpusRepository({
       items: reviewFixtureItems,
@@ -166,6 +183,21 @@ describe('unified corpus search', () => {
     }).map((result) => result.item.work.kind)
 
     expect([...new Set(rerankedKinds)]).toEqual(['hadith', 'ziyarat', 'quran'])
+  })
+
+  it('uses field weights before kind ranking', () => {
+    const rankedKinds = rankCorpusSearchResults([
+      {
+        item: createZiyaratAshuraFixture(),
+        matchedFields: ['translation'],
+      },
+      {
+        item: createAlKafiHadithFixture(),
+        matchedFields: ['title'],
+      },
+    ]).map((result) => result.item.work.kind)
+
+    expect(rankedKinds).toEqual(['hadith', 'ziyarat'])
   })
 
   it('returns items, works, passages, and sources from the matching child repository', async () => {

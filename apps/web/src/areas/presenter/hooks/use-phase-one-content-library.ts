@@ -15,6 +15,7 @@ import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 import { corpusItemToPresenterContentItem } from '../services/corpus-presenter-adapter'
 import { searchPresenterContentLibrary } from '../services/presenter-content-search'
 import { createReviewPresenterCorpusLibrary } from '../services/presenter-corpus-library'
+import type { PresenterSearchOptions } from '../services/presenter-search'
 import type { PresenterSearchResult } from '../services/presenter-search'
 
 export type PhaseOneContentLibraryStatus = 'loading' | 'ready' | 'error'
@@ -23,7 +24,10 @@ export interface PhaseOneContentLibrary {
   items: readonly ContentItem[]
   quran: PhaseOneQuranLibrary
   searchable: PhaseOneQuranLibrary
-  searchContent: (term: string) => Promise<readonly PresenterSearchResult[]>
+  searchContent: (
+    term: string,
+    options?: PresenterSearchOptions,
+  ) => Promise<readonly PresenterSearchResult[]>
   status: PhaseOneContentLibraryStatus
   errorMessage: string | null
 }
@@ -87,10 +91,10 @@ function createPhaseOneContentLibrary(
     items,
     quran: quranLibrary,
     searchable: createPhaseOneQuranLibraryFromItems(items, quranLibrary.chapters),
-    searchContent: (term) =>
+    searchContent: (term, options) =>
       searchPresenterContentLibrary(term, {
         quran: quranLibrary,
         corpus: reviewCorpusSearchLibrary,
-      }),
+      }, options),
   }
 }
