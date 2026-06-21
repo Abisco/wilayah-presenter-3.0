@@ -6,11 +6,23 @@ import type {
   CorpusSource,
 } from '@wilayah/domain'
 
+import { alKafiKnowledgeChapterHadiths } from './al-kafi-source-data'
+
 const source: CorpusSource = {
   sourceKind: 'thaqalayn',
   name: 'Thaqalayn',
   citationLabel: 'Al-Kafi, Volume 1, Book 2, Chapter 1, Hadith 1',
   url: 'https://thaqalayn.net/hadith/1/2/1/1',
+  importedAt: '2026-06-21T00:00:00.000Z',
+  translator: 'Muhammad Sarwar',
+  usage: 'review_required',
+}
+
+const chapterSource: CorpusSource = {
+  sourceKind: 'thaqalayn',
+  name: 'Thaqalayn',
+  citationLabel: 'Al-Kafi, Volume 1, Book 2, Chapter 1',
+  url: 'https://thaqalayn.net/book/1',
   importedAt: '2026-06-21T00:00:00.000Z',
   translator: 'Muhammad Sarwar',
   usage: 'review_required',
@@ -139,5 +151,102 @@ export function createAlKafiHadithFixture(): CorpusContentItem {
         },
       ],
     },
+  }
+}
+
+export function createAlKafiKnowledgeChapterFixtures(): readonly CorpusContentItem[] {
+  return alKafiKnowledgeChapterHadiths.map((hadith) => {
+    const hadithNumber = String(hadith.number)
+    const sortKey = String(hadith.number).padStart(3, '0')
+    const hadithPassageId = createCorpusId(chapterId, 'hadith', hadithNumber)
+    const hadithSource = createAlKafiHadithSource(hadith.number, hadith.thaqalaynUrl)
+
+    return {
+      id: hadithPassageId,
+      work: createAlKafiKnowledgeChapterWork(),
+      passage: {
+        id: hadithPassageId,
+        workId: chapterId,
+        kind: 'hadith',
+        referenceLabel: `Hadith ${hadith.number}, Book 2, Chapter 1`,
+        sortKey: `001:002:001:${sortKey}`,
+        lines: [
+          {
+            id: createCorpusId(hadithPassageId, 'source', '1'),
+            role: 'source',
+            text: hadith.arabic,
+            language: 'ar',
+            direction: 'rtl',
+          },
+        ],
+        translations: [
+          {
+            id: createCorpusId(hadithPassageId, 'translation-layer', 'en-sarwar'),
+            language: 'en',
+            direction: 'ltr',
+            source: hadithSource,
+            translator: 'Muhammad Sarwar',
+            lines: [
+              {
+                id: createCorpusId(hadithPassageId, 'translation', 'en', '1'),
+                role: 'translation',
+                text: hadith.english,
+                language: 'en',
+                direction: 'ltr',
+              },
+            ],
+          },
+        ],
+        tags: [],
+        hierarchy: [
+          ...hierarchy,
+          {
+            id: hadithPassageId,
+            kind: 'passage',
+            label: `Hadith ${hadith.number}`,
+            number: hadith.number,
+            sourceReference: `1/2/1/${hadith.number}`,
+          },
+        ],
+      },
+    }
+  })
+}
+
+function createAlKafiKnowledgeChapterWork(): CorpusContentItem['work'] {
+  return {
+    id: chapterId,
+    kind: 'hadith',
+    title: 'Chapter on the necessity to seek knowledge and the recommendations to learn',
+    subtitle: 'Al-Kafi | Volume 1 | Book 2 | Chapter 1',
+    language: 'ar',
+    source: chapterSource,
+    tags: [
+      {
+        id: createCorpusId(chapterId, 'tag', 'knowledge'),
+        label: 'Knowledge',
+        category: 'topic',
+      },
+      {
+        id: createCorpusId(chapterId, 'tag', 'al-kafi'),
+        label: 'Al-Kafi',
+        category: 'ritual',
+      },
+    ],
+    moderationState: 'review_pending',
+    owner: { type: 'local' },
+    hierarchy,
+  }
+}
+
+function createAlKafiHadithSource(number: number, url: string): CorpusSource {
+  return {
+    sourceKind: 'thaqalayn',
+    name: 'Thaqalayn',
+    citationLabel: `Al-Kafi, Volume 1, Book 2, Chapter 1, Hadith ${number}`,
+    url,
+    importedAt: '2026-06-21T00:00:00.000Z',
+    translator: 'Muhammad Sarwar',
+    usage: 'review_required',
   }
 }

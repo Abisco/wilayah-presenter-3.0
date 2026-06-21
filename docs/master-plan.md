@@ -185,6 +185,9 @@ simple presentation tool than an admin dashboard or control booth:
 - lower-third mode remains easy for regular mosque livestream use
 - live output preview should stay in sight without requiring page-level scroll,
   but should not make the whole app feel like a technical broadcast console
+- on mobile, the preview should stay fixed while search, playlist, and settings
+  controls share one scrollable area below it so expanded controls never cover
+  the live preview
 - advanced settings, hotkeys, source filters, and layout controls should move
   into menus, drawers, command palettes, or visual controls when they are not
   needed immediately
@@ -362,8 +365,9 @@ Must ship:
 - initial unified search contract across Quran, a dua proof, and at least some
   Thaqalayn hadith coverage
 - Ziyarat Ashura as the first dua/ziyarat proof, including all recitable
-  passages with duas.org Arabic, English, transliteration, and
-  instructions/context metadata separate from live recited text
+  passages with duas.org Arabic, English, transliteration, and ordered
+  recitation instructions shown by default, while background/context remains
+  metadata separate from live recited text
 - a full manually scrubbed Al-Kafi chapter through Thaqalayn to prove series,
   volume, book, chapter/section, and hadith hierarchy
 - line-by-line addressing plus grouped passages, with line-by-line preferred for

@@ -121,9 +121,10 @@ Ziyarat and dua works should be able to hold optional informational material for
 future educational surfaces, such as background, etiquette, recommended context,
 instructions, or source notes. This information should be separate from the
 recited/presented text so a curious user can read it without polluting live
-output. Instructions should be metadata by default, not presentable content,
-though a future UI may allow an operator to intentionally turn an instruction
-into an instruction slide.
+output. Recitation instructions that occur in sequence, such as repeat counts or
+prostration prompts, are presentable by default as ordered instruction passages
+because operators need them while advancing through a dua or ziyarat.
+Background notes, etiquette, and source context remain work metadata.
 
 Suggested fields:
 
@@ -573,7 +574,8 @@ Likely files:
 Fixtures:
 
 - representative Ziyarat Ashura passage from duas.org, with Arabic, English,
-  transliteration, and instructions/context metadata separate from recited text
+  transliteration, ordered recitation instructions, and background/context
+  metadata separate from recited text
 - representative manually scrubbed Al-Kafi / Thaqalayn passage that proves
   series, volume, book, chapter/section, individual hadith, and stable
   hierarchy
@@ -581,7 +583,8 @@ Fixtures:
 Tests:
 
 - Ziyarat Ashura lines keep layer roles, language, direction, and order
-- Ziyarat Ashura instructions are metadata by default, not live output lines
+- Ziyarat Ashura ordered instructions are represented as presentable instruction
+  passages while background/context notes remain metadata
 - Al-Kafi hierarchy can be addressed at work, passage, and line levels
 - hadith source metadata includes Thaqalayn/source provenance
 - non-Quran passages can become content items without Quran-only assumptions
@@ -602,12 +605,12 @@ Tests:
 
 - all recitable Ziyarat Ashura passages from the selected source are represented
   in stable order
-- duas.org instructions/context remain work metadata unless explicitly turned
-  into presenter content
+- ordered duas.org recitation instructions are represented in the same browse
+  sequence and shown by default, while background/context remains work metadata
 - the selected Al-Kafi chapter includes every hadith in that chapter with stable
   ids and sort keys
-- source navigation returns previous/next within Ziyarat Ashura and within the
-  Al-Kafi chapter
+- stable sort keys provide the ordered sequence needed for source navigation in
+  Ziyarat Ashura and within the Al-Kafi chapter
 - search can find terms from later Ziyarat Ashura passages and later hadith in
   the selected chapter
 
@@ -652,6 +655,8 @@ Tests:
 - Browse Mode still uses Quran navigation correctly for Quran content
 - Browse Mode can navigate Ziyarat Ashura passages and hadith within the
   selected Al-Kafi chapter
+- Browse Mode lands on ordered dua/ziyarat instruction passages, such as repeat
+  or sajdah prompts, instead of silently skipping them
 - Playlist entries can hold a non-Quran fixture content item
 - presentation frames remain deterministic
 - search result actions still support `Present now` and `Add to playlist`
