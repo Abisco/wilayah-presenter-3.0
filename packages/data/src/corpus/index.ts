@@ -20,7 +20,12 @@ export {
   rankCorpusSearchResults,
 } from './corpus-search'
 export type { CorpusSearchRankingPolicy } from './corpus-search'
-export { createAlKafiHadithFixture, createZiyaratAshuraFixture } from './fixtures'
+export {
+  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
+  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
+} from './fixtures'
 
 export function filterVisibleCorpusWorks(
   works: readonly CorpusWork[],
