@@ -776,8 +776,10 @@ domain change is required for Phase 2.
   access context now; connect it to real users/workspaces later.
 - Duas/ziyarat should support both line-by-line addressing and grouped
   passages, with line-by-line generally preferred.
-- Instructions are metadata by default, but can become intentionally presentable
-  later.
+- Recitation instructions that occur in the source sequence, such as repeat
+  counts or sajdah/prostration prompts, are presentable by default. Background,
+  etiquette, source notes, and explanatory context remain metadata unless a
+  later content model explicitly promotes them to presentable passages.
 - Private content can appear in unified search when the access context allows
   it, but it must be clearly scoped and filtered before ranking.
 - Initial moderation states should be `draft`, `private`, `review_pending`,
