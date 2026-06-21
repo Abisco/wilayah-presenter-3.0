@@ -31,7 +31,11 @@ import {
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
-import { CustomContentDialog, useLocalCustomContentLibrary } from '../custom-content'
+import {
+  CustomContentDialog,
+  useLocalCustomContentLibrary,
+  useLocalCustomContentTemplates,
+} from '../custom-content'
 import { OutputPreviewFrame } from './components'
 import {
   usePhaseOneContentLibrary,
@@ -76,6 +80,7 @@ const layoutCopy = {
 export function PresenterApp() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const customContentLibrary = useLocalCustomContentLibrary()
+  const customContentTemplates = useLocalCustomContentTemplates()
   const contentLibrary = useMemo(
     () => ({
       ...phaseOneContentLibrary,
@@ -469,7 +474,9 @@ export function PresenterApp() {
             setCustomContentOpen(false)
           }}
           onSave={customContentLibrary.saveContent}
+          onSaveTemplate={customContentTemplates.saveTemplate}
           open
+          templates={customContentTemplates.templates}
         />
       ) : null}
     </main>

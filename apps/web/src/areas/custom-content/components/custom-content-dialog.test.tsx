@@ -2,7 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { CustomContentDialog } from './custom-content-dialog'
-import { createContentItemFromCustomDraft, createCustomContentDraft } from '../services'
+import {
+  createContentItemFromCustomDraft,
+  createCustomContentDraft,
+  starterCustomContentTemplates,
+} from '../services'
 import type { CustomContentDraftInput } from '../services'
 
 const input: CustomContentDraftInput = {
@@ -25,16 +29,21 @@ describe('CustomContentDialog', () => {
         onClose={() => undefined}
         onPresentNow={() => undefined}
         onSave={() => createPreviewCustomContentItem()}
+        onSaveTemplate={() => starterCustomContentTemplates[0]!}
         open
+        templates={starterCustomContentTemplates}
       />,
     )
 
     expect(html).toContain('role="dialog"')
     expect(html).toContain('Custom text')
+    expect(html).toContain('Templates')
+    expect(html).toContain('Parking / towing')
     expect(html).toContain('Alert')
     expect(html).toContain('Text')
     expect(html).toContain('Note')
     expect(html).toContain('Alert banner')
+    expect(html).toContain('Save template')
     expect(html).toContain('Present')
   })
 
