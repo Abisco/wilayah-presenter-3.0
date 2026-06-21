@@ -1,6 +1,32 @@
 import { canAccessCorpusWork } from '@wilayah/domain'
 import type { CorpusAccessContext, CorpusWork } from '@wilayah/domain'
 
+export type {
+  CorpusMatchedField,
+  CorpusRepository,
+  CorpusSearchQuery,
+  CorpusSearchResult,
+  CorpusSourceSummary,
+} from './corpus-repository'
+export {
+  createQuranCorpusRepository,
+  defaultQuranCorpusAccess,
+  quranVerseToCorpusItem,
+} from './quran-corpus-repository'
+export {
+  createCompositeCorpusRepository,
+  createInMemoryCorpusRepository,
+  defaultCorpusSearchRankingPolicy,
+  rankCorpusSearchResults,
+} from './corpus-search'
+export type { CorpusSearchRankingPolicy } from './corpus-search'
+export {
+  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
+  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
+} from './fixtures'
+
 export function filterVisibleCorpusWorks(
   works: readonly CorpusWork[],
   access: CorpusAccessContext,
