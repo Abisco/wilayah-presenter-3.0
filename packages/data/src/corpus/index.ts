@@ -13,6 +13,7 @@ export {
   defaultQuranCorpusAccess,
   quranVerseToCorpusItem,
 } from './quran-corpus-repository'
+export { createAlKafiHadithFixture, createZiyaratAshuraFixture } from './fixtures'
 
 export function filterVisibleCorpusWorks(
   works: readonly CorpusWork[],
