@@ -691,6 +691,11 @@ Tests:
 - importer validation reports source, language, moderation, and provenance gaps
 - CLI/report output is readable enough for an LLM or maintainer to inspect
 
+Decision: the first manual review command should be named
+`pnpm corpus:review path/to/import.json`. Phase 2 only defines the report shape
+and tests it; a later PR can wire it to a real CLI after import files and
+storage are decided.
+
 ## Success Criteria
 
 Phase 2 is complete only when all of these are true:

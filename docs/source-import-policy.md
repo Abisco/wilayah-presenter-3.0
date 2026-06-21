@@ -37,6 +37,17 @@ Recommended flow:
 AI may help normalize, split, tag, or suggest cleanup. AI must not become the
 source of truth.
 
+First manual review command shape:
+
+```sh
+pnpm corpus:review path/to/import.json
+```
+
+This command is a planned CLI surface, not a Phase 2 automatic job. Its output
+should be a plain review report with source, import timestamp, item/work/passage
+counts, moderation counts, language counts, errors, and warnings. Agents should
+be able to run it and understand whether an import is ready for human review.
+
 ## Corpus API Readiness
 
 The internal corpus layer may later become a public API, so imports must avoid

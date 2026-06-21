@@ -21,6 +21,25 @@ export {
 } from './corpus-search'
 export type { CorpusSearchRankingPolicy } from './corpus-search'
 export {
+  createCorpusApiSearchResponse,
+  createCorpusApiSourcesResponse,
+  serializeCorpusContentItem,
+  serializeCorpusPassage,
+  serializeCorpusSearchResult,
+  serializeCorpusWork,
+} from './corpus-api-contract'
+export type {
+  CorpusApiContentItemResponse,
+  CorpusApiLineResponse,
+  CorpusApiPassageResponse,
+  CorpusApiSearchResponse,
+  CorpusApiSearchResultResponse,
+  CorpusApiSourceResponse,
+  CorpusApiSourcesResponse,
+  CorpusApiTranslationResponse,
+  CorpusApiWorkResponse,
+} from './corpus-api-contract'
+export {
   createAlKafiHadithFixture,
   createAlKafiKnowledgeChapterFixtures,
   createZiyaratAshuraFixture,

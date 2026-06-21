@@ -56,6 +56,19 @@ The corpus boundary should be API-shaped even before a public API exists:
 - expose pure source data that another app could consume without inheriting
   Wilayah Presenter rendering behavior
 
+Future HTTP shape:
+
+- `GET /api/corpus/search?q=&limit=&sourceKind=&workKind=`
+- `GET /api/corpus/items/:id`
+- `GET /api/corpus/works/:id`
+- `GET /api/corpus/passages/:id`
+- `GET /api/corpus/sources`
+
+These routes are not public in Phase 2. The app should first prove the response
+shape through pure serializers and contract tests, then bind the same shape to a
+real backend only after auth, moderation, rate limiting, and source rights are
+settled.
+
 Every corpus lookup should accept an access context, even before auth exists.
 Phase 2 may pass a guest/public-only context, but repository contracts should
 not assume all content is globally visible. Real users, workspace memberships,
@@ -68,6 +81,18 @@ moderation, schema versioning, rate limits, and privacy rules are documented.
 Wilayah Presenter may adapt corpus data into presentation frames inside its own
 app/service layer. That rendering adapter is not part of the future public
 corpus API.
+
+Manual import review should start with a readable report shape before automatic
+jobs. The first future CLI command should be:
+
+```sh
+pnpm corpus:review path/to/import.json
+```
+
+The report should summarize source, item/work/passage counts, languages,
+moderation states, validation errors, and warnings. It must be readable by both
+a maintainer and an LLM agent before any imported religious corpus content is
+approved or published.
 
 ## Backend Layer
 
