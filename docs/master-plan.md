@@ -296,6 +296,10 @@ Phase 2 should start from `main` with the corpus/API-shaped data layer. It must
 keep Phase 1 presenter behavior intact while moving content lookup/search
 behind source-agnostic corpus contracts.
 
+After Phase 2, add a small Phase 2.5 feedback loop before the next large
+feature phase. The goal is to make beta feedback visible to the maintainer and
+future LLM agents while the app is still changing quickly.
+
 ### Phase 0: Foundation And Guardrails
 
 Goal: create the repo, docs, contracts, tooling, and provider decisions needed
@@ -428,6 +432,56 @@ Success criteria:
   boundary and internal API shape
 - docs clearly state what is public, private, source-derived, user-created, and
   publishable
+
+### Phase 2.5: Feedback And Bug Intake
+
+Goal: give beta users a low-friction way to report bugs and send product
+feedback from inside the app, so issues are not lost in texts, calls, or mosque
+group chats.
+
+This should stay lean. It is an intake loop, not a full support desk.
+
+Must ship:
+
+- in-app `Report bug` action
+- in-app `Send feedback` action
+- separate report types for bugs and general feedback
+- optional screenshot/context attachment if technically cheap and privacy-safe
+- optional contact field for follow-up
+- app version, route, browser/device basics, selected output layout, and recent
+  non-sensitive presentation state where useful
+- private destination that the project owner can read
+- format that an LLM agent can read and summarize later
+- clear user-facing note that reports may be reviewed by the maintainer and AI
+  tooling
+
+Provider options to decide during the phase:
+
+- Notion database: strong first candidate because it is private, human-readable,
+  easy to triage, and friendly for future LLM/agent review.
+- Supabase table: better long-term system of record once auth/workspaces exist.
+- GitHub Issues: useful for public technical bugs, but not ideal for mosque
+  feedback, screenshots, or potentially private service context.
+- Email/webhook: simple fallback if provider setup blocks progress.
+- Sentry/PostHog: useful supporting context for errors and product behavior,
+  but not the primary human-readable feedback queue.
+
+Must not ship until:
+
+- spam/abuse protection is considered for anonymous reports
+- private reports are not posted to public GitHub by default
+- screenshots or contextual payloads avoid religious/private content unless the
+  user explicitly includes them
+- provider secrets are kept server-side
+- report submission failure never disrupts presenting
+
+Success criteria:
+
+- a beta user can submit a bug in under 30 seconds
+- a beta user can submit a product suggestion separately from a bug
+- the maintainer can review reports in one place
+- a future agent can read the queue and produce a useful summary or task list
+- feedback intake works before full accounts/workspaces are required
 
 ### Phase 3: Custom Text, Templates, Hadith, Dua, Ziyarat
 

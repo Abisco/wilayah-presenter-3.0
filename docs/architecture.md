@@ -190,10 +190,19 @@ Core future tables:
 - ai_usage_events
 - moderation_reviews
 - admin_data_edits
+- feedback_reports
+- feedback_events
 - audit_events
 
 Guest-local mode stores equivalent local drafts in browser storage and later in
 desktop filesystem storage.
+
+Feedback intake should be provider-adapted. The presenter UI should call an
+application service that accepts a typed bug report or product feedback payload,
+then sends it to the configured destination, such as Notion, Supabase, email, or
+another webhook. Provider-specific API code must stay outside UI components so
+the project can start with the cheapest useful intake destination and move to a
+database-backed queue later.
 
 Platform super admin tooling should use the same application authorization
 layer as user-facing workflows rather than direct database edits. Admin views
