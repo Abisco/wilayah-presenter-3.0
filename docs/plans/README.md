@@ -12,6 +12,8 @@ Every phase must have a checked-in plan before implementation starts.
   corpus internals before hadith/dua/deck expansion.
 - `phase-2-implementation-report.md`: completion summary for the static
   no-database Phase 2 corpus foundation stack.
+- `phase-2-5-feedback-intake.md`: planned lightweight bug and feedback intake
+  loop for beta users before heavier Phase 3 work.
 
 ## Required Flow
 
