@@ -15,6 +15,11 @@ export interface PresenterDisplaySettings {
   showTranslation: boolean
   arabicFontSize: number
   translationFontSize: number
+  panelBackgroundColor: string | null
+  panelBackgroundOpacity: number
+  arabicTextColor: string | null
+  translationTextColor: string | null
+  metadataTextColor: string | null
   textFitMode: TextFitMode
   autoResize: boolean
   minimumAutoResizeFontSize: number
@@ -52,6 +57,11 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   showTranslation: true,
   arabicFontSize: 46,
   translationFontSize: 30,
+  panelBackgroundColor: null,
+  panelBackgroundOpacity: 85,
+  arabicTextColor: null,
+  translationTextColor: null,
+  metadataTextColor: null,
   textFitMode: 'bounded-autofit',
   autoResize: true,
   minimumAutoResizeFontSize: 12,

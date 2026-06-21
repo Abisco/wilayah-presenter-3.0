@@ -22,6 +22,8 @@ Every phase must have a checked-in plan before implementation starts.
   custom color, and default-template foundation.
 - `phase-4-6-mobile-operator-controller.md`: planned mobile/foldable operator
   pass before deck-builder work adds more controls.
+- `phase-4-7-operator-ux-audit.md`: planned full operator UI/UX audit after
+  mobile control is stabilized.
 - `phase-5-deck-builder.md`: planned deck/content-set builder for
   noha/marshiya/matam/qasida content.
 

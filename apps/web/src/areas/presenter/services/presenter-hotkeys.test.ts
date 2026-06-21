@@ -4,6 +4,7 @@ import {
   addQueueEntry,
   applyPresenterHotkeyAction,
   createPresenterSessionState,
+  defaultPresenterDisplaySettings,
   getPresenterHotkeyAction,
   selectQueueIndex,
 } from './index'
@@ -95,15 +96,9 @@ describe('presenter hotkeys', () => {
   it('clamps font sizes to safe renderer bounds', () => {
     const largeState = createPresenterSessionState({
       display: {
+        ...defaultPresenterDisplaySettings,
         arabicFontSize: 100,
         translationFontSize: 2,
-        outputLook: 'lower-third',
-        templateFamilyId: null,
-        showArabic: true,
-        showTranslation: true,
-        textFitMode: 'bounded-autofit',
-        autoResize: true,
-        minimumAutoResizeFontSize: 12,
       },
     })
 

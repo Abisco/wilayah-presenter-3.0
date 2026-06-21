@@ -95,6 +95,34 @@ describe('OutputFrame', () => {
     expect(html).toContain('color:#f6e7bc')
   })
 
+  it('applies operator color overrides over resolved template colors', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'lower-third',
+    })
+    const display = {
+      ...defaultPresenterDisplaySettings,
+      panelBackgroundColor: '#223344',
+      panelBackgroundOpacity: 42,
+      arabicTextColor: '#fffbf0',
+      translationTextColor: '#ffd166',
+      metadataTextColor: '#bde0fe',
+    }
+
+    const html = renderToStaticMarkup(
+      <OutputFrame frame={frame} display={display} template={template} />,
+    )
+
+    expect(html).toContain('background-color:rgba(34, 51, 68, 0.42)')
+    expect(html).toContain('color:#fffbf0')
+    expect(html).toContain('color:#ffd166')
+    expect(html).toContain('color:#bde0fe')
+  })
+
   it('passes resolved templates through the scaled preview renderer', () => {
     const frame = buildPresentationFrame({
       content,

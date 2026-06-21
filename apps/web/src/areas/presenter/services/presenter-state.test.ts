@@ -196,11 +196,21 @@ describe('presenter session state', () => {
     const state = updatePresenterDisplaySettings(createPresenterSessionState(), {
       outputLook: 'full',
       autoResize: false,
+      panelBackgroundColor: '#223344',
+      panelBackgroundOpacity: 42,
+      arabicTextColor: '#ffffff',
+      translationTextColor: '#f6e7bc',
+      metadataTextColor: '#cccccc',
     })
 
     expect(state.display).toMatchObject({
       outputLook: 'full',
       autoResize: false,
+      panelBackgroundColor: '#223344',
+      panelBackgroundOpacity: 42,
+      arabicTextColor: '#ffffff',
+      translationTextColor: '#f6e7bc',
+      metadataTextColor: '#cccccc',
       minimumAutoResizeFontSize: 12,
       showArabic: true,
       showTranslation: true,

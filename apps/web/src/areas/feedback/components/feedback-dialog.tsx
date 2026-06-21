@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, MouseEvent } from 'react'
 
 import { Button } from '@wilayah/ui/components'
 import { Bug, Lightbulb, MessageSquareText, X } from 'lucide-react'
@@ -81,9 +81,16 @@ export function FeedbackDialog({
     }
   }
 
+  function handleOverlayMouseDown(event: MouseEvent<HTMLDivElement>): void {
+    if (event.target === event.currentTarget) {
+      onClose()
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 grid place-items-center bg-ink/45 p-4 backdrop-blur-[2px]"
+      onMouseDown={handleOverlayMouseDown}
       role="presentation"
     >
       <section

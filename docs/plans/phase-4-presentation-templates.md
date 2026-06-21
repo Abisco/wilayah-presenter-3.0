@@ -145,6 +145,8 @@ assets can be constants or seeded data that are easy to move to a database.
   lower-third, lower-left, transparent/keyable, and alert looks
 - custom color controls for primary/source text, translation, transliteration,
   chorus, instruction, and metadata layers where those layers exist
+- custom visible box/panel background color with an opacity percentage control,
+  especially for lower-third and keyable overlay workflows
 - local saved display templates
 - built-in default-template rules for Quran, specific Quran works where needed
   such as Yasin, hadith, dua/ziyarat, noha/matam/marshiya/qasida,
@@ -379,6 +381,9 @@ Mock run should cover:
 all`.
 - Lower-third and keyable layouts must apply the selected style to the visible
   panel and text colors, not only to full-slide backgrounds.
+- Operator color overrides must be validated against visual styles: changing the
+  visible box color, box opacity, Arabic/source text color, translation text
+  color, and metadata color must affect both preview and output rendering.
 - Default-template rules are data-driven and ready to move to Phase 6 backend
   storage.
 - `pnpm verify` passes.
@@ -402,6 +407,15 @@ After Phase 4 and the header/chrome polish, run
 portrait, foldable/tablet portrait, and foldable/tablet landscape each need
 mock-run coverage. The preview must not be covered by open Search, Session,
 Display, Create, or Playlist controls.
+
+## Follow-Up: Full Operator UI/UX Audit
+
+After Phase 4.6, run `phase-4-7-operator-ux-audit.md` before large Phase 5
+deck-builder UI work. This pass should reassess the whole operator surface:
+information density, button and heading sizing, primary action hierarchy,
+preview visibility, mobile/foldable behavior, tooltip/help coverage, display
+settings complexity, and whether the app feels manageable for a non-technical
+mosque volunteer.
 
 ## Open Questions
 

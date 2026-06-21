@@ -57,7 +57,7 @@ export function OutputFrame({
   const textScale = getBoundedTextScale(frame, display)
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
-  const themeStyles = theme ? createThemeStyles(theme) : null
+  const themeStyles = createThemeStyles(theme, display)
 
   return (
     <section
@@ -75,7 +75,7 @@ export function OutputFrame({
       data-template-source={template?.source}
       style={themeStyles?.background}
     >
-      {busyBackground || themeStyles ? <BusyBackgroundOrnament /> : null}
+      {busyBackground || theme ? <BusyBackgroundOrnament /> : null}
       <div className={cn('relative z-10', panelChrome[look])} style={themeStyles?.panel}>
         <OutputLines
           lines={visibleLines}
@@ -83,7 +83,11 @@ export function OutputFrame({
           textScale={textScale}
           template={template}
         />
-        <OutputWorkIdentityFooter lines={visibleLines.workIdentity} />
+        <OutputWorkIdentityFooter
+          lines={visibleLines.workIdentity}
+          display={display}
+          template={template}
+        />
       </div>
     </section>
   )
@@ -113,6 +117,7 @@ function OutputLines({
             textScale,
             display.minimumAutoResizeFontSize,
             template,
+            display,
             'announcement',
             line.style,
           )}
@@ -132,6 +137,7 @@ function OutputLines({
             textScale,
             display.minimumAutoResizeFontSize,
             template,
+            display,
             'source',
             line.style,
           )}
@@ -156,6 +162,7 @@ function OutputLines({
             textScale,
             display.minimumAutoResizeFontSize,
             template,
+            display,
             'primary',
             line.style,
           )}
@@ -175,6 +182,7 @@ function OutputLines({
             textScale,
             display.minimumAutoResizeFontSize,
             template,
+            display,
             'translation',
             line.style,
           )}
@@ -194,7 +202,13 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createScaledFontSizeStyle(22, template, 'instruction', line.style)}
+          style={createScaledFontSizeStyle(
+            22,
+            template,
+            display,
+            'instruction',
+            line.style,
+          )}
         >
           {line.text}
         </p>
@@ -204,7 +218,7 @@ function OutputLines({
         <p
           className="font-semibold text-white/70"
           key={line.id}
-          style={createScaledFontSizeStyle(14, template, 'metadata', line.style)}
+          style={createScaledFontSizeStyle(14, template, display, 'metadata', line.style)}
         >
           {line.text}
         </p>
@@ -214,9 +228,13 @@ function OutputLines({
 }
 
 function OutputWorkIdentityFooter({
+  display,
   lines,
+  template,
 }: {
+  display: PresenterDisplaySettings
   lines: VisibleOutputLines['workIdentity']
+  template?: ResolvedDisplayTemplate | undefined
 }) {
   if (lines.length === 0) {
     return null
@@ -226,7 +244,7 @@ function OutputWorkIdentityFooter({
     <div
       className="pointer-events-none absolute inset-x-6 bottom-3 flex items-center justify-between gap-4 text-white/70"
       data-output-work-footer="true"
-      style={createScaledFontSizeStyle(14)}
+      style={createScaledFontSizeStyle(14, template, display, 'metadata')}
     >
       {lines.map((line) => (
         <Fragment key={line.id}>
@@ -249,6 +267,7 @@ function createFontSizeStyle(
   textScale: number,
   minimumSize: number,
   template: ResolvedDisplayTemplate | undefined,
+  display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
 ): CSSProperties {
@@ -257,7 +276,7 @@ function createFontSizeStyle(
   const fontScale = layerStyle?.fontScale ?? 1
 
   return {
-    ...createLayerStyle(template, layer, lineStyle),
+    ...createLayerStyle(template, display, layer, lineStyle),
     fontSize: `${Math.max(
       safeMinimumSize,
       Math.round(baseSize * textScale * fontScale),
@@ -268,29 +287,33 @@ function createFontSizeStyle(
 function createScaledFontSizeStyle(
   baseSize: number,
   template?: ResolvedDisplayTemplate,
+  display?: PresenterDisplaySettings,
   layer?: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle?: TextStyle,
 ): CSSProperties {
   const fontScale = layer ? (template?.variant.layerStyles[layer]?.fontScale ?? 1) : 1
 
   return {
-    ...(layer ? createLayerStyle(template, layer, lineStyle) : {}),
+    ...(layer && display ? createLayerStyle(template, display, layer, lineStyle) : {}),
     fontSize: `${Math.round(baseSize * fontScale)}px`,
   }
 }
 
 function createLayerStyle(
   template: ResolvedDisplayTemplate | undefined,
+  display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
 ): CSSProperties {
   const layerStyle = template?.variant.layerStyles[layer]
+  const overrideColor = getDisplayLayerColorOverride(display, layer)
 
   return {
     ...(layerStyle?.color ? { color: layerStyle.color } : {}),
     ...(layerStyle?.backgroundColor
       ? { backgroundColor: layerStyle.backgroundColor }
       : {}),
+    ...(overrideColor ? { color: overrideColor } : {}),
     ...(lineStyle?.color ? { color: lineStyle.color } : {}),
     ...(lineStyle?.backgroundColor ? { backgroundColor: lineStyle.backgroundColor } : {}),
   }
@@ -304,25 +327,34 @@ function getTemplateTheme(template: ResolvedDisplayTemplate | undefined) {
   return builtInThemePresets.find((theme) => theme.id === template.family.themeId) ?? null
 }
 
-function createThemeStyles(theme: (typeof builtInThemePresets)[number]): {
+function createThemeStyles(
+  theme: (typeof builtInThemePresets)[number] | null,
+  display: PresenterDisplaySettings,
+): {
   background: CSSProperties
   panel: CSSProperties
-} {
-  const asset = theme.background.assetId
+} | null {
+  const panelOverride = createPanelBackgroundOverride(display)
+
+  if (!theme && Object.keys(panelOverride).length === 0) {
+    return null
+  }
+
+  const asset = theme?.background.assetId
     ? builtInBackgroundAssets.find(
         (candidate) => candidate.id === theme.background.assetId,
       )
     : null
   const backgroundImage =
-    theme.background.style === 'image' && asset
+    theme?.background.style === 'image' && asset
       ? `${theme.background.cssValue}, url("${asset.src}")`
-      : theme.background.style === 'gradient'
+      : theme?.background.style === 'gradient'
         ? theme.background.cssValue
         : undefined
 
   return {
     background: {
-      backgroundColor: theme.palette.background,
+      ...(theme ? { backgroundColor: theme.palette.background } : {}),
       ...(backgroundImage
         ? {
             backgroundImage,
@@ -332,9 +364,57 @@ function createThemeStyles(theme: (typeof builtInThemePresets)[number]): {
         : {}),
     },
     panel: {
-      ...(theme.palette.surface ? { backgroundColor: theme.palette.surface } : {}),
+      ...(theme?.palette.surface ? { backgroundColor: theme.palette.surface } : {}),
+      ...panelOverride,
     },
   }
+}
+
+function getDisplayLayerColorOverride(
+  display: PresenterDisplaySettings,
+  layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
+): string | null {
+  if (layer === 'source') {
+    return display.arabicTextColor
+  }
+
+  if (
+    layer === 'primary' ||
+    layer === 'translation' ||
+    layer === 'announcement' ||
+    layer === 'instruction'
+  ) {
+    return display.translationTextColor
+  }
+
+  if (layer === 'metadata') {
+    return display.metadataTextColor
+  }
+
+  return null
+}
+
+function createPanelBackgroundOverride(display: PresenterDisplaySettings): CSSProperties {
+  if (!display.panelBackgroundColor && display.panelBackgroundOpacity === 85) {
+    return {}
+  }
+
+  return {
+    backgroundColor: hexToRgba(
+      display.panelBackgroundColor ?? '#000000',
+      display.panelBackgroundOpacity / 100,
+    ),
+  }
+}
+
+function hexToRgba(hexColor: string, opacity: number): string {
+  const hex = hexColor.replace('#', '')
+  const red = Number.parseInt(hex.slice(0, 2), 16)
+  const green = Number.parseInt(hex.slice(2, 4), 16)
+  const blue = Number.parseInt(hex.slice(4, 6), 16)
+  const safeOpacity = Math.min(Math.max(opacity, 0), 1)
+
+  return `rgba(${red}, ${green}, ${blue}, ${safeOpacity})`
 }
 
 function BusyBackgroundOrnament() {
