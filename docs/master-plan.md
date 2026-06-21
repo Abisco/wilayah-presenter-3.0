@@ -1,6 +1,6 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 1 complete; Phase 2 ready
+Status: Phase 1 complete; Phase 2 complete
 Owner scope: personal open-source project
 Last updated: 2026-06-21
 
@@ -345,7 +345,7 @@ Success criteria:
 
 ### Phase 2: Corpus API Foundation
 
-Status: ready for implementation planning PRs.
+Status: complete and merged through PR 31.
 
 Goal: create the reusable Shia corpus abstraction layer that the presenter uses
 first and that can later become its own public API.

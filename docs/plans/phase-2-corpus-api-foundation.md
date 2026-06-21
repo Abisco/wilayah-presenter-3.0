@@ -1,6 +1,6 @@
 # Phase 2: Corpus API Foundation
 
-Status: ready for first implementation PR
+Status: complete and merged through PR 31
 Owner scope: personal open-source project
 Date: 2026-06-21
 Parent branch: `main` after Phase 1 PR 12 merge
@@ -26,6 +26,11 @@ This phase starts with data contracts and adapters. It should not begin with a
 new UI surface, Supabase auth, public API deployment, AI, or public publishing.
 Those paths are intentionally protected by the corpus shape but remain out of
 scope.
+
+Completion note: Phase 2 shipped the static/no-database corpus foundation. It
+does not expose a public API, create Supabase tables, run automatic imports, or
+enable publishing. See `phase-2-implementation-report.md` for the merged PR
+summary and deferrals.
 
 ## Product Decision
 
