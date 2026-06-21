@@ -1,13 +1,15 @@
 # Phase 1 Implementation Report
 
-Status: ready for user review  
-Owner scope: personal project  
-Date: 2026-06-20  
+Status: historical; superseded by final Phase 1 PR 12
+Owner scope: personal project
+Date: 2026-06-21
 Stack base: `codex/design-system-foundation`
 
 Post-testing update: this report is historical for the first Phase 1 stack.
-User testing found critical interaction gaps. Phase 1 is not complete until the
-plan updates in `phase-1-current-parity.md` are implemented and re-reviewed.
+User testing found critical interaction gaps in the initial queue-first model.
+Those gaps were later resolved by PR 12, which restored Quran Browse Mode,
+explicit Playlist Mode, virtual Bismillah navigation, stable layout regions, and
+the Phase 1 mock run.
 
 ## Outcome
 
@@ -89,45 +91,22 @@ Design observations from that pass:
   operator app, queued two Quran items through the UI, pressed `ArrowRight`,
   confirmed the preview advanced, and checked for browser console errors.
 
-## Success Criteria Before Merge
+## Final Merge Outcome
 
-- User reviews the stack in order and approves the Phase 1 direction.
-- User confirms the operator UI is simple enough for non-technical mosque
-  volunteers.
-- User confirms lower-third behavior and live-output readability are acceptable.
-- Mandatory PR review findings are fixed before merge.
-- PRs are merged in stack order, not flattened.
+PR 12 squash-merged the corrected Phase 1 interaction model into `main` as
+`d5f901e feat(presenter): complete phase 1 interaction model`.
 
-## Known Follow-Ups
+Local `main` was fast-forwarded after merge, and no Phase 1 PRs remained open at
+the start of Phase 2 planning.
 
-- Replace fixture Quran data with the approved full import path.
-- Restore v2-style Quran Browse Mode as the default mode, separate from
-  explicit Playlist Mode.
-- Add Quran browse next/previous navigation across surah boundaries.
-- Add virtual Bismillah before every new surah except Surah 1 and Surah 9.
-- Default fresh app state and direct `/output` route to `Al-Fatihah 1:1`.
-- Make `Enter` present the focused search result and `Shift+Enter` add it to
-  the playlist.
-- Replace the large persistent search result panel with a focused
-  command/dropdown result surface.
-- Move playlist into a drawer or compact panel with active item, hover, and
-  pointer states.
-- Ensure the operator page has no page-level scrolling at the booth viewport.
-- Make `/output` flush to the viewport edges and keep lower-third against the
-  bottom/edges.
-- Remove Phase 1/Quran only/Local queue status badges from the primary UI.
-- Remove the separate `/presenter` route from Phase 1; the operator page should
-  be the presenter/control surface.
-- Implement instant live sync for the output window. Preview-only staging can
-  come later as an explicit operator mode.
-- Add a drawer/advanced panel for visible Arabic and translation font controls.
-- Add an operator-facing overflow/line-risk warning in addition to bounded
-  auto-shrink.
-- Decide whether the first beta deploy stays web-only or includes early Tauri
-  packaging work.
-- Add repeatable screenshot/VRT automation once the UI stabilizes.
-- Before replacing localStorage-event sync with BroadcastChannel, add the
-  service/hook tests documented in the Phase 1 plan and testing guide.
-- Add custom text/announcement templates after Phase 1 parity is accepted.
-- Add Shia duas and ziyarats through reviewed import adapters.
-- Keep AI, accounts, organizations, publishing, and moderation out of Phase 1.
+## Follow-Ups Moved Out Of Phase 1
+
+- Full Quran import and broader source loading move into the corpus/API phase.
+- Custom text, templates, hadith, dua, and ziyarat UI move into later phases
+  after the corpus boundary exists.
+- Operator-facing overflow warnings beyond bounded auto-shrink remain a future
+  UI hardening item.
+- BroadcastChannel replacement requires the service/hook tests documented in
+  the Phase 1 plan and testing guide before it is attempted.
+- Tauri, accounts, workspaces, AI, publishing, moderation, and audio matching
+  remain explicitly out of Phase 1.

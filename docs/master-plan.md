@@ -1,8 +1,8 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: draft foundation  
-Owner scope: personal open-source project  
-Last updated: 2026-06-20
+Status: Phase 1 complete; Phase 2 ready
+Owner scope: personal open-source project
+Last updated: 2026-06-21
 
 ## Product Thesis
 
@@ -270,10 +270,13 @@ moderate usage are active. AI can exceed this if not capped.
 
 ## Phase Roadmap
 
-Phase 1 must be re-reviewed against the corrected interaction model before
-moving to Phase 2. A queue-first Quran app is not v2 parity; the mosque workflow
-needs default Quran Browse Mode, explicit Playlist Mode, and predictable
-next/previous previews.
+Phase 1 is complete and merged. It corrected the initial queue-first attempt by
+restoring default Quran Browse Mode, explicit Playlist Mode, predictable
+next/previous previews, virtual Bismillah handling, and stable output layouts.
+
+Phase 2 should start from `main` with the corpus/API-shaped data layer. It must
+keep Phase 1 presenter behavior intact while moving content lookup/search
+behind source-agnostic corpus contracts.
 
 ### Phase 0: Foundation And Guardrails
 
@@ -292,6 +295,8 @@ Success criteria:
 - no production replacement of current site
 
 ### Phase 1: Current Parity
+
+Status: complete and merged in PR 12.
 
 Goal: rebuild the current Quran presenter workflow cleanly.
 
@@ -332,6 +337,8 @@ Success criteria:
 - old localStorage migration is not required; v3 can start fresh
 
 ### Phase 2: Corpus API Foundation
+
+Status: ready for implementation planning PRs.
 
 Goal: create the reusable Shia corpus abstraction layer that the presenter uses
 first and that can later become its own public API.

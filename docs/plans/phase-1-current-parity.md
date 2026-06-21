@@ -1,9 +1,9 @@
 # Phase 1: Current Parity
 
-Status: revised after user testing; ready for interaction-model implementation
-Owner scope: personal project  
-Date: 2026-06-20  
-Parent branch: `codex/design-system-foundation`
+Status: complete and merged in PR 12
+Owner scope: personal project
+Date: 2026-06-21
+Merged commit: `d5f901e feat(presenter): complete phase 1 interaction model`
 
 ## Goal
 
@@ -13,6 +13,15 @@ overlay program on v3 without losing the behaviors that made v2 useful.
 Phase 1 is about trust and buy-in. It proves the new architecture can do the old
 job cleanly before we add accounts, hadith, duas, ziyarat, marshiya/noha/matam
 deck building, public publishing, AI, or the Tauri desktop shell.
+
+## Completion Notes
+
+Phase 1 is closed. The corrected interaction model, mock run, output layout
+polish, dark mode, mobile collapse behavior, Quran navigation, virtual
+Bismillah, local persistence, hotkeys, and Phase 1 docs were merged through PR 12.
+
+Future phases may still improve visual design, add richer content sources, or
+replace temporary local implementations, but those are not Phase 1 blockers.
 
 ## Product Boundary
 
