@@ -20,6 +20,7 @@ import {
   FilePlus2,
   Languages,
   ListMusic,
+  MessageSquareText,
   MonitorPlay,
   Moon,
   Play,
@@ -41,6 +42,12 @@ import type {
   CustomContentTemplate,
   CustomContentTemplateInput,
 } from '../custom-content'
+import {
+  FeedbackDialog,
+  collectFeedbackAppContext,
+  createFeedbackService,
+  createLocalFeedbackProvider,
+} from '../feedback'
 import { OutputPreviewFrame } from './components'
 import {
   usePhaseOneContentLibrary,
@@ -104,8 +111,13 @@ export function PresenterApp() {
   const [navigationSectionOpen, setNavigationSectionOpen] = useState(false)
   const [activeOperatorPanel, setActiveOperatorPanel] =
     useState<OperatorPanelTab>('context')
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
+  )
+  const feedbackService = useMemo(
+    () => createFeedbackService(createLocalFeedbackProvider(storage)),
+    [storage],
   )
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
@@ -252,6 +264,13 @@ export function PresenterApp() {
             <Button onClick={() => showOperatorPanel('create')} title="Create content">
               <FilePlus2 aria-hidden="true" size={18} />
               Create
+            </Button>
+            <Button
+              onClick={() => setFeedbackOpen(true)}
+              title="Report bug or send feedback"
+            >
+              <MessageSquareText aria-hidden="true" size={18} />
+              Feedback
             </Button>
             <Button
               onClick={toggleOperatorTheme}
@@ -487,6 +506,19 @@ export function PresenterApp() {
           </Panel>
         </section>
       </div>
+      {feedbackOpen ? (
+        <FeedbackDialog
+          createContext={() =>
+            collectFeedbackAppContext({
+              outputLook: presenter.state.display.outputLook,
+              presentationMode: presenter.state.mode,
+            })
+          }
+          feedbackService={feedbackService}
+          onClose={() => setFeedbackOpen(false)}
+          open
+        />
+      ) : null}
     </main>
   )
 }
