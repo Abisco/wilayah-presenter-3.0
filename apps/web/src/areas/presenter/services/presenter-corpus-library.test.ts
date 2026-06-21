@@ -28,26 +28,55 @@ describe('presenter corpus library', () => {
   })
 
   it('searches review-local Ziyarat and Hadith fixtures through the same API', async () => {
+    const ziyaratResults = await searchPresenterCorpusContent(
+      { term: 'Abdullah' },
+      reviewLibrary,
+    )
+
+    expect(ziyaratResults[0]).toMatchObject({
+      item: {
+        id: 'ziyarat:ashura:passage:002',
+        kind: 'ziyarat',
+        title: 'Ziyarat Ashura - Line 2',
+      },
+      matchedFields: ['segment'],
+    })
+    const hadithResults = await searchPresenterCorpusContent(
+      { term: 'Seeking knowledge' },
+      reviewLibrary,
+    )
+
+    expect(hadithResults[0]).toMatchObject({
+      item: {
+        id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:1',
+        kind: 'hadith',
+        title: 'Al-Kafi - Hadith 1, Book 2, Chapter 1',
+      },
+      matchedFields: ['segment'],
+    })
+  })
+
+  it('searches ordered Ziyarat instructions and later Al-Kafi chapter hadiths', async () => {
     await expect(
-      searchPresenterCorpusContent({ term: 'Aba-Abdullah' }, reviewLibrary),
+      searchPresenterCorpusContent({ term: 'prostrate yourself' }, reviewLibrary),
     ).resolves.toMatchObject([
       {
         item: {
-          id: 'ziyarat:ashura:passage:opening-salams',
+          id: 'ziyarat:ashura:passage:133',
           kind: 'ziyarat',
-          title: 'Ziyarat Ashura - Opening salutations',
+          title: 'Ziyarat Ashura - Instruction 133',
         },
         matchedFields: ['segment'],
       },
     ])
     await expect(
-      searchPresenterCorpusContent({ term: 'Seeking knowledge' }, reviewLibrary),
+      searchPresenterCorpusContent({ term: 'whip on their heads' }, reviewLibrary),
     ).resolves.toMatchObject([
       {
         item: {
-          id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:1',
+          id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:8',
           kind: 'hadith',
-          title: 'Al-Kafi - Hadith 1, Book 2, Chapter 1',
+          title: 'Al-Kafi - Hadith 8, Book 2, Chapter 1',
         },
         matchedFields: ['segment'],
       },
@@ -84,7 +113,7 @@ describe('presenter corpus library', () => {
 
   it('returns presenter content that can become a mixed playlist entry', async () => {
     const content = await getPresenterCorpusContentItem(
-      'ziyarat:ashura:passage:opening-salams',
+      'ziyarat:ashura:passage:002',
       reviewLibrary,
     )
 
@@ -93,10 +122,10 @@ describe('presenter corpus library', () => {
     const queueEntry = createQueueEntryFromContent(content!)
 
     expect(queueEntry).toMatchObject({
-      id: 'queue:ziyarat:ashura:passage:opening-salams',
-      contentId: 'ziyarat:ashura:passage:opening-salams',
+      id: 'queue:ziyarat:ashura:passage:002',
+      contentId: 'ziyarat:ashura:passage:002',
       contentKind: 'ziyarat',
-      title: 'Ziyarat Ashura - Opening salutations',
+      title: 'Ziyarat Ashura - Line 2',
       sourceLabel: 'Ziyarat Ashura of Imam Hussain (as), Duas.org',
     })
   })
