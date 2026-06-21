@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { validateCorpusWork } from '@wilayah/domain'
 
-import { createAlKafiHadithFixture } from './al-kafi-fixture'
-import { createZiyaratAshuraFixture } from './ziyarat-ashura-fixture'
+import {
+  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
+} from './al-kafi-fixture'
+import {
+  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
+} from './ziyarat-ashura-fixture'
 
 describe('corpus fixture adapters', () => {
   it('normalizes Ziyarat Ashura with source, translation, and transliteration layers', () => {
@@ -72,6 +78,70 @@ describe('corpus fixture adapters', () => {
       'chapter',
       'passage',
     ])
+  })
+
+  it('imports all Ziyarat Ashura passages with ordered instructions', () => {
+    const items = createZiyaratAshuraFixtures()
+    const instructionItems = items.filter(
+      (item) => item.passage.lines[0]?.role === 'instruction',
+    )
+
+    expect(items).toHaveLength(140)
+    expect(items[0]).toMatchObject({
+      id: 'ziyarat:ashura:passage:001',
+      passage: {
+        referenceLabel: 'Line 1',
+        sortKey: '001',
+      },
+    })
+    expect(items.at(-1)).toMatchObject({
+      id: 'ziyarat:ashura:passage:140',
+      passage: {
+        referenceLabel: 'Line 140',
+        sortKey: '140',
+      },
+    })
+    expect(instructionItems).toHaveLength(4)
+    expect(instructionItems.map((item) => item.passage.sortKey)).toEqual([
+      '107',
+      '114',
+      '124',
+      '133',
+    ])
+    expect(instructionItems[3]?.passage).toMatchObject({
+      referenceLabel: 'Instruction 133',
+      translations: [],
+      presentation: {
+        groupLabel: 'Instruction',
+      },
+    })
+  })
+
+  it('imports the full Al-Kafi knowledge chapter as ordered hadith passages', () => {
+    const items = createAlKafiKnowledgeChapterFixtures()
+
+    expect(items).toHaveLength(9)
+    expect(items.map((item) => item.passage.sortKey)).toEqual([
+      '001:002:001:001',
+      '001:002:001:002',
+      '001:002:001:003',
+      '001:002:001:004',
+      '001:002:001:005',
+      '001:002:001:006',
+      '001:002:001:007',
+      '001:002:001:008',
+      '001:002:001:009',
+    ])
+    expect(items[7]).toMatchObject({
+      id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:8',
+      passage: {
+        referenceLabel: 'Hadith 8, Book 2, Chapter 1',
+      },
+    })
+    expect(items[7]?.passage.translations[0]?.source).toMatchObject({
+      url: 'https://thaqalayn.net/hadith/1/2/1/8',
+      translator: 'Muhammad Sarwar',
+    })
   })
 
   it('validates non-Quran religious fixtures without Quran-specific assumptions', () => {

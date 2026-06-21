@@ -45,6 +45,7 @@ export type {
   PresenterKeyboardDescriptor,
 } from './presenter-hotkeys'
 export type { PhaseOneQuranLibrary } from './phase-one-content'
+export type { PresenterSearchResult } from './presenter-search'
 export type {
   PresenterDisplaySettings,
   PresenterMode,
