@@ -7,11 +7,7 @@ import {
 import { createTextSegment } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
 import type { QuranChapter } from '@wilayah/data'
-
-export interface PresenterSearchResult {
-  item: ContentItem
-  matchedFields: readonly ('title' | 'segment' | 'source' | 'tag')[]
-}
+import type { PresenterSearchResult } from './presenter-search'
 
 export interface PhaseOneQuranLibrary {
   items: readonly ContentItem[]
