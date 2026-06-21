@@ -80,7 +80,8 @@ Wilayah Presenter should not do:
 - Mosque workspace admin: invites users, manages templates, approves local
   content, and controls AI budget.
 - Platform super admin: approves mosques, manages public publishing, sets AI
-  limits, and reviews reported content.
+  limits, reviews reported content, and can inspect or repair platform corpus
+  and public-library data when issues are found.
 - House majlis user: can use guest-local or individual mode without needing a
   mosque organization.
 
@@ -99,7 +100,10 @@ Supported modes:
 Roles:
 
 - `platform_super_admin`: global platform owner/admin. This is you and anyone
-  you explicitly add.
+  you explicitly add. This role needs a guarded admin console for viewing,
+  filtering, editing, archiving, and repairing platform-wide data, including
+  corpus works/passages/lines, public libraries, public content sets, import
+  jobs, moderation queues, recommendation rules, and source metadata.
 - `workspace_admin`: mosque-level admin.
 - `workspace_editor`: can create and prepare workspace content.
 - `workspace_viewer`: can view/use workspace content where allowed.
@@ -107,6 +111,11 @@ Roles:
 
 A single user can be a platform super admin, a member of one or more mosque
 workspaces, and have their own personal library.
+
+Platform super admin data edits must be treated as maintenance/moderation
+actions, not ordinary content editing. They should require audit events, show
+before/after values where practical, prefer archive/restore over hard delete,
+and never bypass religious source review silently.
 
 ## Content Model
 
@@ -474,8 +483,12 @@ Must ship:
 - mosque organizations/workspaces
 - workspace invites and roles
 - platform super admin approval of mosques
+- platform super admin console for viewing and repairing corpus data, public
+  libraries, public content sets, import jobs, moderation records, source
+  metadata, tags, and recommendation rules
 - content sharing model
 - audit events for publishing/moderation
+- audit events for platform super admin data edits
 
 Success criteria:
 
@@ -483,6 +496,9 @@ Success criteria:
 - a mosque can request access and invite users after approval
 - guest mode still works
 - permissions are covered by tests and row-level security checks
+- platform super admins can find and correct bad public/corpus data without
+  database-console access
+- platform super admin changes are attributable and reversible where possible
 
 ### Phase 6: AI Assistance
 

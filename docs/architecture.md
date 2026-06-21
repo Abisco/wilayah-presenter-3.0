@@ -189,10 +189,20 @@ Core future tables:
 - ai_entitlements
 - ai_usage_events
 - moderation_reviews
+- admin_data_edits
 - audit_events
 
 Guest-local mode stores equivalent local drafts in browser storage and later in
 desktop filesystem storage.
+
+Platform super admin tooling should use the same application authorization
+layer as user-facing workflows rather than direct database edits. Admin views
+need broad read access across corpus records, public libraries, moderation
+state, import jobs, tags, source metadata, recommendation rules, and public
+content sets, but every mutation should record who changed what, why, and the
+before/after values when feasible. Destructive actions should default to
+archive, unpublish, or supersede so bad corpus/public data can be corrected
+without losing history.
 
 Future contextual suggestions should be data-driven, not hardcoded in UI
 components. A recommendation rule should connect a reviewed content item, tag,

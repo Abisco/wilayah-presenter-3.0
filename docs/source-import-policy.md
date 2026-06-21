@@ -93,6 +93,13 @@ Saved mosque/user content may later be promoted into the public corpus, but only
 through explicit review. Community-submitted translations are allowed as a
 future feature, but they require moderation before public visibility.
 
+Platform super admins need a maintenance path for fixing imported or published
+corpus issues after approval. That path should allow viewing, filtering,
+editing, archiving, unpublishing, or superseding public corpus/library records
+without using a database console. Corrections must keep source provenance,
+review state, and audit history intact, and major religious text corrections
+should move through review again rather than silently changing public content.
+
 ## Tags
 
 Tags should support search and discovery for:
