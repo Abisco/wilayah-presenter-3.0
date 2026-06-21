@@ -48,6 +48,29 @@ Phase 0 decision:
 
 Pricing reference: https://posthog.com/pricing
 
+## Feedback Intake
+
+Needed after Phase 2 and before or alongside Phase 3:
+
+- a private destination for beta bugs and product feedback
+- a simple schema with separate `bug` and `feedback` types
+- a path for the project owner and future LLM agents to read and summarize the
+  queue
+
+Provider candidates:
+
+- Notion database as the likely first option because it is private,
+  human-readable, and easy for agents to inspect later.
+- Supabase `feedback_reports` table once auth/workspaces are active.
+- GitHub Issues only for intentionally public technical issues.
+- Email/webhook fallback if the first implementation needs to stay extremely
+  small.
+
+Do not send user feedback directly from the browser with provider secrets.
+Submission should go through a server-side endpoint or provider-safe form
+adapter. Reports should avoid screenshots/context payloads by default unless the
+user explicitly attaches them.
+
 ## Thaqalayn
 
 Use for Shia hadith search/import after adapter review.
