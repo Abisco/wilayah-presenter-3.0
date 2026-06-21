@@ -14,3 +14,5 @@ tmp
 *.tsbuildinfo
 apps/web/node_modules
 packages/*/node_modules
+apps/desktop/src-tauri/gen
+apps/desktop/src-tauri/target
