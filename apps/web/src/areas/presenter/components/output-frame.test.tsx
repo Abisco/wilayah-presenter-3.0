@@ -161,4 +161,32 @@ describe('OutputFrame', () => {
       }),
     ).toBe(1)
   })
+
+  it('honors the configured minimum font size for very long output', () => {
+    const veryLongContent = {
+      ...content,
+      segments: content.segments.map((segment) =>
+        segment.role === 'translation'
+          ? {
+              ...segment,
+              text: Array.from({ length: 24 }, () => segment.text).join(' '),
+            }
+          : segment,
+      ),
+    }
+    const frame = buildPresentationFrame({
+      content: veryLongContent,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const display = {
+      ...defaultPresenterDisplaySettings,
+      minimumAutoResizeFontSize: 10,
+    }
+
+    expect(getBoundedTextScale(frame, display)).toBeCloseTo(
+      10 / display.translationFontSize,
+    )
+    expect(renderToStaticMarkup(<OutputFrame frame={frame} display={display} />))
+      .toContain('font-size:10px')
+  })
 })

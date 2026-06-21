@@ -154,6 +154,9 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
         : defaultPresenterDisplaySettings.textFitMode,
     autoResize:
       readBoolean(value.autoResize) ?? defaultPresenterDisplaySettings.autoResize,
+    minimumAutoResizeFontSize:
+      readPositiveNumber(value.minimumAutoResizeFontSize) ??
+      defaultPresenterDisplaySettings.minimumAutoResizeFontSize,
   }
 }
 

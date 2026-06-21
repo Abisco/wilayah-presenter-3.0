@@ -102,6 +102,7 @@ describe('presenter hotkeys', () => {
         showTranslation: true,
         textFitMode: 'bounded-autofit',
         autoResize: true,
+        minimumAutoResizeFontSize: 12,
       },
     })
 

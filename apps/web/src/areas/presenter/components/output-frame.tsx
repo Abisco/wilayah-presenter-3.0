@@ -87,7 +87,11 @@ function OutputLines({
           dir="rtl"
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(display.arabicFontSize, textScale, 26)}
+          style={createFontSizeStyle(
+            display.arabicFontSize,
+            textScale,
+            display.minimumAutoResizeFontSize,
+          )}
         >
           <span>{line.text}</span>
           {line.referenceMarker ? (
@@ -104,7 +108,11 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(display.translationFontSize, textScale, 20)}
+          style={createFontSizeStyle(
+            display.translationFontSize,
+            textScale,
+            display.minimumAutoResizeFontSize,
+          )}
         >
           <span>{line.text}</span>
           {line.referenceLabel ? (
@@ -165,8 +173,10 @@ function createFontSizeStyle(
   textScale: number,
   minimumSize: number,
 ): CSSProperties {
+  const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
+
   return {
-    fontSize: `${Math.max(minimumSize, Math.round(baseSize * textScale))}px`,
+    fontSize: `${Math.max(safeMinimumSize, Math.round(baseSize * textScale))}px`,
   }
 }
 

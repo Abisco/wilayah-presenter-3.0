@@ -519,7 +519,12 @@ function CollapsibleOperatorSection({
         </div>
       ) : null}
 
-      <div className={[open ? 'block' : 'hidden', 'min-h-0 xl:block'].join(' ')}>
+      <div
+        className={[
+          open ? 'flex' : 'hidden',
+          'min-h-0 flex-1 flex-col xl:flex',
+        ].join(' ')}
+      >
         {children}
       </div>
     </Panel>
@@ -641,7 +646,7 @@ function OperatorSessionPanel({
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
 }) {
   return (
-    <div className="mt-3 flex min-h-0 flex-col xl:mt-4">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col xl:mt-4">
       <div
         aria-label="Session panel"
         className="grid grid-cols-3 gap-2 rounded-compact border border-line bg-soft p-1"
@@ -676,7 +681,10 @@ function OperatorSessionPanel({
         </Button>
       </div>
 
-      <div className="mt-4 min-h-0 overflow-y-auto pr-1 xl:max-h-none">
+      <div
+        className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1"
+        data-session-panel-body="true"
+      >
         {activePanel === 'context' ? (
           <ContextPanel
             liveContent={liveContent}
@@ -813,11 +821,12 @@ function DisplaySettingsPanel({
     <div className="space-y-5">
       <section>
         <h2 className="text-sm font-bold">Layout</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {outputLookKinds.map((kind) => (
             <LayoutChoice
               active={kind === display.outputLook}
               aria-label={`Use ${layoutCopy[kind].title} layout`}
+              className="min-h-[76px] gap-1.5 p-2.5 [&>span:nth-child(2)]:line-clamp-2"
               description={layoutCopy[kind].description}
               key={kind}
               meta={defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'}
@@ -840,16 +849,43 @@ function DisplaySettingsPanel({
           onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
           value={display.translationFontSize}
         />
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-          <input
-            checked={display.autoResize}
-            onChange={(event) =>
-              presenter.setDisplay({ autoResize: event.target.checked })
-            }
-            type="checkbox"
-          />
-          Auto resize oversized text
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input
+              checked={display.autoResize}
+              onChange={(event) =>
+                presenter.setDisplay({ autoResize: event.target.checked })
+              }
+              type="checkbox"
+            />
+            Auto resize oversized text
+          </label>
+          <label
+            className="flex items-center gap-2 text-xs font-bold uppercase text-muted"
+            title="Auto resize may shrink text down to this size to keep it inside the selected layout."
+          >
+            Min
+            <input
+              aria-label="Minimum auto resize font size"
+              className="h-9 w-16 rounded-compact border border-line bg-surface px-2 text-center text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+              inputMode="numeric"
+              max={48}
+              min={8}
+              onChange={(event) =>
+                presenter.setDisplay({
+                  minimumAutoResizeFontSize: clamp(
+                    Number(event.target.value),
+                    8,
+                    48,
+                  ),
+                })
+              }
+              type="number"
+              value={display.minimumAutoResizeFontSize}
+            />
+            px
+          </label>
+        </div>
       </section>
     </div>
   )
