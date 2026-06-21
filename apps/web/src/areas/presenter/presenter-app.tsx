@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
-import { OutputFrame } from './components'
+import { OutputPreviewFrame } from './components'
 import {
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
@@ -372,17 +372,16 @@ export function PresenterApp() {
               </div>
             </div>
 
-            <div className="mt-4 shrink-0 overflow-hidden rounded-panel bg-ink">
+            <div className="mt-4 shrink-0">
               {activeFrame ? (
-                <OutputFrame
+                <OutputPreviewFrame
                   className="w-full"
                   frame={activeFrame}
                   display={presenter.state.display}
                   busyBackground
-                  surface="operator-preview"
                 />
               ) : (
-                <div className="grid h-full place-items-center text-surface">
+                <div className="grid aspect-video w-full place-items-center rounded-panel bg-ink text-surface">
                   Ready to present
                 </div>
               )}

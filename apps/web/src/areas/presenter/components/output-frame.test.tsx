@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
-import { OutputFrame, getBoundedTextScale, getVisibleLines } from './index'
+import {
+  OutputFrame,
+  OutputPreviewFrame,
+  getBoundedTextScale,
+  getVisibleLines,
+} from './index'
 import { defaultPresenterDisplaySettings } from '../services'
 
 const content = quranVerseToContentItem(quranFixtureVerses[1]!, {
@@ -80,29 +85,29 @@ describe('OutputFrame', () => {
     expect(lowerThirdHtml).toContain('h-[28%] min-h-[112px] w-full')
   })
 
-  it('renders operator preview with scaled mobile sizing without changing output mode', () => {
+  it('renders operator preview as a scaled fixed output canvas', () => {
     const frame = buildPresentationFrame({
       content,
       look: defaultOutputLooks['lower-third'],
     })
 
     const previewHtml = renderToStaticMarkup(
-      <OutputFrame
+      <OutputPreviewFrame
         frame={frame}
         display={defaultPresenterDisplaySettings}
-        surface="operator-preview"
       />,
     )
     const outputHtml = renderToStaticMarkup(
       <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
     )
 
-    expect(previewHtml).toContain('min-h-0')
-    expect(previewHtml).toContain('--output-preview-scale:0.62')
-    expect(previewHtml).toContain('font-size:calc(')
-    expect(previewHtml).toContain('var(--output-preview-scale, 1)')
+    expect(previewHtml).toContain('data-output-preview-canvas="scaled"')
+    expect(previewHtml).toContain('width:1920px')
+    expect(previewHtml).toContain('height:1080px')
+    expect(previewHtml).toContain('h-[1080px] min-h-0 w-[1920px]')
+    expect(previewHtml).not.toContain('--output-preview-scale')
     expect(outputHtml).toContain('min-h-[320px]')
-    expect(outputHtml).toContain('--output-preview-scale:1')
+    expect(outputHtml).not.toContain('--output-preview-scale')
   })
 
   it('filters Arabic and translation lines from display settings', () => {
