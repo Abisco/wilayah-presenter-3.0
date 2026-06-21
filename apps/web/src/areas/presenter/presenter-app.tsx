@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
 import { outputLookKinds } from '@wilayah/domain'
-import type { ContentItem } from '@wilayah/domain'
+import type { ContentItem, OutputLookKind } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 import {
   Button,
@@ -32,9 +32,14 @@ import {
 
 import { getBrowserStorage } from '../../lib/browser-storage'
 import {
-  CustomContentDialog,
+  CustomContentPanel,
   useLocalCustomContentLibrary,
   useLocalCustomContentTemplates,
+} from '../custom-content'
+import type {
+  CustomContentDraftInput,
+  CustomContentTemplate,
+  CustomContentTemplateInput,
 } from '../custom-content'
 import { OutputPreviewFrame } from './components'
 import {
@@ -46,7 +51,7 @@ import { getContentSummary } from './services/phase-one-content'
 import type { PresenterSearchResult } from './services'
 
 type OperatorTheme = 'light' | 'dark'
-type OperatorPanelTab = 'context' | 'playlist' | 'display'
+type OperatorPanelTab = 'context' | 'playlist' | 'display' | 'create'
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
 
@@ -99,7 +104,6 @@ export function PresenterApp() {
   const [navigationSectionOpen, setNavigationSectionOpen] = useState(false)
   const [activeOperatorPanel, setActiveOperatorPanel] =
     useState<OperatorPanelTab>('context')
-  const [customContentOpen, setCustomContentOpen] = useState(false)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -183,6 +187,24 @@ export function PresenterApp() {
     setNavigationSectionOpen(true)
   }
 
+  function presentCustomContentNow(
+    item: ContentItem,
+    preferredOutputLook: OutputLookKind,
+  ): void {
+    presenter.setOutputLook(preferredOutputLook)
+    presenter.presentContentNow(item)
+  }
+
+  function addCustomContentToPlaylist(
+    item: ContentItem,
+    preferredOutputLook: OutputLookKind,
+  ): void {
+    presenter.addContentToQueue(item, {
+      outputLookOverride: preferredOutputLook,
+    })
+    showOperatorPanel('playlist')
+  }
+
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (!searchResults.length) {
       return
@@ -227,9 +249,9 @@ export function PresenterApp() {
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
             <ModeToggle mode={presenter.state.mode} onModeChange={setPresentationMode} />
-            <Button onClick={() => setCustomContentOpen(true)} title="Create custom text">
+            <Button onClick={() => showOperatorPanel('create')} title="Create content">
               <FilePlus2 aria-hidden="true" size={18} />
-              Custom
+              Create
             </Button>
             <Button
               onClick={toggleOperatorTheme}
@@ -363,7 +385,9 @@ export function PresenterApp() {
                   ? 'Previous / live / next'
                   : activeOperatorPanel === 'playlist'
                     ? 'Session playlist'
-                    : 'Output settings'
+                    : activeOperatorPanel === 'display'
+                      ? 'Output settings'
+                      : 'Create content'
               }
             >
               <OperatorSessionPanel
@@ -380,6 +404,11 @@ export function PresenterApp() {
                 onPrevious={presenter.previous}
                 onNext={presenter.next}
                 queue={presenter.state.queue}
+                customContentTemplates={customContentTemplates.templates}
+                onAddCustomContentToPlaylist={addCustomContentToPlaylist}
+                onPresentCustomContentNow={presentCustomContentNow}
+                onSaveCustomContent={customContentLibrary.saveContent}
+                onSaveCustomTemplate={customContentTemplates.saveTemplate}
               />
             </CollapsibleOperatorSection>
           </div>
@@ -458,27 +487,6 @@ export function PresenterApp() {
           </Panel>
         </section>
       </div>
-      {customContentOpen ? (
-        <CustomContentDialog
-          onAddToPlaylist={(item, preferredOutputLook) => {
-            presenter.addContentToQueue(item, {
-              outputLookOverride: preferredOutputLook,
-            })
-            setCustomContentOpen(false)
-            showOperatorPanel('playlist')
-          }}
-          onClose={() => setCustomContentOpen(false)}
-          onPresentNow={(item, preferredOutputLook) => {
-            presenter.setOutputLook(preferredOutputLook)
-            presenter.presentContentNow(item)
-            setCustomContentOpen(false)
-          }}
-          onSave={customContentLibrary.saveContent}
-          onSaveTemplate={customContentTemplates.saveTemplate}
-          open
-          templates={customContentTemplates.templates}
-        />
-      ) : null}
     </main>
   )
 }
@@ -673,28 +681,44 @@ function ContextCard({
 function OperatorSessionPanel({
   activePanel,
   activeIndex,
+  customContentTemplates,
   liveContent,
   mode,
   nextContent,
+  onAddCustomContentToPlaylist,
   onNext,
   onPanelChange,
   onPrevious,
+  onPresentCustomContentNow,
   previousContent,
   onRemove,
+  onSaveCustomContent,
+  onSaveCustomTemplate,
   onSelect,
   presenter,
   queue,
 }: {
   activePanel: OperatorPanelTab
   activeIndex: number
+  customContentTemplates: readonly CustomContentTemplate[]
   liveContent: ContentItem | null
   mode: 'playlist' | 'source-browse'
   nextContent: ContentItem | null
+  onAddCustomContentToPlaylist: (
+    item: ContentItem,
+    preferredOutputLook: OutputLookKind,
+  ) => void
   onNext: () => void
   onPanelChange: (panel: OperatorPanelTab) => void
   onPrevious: () => void
+  onPresentCustomContentNow: (
+    item: ContentItem,
+    preferredOutputLook: OutputLookKind,
+  ) => void
   previousContent: ContentItem | null
   onRemove: (entryId: string) => void
+  onSaveCustomContent: (input: CustomContentDraftInput) => ContentItem
+  onSaveCustomTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
   onSelect: (index: number) => void
   presenter: ReturnType<typeof usePresenterSession>
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
@@ -703,7 +727,7 @@ function OperatorSessionPanel({
     <div className="mt-3 flex min-h-0 flex-1 flex-col xl:mt-4">
       <div
         aria-label="Session panel"
-        className="grid grid-cols-3 gap-2 rounded-compact border border-line bg-soft p-1"
+        className="grid grid-cols-2 gap-2 rounded-compact border border-line bg-soft p-1 sm:grid-cols-4"
         role="group"
       >
         <Button
@@ -733,6 +757,15 @@ function OperatorSessionPanel({
           <Type aria-hidden="true" size={16} />
           Display
         </Button>
+        <Button
+          aria-pressed={activePanel === 'create'}
+          intent={activePanel === 'create' ? 'primary' : 'quiet'}
+          onClick={() => onPanelChange('create')}
+          size="sm"
+        >
+          <FilePlus2 aria-hidden="true" size={16} />
+          Create
+        </Button>
       </div>
 
       <div
@@ -755,8 +788,16 @@ function OperatorSessionPanel({
             onSelect={onSelect}
             queue={queue}
           />
-        ) : (
+        ) : activePanel === 'display' ? (
           <DisplaySettingsPanel presenter={presenter} />
+        ) : (
+          <CustomContentPanel
+            onAddToPlaylist={onAddCustomContentToPlaylist}
+            onPresentNow={onPresentCustomContentNow}
+            onSave={onSaveCustomContent}
+            onSaveTemplate={onSaveCustomTemplate}
+            templates={customContentTemplates}
+          />
         )}
       </div>
     </div>

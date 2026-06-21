@@ -1,5 +1,5 @@
-export { CustomContentDialog } from './components'
-export type { CustomContentDialogProps } from './components'
+export { CustomContentPanel } from './components'
+export type { CustomContentPanelProps } from './components'
 export { useLocalCustomContentLibrary, useLocalCustomContentTemplates } from './hooks'
 export type {
   UseLocalCustomContentLibraryResult,

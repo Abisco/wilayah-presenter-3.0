@@ -1,0 +1,357 @@
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+
+import type { ContentItem, OutputLookKind } from '@wilayah/domain'
+import { Button } from '@wilayah/ui/components'
+import {
+  Bell,
+  ChevronDown,
+  FileText,
+  MessageSquareText,
+  NotebookText,
+  Plus,
+  Save,
+} from 'lucide-react'
+
+import {
+  CustomContentTemplateValidationError,
+  CustomContentValidationError,
+  cloneCustomContentTemplateInput,
+} from '../services'
+import type {
+  CustomContentDraftFieldErrors,
+  CustomContentDraftInput,
+  CustomContentKind,
+  CustomContentTemplate,
+  CustomContentTemplateInput,
+} from '../services'
+
+export interface CustomContentPanelProps {
+  onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onSave: (input: CustomContentDraftInput) => ContentItem
+  onSaveTemplate?: (input: CustomContentTemplateInput) => CustomContentTemplate
+  templates?: readonly CustomContentTemplate[]
+}
+
+type SubmitAction = 'present' | 'add'
+type StatusMessage = { tone: 'info' | 'error'; text: string }
+
+const initialInput: CustomContentDraftInput = {
+  kind: 'announcement',
+  title: '',
+  primaryText: '',
+  primaryLanguage: 'en',
+  translationText: '',
+  translationLanguage: 'en',
+  transliterationText: '',
+  transliterationLanguage: 'en',
+  preferredOutputLook: 'alert-banner',
+}
+
+export function CustomContentPanel({
+  onAddToPlaylist,
+  onPresentNow,
+  onSave,
+  onSaveTemplate,
+  templates = [],
+}: CustomContentPanelProps) {
+  const [input, setInput] = useState<CustomContentDraftInput>(initialInput)
+  const [fieldErrors, setFieldErrors] = useState<CustomContentDraftFieldErrors>({})
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null)
+
+  function handleKindChange(kind: CustomContentKind): void {
+    setInput((value) => ({
+      ...value,
+      kind,
+      preferredOutputLook:
+        kind === 'announcement' ? 'alert-banner' : value.preferredOutputLook,
+    }))
+  }
+
+  function applyTemplate(template: CustomContentTemplate): void {
+    setInput(cloneCustomContentTemplateInput(template.input))
+    setFieldErrors({})
+    setStatusMessage({
+      tone: 'info',
+      text: `${template.title} loaded. Edit before presenting.`,
+    })
+  }
+
+  function saveTemplate(): void {
+    if (!onSaveTemplate) {
+      return
+    }
+
+    setFieldErrors({})
+    setStatusMessage(null)
+
+    try {
+      const template = onSaveTemplate({
+        title: input.title || input.primaryText.slice(0, 48),
+        input,
+      })
+
+      setStatusMessage({
+        tone: 'info',
+        text: `${template.title} saved as a local template.`,
+      })
+    } catch (error) {
+      if (error instanceof CustomContentValidationError) {
+        setFieldErrors(error.fieldErrors)
+        setStatusMessage({ tone: 'error', text: 'Check the highlighted fields.' })
+        return
+      }
+
+      if (error instanceof CustomContentTemplateValidationError) {
+        setStatusMessage({ tone: 'error', text: error.message })
+        return
+      }
+
+      setStatusMessage({ tone: 'error', text: 'Could not save this template.' })
+    }
+  }
+
+  function handleAction(action: SubmitAction): void {
+    setFieldErrors({})
+    setStatusMessage(null)
+
+    try {
+      const item = onSave(input)
+
+      if (action === 'present') {
+        onPresentNow(item, input.preferredOutputLook)
+      } else {
+        onAddToPlaylist(item, input.preferredOutputLook)
+      }
+
+      setInput(initialInput)
+      setStatusMessage({
+        tone: 'info',
+        text: action === 'present' ? 'Presented.' : 'Added to playlist.',
+      })
+    } catch (error) {
+      if (error instanceof CustomContentValidationError) {
+        setFieldErrors(error.fieldErrors)
+        setStatusMessage({ tone: 'error', text: 'Check the highlighted fields.' })
+        return
+      }
+
+      setStatusMessage({
+        tone: 'error',
+        text: 'Could not save this item. Presenting is unaffected.',
+      })
+    }
+  }
+
+  return (
+    <form
+      className="grid gap-2.5"
+      onSubmit={(event) => {
+        event.preventDefault()
+        handleAction('present')
+      }}
+    >
+      {templates.length > 0 ? (
+        <section
+          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
+          aria-label="Announcement templates"
+        >
+          <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+            Templates
+          </h3>
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {templates.map((template) => (
+              <button
+                className="shrink-0 cursor-pointer rounded-full border border-line bg-soft px-2.5 py-1 text-xs font-bold text-ink transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                key={template.id}
+                onClick={() => applyTemplate(template)}
+                title={`Use ${template.title} template`}
+                type="button"
+              >
+                {template.title}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <fieldset className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
+        <legend className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Type
+        </legend>
+        <div className="grid grid-cols-3 gap-1.5 rounded-compact border border-line bg-soft p-1">
+          <KindButton
+            active={input.kind === 'announcement'}
+            icon={<Bell aria-hidden="true" size={14} />}
+            label="Alert"
+            onClick={() => handleKindChange('announcement')}
+          />
+          <KindButton
+            active={input.kind === 'custom_text'}
+            icon={<FileText aria-hidden="true" size={14} />}
+            label="Text"
+            onClick={() => handleKindChange('custom_text')}
+          />
+          <KindButton
+            active={input.kind === 'lecture_note'}
+            icon={<NotebookText aria-hidden="true" size={14} />}
+            label="Note"
+            onClick={() => handleKindChange('lecture_note')}
+          />
+        </div>
+      </fieldset>
+
+      <label
+        className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2"
+        title="Used as the saved template name."
+      >
+        <span className="text-sm font-semibold text-ink">Title</span>
+        <input
+          className="h-9 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          onChange={(event) =>
+            setInput((value) => ({ ...value, title: event.target.value }))
+          }
+          placeholder="Parking notice"
+          value={input.title}
+        />
+        {fieldErrors.title ? (
+          <span className="col-start-2 text-sm font-semibold text-red">
+            {fieldErrors.title}
+          </span>
+        ) : null}
+      </label>
+
+      <div className="grid gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            className="text-sm font-semibold text-ink"
+            htmlFor="custom-content-primary-text"
+          >
+            Text
+          </label>
+          <div className="flex flex-wrap justify-end gap-1.5">
+            <Button onClick={() => handleAction('add')} size="sm" type="button">
+              <Plus aria-hidden="true" size={17} />
+              Add
+            </Button>
+            {onSaveTemplate ? (
+              <Button onClick={saveTemplate} size="sm" type="button">
+                <Save aria-hidden="true" size={17} />
+                Save template
+              </Button>
+            ) : null}
+            <Button intent="success" size="sm" type="submit">
+              <MessageSquareText aria-hidden="true" size={17} />
+              Present
+            </Button>
+          </div>
+        </div>
+        <textarea
+          id="custom-content-primary-text"
+          className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          onChange={(event) =>
+            setInput((value) => ({
+              ...value,
+              primaryText: event.target.value,
+            }))
+          }
+          placeholder="Mercedes CWWX 995 towing now"
+          value={input.primaryText}
+        />
+        {fieldErrors.primaryText ? (
+          <span className="text-sm font-semibold text-red">
+            {fieldErrors.primaryText}
+          </span>
+        ) : null}
+      </div>
+
+      {statusMessage ? (
+        <p
+          className={[
+            'rounded-compact border p-3 text-sm font-semibold',
+            statusMessage.tone === 'error'
+              ? 'border-red/30 bg-red/10 text-red'
+              : 'border-blue/30 bg-blue/10 text-ink',
+          ].join(' ')}
+        >
+          {statusMessage.text}
+        </p>
+      ) : null}
+
+      <details className="group rounded-panel border border-line bg-surface p-2.5">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
+          More options
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 text-muted transition-transform group-open:rotate-180"
+          />
+        </summary>
+        <div className="mt-3 grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
+            <label className="grid gap-2">
+              <span className="text-sm font-semibold text-ink">Language</span>
+              <input
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) =>
+                  setInput((value) => ({
+                    ...value,
+                    primaryLanguage: event.target.value,
+                  }))
+                }
+                value={input.primaryLanguage}
+              />
+            </label>
+            <label className="grid gap-2">
+              <span className="text-sm font-semibold text-ink">Layout</span>
+              <select
+                className="h-11 cursor-pointer rounded-compact border border-line bg-surface px-3 text-base font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) =>
+                  setInput((value) => ({
+                    ...value,
+                    preferredOutputLook: event.target.value as OutputLookKind,
+                  }))
+                }
+                value={input.preferredOutputLook}
+              >
+                <option value="alert-banner">Alert banner</option>
+                <option value="lower-third">Lower third</option>
+                <option value="lower-third-left">Lower left</option>
+                <option value="full">Full slide</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </details>
+    </form>
+  )
+}
+
+function KindButton({
+  active,
+  icon,
+  label,
+  onClick,
+}: {
+  active: boolean
+  icon: ReactNode
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={[
+        'flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-compact border px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        active
+          ? 'border-ink bg-ink text-surface'
+          : 'border-transparent text-muted hover:bg-surface hover:text-ink',
+      ].join(' ')}
+      onClick={onClick}
+      type="button"
+    >
+      {icon}
+      {label}
+    </button>
+  )
+}
