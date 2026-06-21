@@ -51,6 +51,12 @@ export function quranVerseToContentItem(
     moderationState: 'approved_public',
     createdAt: now,
     updatedAt: now,
+    sequence: {
+      id: 'quran',
+      sortKey: `${String(verse.chapter.number).padStart(3, '0')}:${String(
+        verse.reference.ayahNumber,
+      ).padStart(3, '0')}`,
+    },
   }
 }
 

@@ -79,4 +79,23 @@ describe('presenter session persistence', () => {
     expect(state.display.arabicFontSize).toBe(46)
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
+
+  it('migrates old Quran Browse persisted state into source Browse state', () => {
+    const state = parsePresenterSessionState({
+      version: 2,
+      state: {
+        mode: 'quran-browse',
+        selectedContentId: 'quran:36:1',
+        quranBrowseContentId: 'quran:36:1',
+        queue: [],
+        display: {},
+      },
+    })
+
+    expect(state).toMatchObject({
+      mode: 'source-browse',
+      selectedContentId: 'quran:36:1',
+      browseContentId: 'quran:36:1',
+    })
+  })
 })

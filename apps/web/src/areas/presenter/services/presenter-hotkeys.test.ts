@@ -116,11 +116,11 @@ describe('presenter hotkeys', () => {
     ).toBe(18)
   })
 
-  it('navigates Quran Browse Mode without requiring playlist items', () => {
+  it('navigates Browse Mode without requiring playlist items', () => {
     expect(
       applyPresenterHotkeyAction(createPresenterSessionState(), 'next', navigation),
     ).toMatchObject({
-      mode: 'quran-browse',
+      mode: 'source-browse',
       selectedContentId: 'quran:1:2',
     })
   })

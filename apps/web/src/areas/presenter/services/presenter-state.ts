@@ -28,9 +28,9 @@ export interface PresenterQueueEntry {
   outputLookOverride?: OutputLookKind
 }
 
-export type PresenterMode = 'quran-browse' | 'playlist'
+export type PresenterMode = 'source-browse' | 'playlist'
 
-export interface PresenterQuranNavigation {
+export interface PresenterSourceNavigation {
   getNextContentId: (contentId: string) => string
   getPreviousContentId: (contentId: string) => string
 }
@@ -41,7 +41,7 @@ export interface PresenterSessionState {
   activeIndex: number
   display: PresenterDisplaySettings
   selectedContentId: string
-  quranBrowseContentId: string
+  browseContentId: string
 }
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
@@ -56,12 +56,12 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
 }
 
 export const emptyPresenterSessionState: PresenterSessionState = {
-  mode: 'quran-browse',
+  mode: 'source-browse',
   queue: [],
   activeIndex: -1,
   display: defaultPresenterDisplaySettings,
   selectedContentId: defaultQuranBrowseContentId,
-  quranBrowseContentId: defaultQuranBrowseContentId,
+  browseContentId: defaultQuranBrowseContentId,
 }
 
 export function createPresenterSessionState(
@@ -83,12 +83,12 @@ export function createPresenterSessionState(
     },
     selectedContentId:
       input.selectedContentId ??
-      input.quranBrowseContentId ??
+      input.browseContentId ??
       emptyPresenterSessionState.selectedContentId,
-    quranBrowseContentId:
-      input.quranBrowseContentId ??
+    browseContentId:
+      input.browseContentId ??
       input.selectedContentId ??
-      emptyPresenterSessionState.quranBrowseContentId,
+      emptyPresenterSessionState.browseContentId,
   }
 }
 
@@ -190,15 +190,17 @@ export function enterPlaylistMode(state: PresenterSessionState): PresenterSessio
   return selectQueueIndex(state, state.activeIndex)
 }
 
-export function enterQuranBrowseMode(state: PresenterSessionState): PresenterSessionState {
-  return presentQuranBrowseContent(state, state.quranBrowseContentId)
+export function enterSourceBrowseMode(
+  state: PresenterSessionState,
+): PresenterSessionState {
+  return presentSourceBrowseContent(state, state.browseContentId)
 }
 
 export function setPresenterMode(
   state: PresenterSessionState,
   mode: PresenterMode,
 ): PresenterSessionState {
-  return mode === 'playlist' ? enterPlaylistMode(state) : enterQuranBrowseMode(state)
+  return mode === 'playlist' ? enterPlaylistMode(state) : enterSourceBrowseMode(state)
 }
 
 export function goToNextQueueItem(state: PresenterSessionState): PresenterSessionState {
@@ -211,43 +213,43 @@ export function goToPreviousQueueItem(
   return selectQueueIndex(state, state.activeIndex - 1)
 }
 
-export function presentQuranBrowseContent(
+export function presentSourceBrowseContent(
   state: PresenterSessionState,
   contentId: string,
 ): PresenterSessionState {
   return {
     ...state,
-    mode: 'quran-browse',
+    mode: 'source-browse',
     selectedContentId: contentId,
-    quranBrowseContentId: contentId,
+    browseContentId: contentId,
   }
 }
 
 export function goToNextPresenterItem(
   state: PresenterSessionState,
-  navigation: PresenterQuranNavigation,
+  navigation: PresenterSourceNavigation,
 ): PresenterSessionState {
   if (state.mode === 'playlist') {
     return goToNextQueueItem(state)
   }
 
-  return presentQuranBrowseContent(
+  return presentSourceBrowseContent(
     state,
-    navigation.getNextContentId(state.quranBrowseContentId),
+    navigation.getNextContentId(state.browseContentId),
   )
 }
 
 export function goToPreviousPresenterItem(
   state: PresenterSessionState,
-  navigation: PresenterQuranNavigation,
+  navigation: PresenterSourceNavigation,
 ): PresenterSessionState {
   if (state.mode === 'playlist') {
     return goToPreviousQueueItem(state)
   }
 
-  return presentQuranBrowseContent(
+  return presentSourceBrowseContent(
     state,
-    navigation.getPreviousContentId(state.quranBrowseContentId),
+    navigation.getPreviousContentId(state.browseContentId),
   )
 }
 
@@ -318,9 +320,9 @@ function withPlaylistSelection(
 
   return {
     ...state,
-    mode: 'quran-browse',
+    mode: 'source-browse',
     queue,
     activeIndex,
-    selectedContentId: state.quranBrowseContentId,
+    selectedContentId: state.browseContentId,
   }
 }

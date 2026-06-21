@@ -30,7 +30,8 @@ overlay tool for mosque programs: search, queue, present, and keep the audience
 able to follow along.
 
 The Phase 1 app should feel modern and guided, not like a dense control booth.
-The primary path is Quran Browse Mode:
+The primary path is Browse Mode, which initially browses Quran content and is
+generalized in Phase 2 for other ordered corpus sources:
 
 ```text
 Open app -> Al-Fatihah 1:1 is live -> search/select a verse or surah -> present now -> next/previous Quran navigation
@@ -69,7 +70,7 @@ usage:
 - Arabic plus translation display
 - Ali Quli Qara'i available as a translation option
 - data model supports multiple translations/languages from the beginning
-- default Quran Browse Mode separate from playlist/queue mode
+- default Browse Mode separate from playlist/queue mode
 - Quran next/previous navigation across surah boundaries
 - virtual Bismillah before every new surah except Surah 1 and Surah 9
 - explicit Playlist Mode that starts only when the operator selects a playlist
@@ -222,9 +223,9 @@ Create an app-level presenter store/service in `apps/web/src/areas/presenter`.
 
 It should own:
 
-- presenter mode: `quran-browse` or `playlist`
+- presenter mode: `source-browse` or `playlist`
 - selected content id
-- active Quran browse item id
+- active Browse item id
 - queue entries
 - active queue index
 - active/focused search result
@@ -239,29 +240,33 @@ Zustand, or server state libraries.
 
 ### Presenter Modes
 
-Phase 1 must not collapse Quran browsing and playlist navigation into one
+Phase 1 must not collapse source browsing and playlist navigation into one
 queue-first model. V2 operators often search a verse and then move directly to
-the next Quran verse without preparing a playlist.
+the next Quran verse without preparing a playlist. Phase 2 generalizes this
+same behavior so duas, ziyaraat, hadith chapters, and future corpus sources can
+advance through their own natural order without first becoming playlists.
 
 Use two explicit modes:
 
-- `quran-browse`: default mode. Next/previous follows Quran navigation.
+- `source-browse`: default mode. Next/previous follows the current source
+  sequence. Quran keeps special handling for virtual Bismillah and surah
+  rollover.
 - `playlist`: entered only by explicitly selecting/presenting a playlist item.
   Next/previous follows playlist entries.
 
 Mode transition rules:
 
-- Fresh app state starts in `quran-browse` with `Al-Fatihah 1:1` live.
+- Fresh app state starts in `source-browse` with `Al-Fatihah 1:1` live.
 - Opening `/output` directly with no existing state also renders
   `Al-Fatihah 1:1`.
 - `Present now` from a search result presents that item and exits Playlist Mode
-  into Quran Browse Mode.
+  into Browse Mode.
 - `Add to playlist` only appends the item. It must not change the current live
   mode or current live item.
 - Clicking/presenting a playlist row enters Playlist Mode and marks that row as
   the active playlist item.
 - In Playlist Mode, next/previous previews and navigates only playlist entries.
-  Do not also show the Quran browse next item as secondary context; that creates
+  Do not also show the Browse next item as secondary context; that creates
   mode confusion.
 - Future decks inside playlists should advance internal deck slides first. After
   the final deck slide, next may move to the next playlist item.
@@ -516,7 +521,7 @@ Tests:
 Branch suggestion: `codex/phase-1-interaction-model`
 
 Goal: implement the corrected v2 parity interaction model before more visual
-polish: Quran Browse Mode by default, explicit Playlist Mode, Quran
+polish: Browse Mode by default, explicit Playlist Mode, Quran
 next/previous navigation, virtual Bismillah, default Fatiha, and keyboard
 search behavior.
 
@@ -545,8 +550,8 @@ Tests:
   `36:0`
 - Quran ranges such as `36:1-5` are not handled in Phase 1
 - virtual Bismillah can be added to a playlist as a virtual presentation item
-- Playlist Mode next/previous ignores Quran Browse next/previous
-- `Present now` exits Playlist Mode into Quran Browse Mode
+- Playlist Mode next/previous ignores Browse next/previous
+- `Present now` exits Playlist Mode into Browse Mode
 - `Add to playlist` does not change current live mode
 - fresh `/output` renders `Al-Fatihah 1:1`
 
@@ -605,7 +610,7 @@ Files likely touched:
 Implementation notes:
 
 - Default view should be search-first with live output visible.
-- Quran Browse Mode should be the obvious default.
+- Browse Mode should be the obvious default.
 - Queue/playlist should be easy to understand but not dominate the first view.
 - Playlist should be in a drawer or compact panel.
 - Search results should use a command/dropdown surface with visible focus state.
@@ -679,7 +684,7 @@ Tests:
 - number typing in output mode does not search
 - output route accepts next/previous hotkeys
 - next/previous updates selected queue item in Playlist Mode
-- next/previous updates Quran browse item in Quran Browse Mode
+- next/previous updates the active source item in Browse Mode
 
 Manual validation:
 
@@ -727,9 +732,9 @@ Phase 1 is complete only when all of these are true:
 - operator can search Quran content by reference and text
 - operator can present a focused search result immediately with `Enter`
 - operator can add a focused search result to the playlist with `Shift+Enter`
-- operator can use Quran Browse Mode by default without creating a playlist
-- Quran Browse Mode next/previous rolls across surah boundaries
-- Quran Browse Mode shows virtual Bismillah before new surahs except Surah 1 and
+- operator can use Browse Mode by default without creating a playlist
+- Browse Mode next/previous rolls across surah boundaries for Quran content
+- Browse Mode shows virtual Bismillah before new surahs except Surah 1 and
   Surah 9
 - surah-only search starts at virtual Bismillah when applicable
 - verse-specific search starts at the exact verse
@@ -748,7 +753,7 @@ Phase 1 is complete only when all of these are true:
   settings flow
 - font size controls exist in a drawer/advanced panel and hotkeys still work
 - hotkeys can move through a short prepared queue
-- hotkeys can move through Quran Browse Mode and work from `/output`
+- hotkeys can move through Browse Mode and work from `/output`
 - local reload keeps queue, selected layout, and display settings
 - invalid local state fails safely
 - no live output loading state appears after content is prepared
@@ -823,8 +828,8 @@ answered before production cutover:
 - `Enter` on the focused search result should present immediately.
 - `Shift+Enter` on the focused search result should add it to the playlist.
 - Search result focus state must be clear enough for keyboard operation.
-- Quran Browse Mode is the default; Playlist Mode is explicit.
-- `Present now` exits Playlist Mode into Quran Browse Mode.
+- Browse Mode is the default; Playlist Mode is explicit.
+- `Present now` exits Playlist Mode into Browse Mode.
 - `Add to playlist` does not change the current live mode.
 - Playlist next/previous previews only playlist items.
 - Future deck items should advance internal deck slides before moving to the

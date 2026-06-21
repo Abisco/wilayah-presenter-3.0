@@ -3,7 +3,7 @@ import {
   goToPreviousPresenterItem,
   updatePresenterDisplaySettings,
 } from './presenter-state'
-import type { PresenterQuranNavigation, PresenterSessionState } from './presenter-state'
+import type { PresenterSessionState, PresenterSourceNavigation } from './presenter-state'
 
 export type PresenterHotkeyAction =
   | 'next'
@@ -101,7 +101,7 @@ export function getPresenterHotkeyAction(
 export function applyPresenterHotkeyAction(
   state: PresenterSessionState,
   action: Exclude<PresenterHotkeyAction, 'focus-search' | 'open-output'>,
-  navigation: PresenterQuranNavigation,
+  navigation: PresenterSourceNavigation,
 ): PresenterSessionState {
   switch (action) {
     case 'next':

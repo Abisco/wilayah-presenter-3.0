@@ -38,6 +38,10 @@ export function corpusItemToPresenterContentItem(
     moderationState: item.work.moderationState,
     createdAt: timestamp,
     updatedAt: timestamp,
+    sequence: {
+      id: item.work.id,
+      sortKey: item.passage.sortKey,
+    },
   }
 }
 

@@ -394,6 +394,10 @@ function createVirtualBismillahContentItem(chapter: QuranChapter): ContentItem {
     moderationState: 'approved_public',
     createdAt: '2026-06-20T00:00:00.000Z',
     updatedAt: '2026-06-20T00:00:00.000Z',
+    sequence: {
+      id: 'quran',
+      sortKey: `${String(chapter.number).padStart(3, '0')}:000`,
+    },
   }
 }
 

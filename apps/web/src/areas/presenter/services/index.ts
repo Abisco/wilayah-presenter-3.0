@@ -5,7 +5,7 @@ export {
   defaultPresenterDisplaySettings,
   emptyPresenterSessionState,
   enterPlaylistMode,
-  enterQuranBrowseMode,
+  enterSourceBrowseMode,
   getActivePlaylistEntry,
   getActiveQueueEntry,
   goToNextPresenterItem,
@@ -15,7 +15,7 @@ export {
   isContentKind,
   isOutputLookKind,
   moveQueueEntry,
-  presentQuranBrowseContent,
+  presentSourceBrowseContent,
   removeQueueEntry,
   selectQueueIndex,
   setPresenterMode,
@@ -27,6 +27,11 @@ export {
   getNextQuranBrowseContentId,
   getPreviousQuranBrowseContentId,
 } from './quran-navigation'
+export {
+  getNextSourceBrowseContentId,
+  getPreviousSourceBrowseContentId,
+} from './source-browse-navigation'
+export type { SourceBrowseContentLibrary } from './source-browse-navigation'
 export { applyPresenterHotkeyAction, getPresenterHotkeyAction } from './presenter-hotkeys'
 export {
   clearPresenterSessionState,
@@ -49,7 +54,7 @@ export type { PresenterSearchResult } from './presenter-search'
 export type {
   PresenterDisplaySettings,
   PresenterMode,
-  PresenterQuranNavigation,
   PresenterQueueEntry,
   PresenterSessionState,
+  PresenterSourceNavigation,
 } from './presenter-state'

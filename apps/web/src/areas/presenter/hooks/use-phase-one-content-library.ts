@@ -1,26 +1,37 @@
 import { useEffect, useState } from 'react'
 
+import {
+  createAlKafiKnowledgeChapterFixtures,
+  createZiyaratAshuraFixtures,
+} from '@wilayah/data'
 import type { ContentItem } from '@wilayah/domain'
 
 import {
+  createPhaseOneQuranLibraryFromItems,
   loadPhaseOneQuranLibrary,
   phaseOneFallbackQuranLibrary,
 } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
+import { corpusItemToPresenterContentItem } from '../services/corpus-presenter-adapter'
 
 export type PhaseOneContentLibraryStatus = 'loading' | 'ready' | 'error'
 
 export interface PhaseOneContentLibrary {
   items: readonly ContentItem[]
   quran: PhaseOneQuranLibrary
+  searchable: PhaseOneQuranLibrary
   status: PhaseOneContentLibraryStatus
   errorMessage: string | null
 }
 
+const reviewCorpusContentItems: readonly ContentItem[] = [
+  ...createZiyaratAshuraFixtures(),
+  ...createAlKafiKnowledgeChapterFixtures(),
+].map((item) => corpusItemToPresenterContentItem(item))
+
 export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
   const [library, setLibrary] = useState<PhaseOneContentLibrary>({
-    items: phaseOneFallbackQuranLibrary.items,
-    quran: phaseOneFallbackQuranLibrary,
+    ...createPhaseOneContentLibrary(phaseOneFallbackQuranLibrary),
     status: 'loading',
     errorMessage: null,
   })
@@ -35,8 +46,7 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
         }
 
         setLibrary({
-          items: quranLibrary.items,
-          quran: quranLibrary,
+          ...createPhaseOneContentLibrary(quranLibrary),
           status: 'ready',
           errorMessage: null,
         })
@@ -47,8 +57,7 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
         }
 
         setLibrary({
-          items: phaseOneFallbackQuranLibrary.items,
-          quran: phaseOneFallbackQuranLibrary,
+          ...createPhaseOneContentLibrary(phaseOneFallbackQuranLibrary),
           status: 'error',
           errorMessage: error instanceof Error ? error.message : 'Unknown error',
         })
@@ -60,4 +69,16 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
   }, [])
 
   return library
+}
+
+function createPhaseOneContentLibrary(
+  quranLibrary: PhaseOneQuranLibrary,
+): Pick<PhaseOneContentLibrary, 'items' | 'quran' | 'searchable'> {
+  const items = [...quranLibrary.items, ...reviewCorpusContentItems]
+
+  return {
+    items,
+    quran: quranLibrary,
+    searchable: createPhaseOneQuranLibraryFromItems(items, quranLibrary.chapters),
+  }
 }

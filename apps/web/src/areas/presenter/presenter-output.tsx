@@ -9,7 +9,7 @@ import {
 
 export function PresenterOutput() {
   const contentLibrary = usePhaseOneContentLibrary()
-  const presenter = usePresenterSession(contentLibrary.quran)
+  const presenter = usePresenterSession(contentLibrary)
   usePresenterHotkeys(presenter)
   const activeContent = presenter.activeContent
 
