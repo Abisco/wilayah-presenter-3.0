@@ -104,5 +104,13 @@ Tags should support search and discovery for:
 - rituals, such as dua, ziyarat, majlis, matam
 - languages
 - topics
+- date and calendar contexts, such as Thursday evening, 10 Muharram, Arbaeen,
+  Ramadan nights, Eid, wafat/wiladat occasions, and locally configured program
+  days
 
 Tags should never imply a theological claim unless reviewed.
+
+Future suggestion features may use tags with Islamic dates, location-specific
+calendar settings, and reviewed recommendation rules. Imports should preserve
+enough structured metadata to support that later, but import jobs should not
+auto-create religious recommendation rules without review.

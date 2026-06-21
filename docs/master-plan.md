@@ -31,6 +31,8 @@ It then expands carefully into:
 - reusable background and output templates
 - future AI-assisted slide breaking, translation assistance, import review,
   layout suggestions, and search expansion
+- future context-aware suggestions based on tags, day of week, Islamic date,
+  location, and mosque practice
 - future audio-based corpus search, like a Shazam-style assistant for Quran,
   duas, ziyarat, hadith, noha, matam, marshiya, and saved local libraries
 - future desktop distribution with offline-first behavior
@@ -584,6 +586,63 @@ Success criteria:
 - confidence thresholds are conservative enough for a live majaalis setting
 - privacy and local-processing strategy is documented
 
+### Phase 9: Contextual Suggestions
+
+Goal: help operators quickly find timely content without replacing search or
+requiring them to remember every recommended recitation for a given day,
+occasion, or Islamic date.
+
+This should feel like a quiet assistant beside search, not a feed that takes
+over the operator surface. Example UI:
+
+- `Suggested:` chips near the search box or title area
+- chips for items like Dua Kumayl, Surah Yasin, Ziyarat Ashura, Ziyarat Nahiya,
+  relevant noha/matam/marshiya sets, or prepared mosque announcements
+- clicking a suggestion should open the same result flow as search, so the
+  operator can present now, add to playlist, or inspect details
+
+Inputs this phase may use:
+
+- Gregorian day of week
+- Islamic date for the operator or workspace location
+- mosque location and calendar settings
+- reviewed content tags for people, events, emotions, occasions, rituals,
+  languages, and topics
+- recurring recommendation rules, such as Thursday evening Dua Kumayl and Surah
+  Yasin, Muharram/Ashura Ziyarat Ashura, Arbaeen ziyarat material, Ramadan
+  duas, Eid material, or local workspace customs
+- workspace-specific pinned suggestions for regular programs
+
+Must ship:
+
+- reviewed tag taxonomy for duas, ziyarat, noha, matam, marshiya, Quran
+  references, hadith, and custom content
+- location-aware Islamic calendar utility or provider adapter
+- recommendation rule model that can explain why an item is suggested
+- UI surface that is compact and does not crowd search
+- operator controls to hide/dismiss irrelevant suggestions
+- workspace override/pinning path for local mosque practice
+
+Must not ship until:
+
+- Islamic date calculation approach is documented, including location,
+  sunset/day-boundary behavior, and adjustment/manual override
+- suggestions resolve only to approved public, workspace-visible, or local
+  content the current user may access
+- rules are reviewable and editable without code changes
+- suggestions are clearly suggestions, not religious rulings
+- no private workspace content leaks through public suggestion labels or counts
+
+Success criteria:
+
+- on a Thursday evening, an operator can quickly pull up Dua Kumayl and Surah
+  Yasin without typing
+- on Ashura or a configured Muharram program, relevant Ziyarat Ashura and
+  noha/matam items are easy to find
+- suggestions are explainable, such as "Thursday evening" or "10 Muharram"
+- wrong or irrelevant suggestions can be hidden without breaking search
+- the same model can support public defaults and mosque-specific customs
+
 ## Open Questions
 
 - Which source should be first for Shia duas and ziyarats?
@@ -596,3 +655,8 @@ Success criteria:
 - Which mosques should be beta testers after your mosque?
 - What visual style should become the default for mosque slides: modern minimal,
   mosque-branded, full-slide first, lower-third first, or curated presets?
+- For Islamic date suggestions, should the default follow the workspace
+  location, the operator device location, or a manually configured mosque
+  calendar?
+- How should local moon-sighting adjustments be represented when communities
+  differ by one day?
