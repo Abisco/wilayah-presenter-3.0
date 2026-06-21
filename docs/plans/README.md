@@ -15,10 +15,11 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-2-5-feedback-intake.md`: local feedback intake has shipped; remote
   provider setup remains deferred.
 - `phase-3-custom-text-hadith-dua.md`: local-first custom text, templates,
-  hadith, dua, and ziyarat flows have shipped; search polish and closeout
-  validation gate Phase 4.
+  hadith, dua, ziyarat, search polish, and closeout validation have shipped.
 - `phase-3-implementation-report.md`: implementation summary and validation
   evidence for the local Phase 3 stack.
+- `phase-4-deck-builder.md`: planned deck/content-set builder for
+  noha/marshiya/matam/qasida content.
 
 ## Required Flow
 

@@ -1,6 +1,6 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 1 complete; Phase 2 complete; Phase 2.5/3 local flows implemented
+Status: Phase 1 complete; Phase 2 complete; Phase 2.5/3 local flows implemented; Phase 4 planned
 Owner scope: personal open-source project
 Last updated: 2026-06-21
 
@@ -297,8 +297,9 @@ keep Phase 1 presenter behavior intact while moving content lookup/search
 behind source-agnostic corpus contracts.
 
 After Phase 2, Phase 2.5 and Phase 3 added local-first beta feedback, custom
-content, templates, and mixed-source presentation flows. Before Phase 4 starts,
-the project should finish Phase 3 validation with a mock run and search polish.
+content, templates, mixed-source presentation flows, Phase 3 mock-run
+validation, and search polish. Phase 4 now starts from the checked-in deck
+builder plan.
 
 ### Phase 0: Foundation And Guardrails
 
@@ -487,8 +488,8 @@ Success criteria:
 
 ### Phase 3: Custom Text, Templates, Hadith, Dua, Ziyarat
 
-Status: local-first custom text/templates and static hadith/dua/ziyarat flows
-implemented; search polish and closeout validation are the pre-Phase-4 gate.
+Status: local-first custom text/templates, static hadith/dua/ziyarat flows,
+search polish, and closeout validation shipped.
 
 Goal: make the app useful beyond Quran verses.
 
@@ -512,6 +513,8 @@ Success criteria:
 ### Phase 4: Deck Builder For Marshiya, Noha, Matam
 
 Goal: reduce manual slide creation for poetic/service content.
+
+Phase plan: `docs/plans/phase-4-deck-builder.md`.
 
 Must ship:
 

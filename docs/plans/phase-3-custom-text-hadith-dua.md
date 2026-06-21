@@ -1,6 +1,6 @@
 # Phase 3: Custom Text, Templates, Hadith, Dua, Ziyarat
 
-Status: local implementation shipped; search polish and closeout validation pending
+Status: local implementation, search polish, and closeout validation shipped
 Owner: personal open-source project
 Date: 2026-06-21
 
@@ -25,12 +25,12 @@ The local-first Phase 3 stack has shipped for:
   the Phase 2 corpus adapter
 - local feedback intake from Phase 2.5
 
-Before Phase 4 begins, the phase needs:
+Phase 3 closeout confirmed:
 
 - `pnpm mock-run:phase3` validation
 - search UI polish for source labels, filters, and more intentional ranking
-- a closeout decision that remote Thaqalayn, remote feedback, auth/workspaces,
-  and database storage remain deferred
+- remote Thaqalayn, remote feedback, auth/workspaces, and database storage
+  remain deferred
 
 ## Phase Entry Gate
 
