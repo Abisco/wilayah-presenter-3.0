@@ -36,7 +36,8 @@ import {
   usePresenterHotkeys,
   usePresenterSession,
 } from './hooks'
-import { getContentSummary, searchPhaseOneContent } from './services/phase-one-content'
+import { getContentSummary } from './services/phase-one-content'
+import type { PresenterSearchResult } from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type OperatorPanelTab = 'context' | 'playlist' | 'display'
@@ -76,6 +77,9 @@ export function PresenterApp() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
   const [searchTerm, setSearchTerm] = useState('')
+  const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>(
+    [],
+  )
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
@@ -84,10 +88,6 @@ export function PresenterApp() {
     useState<OperatorPanelTab>('context')
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
-  )
-  const searchResults = useMemo(
-    () => searchPhaseOneContent(searchTerm, contentLibrary.searchable),
-    [contentLibrary.searchable, searchTerm],
   )
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
@@ -109,6 +109,33 @@ export function PresenterApp() {
   useEffect(() => {
     storage?.setItem(operatorThemeStorageKey, operatorTheme)
   }, [operatorTheme, storage])
+
+  useEffect(() => {
+    let active = true
+
+    contentLibrary.searchContent(searchTerm).then(
+      (results) => {
+        if (!active) {
+          return
+        }
+
+        setSearchResults(results)
+        setFocusedSearchIndex((index) =>
+          Math.min(index, Math.max(results.length - 1, 0)),
+        )
+      },
+      () => {
+        if (active) {
+          setSearchResults([])
+          setFocusedSearchIndex(0)
+        }
+      },
+    )
+
+    return () => {
+      active = false
+    }
+  }, [contentLibrary, searchTerm])
 
   const focusedSearchResult = searchResults[focusedSearchIndex] ?? searchResults[0]
   const normalizedSearchTerm = searchTerm.trim()

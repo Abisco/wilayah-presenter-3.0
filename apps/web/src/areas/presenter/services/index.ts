@@ -45,6 +45,8 @@ export {
   getPhaseOneContentItem,
   searchPhaseOneContent,
 } from './phase-one-content'
+export { searchPresenterContentLibrary } from './presenter-content-search'
+export type { PresenterContentSearchLibrary } from './presenter-content-search'
 export type {
   PresenterHotkeyAction,
   PresenterKeyboardDescriptor,
