@@ -88,6 +88,15 @@ describe('presenter session state', () => {
     expect(getActivePlaylistEntry(state)).toEqual(entry)
   })
 
+  it('applies a queued output look override when a row is selected', () => {
+    const entry = createQueueEntryFromContent(quranContent, {
+      outputLookOverride: 'alert-banner',
+    })
+    const state = selectQueueIndex(addQueueEntry(createPresenterSessionState(), entry), 0)
+
+    expect(state.display.outputLook).toBe('alert-banner')
+  })
+
   it('switches between Browse Mode and Playlist Mode explicitly', () => {
     const entry = createQueueEntryFromContent(quranContent)
     const queuedState = addQueueEntry(

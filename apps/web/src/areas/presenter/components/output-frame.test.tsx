@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
+import { createTextSegment, type ContentItem } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import {
@@ -67,6 +68,42 @@ describe('OutputFrame', () => {
     }
   })
 
+  it('renders manual announcement text inside a stable alert banner', () => {
+    const announcement: ContentItem = {
+      id: 'announcement:parking',
+      kind: 'announcement',
+      title: 'Parking notice',
+      segments: [
+        createTextSegment({
+          id: 'announcement:parking:primary',
+          role: 'primary',
+          text: 'Mercedes CWWX 995 towing now',
+          language: 'en',
+        }),
+      ],
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-20T00:00:00.000Z',
+      updatedAt: '2026-06-20T00:00:00.000Z',
+    }
+    const frame = buildPresentationFrame({
+      content: announcement,
+      look: defaultOutputLooks['alert-banner'],
+    })
+
+    const html = renderToStaticMarkup(
+      <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+    )
+
+    expect(html).toContain('data-layout="alert-banner"')
+    expect(html).toContain('Mercedes CWWX 995 towing now')
+    expect(html).toContain('grid min-h-[112px] w-full max-w-[1160px]')
+  })
+
   it('keeps fixed layout regions for full and lower-third looks', () => {
     const fullFrame = buildPresentationFrame({
       content,
@@ -81,10 +118,7 @@ describe('OutputFrame', () => {
       <OutputFrame frame={fullFrame} display={defaultPresenterDisplaySettings} />,
     )
     const lowerThirdHtml = renderToStaticMarkup(
-      <OutputFrame
-        frame={lowerThirdFrame}
-        display={defaultPresenterDisplaySettings}
-      />,
+      <OutputFrame frame={lowerThirdFrame} display={defaultPresenterDisplaySettings} />,
     )
 
     expect(fullHtml).toContain('grid h-full w-full max-w-none')
@@ -98,10 +132,7 @@ describe('OutputFrame', () => {
     })
 
     const previewHtml = renderToStaticMarkup(
-      <OutputPreviewFrame
-        frame={frame}
-        display={defaultPresenterDisplaySettings}
-      />,
+      <OutputPreviewFrame frame={frame} display={defaultPresenterDisplaySettings} />,
     )
     const outputHtml = renderToStaticMarkup(
       <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
@@ -186,7 +217,8 @@ describe('OutputFrame', () => {
     expect(getBoundedTextScale(frame, display)).toBeCloseTo(
       10 / display.translationFontSize,
     )
-    expect(renderToStaticMarkup(<OutputFrame frame={frame} display={display} />))
-      .toContain('font-size:10px')
+    expect(
+      renderToStaticMarkup(<OutputFrame frame={frame} display={display} />),
+    ).toContain('font-size:10px')
   })
 })

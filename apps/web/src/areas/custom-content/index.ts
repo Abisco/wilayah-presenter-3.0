@@ -1,3 +1,7 @@
+export { CustomContentDialog } from './components'
+export type { CustomContentDialogProps } from './components'
+export { useLocalCustomContentLibrary } from './hooks'
+export type { UseLocalCustomContentLibraryResult } from './hooks'
 export {
   CustomContentValidationError,
   createContentItemFromCustomDraft,

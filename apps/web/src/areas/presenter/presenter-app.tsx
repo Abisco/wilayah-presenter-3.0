@@ -17,6 +17,7 @@ import {
   BookOpen,
   ChevronDown,
   Eye,
+  FilePlus2,
   Languages,
   ListMusic,
   MonitorPlay,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
+import { CustomContentDialog, useLocalCustomContentLibrary } from '../custom-content'
 import { OutputPreviewFrame } from './components'
 import {
   usePhaseOneContentLibrary,
@@ -72,20 +74,27 @@ const layoutCopy = {
 } as const
 
 export function PresenterApp() {
-  const contentLibrary = usePhaseOneContentLibrary()
+  const phaseOneContentLibrary = usePhaseOneContentLibrary()
+  const customContentLibrary = useLocalCustomContentLibrary()
+  const contentLibrary = useMemo(
+    () => ({
+      ...phaseOneContentLibrary,
+      items: [...phaseOneContentLibrary.items, ...customContentLibrary.items],
+    }),
+    [customContentLibrary.items, phaseOneContentLibrary],
+  )
   const presenter = usePresenterSession(contentLibrary)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
   const [searchTerm, setSearchTerm] = useState('')
-  const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>(
-    [],
-  )
+  const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
   const [navigationSectionOpen, setNavigationSectionOpen] = useState(false)
   const [activeOperatorPanel, setActiveOperatorPanel] =
     useState<OperatorPanelTab>('context')
+  const [customContentOpen, setCustomContentOpen] = useState(false)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -120,9 +129,7 @@ export function PresenterApp() {
         }
 
         setSearchResults(results)
-        setFocusedSearchIndex((index) =>
-          Math.min(index, Math.max(results.length - 1, 0)),
-        )
+        setFocusedSearchIndex((index) => Math.min(index, Math.max(results.length - 1, 0)))
       },
       () => {
         if (active) {
@@ -215,6 +222,10 @@ export function PresenterApp() {
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
             <ModeToggle mode={presenter.state.mode} onModeChange={setPresentationMode} />
+            <Button onClick={() => setCustomContentOpen(true)} title="Create custom text">
+              <FilePlus2 aria-hidden="true" size={18} />
+              Custom
+            </Button>
             <Button
               onClick={toggleOperatorTheme}
               size="icon"
@@ -442,6 +453,25 @@ export function PresenterApp() {
           </Panel>
         </section>
       </div>
+      {customContentOpen ? (
+        <CustomContentDialog
+          onAddToPlaylist={(item, preferredOutputLook) => {
+            presenter.addContentToQueue(item, {
+              outputLookOverride: preferredOutputLook,
+            })
+            setCustomContentOpen(false)
+            showOperatorPanel('playlist')
+          }}
+          onClose={() => setCustomContentOpen(false)}
+          onPresentNow={(item, preferredOutputLook) => {
+            presenter.setOutputLook(preferredOutputLook)
+            presenter.presentContentNow(item)
+            setCustomContentOpen(false)
+          }}
+          onSave={customContentLibrary.saveContent}
+          open
+        />
+      ) : null}
     </main>
   )
 }
