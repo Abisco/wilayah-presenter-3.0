@@ -63,6 +63,10 @@ function createQuranSourceCitation(
     label: translation
       ? `Qur'an ${verse.reference.verseKey}, ${translation.sourceLabel}`
       : `Qur'an ${verse.reference.verseKey}`,
+    referenceLabel: verse.reference.verseKey,
+    workLabel: verse.chapter.nameTransliteration,
+    workSecondaryLabel: `(${verse.chapter.number}) ${verse.chapter.nameEnglish}`,
+    sourceDetailLabel: translation ? `Quran - ${translation.translator}` : 'Quran',
     sourceId: translation
       ? `quran:${verse.reference.verseKey}:${translation.resourceId}`
       : `quran:${verse.reference.verseKey}`,

@@ -59,17 +59,22 @@ export function buildPresentationFrame({
   content,
   look,
 }: BuildPresentationFrameInput): PresentationFrame {
+  const referenceMetadata = getReferenceMetadata(content)
+
   return {
     contentId: content.id,
     title: content.title,
     look,
     blocks: [
-      ...content.segments.map((segment) => segmentToRenderBlock(segment, content.kind)),
+      ...content.segments.map((segment) =>
+        segmentToRenderBlock(segment, content.kind, referenceMetadata),
+      ),
       {
         type: 'sourceCitation',
         id: `${content.id}:source`,
         label: content.source.label,
       },
+      ...createWorkIdentityBlocks(content),
     ],
     safety: {
       allowsLoadingState: false,
@@ -95,6 +100,7 @@ export function validateFrameForLiveOutput(frame: PresentationFrame): readonly s
 function segmentToRenderBlock(
   segment: ContentItem['segments'][number],
   contentKind: ContentItem['kind'],
+  referenceMetadata: ReferenceMetadata,
 ): RenderBlock {
   if (segment.role === 'primary' && segment.direction === 'rtl') {
     return {
@@ -103,6 +109,9 @@ function segmentToRenderBlock(
       text: segment.text,
       language: segment.language,
       direction: 'rtl',
+      ...(referenceMetadata.arabicReferenceMarker
+        ? { referenceMarker: referenceMetadata.arabicReferenceMarker }
+        : {}),
       ...(segment.style ? { style: segment.style } : {}),
     }
   }
@@ -114,6 +123,9 @@ function segmentToRenderBlock(
       text: segment.text,
       language: segment.language,
       direction: segment.direction,
+      ...(referenceMetadata.translationReferenceLabel
+        ? { referenceLabel: referenceMetadata.translationReferenceLabel }
+        : {}),
       ...(segment.style ? { style: segment.style } : {}),
     }
   }
@@ -170,4 +182,70 @@ function segmentToRenderBlock(
     direction: segment.direction,
     ...(segment.style ? { style: segment.style } : {}),
   }
+}
+
+interface ReferenceMetadata {
+  arabicReferenceMarker?: string
+  translationReferenceLabel?: string
+}
+
+function getReferenceMetadata(content: ContentItem): ReferenceMetadata {
+  if (content.source.sourceKind !== 'quran') {
+    return {}
+  }
+
+  const referenceLabel = getQuranReferenceLabel(content)
+
+  if (!referenceLabel) {
+    return {}
+  }
+
+  const ayahNumber = Number(referenceLabel.split(':')[1])
+  const arabicReferenceMarker = Number.isFinite(ayahNumber)
+    ? `(${toArabicIndicDigits(ayahNumber)})`
+    : undefined
+
+  return {
+    ...(arabicReferenceMarker ? { arabicReferenceMarker } : {}),
+    translationReferenceLabel: `(${referenceLabel})`,
+  }
+}
+
+function getQuranReferenceLabel(content: ContentItem): string | undefined {
+  if (content.source.referenceLabel?.match(/^\d+:\d+$/)) {
+    return content.source.referenceLabel
+  }
+
+  const contentIdMatch = /^quran:(\d+:\d+)$/.exec(content.id)
+
+  return contentIdMatch?.[1]
+}
+
+function toArabicIndicDigits(value: number): string {
+  const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
+
+  return String(value)
+    .split('')
+    .map((digit) => digits[Number(digit)] ?? digit)
+    .join('')
+}
+
+function createWorkIdentityBlocks(content: ContentItem): readonly RenderBlock[] {
+  if (!content.source.workLabel) {
+    return []
+  }
+
+  return [
+    {
+      type: 'workIdentity',
+      id: `${content.id}:work`,
+      primaryLabel: content.source.workLabel,
+      ...(content.source.workSecondaryLabel
+        ? { secondaryLabel: content.source.workSecondaryLabel }
+        : {}),
+      ...(content.source.sourceDetailLabel
+        ? { sourceDetailLabel: content.source.sourceDetailLabel }
+        : {}),
+    },
+  ]
 }

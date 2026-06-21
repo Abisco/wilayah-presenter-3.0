@@ -33,8 +33,14 @@ describe('OutputFrame', () => {
 
     expect(html).toContain('data-layout="lower-third"')
     expect(html).toContain('وَقُل رَّبِّ')
+    expect(html).toContain('(٨٠)')
     expect(html).toContain('worthy entrance')
-    expect(html).toContain('Qur&#x27;an 17:80')
+    expect(html).toContain('(17:80)')
+    expect(html).toContain('Al-Isra')
+    expect(html).toContain('(17) The Night Journey')
+    expect(html).toContain('data-output-work-footer="true"')
+    expect(html).toContain('absolute inset-x-6 bottom-3')
+    expect(html).not.toContain('Ali Quli Qara')
   })
 
   it('supports every Phase 1 output look without loading markup', () => {

@@ -6,7 +6,8 @@ import type { PresenterDisplaySettings } from '../services'
 export interface VisibleOutputLines {
   arabic: readonly Extract<RenderBlock, { type: 'arabicLine' }>[]
   translations: readonly Extract<RenderBlock, { type: 'translationLine' }>[]
-  metadata: readonly Extract<RenderBlock, { type: 'metadata' | 'sourceCitation' }>[]
+  metadata: readonly Extract<RenderBlock, { type: 'metadata' }>[]
+  workIdentity: readonly Extract<RenderBlock, { type: 'workIdentity' }>[]
 }
 
 export function getVisibleLines(
@@ -27,8 +28,12 @@ export function getVisibleLines(
         )
       : [],
     metadata: blocks.filter(
-      (block): block is Extract<RenderBlock, { type: 'metadata' | 'sourceCitation' }> =>
-        block.type === 'metadata' || block.type === 'sourceCitation',
+      (block): block is Extract<RenderBlock, { type: 'metadata' }> =>
+        block.type === 'metadata',
+    ),
+    workIdentity: blocks.filter(
+      (block): block is Extract<RenderBlock, { type: 'workIdentity' }> =>
+        block.type === 'workIdentity',
     ),
   }
 }
@@ -50,7 +55,12 @@ export function getBoundedTextScale(
       return total + block.label.length
     }
 
-    return total
+    return (
+      total +
+      block.primaryLabel.length +
+      (block.secondaryLabel?.length ?? 0) +
+      (block.sourceDetailLabel?.length ?? 0)
+    )
   }, 0)
 
   if (visibleTextLength > 360) {
