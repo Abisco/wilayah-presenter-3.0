@@ -556,13 +556,15 @@ Success criteria:
 
 ### Phase 4.5: Operator Chrome, Tooltips, And Help
 
+Phase plan: `docs/plans/phase-4-5-operator-chrome.md`.
+
 Goal: clean the operator header and add lightweight guidance before more Phase
 5 deck-builder controls increase surface area.
 
 Must ship:
 
 - reserve the top-right corner for the primary `Present` action and truly
-  presentation-critical controls
+  presentation-critical controls such as Browse/Playlist mode
 - remove the redundant top-level `Create` button when create remains available
   as a session-panel tab
 - move low-priority controls such as feedback and operator dark mode to the
@@ -577,7 +579,8 @@ Must ship:
 
 Success criteria:
 
-- the top-right corner has one obvious primary path: `Present`
+- the top-right corner keeps `Present` obvious while keeping Browse/Playlist
+  close because it controls live navigation mode
 - new operators can understand unclear controls through tooltips or help
 - desktop and mobile screenshots show reduced header clutter
 - no help or tooltip text appears on the live output route
