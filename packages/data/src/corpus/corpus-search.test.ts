@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { guestCorpusAccess } from '@wilayah/domain'
 
 import { createQuranCorpusRepository } from './quran-corpus-repository'
-import { createAlKafiHadithFixture, createZiyaratAshuraFixture } from './fixtures'
+import {
+  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
+  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
+} from './fixtures'
 import {
   createCompositeCorpusRepository,
   createInMemoryCorpusRepository,
@@ -15,13 +20,18 @@ const reviewAccess = {
   includeDrafts: true,
 }
 
+const reviewFixtureItems = [
+  ...createZiyaratAshuraFixtures(),
+  ...createAlKafiKnowledgeChapterFixtures(),
+]
+
 describe('unified corpus search', () => {
   it('searches Quran, ziyarat, and hadith through one composite repository', async () => {
     const repository = createCompositeCorpusRepository({
       repositories: [
         createQuranCorpusRepository(),
         createInMemoryCorpusRepository({
-          items: [createZiyaratAshuraFixture(), createAlKafiHadithFixture()],
+          items: reviewFixtureItems,
         }),
       ],
     })
@@ -37,23 +47,51 @@ describe('unified corpus search', () => {
         matchedFields: ['translation'],
       },
     ])
+    const ziyaratResults = await repository.search({ term: 'Abdullah' }, reviewAccess)
+
+    expect(ziyaratResults[0]).toMatchObject({
+      item: {
+        id: 'ziyarat:ashura:passage:002',
+        work: { kind: 'ziyarat' },
+      },
+      matchedFields: ['translation'],
+    })
+    const hadithResults = await repository.search(
+      { term: 'Seeking knowledge' },
+      reviewAccess,
+    )
+
+    expect(hadithResults[0]).toMatchObject({
+      item: {
+        id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:1',
+        work: { kind: 'hadith' },
+      },
+      matchedFields: ['translation'],
+    })
+  })
+
+  it('searches deep Ziyarat instructions and later chapter hadiths', async () => {
+    const repository = createInMemoryCorpusRepository({
+      items: reviewFixtureItems,
+    })
+
     await expect(
-      repository.search({ term: 'Aba-Abdullah' }, reviewAccess),
+      repository.search({ term: 'prostrate yourself' }, reviewAccess),
     ).resolves.toMatchObject([
       {
         item: {
-          id: 'ziyarat:ashura:passage:opening-salams',
+          id: 'ziyarat:ashura:passage:133',
           work: { kind: 'ziyarat' },
         },
-        matchedFields: ['translation'],
+        matchedFields: ['source_text'],
       },
     ])
     await expect(
-      repository.search({ term: 'Seeking knowledge' }, reviewAccess),
+      repository.search({ term: 'whip on their heads' }, reviewAccess),
     ).resolves.toMatchObject([
       {
         item: {
-          id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:1',
+          id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:8',
           work: { kind: 'hadith' },
         },
         matchedFields: ['translation'],
@@ -96,7 +134,7 @@ describe('unified corpus search', () => {
 
   it('honors source and work filters', async () => {
     const repository = createInMemoryCorpusRepository({
-      items: [createZiyaratAshuraFixture(), createAlKafiHadithFixture()],
+      items: reviewFixtureItems,
     })
 
     await expect(
@@ -104,17 +142,16 @@ describe('unified corpus search', () => {
     ).resolves.toEqual([])
     await expect(
       repository.search({ term: 'knowledge', workKinds: ['hadith'] }, reviewAccess),
-    ).resolves.toHaveLength(1)
+    ).resolves.toHaveLength(9)
   })
 
   it('uses configurable kind ranking after repositories return matches', async () => {
-    const repository = createCompositeCorpusRepository({
-      repositories: [
-        createQuranCorpusRepository(),
-        createInMemoryCorpusRepository({
-          items: [createZiyaratAshuraFixture(), createAlKafiHadithFixture()],
-        }),
-      ],
+    const quranItem = await createQuranCorpusRepository().getItem(
+      'quran:1:1',
+      reviewAccess,
+    )
+    const repository = createInMemoryCorpusRepository({
+      items: [quranItem!, createZiyaratAshuraFixture(), createAlKafiHadithFixture()],
     })
     const results = await repository.search({ term: 'Allah' }, reviewAccess)
 

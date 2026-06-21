@@ -1,9 +1,9 @@
 import {
-  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
   createCompositeCorpusRepository,
   createInMemoryCorpusRepository,
   createQuranCorpusRepository,
-  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
 } from '@wilayah/data'
 import type {
   CorpusRepository,
@@ -89,7 +89,10 @@ export function createReviewPresenterCorpusLibrary(): PresenterCorpusLibrary {
       repositories: [
         createQuranCorpusRepository(),
         createInMemoryCorpusRepository({
-          items: [createZiyaratAshuraFixture(), createAlKafiHadithFixture()],
+          items: [
+            ...createZiyaratAshuraFixtures(),
+            ...createAlKafiKnowledgeChapterFixtures(),
+          ],
         }),
       ],
     }),

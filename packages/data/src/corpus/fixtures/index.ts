@@ -1,2 +1,8 @@
-export { createAlKafiHadithFixture } from './al-kafi-fixture'
-export { createZiyaratAshuraFixture } from './ziyarat-ashura-fixture'
+export {
+  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
+} from './al-kafi-fixture'
+export {
+  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
+} from './ziyarat-ashura-fixture'
