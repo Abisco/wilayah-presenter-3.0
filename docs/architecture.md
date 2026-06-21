@@ -230,8 +230,11 @@ treatment; it should not check image binaries into routine PRs. Cloudflare R2
 behind a public custom domain such as `assets.wilayahpresenter.com` or
 `static.wilayahpresenter.com` is the preferred Phase 4 storage path because it
 fits the Cloudflare Pages deploy path without coupling template assets to
-Supabase auth/database decisions. User upload should wait until backend
-storage, moderation, and asset review are designed.
+Supabase auth/database decisions. Until that asset home exists, generated local
+examples may use `local-example` storage under
+`apps/web/public/backgrounds/examples`, with clear source metadata and a direct
+path to replace them. User upload should wait until backend storage,
+moderation, and asset review are designed.
 
 `output_template_defaults` should be data-driven rules rather than hard-coded
 renderer conditionals. Rules can target a content kind, source kind, work id,

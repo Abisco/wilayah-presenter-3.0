@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Generated Surah Yasin night background">
+  <defs>
+    <linearGradient id="night" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#06090b"/>
+      <stop offset=".5" stop-color="#0e1d25"/>
+      <stop offset="1" stop-color="#152c2a"/>
+    </linearGradient>
+    <pattern id="lines" width="220" height="220" patternUnits="userSpaceOnUse">
+      <path d="M0 110H220M110 0V220" stroke="#f3d98a" stroke-opacity=".07" stroke-width="2"/>
+      <path d="M110 24 142 110 110 196 78 110Z" fill="none" stroke="#fff4cc" stroke-opacity=".08" stroke-width="3"/>
+    </pattern>
+    <radialGradient id="focus" cx=".72" cy=".28" r=".7">
+      <stop offset="0" stop-color="#315d55" stop-opacity=".42"/>
+      <stop offset=".65" stop-color="#0b1014" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".55"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#night)"/>
+  <rect width="1920" height="1080" fill="url(#lines)"/>
+  <rect width="1920" height="1080" fill="url(#focus)"/>
+  <path d="M330 1080V720c0-170 138-308 308-308s308 138 308 308v360h-72V720c0-130-106-236-236-236S402 590 402 720v360Z" fill="#f3d98a" fill-opacity=".09"/>
+  <path d="M600 414V255h76v159Zm-43-160h162v42H557Z" fill="#f3d98a" fill-opacity=".08"/>
+  <path d="M0 0h1920v1080H0z" fill="#000" fill-opacity=".14"/>
+</svg>

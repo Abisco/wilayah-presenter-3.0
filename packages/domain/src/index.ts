@@ -303,3 +303,5 @@ export function hasWorkspaceEditorGrant(
 }
 
 export * from './corpus'
+export * from './presentation-template-presets'
+export * from './presentation-templates'
