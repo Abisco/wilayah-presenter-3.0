@@ -125,6 +125,22 @@ Use `@wilayah/ui` for reusable controls:
 - selectable layout cards
 - menus, tabs, toggles, sliders, and dialogs once they exist
 
+## Tooltips And Help
+
+Icon-only buttons, compact controls, and controls whose outcome is not obvious
+must have a tooltip. Prefer a familiar icon plus tooltip over visible helper
+copy when the operator already has enough context.
+
+The operator header should reserve the top-right corner for the primary action
+path, currently `Present`, plus truly presentation-critical controls. Secondary
+actions such as feedback, operator theme, and help should live in lower-priority
+locations and may be icon-first with tooltips.
+
+Add a compact help popover/menu when a workflow needs explanation. It should
+explain concepts like Browse vs Playlist, Present/output behavior, search
+filters, next/previous behavior, display settings, create/custom content, and
+feedback. Help and tooltip copy must never render on the live output route.
+
 Do not concatenate class strings manually. Use `cn`.
 
 Avoid long repeated class lists. If the same class group appears twice, it is a

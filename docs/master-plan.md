@@ -552,6 +552,32 @@ Success criteria:
 - preview and output route match
 - default-template rules are ready to move to backend storage
 
+### Phase 4.5: Operator Chrome, Tooltips, And Help
+
+Goal: clean the operator header and add lightweight guidance before more Phase
+5 deck-builder controls increase surface area.
+
+Must ship:
+
+- reserve the top-right corner for the primary `Present` action and truly
+  presentation-critical controls
+- remove the redundant top-level `Create` button when create remains available
+  as a session-panel tab
+- move low-priority controls such as feedback and operator dark mode to the
+  top-left or another secondary location
+- make feedback and dark mode icon-first buttons with clear tooltips
+- add tooltips to icon-only or unclear controls across the operator view
+- add a small help button that opens a popover/menu explaining Browse vs
+  Playlist, Present/output behavior, search filters, next/previous behavior,
+  display settings, create/custom content, and feedback
+
+Success criteria:
+
+- the top-right corner has one obvious primary path: `Present`
+- new operators can understand unclear controls through tooltips or help
+- desktop and mobile screenshots show reduced header clutter
+- no help or tooltip text appears on the live output route
+
 ### Phase 5: Deck Builder For Marshiya, Noha, Matam
 
 Goal: reduce manual slide creation for poetic/service content, using the Phase
