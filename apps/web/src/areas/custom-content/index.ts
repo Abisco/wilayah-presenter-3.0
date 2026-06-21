@@ -34,4 +34,5 @@ export type {
   CustomContentTemplate,
   CustomContentTemplateInput,
   CustomContentTemplateLibrary,
+  CustomContentTemplateSaveOptions,
 } from './services'

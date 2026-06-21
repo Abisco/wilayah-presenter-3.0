@@ -56,6 +56,41 @@ describe('custom content template library', () => {
     expect(readLocalCustomContentTemplates(storage)).toEqual([savedTemplate])
   })
 
+  it('updates saved templates without mutating built-in starters', () => {
+    const storage = createMemoryStorage()
+    const library = createLocalCustomContentTemplateLibrary(storage)
+    const savedTemplate = library.save({
+      title: 'My parking template',
+      input: templateInput,
+    })
+
+    const updatedTemplate = library.save(
+      {
+        title: 'Updated parking template',
+        input: {
+          ...templateInput,
+          primaryText: 'Vehicle XYZ 789 towing now.',
+        },
+      },
+      { id: savedTemplate.id },
+    )
+    const savedFromBuiltIn = library.save(
+      {
+        title: 'Custom move forward',
+        input: templateInput,
+      },
+      { id: starterCustomContentTemplates[0]!.id },
+    )
+
+    expect(updatedTemplate.id).toBe(savedTemplate.id)
+    expect(updatedTemplate.createdAt).toBe(savedTemplate.createdAt)
+    expect(updatedTemplate.title).toBe('Updated parking template')
+    expect(savedFromBuiltIn.id).not.toBe(starterCustomContentTemplates[0]!.id)
+    expect(
+      readLocalCustomContentTemplates(storage).map((template) => template.id),
+    ).toEqual([savedFromBuiltIn.id, savedTemplate.id])
+  })
+
   it('ignores malformed stored templates', () => {
     const storage = createMemoryStorage({
       [customContentTemplateStorageKey]: JSON.stringify([

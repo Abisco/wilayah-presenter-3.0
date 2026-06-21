@@ -24,13 +24,17 @@ import type {
   CustomContentKind,
   CustomContentTemplate,
   CustomContentTemplateInput,
+  CustomContentTemplateSaveOptions,
 } from '../services'
 
 export interface CustomContentPanelProps {
   onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   onSave: (input: CustomContentDraftInput) => ContentItem
-  onSaveTemplate?: (input: CustomContentTemplateInput) => CustomContentTemplate
+  onSaveTemplate?: (
+    input: CustomContentTemplateInput,
+    options?: CustomContentTemplateSaveOptions,
+  ) => CustomContentTemplate
   templates?: readonly CustomContentTemplate[]
 }
 
@@ -57,10 +61,12 @@ export function CustomContentPanel({
   templates = [],
 }: CustomContentPanelProps) {
   const [input, setInput] = useState<CustomContentDraftInput>(initialInput)
+  const [loadedTemplate, setLoadedTemplate] = useState<CustomContentTemplate | null>(null)
   const [fieldErrors, setFieldErrors] = useState<CustomContentDraftFieldErrors>({})
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null)
 
   function handleKindChange(kind: CustomContentKind): void {
+    setLoadedTemplate(null)
     setInput((value) => ({
       ...value,
       kind,
@@ -71,14 +77,17 @@ export function CustomContentPanel({
 
   function applyTemplate(template: CustomContentTemplate): void {
     setInput(cloneCustomContentTemplateInput(template.input))
+    setLoadedTemplate(template)
     setFieldErrors({})
     setStatusMessage({
       tone: 'info',
-      text: `${template.title} loaded. Edit before presenting.`,
+      text: template.builtIn
+        ? `${template.title} loaded. Built-in quick starts cannot be edited directly; save as new to customize it.`
+        : `${template.title} loaded. You can update this saved quick start or save as new.`,
     })
   }
 
-  function saveTemplate(): void {
+  function saveTemplate(mode: 'new' | 'update'): void {
     if (!onSaveTemplate) {
       return
     }
@@ -87,14 +96,21 @@ export function CustomContentPanel({
     setStatusMessage(null)
 
     try {
-      const template = onSaveTemplate({
-        title: input.title || input.primaryText.slice(0, 48),
-        input,
-      })
+      const shouldUpdate = mode === 'update' && loadedTemplate && !loadedTemplate.builtIn
+      const template = onSaveTemplate(
+        {
+          title: input.title || input.primaryText.slice(0, 48),
+          input,
+        },
+        shouldUpdate ? { id: loadedTemplate.id } : undefined,
+      )
 
+      setLoadedTemplate(template)
       setStatusMessage({
         tone: 'info',
-        text: `${template.title} saved as a local template.`,
+        text: shouldUpdate
+          ? `${template.title} updated.`
+          : `${template.title} saved as a new quick start.`,
       })
     } catch (error) {
       if (error instanceof CustomContentValidationError) {
@@ -126,6 +142,7 @@ export function CustomContentPanel({
       }
 
       setInput(initialInput)
+      setLoadedTemplate(null)
       setStatusMessage({
         tone: 'info',
         text: action === 'present' ? 'Presented.' : 'Added to playlist.',
@@ -158,18 +175,25 @@ export function CustomContentPanel({
           aria-label="Announcement templates"
         >
           <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-            Templates
+            Quick starts
           </h3>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {templates.map((template) => (
               <button
-                className="shrink-0 cursor-pointer rounded-full border border-line bg-soft px-2.5 py-1 text-xs font-bold text-ink transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-soft px-2.5 py-1 text-xs font-bold text-ink transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
                 key={template.id}
                 onClick={() => applyTemplate(template)}
-                title={`Use ${template.title} template`}
+                title={
+                  template.builtIn
+                    ? `${template.title} is built in. Load it, edit the draft, then save as new.`
+                    : `${template.title} is saved locally. Load it to update or save as new.`
+                }
                 type="button"
               >
-                {template.title}
+                <span>{template.title}</span>
+                <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted">
+                  {template.builtIn ? 'Built-in' : 'Saved'}
+                </span>
               </button>
             ))}
           </div>
@@ -241,10 +265,32 @@ export function CustomContentPanel({
               Add
             </Button>
             {onSaveTemplate ? (
-              <Button onClick={saveTemplate} size="sm" type="button">
-                <Save aria-hidden="true" size={17} />
-                Save template
-              </Button>
+              <>
+                {loadedTemplate && !loadedTemplate.builtIn ? (
+                  <Button
+                    onClick={() => saveTemplate('update')}
+                    size="sm"
+                    title="Update this saved quick start"
+                    type="button"
+                  >
+                    <Save aria-hidden="true" size={17} />
+                    Update saved
+                  </Button>
+                ) : null}
+                <Button
+                  onClick={() => saveTemplate('new')}
+                  size="sm"
+                  title={
+                    loadedTemplate?.builtIn
+                      ? 'Built-in quick starts cannot be edited directly. This saves your own copy.'
+                      : 'Save this as a new quick start.'
+                  }
+                  type="button"
+                >
+                  <Save aria-hidden="true" size={17} />
+                  Save as new
+                </Button>
+              </>
             ) : null}
             <Button intent="success" size="sm" type="submit">
               <MessageSquareText aria-hidden="true" size={17} />

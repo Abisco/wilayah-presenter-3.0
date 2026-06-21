@@ -5,11 +5,15 @@ import {
   createLocalCustomContentTemplateLibrary,
   type CustomContentTemplate,
   type CustomContentTemplateInput,
+  type CustomContentTemplateSaveOptions,
 } from '../services'
 
 export interface UseLocalCustomContentTemplatesResult {
   templates: readonly CustomContentTemplate[]
-  saveTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
+  saveTemplate: (
+    input: CustomContentTemplateInput,
+    options?: CustomContentTemplateSaveOptions,
+  ) => CustomContentTemplate
 }
 
 export function useLocalCustomContentTemplates(): UseLocalCustomContentTemplatesResult {
@@ -22,12 +26,15 @@ export function useLocalCustomContentTemplates(): UseLocalCustomContentTemplates
     () => library?.list() ?? [],
   )
 
-  function saveTemplate(input: CustomContentTemplateInput): CustomContentTemplate {
+  function saveTemplate(
+    input: CustomContentTemplateInput,
+    options?: CustomContentTemplateSaveOptions,
+  ): CustomContentTemplate {
     if (!library) {
       throw new Error('Local custom template storage is unavailable.')
     }
 
-    const template = library.save(input)
+    const template = library.save(input, options)
 
     setTemplates(library.list())
 

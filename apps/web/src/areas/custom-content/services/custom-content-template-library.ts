@@ -20,9 +20,16 @@ export interface CustomContentTemplateInput {
   input: CustomContentDraftInput
 }
 
+export interface CustomContentTemplateSaveOptions {
+  id?: string
+}
+
 export interface CustomContentTemplateLibrary {
   list(): readonly CustomContentTemplate[]
-  save(input: CustomContentTemplateInput): CustomContentTemplate
+  save(
+    input: CustomContentTemplateInput,
+    options?: CustomContentTemplateSaveOptions,
+  ): CustomContentTemplate
   remove(id: string): void
   clearSaved(): void
 }
@@ -79,7 +86,7 @@ export const starterCustomContentTemplates: readonly CustomContentTemplate[] = [
 
 export function createCustomContentTemplate(
   input: CustomContentTemplateInput,
-  options: { id?: string; now?: Date } = {},
+  options: { createdAt?: string; id?: string; now?: Date } = {},
 ): CustomContentTemplate {
   const title = input.title.trim() || input.input.title.trim()
   const validation = validateCustomContentDraftInput(input.input)
@@ -106,7 +113,7 @@ export function createCustomContentTemplate(
     id: options.id ?? createCustomContentTemplateId(now),
     title,
     input: cloneCustomContentTemplateInput(validation.input),
-    createdAt: nowIso,
+    createdAt: options.createdAt ?? nowIso,
     updatedAt: nowIso,
   }
 }
@@ -129,9 +136,17 @@ export function createLocalCustomContentTemplateLibrary(
         ...readLocalCustomContentTemplates(storage),
       ]
     },
-    save(input) {
-      const nextTemplate = createCustomContentTemplate(input)
-      const existingTemplates = readLocalCustomContentTemplates(storage).filter(
+    save(input, options = {}) {
+      const storedTemplates = readLocalCustomContentTemplates(storage)
+      const existingTemplate = options.id
+        ? storedTemplates.find((template) => template.id === options.id)
+        : null
+      const editableId = existingTemplate?.builtIn ? undefined : existingTemplate?.id
+      const nextTemplate = createCustomContentTemplate(input, {
+        ...(existingTemplate ? { createdAt: existingTemplate.createdAt } : {}),
+        ...(editableId ? { id: editableId } : {}),
+      })
+      const existingTemplates = storedTemplates.filter(
         (template) => template.id !== nextTemplate.id,
       )
       const nextTemplates = [nextTemplate, ...existingTemplates].slice(

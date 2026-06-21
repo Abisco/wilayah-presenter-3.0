@@ -31,4 +31,5 @@ export type {
   CustomContentTemplate,
   CustomContentTemplateInput,
   CustomContentTemplateLibrary,
+  CustomContentTemplateSaveOptions,
 } from './custom-content-template-library'
