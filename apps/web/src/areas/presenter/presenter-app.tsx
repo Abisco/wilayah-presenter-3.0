@@ -341,10 +341,10 @@ export function PresenterApp() {
 
   return (
     <main
-      className="min-h-svh overflow-x-hidden bg-paper text-ink xl:h-svh xl:overflow-hidden"
+      className="min-h-svh overflow-x-hidden bg-paper text-ink lg:h-svh lg:overflow-hidden"
       data-theme={operatorTheme}
     >
-      <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 xl:h-full xl:min-h-0">
+      <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 lg:h-full lg:min-h-0">
         <header className="grid shrink-0 gap-2 pb-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
             <div className="min-w-[180px] max-w-full">
@@ -416,8 +416,8 @@ export function PresenterApp() {
           </div>
         </header>
 
-        <section className="grid flex-1 gap-4 xl:min-h-0 xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)] xl:overflow-hidden">
-          <div className="order-2 grid min-h-0 content-start gap-4 xl:order-1 xl:grid-rows-[auto_minmax(0,1fr)]">
+        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:min-h-0 lg:grid-cols-[minmax(320px,0.78fr)_minmax(520px,1.22fr)] lg:overflow-hidden xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)]">
+          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 lg:grid-rows-[auto_minmax(0,1fr)]">
             <CollapsibleOperatorSection
               ariaLabel="Quran search"
               className="relative z-20 overflow-visible"
@@ -469,7 +469,10 @@ export function PresenterApp() {
               </div>
 
               {searchOpen && searchResults.length ? (
-                <div className="absolute left-4 right-4 top-[calc(100%-12px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl">
+                <div
+                  className="absolute left-4 right-4 top-[calc(100%-12px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl"
+                  data-mobile-search-results="true"
+                >
                   {searchResults.map((result, index) => {
                     const focused = index === focusedSearchIndex
 
@@ -573,14 +576,16 @@ export function PresenterApp() {
           </div>
 
           <Panel
-            className="order-1 flex min-h-0 min-w-0 flex-col self-start overflow-y-auto xl:order-2"
+            className="order-1 flex min-h-0 min-w-0 flex-col self-start overflow-y-auto p-3 md:p-5 lg:order-2"
             aria-label="live output preview"
           >
-            <div className="grid shrink-0 gap-3 sm:flex sm:items-start sm:justify-between">
-              <SectionHeading
-                eyebrow="Preview"
-                title={presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
-              />
+            <div className="flex shrink-0 items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="mb-1 text-xs font-bold uppercase text-muted">Preview</p>
+                <h2 className="truncate text-base font-bold text-ink sm:text-lg">
+                  {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
+                </h2>
+              </div>
               <div className="flex gap-2">
                 <Button
                   onClick={() => presenter.previous()}
@@ -594,6 +599,7 @@ export function PresenterApp() {
                   intent="primary"
                   onClick={() => presenter.next()}
                   aria-label="Next"
+                  size="sm"
                   title="Show next item"
                 >
                   Next
@@ -602,7 +608,7 @@ export function PresenterApp() {
               </div>
             </div>
 
-            <div className="mt-4 shrink-0">
+            <div className="mt-3 shrink-0">
               {activeFrame ? (
                 <OutputPreviewFrame
                   className="w-full"
@@ -618,7 +624,7 @@ export function PresenterApp() {
               )}
             </div>
 
-            <div className="mt-3 shrink-0 rounded-panel border border-line bg-soft p-3">
+            <div className="mt-2 shrink-0 rounded-panel border border-line bg-soft p-2">
               <div className="flex flex-wrap gap-2">
                 <Button
                   intent={presenter.state.display.showArabic ? 'primary' : 'secondary'}
@@ -632,6 +638,7 @@ export function PresenterApp() {
                       ? 'Hide Arabic text'
                       : 'Show Arabic text'
                   }
+                  size="sm"
                 >
                   <Languages aria-hidden="true" size={16} />
                   Arabic
@@ -650,6 +657,7 @@ export function PresenterApp() {
                       ? 'Hide translation'
                       : 'Show translation'
                   }
+                  size="sm"
                 >
                   <Eye aria-hidden="true" size={16} />
                   Translation
@@ -797,7 +805,7 @@ function CollapsibleOperatorSection({
     <Panel className={className} aria-label={ariaLabel}>
       <button
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 text-left xl:hidden"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 text-left lg:hidden"
         onClick={onToggle}
         type="button"
       >
@@ -815,13 +823,13 @@ function CollapsibleOperatorSection({
       </button>
 
       {desktopHeader ? (
-        <div className="hidden xl:block">
+        <div className="hidden lg:block">
           <SectionHeading eyebrow={eyebrow} title={title} />
         </div>
       ) : null}
 
       <div
-        className={[open ? 'flex' : 'hidden', 'min-h-0 flex-1 flex-col xl:flex'].join(
+        className={[open ? 'flex' : 'hidden', 'min-h-0 flex-1 flex-col lg:flex'].join(
           ' ',
         )}
       >
@@ -960,7 +968,7 @@ function OperatorSessionPanel({
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
 }) {
   return (
-    <div className="mt-3 flex min-h-0 flex-1 flex-col xl:mt-4">
+    <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-4">
       <div
         aria-label="Session panel"
         className="grid grid-cols-2 gap-2 rounded-compact border border-line bg-soft p-1 sm:grid-cols-4"
