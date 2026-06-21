@@ -112,6 +112,22 @@ export interface CorpusPresentationHints {
   groupLabel?: string
 }
 
+export type CorpusHierarchyKind =
+  | 'collection'
+  | 'volume'
+  | 'book'
+  | 'chapter'
+  | 'section'
+  | 'passage'
+
+export interface CorpusHierarchyNode {
+  id: CorpusId
+  kind: CorpusHierarchyKind
+  label: string
+  number?: number
+  sourceReference?: string
+}
+
 export interface CorpusWork {
   id: CorpusId
   kind: CorpusWorkKind
@@ -123,6 +139,7 @@ export interface CorpusWork {
   subtitle?: string
   language?: string
   info?: CorpusWorkInfo
+  hierarchy?: readonly CorpusHierarchyNode[]
 }
 
 export interface CorpusPassage {
@@ -135,6 +152,7 @@ export interface CorpusPassage {
   translations: readonly CorpusTranslation[]
   tags: readonly CorpusTag[]
   presentation?: CorpusPresentationHints
+  hierarchy?: readonly CorpusHierarchyNode[]
 }
 
 export interface CorpusContentItem {
