@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 
 import type { OutputLookKind } from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
@@ -64,6 +64,7 @@ export function OutputFrame({
       {busyBackground ? <BusyBackgroundOrnament /> : null}
       <div className={cn('relative z-10', panelChrome[look])}>
         <OutputLines lines={visibleLines} display={display} textScale={textScale} />
+        <OutputWorkIdentityFooter lines={visibleLines.workIdentity} />
       </div>
     </section>
   )
@@ -79,7 +80,7 @@ function OutputLines({
   textScale: number
 }) {
   return (
-    <div className="grid gap-3">
+    <div className="grid w-full gap-3">
       {lines.arabic.map((line) => (
         <p
           className="font-arabic font-semibold leading-tight"
@@ -88,7 +89,12 @@ function OutputLines({
           lang={line.language}
           style={createFontSizeStyle(display.arabicFontSize, textScale, 26)}
         >
-          {line.text}
+          <span>{line.text}</span>
+          {line.referenceMarker ? (
+            <span className="mr-3 inline-block text-[0.72em] font-bold text-white/85">
+              {line.referenceMarker}
+            </span>
+          ) : null}
         </p>
       ))}
 
@@ -100,7 +106,12 @@ function OutputLines({
           lang={line.language}
           style={createFontSizeStyle(display.translationFontSize, textScale, 20)}
         >
-          {line.text}
+          <span>{line.text}</span>
+          {line.referenceLabel ? (
+            <span className="ml-2 inline-block text-[0.78em] text-[#f6e7bc]/85">
+              {line.referenceLabel}
+            </span>
+          ) : null}
         </p>
       ))}
 
@@ -110,8 +121,40 @@ function OutputLines({
           key={line.id}
           style={createScaledFontSizeStyle(14)}
         >
-          {'label' in line ? line.label : line.text}
+          {line.text}
         </p>
+      ))}
+
+    </div>
+  )
+}
+
+function OutputWorkIdentityFooter({
+  lines,
+}: {
+  lines: VisibleOutputLines['workIdentity']
+}) {
+  if (lines.length === 0) {
+    return null
+  }
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-6 bottom-3 flex items-center justify-between gap-4 text-white/70"
+      data-output-work-footer="true"
+      style={createScaledFontSizeStyle(14)}
+    >
+      {lines.map((line) => (
+        <Fragment key={line.id}>
+          <span className="min-w-0 truncate text-left font-semibold">
+            {line.primaryLabel}
+          </span>
+          {line.secondaryLabel ? (
+            <span className="min-w-0 truncate text-right font-semibold">
+              {line.secondaryLabel}
+            </span>
+          ) : null}
+        </Fragment>
       ))}
     </div>
   )

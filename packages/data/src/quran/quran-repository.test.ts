@@ -117,6 +117,10 @@ describe('Quran repository', () => {
       title: 'Al-Isra 17:80',
       source: {
         sourceKind: 'quran',
+        referenceLabel: '17:80',
+        workLabel: 'Al-Isra',
+        workSecondaryLabel: '(17) The Night Journey',
+        sourceDetailLabel: "Quran - Ali Quli Qara'i",
         translator: "Ali Quli Qara'i",
       },
     })

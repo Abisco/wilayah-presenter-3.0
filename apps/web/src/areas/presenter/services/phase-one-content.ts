@@ -373,6 +373,9 @@ function createVirtualBismillahContentItem(chapter: QuranChapter): ContentItem {
     source: {
       sourceKind: 'quran',
       label: `${title} (${chapter.number})`,
+      workLabel: title,
+      workSecondaryLabel: `(${chapter.number}) ${chapter.nameEnglish}`,
+      sourceDetailLabel: 'Quran',
       sourceId: id,
     },
     tags: [
@@ -425,6 +428,11 @@ function normalizeQuranPresentationItems(
     return {
       ...item,
       title,
+      source: {
+        ...item.source,
+        workLabel: chapterName,
+        workSecondaryLabel: `(${chapter.number}) ${chapter.nameEnglish}`,
+      },
       tags: appendChapterDisplayTag(item, chapterName),
     }
   })

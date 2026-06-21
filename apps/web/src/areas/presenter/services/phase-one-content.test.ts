@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   createPhaseOneContentItemsFromQuranData,
+  createPhaseOneQuranLibraryFromItems,
   getPhaseOneContentItem,
   loadPhaseOneContentItems,
   phaseOneContentDataUrl,
@@ -102,5 +103,30 @@ describe('phase one presenter content', () => {
       title: 'Al-Isra 17:80',
     })
     expect(getPhaseOneContentItem('quran:99:99')).toBeNull()
+  })
+
+  it('creates virtual Bismillah content without a fake verse reference', () => {
+    const library = createPhaseOneQuranLibraryFromItems([], [
+      {
+        number: 36,
+        nameArabic: 'يس',
+        nameTransliteration: 'Ya-Sin',
+        nameEnglish: 'Ya Sin',
+        totalVerses: 83,
+      },
+    ])
+
+    expect(getPhaseOneContentItem('quran:bismillah:36', library)).toMatchObject({
+      title: 'Surah Yasin',
+      source: {
+        sourceKind: 'quran',
+        label: 'Surah Yasin (36)',
+        workLabel: 'Surah Yasin',
+        workSecondaryLabel: '(36) Ya Sin',
+      },
+    })
+    expect(
+      getPhaseOneContentItem('quran:bismillah:36', library)?.source.referenceLabel,
+    ).toBeUndefined()
   })
 })

@@ -100,6 +100,10 @@ export interface TextSegment {
 export interface SourceCitation {
   sourceKind: SourceKind
   label: string
+  referenceLabel?: string
+  workLabel?: string
+  workSecondaryLabel?: string
+  sourceDetailLabel?: string
   url?: string
   license?: string
   translator?: string
@@ -166,6 +170,7 @@ export type RenderBlock =
       text: string
       language: string
       direction: 'rtl'
+      referenceMarker?: string
       style?: TextStyle
     }
   | {
@@ -174,6 +179,7 @@ export type RenderBlock =
       text: string
       language: string
       direction: TextDirection
+      referenceLabel?: string
       style?: TextStyle
     }
   | {
@@ -220,6 +226,13 @@ export type RenderBlock =
       type: 'sourceCitation'
       id: string
       label: string
+    }
+  | {
+      type: 'workIdentity'
+      id: string
+      primaryLabel: string
+      secondaryLabel?: string
+      sourceDetailLabel?: string
     }
 
 export const shiaSourcePolicy = {
