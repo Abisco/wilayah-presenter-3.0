@@ -8,11 +8,11 @@ import {
   applyPresenterHotkeyAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
-  getNextQuranBrowseContentId,
-  getPreviousQuranBrowseContentId,
+  getNextSourceBrowseContentId,
+  getPreviousSourceBrowseContentId,
   goToNextQueueItem,
   goToPreviousQueueItem,
-  presentQuranBrowseContent,
+  presentSourceBrowseContent,
   presenterSessionStorageKey,
   removeQueueEntry,
   restorePresenterSessionState,
@@ -53,14 +53,28 @@ export interface UsePresenterSessionResult {
   openOutputWindow: () => void
 }
 
+export interface PresenterSessionContentLibrary {
+  items: readonly ContentItem[]
+  quran: PhaseOneQuranLibrary
+}
+
+const fallbackPresenterSessionContentLibrary: PresenterSessionContentLibrary = {
+  items: phaseOneFallbackQuranLibrary.items,
+  quran: phaseOneFallbackQuranLibrary,
+}
+
 export function usePresenterSession(
-  quranLibrary: PhaseOneQuranLibrary = phaseOneFallbackQuranLibrary,
+  contentLibrary: PresenterSessionContentLibrary = fallbackPresenterSessionContentLibrary,
 ): UsePresenterSessionResult {
   const storage = useMemo(() => getBrowserStorage(), [])
   const [state, setState] = useState<PresenterSessionState>(() =>
     storage ? restorePresenterSessionState(storage) : createPresenterSessionState(),
   )
   const hasHydrated = useRef(false)
+  const contentById = useMemo(
+    () => new Map(contentLibrary.items.map((item) => [item.id, item])),
+    [contentLibrary.items],
+  )
 
   useEffect(() => {
     hasHydrated.current = true
@@ -92,22 +106,26 @@ export function usePresenterSession(
     return () => window.removeEventListener('storage', handleStorageChange)
   }, [storage])
 
-  const activeContent = getPhaseOneContentItem(state.selectedContentId, quranLibrary)
+  const activeContent = getPresenterContentItem(
+    state.selectedContentId,
+    contentLibrary,
+    contentById,
+  )
   const previousContentId =
     state.mode === 'playlist'
       ? state.queue[state.activeIndex - 1]?.contentId
-      : getPreviousQuranBrowseContentId(state.quranBrowseContentId, quranLibrary)
+      : getPreviousSourceBrowseContentId(state.browseContentId, contentLibrary)
   const nextContentId =
     state.mode === 'playlist'
       ? state.queue[state.activeIndex + 1]?.contentId
-      : getNextQuranBrowseContentId(state.quranBrowseContentId, quranLibrary)
+      : getNextSourceBrowseContentId(state.browseContentId, contentLibrary)
   const previousContent =
     previousContentId && previousContentId !== state.selectedContentId
-      ? getPhaseOneContentItem(previousContentId, quranLibrary)
+      ? getPresenterContentItem(previousContentId, contentLibrary, contentById)
       : null
   const nextContent =
     nextContentId && nextContentId !== state.selectedContentId
-      ? getPhaseOneContentItem(nextContentId, quranLibrary)
+      ? getPresenterContentItem(nextContentId, contentLibrary, contentById)
       : null
 
   const setOutputLook = useCallback((look: OutputLookKind) => {
@@ -127,7 +145,7 @@ export function usePresenterSession(
   }, [])
 
   const presentContentNow = useCallback((content: ContentItem) => {
-    setState((current) => presentQuranBrowseContent(current, content.id))
+    setState((current) => presentSourceBrowseContent(current, content.id))
   }, [])
 
   const addContentToQueue = useCallback((content: ContentItem) => {
@@ -153,36 +171,36 @@ export function usePresenterSession(
     setState((current) =>
       current.mode === 'playlist'
         ? goToNextQueueItem(current)
-        : presentQuranBrowseContent(
+        : presentSourceBrowseContent(
             current,
-            getNextQuranBrowseContentId(current.quranBrowseContentId, quranLibrary),
+            getNextSourceBrowseContentId(current.browseContentId, contentLibrary),
           ),
     )
-  }, [quranLibrary])
+  }, [contentLibrary])
 
   const previous = useCallback(() => {
     setState((current) =>
       current.mode === 'playlist'
         ? goToPreviousQueueItem(current)
-        : presentQuranBrowseContent(
+        : presentSourceBrowseContent(
             current,
-            getPreviousQuranBrowseContentId(current.quranBrowseContentId, quranLibrary),
+            getPreviousSourceBrowseContentId(current.browseContentId, contentLibrary),
           ),
     )
-  }, [quranLibrary])
+  }, [contentLibrary])
 
   const applyHotkeyAction = useCallback(
     (action: Exclude<PresenterHotkeyAction, 'focus-search' | 'open-output'>) => {
       setState((current) =>
         applyPresenterHotkeyAction(current, action, {
           getNextContentId: (contentId) =>
-            getNextQuranBrowseContentId(contentId, quranLibrary),
+            getNextSourceBrowseContentId(contentId, contentLibrary),
           getPreviousContentId: (contentId) =>
-            getPreviousQuranBrowseContentId(contentId, quranLibrary),
+            getPreviousSourceBrowseContentId(contentId, contentLibrary),
         }),
       )
     },
-    [quranLibrary],
+    [contentLibrary],
   )
 
   const openOutputWindow = useCallback(() => {
@@ -206,4 +224,14 @@ export function usePresenterSession(
     applyHotkeyAction,
     openOutputWindow,
   }
+}
+
+function getPresenterContentItem(
+  contentId: string,
+  library: PresenterSessionContentLibrary,
+  contentById: ReadonlyMap<string, ContentItem>,
+): ContentItem | null {
+  return (
+    getPhaseOneContentItem(contentId, library.quran) ?? contentById.get(contentId) ?? null
+  )
 }

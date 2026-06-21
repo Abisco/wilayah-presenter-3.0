@@ -72,7 +72,7 @@ const layoutCopy = {
 
 export function PresenterApp() {
   const contentLibrary = usePhaseOneContentLibrary()
-  const presenter = usePresenterSession(contentLibrary.quran)
+  const presenter = usePresenterSession(contentLibrary)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
   const [searchTerm, setSearchTerm] = useState('')
@@ -86,8 +86,8 @@ export function PresenterApp() {
     readPersistedOperatorTheme(storage),
   )
   const searchResults = useMemo(
-    () => searchPhaseOneContent(searchTerm, contentLibrary.quran),
-    [contentLibrary.quran, searchTerm],
+    () => searchPhaseOneContent(searchTerm, contentLibrary.searchable),
+    [contentLibrary.searchable, searchTerm],
   )
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
@@ -130,7 +130,7 @@ export function PresenterApp() {
     setOperatorTheme((theme) => (theme === 'dark' ? 'light' : 'dark'))
   }
 
-  function setPresentationMode(mode: 'playlist' | 'quran-browse'): void {
+  function setPresentationMode(mode: 'playlist' | 'source-browse'): void {
     if (mode === 'playlist' && presenter.state.queue.length === 0) {
       showOperatorPanel('playlist')
       return
@@ -187,10 +187,7 @@ export function PresenterApp() {
             </h1>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
-            <ModeToggle
-              mode={presenter.state.mode}
-              onModeChange={setPresentationMode}
-            />
+            <ModeToggle mode={presenter.state.mode} onModeChange={setPresentationMode} />
             <Button
               onClick={toggleOperatorTheme}
               size="icon"
@@ -231,7 +228,7 @@ export function PresenterApp() {
               <div className="mt-4">
                 <TextField
                   ref={searchInputRef}
-                  label="Quran reference or text"
+                  label="Reference, title, or text"
                   leading={<Search aria-hidden="true" size={18} />}
                   onChange={(event) => {
                     setSearchTerm(event.target.value)
@@ -241,7 +238,7 @@ export function PresenterApp() {
                   }}
                   onFocus={() => setSearchOpen(Boolean(searchTerm.trim()))}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Try 36, Yasin, 17:80, or worthy entrance"
+                  placeholder="Try 36, Yasin, Ashura, knowledge, or worthy entrance"
                   value={searchTerm}
                 />
               </div>
@@ -269,7 +266,7 @@ export function PresenterApp() {
                         >
                           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                             <BookOpen aria-hidden="true" size={14} />
-                            Quran
+                            {getSearchKindLabel(result.item)}
                           </p>
                           <h2 className="mt-1 truncate text-base font-bold">
                             <HighlightedText
@@ -426,14 +423,14 @@ function ModeToggle({
   mode,
   onModeChange,
 }: {
-  mode: 'playlist' | 'quran-browse'
-  onModeChange: (mode: 'playlist' | 'quran-browse') => void
+  mode: 'playlist' | 'source-browse'
+  onModeChange: (mode: 'playlist' | 'source-browse') => void
 }) {
   const options = [
     {
       icon: <BookOpen aria-hidden="true" size={14} />,
-      label: 'Quran browse',
-      mode: 'quran-browse' as const,
+      label: 'Browse',
+      mode: 'source-browse' as const,
     },
     {
       icon: <ListMusic aria-hidden="true" size={14} />,
@@ -520,10 +517,9 @@ function CollapsibleOperatorSection({
       ) : null}
 
       <div
-        className={[
-          open ? 'flex' : 'hidden',
-          'min-h-0 flex-1 flex-col xl:flex',
-        ].join(' ')}
+        className={[open ? 'flex' : 'hidden', 'min-h-0 flex-1 flex-col xl:flex'].join(
+          ' ',
+        )}
       >
         {children}
       </div>
@@ -547,9 +543,7 @@ function ContextCard({
   const interactive = Boolean(item && onActivate)
   const className = [
     'grid items-center gap-3 rounded-compact border p-3 text-left transition-colors',
-    actionIcon
-      ? 'grid-cols-[82px_minmax(0,1fr)_auto]'
-      : 'grid-cols-[82px_minmax(0,1fr)]',
+    actionIcon ? 'grid-cols-[82px_minmax(0,1fr)_auto]' : 'grid-cols-[82px_minmax(0,1fr)]',
     active
       ? 'border-ink bg-ink text-surface'
       : interactive
@@ -609,11 +603,7 @@ function ContextCard({
     )
   }
 
-  return (
-    <div className={className}>
-      {content}
-    </div>
-  )
+  return <div className={className}>{content}</div>
 }
 
 function OperatorSessionPanel({
@@ -634,7 +624,7 @@ function OperatorSessionPanel({
   activePanel: OperatorPanelTab
   activeIndex: number
   liveContent: ContentItem | null
-  mode: 'playlist' | 'quran-browse'
+  mode: 'playlist' | 'source-browse'
   nextContent: ContentItem | null
   onNext: () => void
   onPanelChange: (panel: OperatorPanelTab) => void
@@ -749,7 +739,7 @@ function PlaylistPanel({
   queue,
 }: {
   activeIndex: number
-  mode: 'playlist' | 'quran-browse'
+  mode: 'playlist' | 'source-browse'
   onRemove: (entryId: string) => void
   onSelect: (index: number) => void
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
@@ -829,7 +819,9 @@ function DisplaySettingsPanel({
               className="min-h-[76px] gap-1.5 p-2.5 [&>span:nth-child(2)]:line-clamp-2"
               description={layoutCopy[kind].description}
               key={kind}
-              meta={defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'}
+              meta={
+                defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'
+              }
               onClick={() => presenter.setOutputLook(kind)}
               title={layoutCopy[kind].title}
             />
@@ -873,11 +865,7 @@ function DisplaySettingsPanel({
               min={8}
               onChange={(event) =>
                 presenter.setDisplay({
-                  minimumAutoResizeFontSize: clamp(
-                    Number(event.target.value),
-                    8,
-                    48,
-                  ),
+                  minimumAutoResizeFontSize: clamp(Number(event.target.value), 8, 48),
                 })
               }
               type="number"
@@ -935,6 +923,22 @@ function HighlightedText({ query, text }: { query: string; text: string }) {
       )}
     </>
   )
+}
+
+function getSearchKindLabel(item: ContentItem): string {
+  if (item.kind === 'quran_verse') {
+    return 'Quran'
+  }
+
+  if (item.kind === 'ziyarat') {
+    return 'Ziyarat'
+  }
+
+  if (item.kind === 'hadith') {
+    return 'Hadith'
+  }
+
+  return item.kind.replaceAll('_', ' ')
 }
 
 function splitTextByQuery(

@@ -276,8 +276,10 @@ moderate usage are active. AI can exceed this if not capped.
 ## Phase Roadmap
 
 Phase 1 is complete and merged. It corrected the initial queue-first attempt by
-restoring default Quran Browse Mode, explicit Playlist Mode, predictable
+restoring a default Browse flow, explicit Playlist Mode, predictable
 next/previous previews, virtual Bismillah handling, and stable output layouts.
+Phase 2 generalizes the original Quran Browse behavior so other ordered sources
+can advance naturally too.
 
 Phase 2 should start from `main` with the corpus/API-shaped data layer. It must
 keep Phase 1 presenter behavior intact while moving content lookup/search
@@ -309,7 +311,7 @@ Must ship:
 
 - Quran lookup and display
 - Ali Quli Qara'i translation support, with model ready for more translations
-- Quran Browse Mode by default, separate from explicit Playlist Mode
+- Browse Mode by default, separate from explicit Playlist Mode
 - Quran next/previous navigation across surah boundaries
 - virtual Bismillah before every new surah except Surah 1 and Surah 9
 - fresh state and direct output route default to `Al-Fatihah 1:1`

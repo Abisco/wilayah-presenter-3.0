@@ -447,6 +447,11 @@ If a content item has no available source navigation, next/previous should be
 disabled or a no-op with clear preview state rather than silently falling back
 to Quran navigation.
 
+Implementation direction: presenter `ContentItem`s should carry a source
+sequence pointer, such as a sequence id plus sort key, rather than forcing the
+operator session to infer order from source-specific ids. Quran may still keep
+special handling for virtual Bismillah and surah rollover.
+
 Playlist behavior remains a Wilayah Presenter frontend/session concern:
 
 - corpus navigation answers "what comes next in this source work?"

@@ -13,7 +13,7 @@ import {
   goToPreviousPresenterItem,
   goToPreviousQueueItem,
   moveQueueEntry,
-  presentQuranBrowseContent,
+  presentSourceBrowseContent,
   removeQueueEntry,
   selectQueueIndex,
   setPresenterMode,
@@ -37,23 +37,23 @@ describe('presenter session state', () => {
     })
   })
 
-  it('starts in Quran Browse Mode with Al-Fatihah live', () => {
+  it('starts in Browse Mode with Al-Fatihah live', () => {
     expect(createPresenterSessionState()).toMatchObject({
-      mode: 'quran-browse',
+      mode: 'source-browse',
       selectedContentId: 'quran:1:1',
-      quranBrowseContentId: 'quran:1:1',
+      browseContentId: 'quran:1:1',
       activeIndex: -1,
     })
   })
 
-  it('adds the first item without changing the live Quran Browse item', () => {
+  it('adds the first item without changing the live Browse item', () => {
     const entry = createQueueEntryFromContent(quranContent)
     const state = addQueueEntry(createPresenterSessionState(), entry)
 
     expect(state.activeIndex).toBe(0)
     expect(getActiveQueueEntry(state)).toEqual(entry)
     expect(getActivePlaylistEntry(state)).toBeNull()
-    expect(state.mode).toBe('quran-browse')
+    expect(state.mode).toBe('source-browse')
     expect(state.selectedContentId).toBe('quran:1:1')
   })
 
@@ -88,25 +88,25 @@ describe('presenter session state', () => {
     expect(getActivePlaylistEntry(state)).toEqual(entry)
   })
 
-  it('switches between Quran Browse Mode and Playlist Mode explicitly', () => {
+  it('switches between Browse Mode and Playlist Mode explicitly', () => {
     const entry = createQueueEntryFromContent(quranContent)
     const queuedState = addQueueEntry(
-      presentQuranBrowseContent(createPresenterSessionState(), 'quran:36:1'),
+      presentSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
       entry,
     )
     const playlistState = setPresenterMode(queuedState, 'playlist')
-    const quranBrowseState = setPresenterMode(playlistState, 'quran-browse')
+    const browseState = setPresenterMode(playlistState, 'source-browse')
 
     expect(playlistState).toMatchObject({
       mode: 'playlist',
       activeIndex: 0,
       selectedContentId: 'quran:17:80',
-      quranBrowseContentId: 'quran:36:1',
+      browseContentId: 'quran:36:1',
     })
-    expect(quranBrowseState).toMatchObject({
-      mode: 'quran-browse',
+    expect(browseState).toMatchObject({
+      mode: 'source-browse',
       selectedContentId: 'quran:36:1',
-      quranBrowseContentId: 'quran:36:1',
+      browseContentId: 'quran:36:1',
     })
   })
 
@@ -116,15 +116,15 @@ describe('presenter session state', () => {
       addQueueEntry(createPresenterSessionState(), entry),
       0,
     )
-    const state = presentQuranBrowseContent(playlistState, 'quran:36:1')
+    const state = presentSourceBrowseContent(playlistState, 'quran:36:1')
 
-    expect(state.mode).toBe('quran-browse')
+    expect(state.mode).toBe('source-browse')
     expect(state.selectedContentId).toBe('quran:36:1')
-    expect(state.quranBrowseContentId).toBe('quran:36:1')
+    expect(state.browseContentId).toBe('quran:36:1')
     expect(state.activeIndex).toBe(0)
   })
 
-  it('navigates by Quran Browse Mode or Playlist Mode explicitly', () => {
+  it('navigates by Browse Mode or Playlist Mode explicitly', () => {
     const first = createQueueEntryFromContent(quranContent, { id: 'queue:first' })
     const second = {
       id: 'queue:announcement',
@@ -142,7 +142,7 @@ describe('presenter session state', () => {
     }
 
     expect(goToNextPresenterItem(queueState, navigation)).toMatchObject({
-      mode: 'quran-browse',
+      mode: 'source-browse',
       selectedContentId: 'quran:1:2',
     })
 

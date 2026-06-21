@@ -15,7 +15,7 @@ import type { KeyValueStorage } from '../../../lib/browser-storage'
 export const presenterSessionStorageKey = 'wilayah-presenter:v3:presenter-session'
 
 interface PersistedPresenterSession {
-  version: 2
+  version: 3
   state: PresenterSessionState
 }
 
@@ -24,7 +24,7 @@ export function savePresenterSessionState(
   state: PresenterSessionState,
 ): void {
   const persisted: PersistedPresenterSession = {
-    version: 2,
+    version: 3,
     state,
   }
 
@@ -55,7 +55,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
   if (
     !isRecord(value) ||
     !isRecord(value.state) ||
-    (value.version !== 1 && value.version !== 2)
+    (value.version !== 1 && value.version !== 2 && value.version !== 3)
   ) {
     return createPresenterSessionState()
   }
@@ -72,10 +72,10 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     typeof value.state.selectedContentId === 'string'
       ? value.state.selectedContentId
       : undefined
-  const quranBrowseContentId =
-    typeof value.state.quranBrowseContentId === 'string'
-      ? value.state.quranBrowseContentId
-      : undefined
+  const browseContentId =
+    readString(value.state.browseContentId) ??
+    readString(value.state.quranBrowseContentId) ??
+    undefined
 
   return createPresenterSessionState({
     queue,
@@ -83,7 +83,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     ...(activeIndex !== undefined ? { activeIndex } : {}),
     display,
     ...(selectedContentId ? { selectedContentId } : {}),
-    ...(quranBrowseContentId ? { quranBrowseContentId } : {}),
+    ...(browseContentId ? { browseContentId } : {}),
   })
 }
 
@@ -161,7 +161,11 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
 }
 
 function parseMode(value: unknown): PresenterMode | undefined {
-  return value === 'quran-browse' || value === 'playlist' ? value : undefined
+  if (value === 'quran-browse' || value === 'source-browse') {
+    return 'source-browse'
+  }
+
+  return value === 'playlist' ? value : undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

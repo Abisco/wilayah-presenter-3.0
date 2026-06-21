@@ -115,17 +115,15 @@ export interface SourceCitation {
   sourceId?: string
 }
 
+export interface ContentSequencePointer {
+  id: string
+  sortKey: string
+}
+
 export interface ContentTag {
   id: string
   label: string
-  category:
-    | 'person'
-    | 'event'
-    | 'emotion'
-    | 'occasion'
-    | 'language'
-    | 'ritual'
-    | 'topic'
+  category: 'person' | 'event' | 'emotion' | 'occasion' | 'language' | 'ritual' | 'topic'
 }
 
 export interface ContentItem {
@@ -138,6 +136,7 @@ export interface ContentItem {
   moderationState: ModerationState
   createdAt: string
   updatedAt: string
+  sequence?: ContentSequencePointer
 }
 
 export interface PlaylistEntry {

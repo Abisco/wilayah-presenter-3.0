@@ -7,7 +7,7 @@ Stack base: `codex/design-system-foundation`
 
 Post-testing update: this report is historical for the first Phase 1 stack.
 User testing found critical interaction gaps in the initial queue-first model.
-Those gaps were later resolved by PR 12, which restored Quran Browse Mode,
+Those gaps were later resolved by PR 12, which restored the Quran Browse flow,
 explicit Playlist Mode, virtual Bismillah navigation, stable layout regions, and
 the Phase 1 mock run.
 

@@ -42,13 +42,13 @@ async function main() {
   await tab.send('Runtime.enable')
   await tab.send('Input.setIgnoreInputEvents', { ignore: false })
 
-  await runStep('fresh operator opens to Al-Fatihah in Quran Browse Mode', async () => {
+  await runStep('fresh operator opens to Al-Fatihah in Browse Mode', async () => {
     await setViewport(tab, 1440, 900)
     await navigate(tab, `${baseUrl}/`)
     await clearAppStorage(tab)
     await navigate(tab, `${baseUrl}/`)
     await waitForText(tab, 'Al-Fatihah 1:1')
-    await assertPageText(tab, 'Quran browse')
+    await assertPageText(tab, 'Browse')
     await assertPageText(tab, 'Al-Fatihah 1:2')
     await assertNoPageScroll(tab)
     await captureScreenshot(tab, screenshots.operatorLight)
@@ -59,7 +59,7 @@ async function main() {
     await waitForText(tab, 'Al-Isra 17:80')
     await pressKey(tab, 'Enter')
     await waitForHeading(tab, 'Al-Isra 17:80')
-    await assertPageText(tab, 'Quran browse')
+    await assertPageText(tab, 'Browse')
   })
 
   await runStep('surah-only search presents virtual Bismillah first', async () => {
@@ -67,25 +67,22 @@ async function main() {
     await waitForText(tab, 'Surah Yasin')
     await pressKey(tab, 'Enter')
     await waitForHeading(tab, 'Surah Yasin')
-    await assertPageText(tab, 'Quran browse')
+    await assertPageText(tab, 'Browse')
   })
 
-  await runStep(
-    'Quran Browse next advances virtual Bismillah to verse 36:1',
-    async () => {
-      await pressKey(tab, 'ArrowRight')
-      await waitForHeading(tab, 'Yasin 36:1')
-      await assertPageText(tab, 'Quran browse')
-    },
-  )
+  await runStep('Browse next advances virtual Bismillah to verse 36:1', async () => {
+    await pressKey(tab, 'ArrowRight')
+    await waitForHeading(tab, 'Yasin 36:1')
+    await assertPageText(tab, 'Browse')
+  })
 
-  await runStep('add to playlist does not change live Quran Browse item', async () => {
+  await runStep('add to playlist does not change live Browse item', async () => {
     await setSearchValue(tab, '17:80')
     await waitForText(tab, 'Al-Isra 17:80')
     await clickButtonInCard(tab, 'Al-Isra 17:80', 'Add')
     await waitForText(tab, 'Session playlist')
     await assertHeading(tab, 'Yasin 36:1')
-    await clickButtonByText(tab, 'Close')
+    await clickButtonByText(tab, 'Context')
   })
 
   await runStep(
@@ -101,16 +98,16 @@ async function main() {
       await pressKey(tab, 'ArrowRight')
       await waitForHeading(tab, 'Al-Baqarah 2:255')
       await assertPageText(tab, 'Playlist')
-      await clickButtonByText(tab, 'Close')
+      await clickButtonByText(tab, 'Context')
     },
   )
 
-  await runStep('present now exits Playlist Mode back to Quran Browse Mode', async () => {
+  await runStep('present now exits Playlist Mode back to Browse Mode', async () => {
     await setSearchValue(tab, '36')
     await waitForText(tab, 'Surah Yasin')
     await pressKey(tab, 'Enter')
     await waitForHeading(tab, 'Surah Yasin')
-    await assertPageText(tab, 'Quran browse')
+    await assertPageText(tab, 'Browse')
   })
 
   await runStep(
@@ -150,13 +147,16 @@ async function main() {
       })()`,
       'Arabic font size increment',
     )
-    await clickButtonByText(tab, 'Close')
+    await clickButtonByText(tab, 'Context')
   })
 
   await runStep('local reload keeps queue, layout, and display settings', async () => {
     await navigate(tab, `${baseUrl}/?operatorTheme=dark`)
     await waitForHeading(tab, 'Surah Yasin')
-    await assertButtonText(tab, '2')
+    await clickButtonByText(tab, 'Playlist')
+    await waitForText(tab, 'Al-Isra 17:80')
+    await waitForText(tab, 'Al-Baqarah 2:255')
+    await clickButtonByText(tab, 'Context')
     await waitForCondition(
       tab,
       `document.querySelector('[data-layout="lower-third"]') !== null`,
@@ -165,7 +165,7 @@ async function main() {
     await clickButtonByText(tab, 'Display')
     await waitForText(tab, 'Output settings')
     await assertFontStepperValue(tab, 'Arabic', expectedArabicFontSizeAfterDisplayStep)
-    await clickButtonByText(tab, 'Close')
+    await clickButtonByText(tab, 'Context')
   })
 
   await runStep(
@@ -190,11 +190,12 @@ async function main() {
       await navigate(tab, `${baseUrl}/`)
       await clearAppStorage(tab)
       await navigate(tab, `${baseUrl}/output`)
-      await waitForText(tab, "Qur'an 1:1")
+      await waitForText(tab, 'Al-Fatihah')
+      await waitForText(tab, '(1:1)')
       await assertNoPageText(tab, 'No live content selected')
       await assertNoPageText(tab, 'Loading')
       await pressKey(tab, 'ArrowRight')
-      await waitForText(tab, "Qur'an 1:2")
+      await waitForText(tab, '(1:2)')
       await captureScreenshot(tab, screenshots.outputLowerThird)
     },
   )
@@ -527,17 +528,6 @@ async function clickFontStepper(tab, label, buttonText) {
       })()
     `,
   )
-}
-
-async function assertButtonText(tab, text) {
-  const ok = await evaluateBoolean(
-    tab,
-    `Array.from(document.querySelectorAll('button')).some((button) => button.textContent?.trim() === ${JSON.stringify(text)})`,
-  )
-
-  if (!ok) {
-    throw new Error(`Expected button text: ${text}`)
-  }
 }
 
 async function getFontStepperValue(tab, label) {
