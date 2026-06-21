@@ -6,9 +6,11 @@ export const contentKinds = [
   'marshiya',
   'noha',
   'matam',
+  'qasida',
   'announcement',
   'custom_text',
   'lecture_note',
+  'saved_deck',
 ] as const
 
 export type ContentKind = (typeof contentKinds)[number]
@@ -16,7 +18,9 @@ export type ContentKind = (typeof contentKinds)[number]
 export const sourceKinds = [
   'quran',
   'thaqalayn',
+  'duas_org',
   'curated_shia_library',
+  'community',
   'workspace_library',
   'personal_library',
   'manual',
@@ -51,11 +55,12 @@ export type SegmentRole =
   | 'response'
 
 export type ModerationState =
+  | 'draft'
   | 'private'
-  | 'workspace_only'
-  | 'submitted_for_review'
+  | 'review_pending'
   | 'approved_public'
   | 'rejected'
+  | 'archived'
 
 export type AccessTier = 'guest-local' | 'individual' | 'approved-workspace'
 
@@ -289,3 +294,5 @@ export function hasWorkspaceEditorGrant(
       (grant.role === 'workspace_admin' || grant.role === 'workspace_editor'),
   )
 }
+
+export * from './corpus'
