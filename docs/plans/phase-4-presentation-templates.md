@@ -370,6 +370,15 @@ Mock run should cover:
 - Preview and output route match.
 - Template tags can help users find suitable templates without changing source
   content unexpectedly.
+- Built-in/default styles clearly indicate that they are not directly editable;
+  operators can save their own copy before customizing.
+- User-owned saved styles or quick starts clearly expose update vs save-as-new
+  behavior when local storage supports it.
+- The visual-style picker is relevant-first. It should show only a small number
+  of likely styles by default and put unrelated styles behind search or `View
+all`.
+- Lower-third and keyable layouts must apply the selected style to the visible
+  panel and text colors, not only to full-slide backgrounds.
 - Default-template rules are data-driven and ready to move to Phase 6 backend
   storage.
 - `pnpm verify` passes.
@@ -385,6 +394,14 @@ as the obvious primary action, remove the redundant top-level `Create` button,
 move feedback and operator dark-mode controls to a secondary top-left location,
 and add tooltips/help for unclear controls. The help entry should be a compact
 popover or menu, not a full documentation page.
+
+## Follow-Up: Mobile Operator Controller
+
+After Phase 4 and the header/chrome polish, run
+`phase-4-6-mobile-operator-controller.md` before the Phase 5 deck builder. Phone
+portrait, foldable/tablet portrait, and foldable/tablet landscape each need
+mock-run coverage. The preview must not be covered by open Search, Session,
+Display, Create, or Playlist controls.
 
 ## Open Questions
 
