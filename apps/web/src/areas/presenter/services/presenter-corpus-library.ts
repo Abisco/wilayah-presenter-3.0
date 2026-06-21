@@ -33,6 +33,10 @@ interface CreatePresenterCorpusLibraryInput {
   access?: CorpusAccessContext
 }
 
+interface CreateReviewPresenterCorpusLibraryInput {
+  includeQuran?: boolean
+}
+
 const localReviewCorpusAccess: CorpusAccessContext = {
   ...guestCorpusAccess,
   includeDrafts: true,
@@ -83,11 +87,15 @@ export function listPresenterCorpusSources(
   return library.listSources()
 }
 
-export function createReviewPresenterCorpusLibrary(): PresenterCorpusLibrary {
+export function createReviewPresenterCorpusLibrary(
+  input: CreateReviewPresenterCorpusLibraryInput = {},
+): PresenterCorpusLibrary {
+  const includeQuran = input.includeQuran ?? true
+
   return createPresenterCorpusLibrary({
     repository: createCompositeCorpusRepository({
       repositories: [
-        createQuranCorpusRepository(),
+        ...(includeQuran ? [createQuranCorpusRepository()] : []),
         createInMemoryCorpusRepository({
           items: [
             ...createZiyaratAshuraFixtures(),

@@ -13,6 +13,9 @@ import {
 } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 import { corpusItemToPresenterContentItem } from '../services/corpus-presenter-adapter'
+import { searchPresenterContentLibrary } from '../services/presenter-content-search'
+import { createReviewPresenterCorpusLibrary } from '../services/presenter-corpus-library'
+import type { PresenterSearchResult } from '../services/presenter-search'
 
 export type PhaseOneContentLibraryStatus = 'loading' | 'ready' | 'error'
 
@@ -20,6 +23,7 @@ export interface PhaseOneContentLibrary {
   items: readonly ContentItem[]
   quran: PhaseOneQuranLibrary
   searchable: PhaseOneQuranLibrary
+  searchContent: (term: string) => Promise<readonly PresenterSearchResult[]>
   status: PhaseOneContentLibraryStatus
   errorMessage: string | null
 }
@@ -28,6 +32,9 @@ const reviewCorpusContentItems: readonly ContentItem[] = [
   ...createZiyaratAshuraFixtures(),
   ...createAlKafiKnowledgeChapterFixtures(),
 ].map((item) => corpusItemToPresenterContentItem(item))
+const reviewCorpusSearchLibrary = createReviewPresenterCorpusLibrary({
+  includeQuran: false,
+})
 
 export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
   const [library, setLibrary] = useState<PhaseOneContentLibrary>({
@@ -73,12 +80,17 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
 
 function createPhaseOneContentLibrary(
   quranLibrary: PhaseOneQuranLibrary,
-): Pick<PhaseOneContentLibrary, 'items' | 'quran' | 'searchable'> {
+): Pick<PhaseOneContentLibrary, 'items' | 'quran' | 'searchable' | 'searchContent'> {
   const items = [...quranLibrary.items, ...reviewCorpusContentItems]
 
   return {
     items,
     quran: quranLibrary,
     searchable: createPhaseOneQuranLibraryFromItems(items, quranLibrary.chapters),
+    searchContent: (term) =>
+      searchPresenterContentLibrary(term, {
+        quran: quranLibrary,
+        corpus: reviewCorpusSearchLibrary,
+      }),
   }
 }
