@@ -183,7 +183,9 @@ Core future tables:
 - workspace_calendar_settings
 - playlists
 - playlist_entries
+- theme_presets
 - output_templates
+- output_template_defaults
 - background_assets
 - import_jobs
 - ai_entitlements
@@ -196,6 +198,26 @@ Core future tables:
 
 Guest-local mode stores equivalent local drafts in browser storage and later in
 desktop filesystem storage.
+
+`output_templates` must be real reusable records, not anonymous JSON embedded
+inside content rows. They should preserve Wilayah Presenter 2 behavior where
+operators could save display templates and choose custom colors for individual
+text layers. A template should be able to define layout, safe area, text fit,
+background treatment, and layer styles for primary/source text, translation,
+transliteration, chorus, instruction, and metadata. Content, deck sets, and
+playlist entries may reference a preferred output template, but live operators
+must still be able to override the template for the current session.
+
+`theme_presets` should hold reusable visual mood kits: palette, background
+style or asset reference, accent colors, and occasion tags. `output_templates`
+may reference a theme preset but should not duplicate theme data. The same
+theme can be used by multiple layouts.
+
+`output_template_defaults` should be data-driven rules rather than hard-coded
+renderer conditionals. Rules can target a content kind, source kind, work id,
+user, workspace, or global fallback. Resolution should prefer live/session
+override, playlist override, content/deck preference, work/source default,
+content-kind default, workspace/user default, then built-in fallback.
 
 Feedback intake should be provider-adapted. The presenter UI should call an
 application service that accepts a typed bug report or product feedback payload,

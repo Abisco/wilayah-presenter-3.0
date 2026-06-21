@@ -1,4 +1,4 @@
-# Phase 4: Deck Builder For Marshiya, Noha, Matam
+# Phase 5: Deck Builder For Marshiya, Noha, Matam
 
 Status: planned
 Owner scope: personal open-source project
@@ -9,18 +9,18 @@ Last updated: 2026-06-21
 Reduce the slow manual slide-making workflow for marshiya, noha, matam, and
 qasida content while keeping Wilayah Presenter focused on live textual context.
 
-By the end of Phase 4, an operator or content preparer should be able to paste
-or type poetic/service text, mark choruses, break it into slides, tag it, choose
-a reusable visual theme, save it locally, search it, and present it with the
-same predictable Browse/Playlist behavior used by Quran, hadith, dua, ziyarat,
-and custom text.
+By the end of Phase 5, an operator or content preparer should be able to paste
+or type poetic/service text, mark choruses, break it into slides, tag it,
+choose a reusable display template/theme, save it locally, search it, and
+present it with the same predictable Browse/Playlist behavior used by Quran,
+hadith, dua, ziyarat, and custom text.
 
 ## Product Boundary
 
-Phase 4 should not become PowerPoint, OBS, a general design tool, or a public
+Phase 5 should not become PowerPoint, OBS, a general design tool, or a public
 content publishing system.
 
-Phase 4 ships:
+Phase 5 ships:
 
 - manual structured input, not PDF upload
 - local saved content sets, not cloud workspaces
@@ -28,11 +28,11 @@ Phase 4 ships:
 - slide break editing
 - title, type, languages, transliteration, translation, and notes where useful
 - tags for person, event, emotion, occasion, language, ritual, and topic
-- built-in themes/background presets
+- display-template/theme selection using the Phase 4 presentation system
 - search and presentation of saved sets and individual slides
 - a mock run proving a realistic noha/marshiya workflow
 
-Phase 4 does not ship:
+Phase 5 does not ship:
 
 - Supabase auth, workspaces, sharing, invites, or RLS
 - public publishing or moderation queues
@@ -61,7 +61,9 @@ validation gate passed:
 - source/type search labels
 - Quran, dua/ziyarat, hadith, and created-content search filters
 
-Phase 4 should build on those surfaces rather than replacing them.
+Phase 4 added presentation templates, themes, default-template resolution, and
+custom text-layer colors. Phase 5 should use that rendering system instead of
+creating deck-specific style logic.
 
 ## Core User Stories
 
@@ -98,6 +100,8 @@ contracts:
 - `ContentSequencePointer`: deck/set sequence for Browse Mode
 - `PlaylistEntry`: individual slides or whole-set entry expansion
 - `CorpusWork` and `CorpusPassage`: long-term shape for cloud/public storage
+- `OutputLook`: layout/safety contract that can be extended by display
+  templates without changing content text
 
 Recommended local model:
 
@@ -138,7 +142,7 @@ interface StyledDeckLine {
 }
 ```
 
-This model is allowed to be app-local in Phase 4, but it must compile to
+This model is allowed to be app-local in Phase 5, but it must compile to
 `ContentItem`s for presenter state, output rendering, search, and playlist
 behavior. Future Supabase storage can persist the deck model or a close
 equivalent without changing presenter output contracts.
@@ -146,7 +150,7 @@ equivalent without changing presenter output contracts.
 ## Sequential Mode
 
 The old `Quran browse` idea is now broader: it should be source/work browsing.
-For Phase 4, presenting a slide from a saved set should make next/previous move
+For Phase 5, presenting a slide from a saved set should make next/previous move
 through that set by default.
 
 Rules:
@@ -161,7 +165,7 @@ Rules:
 
 ## Structured Input
 
-Phase 4 should support a manual input box with simple structural helpers.
+Phase 5 should support a manual input box with simple structural helpers.
 
 Initial parser conventions:
 
@@ -218,7 +222,7 @@ Deferred behavior:
 
 ## Highlighting And Styling
 
-Phase 4 should introduce practical styling without turning into a design tool.
+Phase 5 should introduce practical styling without turning into a design tool.
 
 Minimum behavior:
 
@@ -233,14 +237,132 @@ Planned extension:
 - markup import such as `**strong**`, `{highlight:word}`, or selected-text
   toolbar
 
-Recommendation: Phase 4 should add the data shape for inline marks only if the
-implementation remains small and testable. Otherwise complete Phase 4 with
-line-level styling and reserve rich inline editing for Phase 4.5.
+Recommendation: Phase 5 should add the data shape for inline marks only if the
+implementation remains small and testable. Otherwise complete Phase 5 with
+line-level styling and reserve rich inline editing for a later styling-focused
+phase.
+
+## Themes, Display Templates, And Defaults
+
+Phase 5 depends on the Phase 4 presentation model.
+
+Definitions:
+
+- Theme: the visual mood kit. It owns palette, accent colors, background style,
+  optional background asset, ornament density, and occasion fit.
+- Display template: the rendering recipe. It owns layout, safe area, text fit,
+  layer visibility, typography scale, text-layer colors, panel treatment,
+  citation/source display, and metadata placement.
+- Default template rule: a mapping that says which display template should be
+  used first for a content kind, source, work, or workspace preference.
+
+Examples:
+
+- `theme:karbala-dark`: dark Karbala palette, gold accents, subtle background.
+- `template:quran-lower-third-classic`: lower-third layout, Arabic and
+  translation visible, Quran reference markers enabled, source shown at bottom.
+- `template:hadith-readable-full`: full layout, source/citation visible, larger
+  translation/body text, no decorative chorus treatment.
+- `template:dua-devotional-full`: full layout, source text/transliteration/
+  translation layers tuned for recitation.
+
+Themes and display templates may reference each other, but they should remain
+separate records. The same Karbala theme can power a full noha slide, a
+lower-third noha slide, or a compact alert. The same lower-third template can
+use a neutral, Karbala, or Fatimiyyah theme.
+
+Default display templates are allowed and recommended. A Quran surah, hadith,
+dua, ziyarat, noha, matam, marshiya, qasida, announcement, or custom text item
+can start with a built-in pleasant template chosen by us. That default must be
+only a rendering preference; it must never mutate the religious/source text.
+
+Recommended default resolution order:
+
+1. Live session override, such as the operator selecting a template now.
+2. Playlist entry override.
+3. Content item or deck-set preferred template.
+4. Work/source default, such as Quran, Ziyarat Ashura, or Al-Kafi.
+5. Content kind default, such as `quran_verse`, `hadith`, `ziyarat`, or `noha`.
+6. Workspace/user default after Phase 6/7.
+7. Built-in safe fallback.
+
+This lets the app feel polished on first launch while preserving operator
+control. For example, Surah Yasin can default to a Quran-friendly lower-third
+or full-slide template, while a hadith defaults to a more citation-forward
+template, and a dua defaults to a recitation-friendly devotional template.
+
+## Display Templates And Custom Colors
+
+Wilayah Presenter 2 supported custom colors for each displayed text layer and
+saved display templates. Phase 4 preserves that direction explicitly because
+display templates affect the future backend model.
+
+Do not merge content text, deck themes, and output display templates into one
+object. They solve related but different problems:
+
+- content text: what is being presented
+- deck theme: the content set's preferred mood/background family
+- display template: how a layout renders text layers, colors, font scale, safe
+  area, and background treatment
+
+Phase 4 introduced a local display-template model that can later move to
+the backend:
+
+```ts
+interface DisplayTemplateDraft {
+  id: string
+  title: string
+  outputLook: OutputLookKind
+  themeId?: string
+  appliesTo: readonly DisplayTemplateTarget[]
+  textFitMode: TextFitMode
+  safeArea: 'standard' | 'broadcast'
+  citationMode: 'hidden' | 'compact' | 'full'
+  layerStyles: {
+    primary?: TextLayerStyle
+    translation?: TextLayerStyle
+    transliteration?: TextLayerStyle
+    chorus?: TextLayerStyle
+    instruction?: TextLayerStyle
+    metadata?: TextLayerStyle
+  }
+}
+
+interface TextLayerStyle {
+  color?: string
+  backgroundColor?: string
+  fontScale?: number
+  visible?: boolean
+}
+
+type DisplayTemplateTarget =
+  | { type: 'content_kind'; kind: ContentKind }
+  | { type: 'source_kind'; sourceKind: SourceKind }
+  | { type: 'work'; workId: string }
+  | { type: 'global' }
+```
+
+Phase 5 minimum:
+
+- display-template selection for deck output
+- output preview uses the selected display template
+
+Deferred:
+
+- workspace-shared display templates
+- public display template library
+- image asset upload for templates
+- fine-grained per-word style editing
+
+Backend implication: Phase 6 should migrate display templates alongside local
+created content, because playlists and decks may reference template ids. The
+backend schema should treat display templates as owned records, not as loose
+JSON hidden inside each content item.
 
 ## Themes And Backgrounds
 
-Start with built-in reusable themes. Do not require image upload or external
-storage in Phase 4.
+Use the Phase 4 built-in reusable themes. Do not require image upload or
+external storage in Phase 5.
 
 Theme presets should include:
 
@@ -254,11 +376,13 @@ Theme presets should include:
 Each theme should define:
 
 - background style or asset id
+- palette tokens
 - primary text color
 - translation text color
 - accent color
 - recommended layout
 - safe area assumptions
+- tags/occasions it is meant for, such as Ashura or Eid
 
 If image backgrounds are used, they must be reviewed and not checked in as
 routine screenshots. Large reusable assets should wait until storage/asset
@@ -307,7 +431,7 @@ Search must index:
 Search result labels should show:
 
 - kind, such as `NOHA`, `MARSHIYA`, `MATAM`, or `QASIDA`
-- source, usually `LOCAL` in Phase 4
+- source, usually `LOCAL` in Phase 5
 - whether the result is a whole set or a slide
 
 Search actions:
@@ -319,7 +443,7 @@ Search actions:
 
 ## Storage
 
-Phase 4 remains local-first.
+Phase 5 remains local-first.
 
 Use local storage through a typed service, following Phase 3 custom content
 patterns:
@@ -330,8 +454,53 @@ patterns:
 - no raw component access to `localStorage`
 - no database migration
 
-Future Phase 5 storage should be able to map the local deck model to Supabase
-personal/workspace libraries.
+Phase 6 storage should be able to map the local deck model to Supabase
+personal cloud saves first, while keeping the model compatible with Phase 7
+workspace libraries.
+
+## Backend Implication For Phase 6
+
+Phase 6 is the backend migration layer between the local deck builder and
+full workspace collaboration.
+
+Confirmed decisions:
+
+- Login requirement: guest-local remains usable; login is required only for
+  cloud sync or cloud save.
+- Data moved first: all local-created user data should move through the backend
+  foundation, including decks, custom text, announcement templates, display
+  templates, and playlists.
+- Auth scope: use minimal Supabase auth in Phase 6.
+
+Phase 6 should ship:
+
+- Supabase project wiring for minimal authenticated personal cloud saves
+- backend tables or typed API contracts for local-created content, templates,
+  display templates, playlists, and deck sets
+- backend-compatible built-in/default display-template rule records
+- ownership model for guest-local, personal, and future workspace data
+- local-to-cloud migration/export path
+- local cache remains available for offline use
+- sync status and error states that do not block live presenting
+- backend-backed search where useful, with local search/cache still available
+- tests for access filtering, sync mapping, and local fallback
+
+Phase 6 should not ship:
+
+- mosque workspace approvals
+- workspace invites and roles beyond schema-compatible placeholders
+- public publishing or moderation queues
+- platform super admin UI
+- AI features
+
+Conflict policy to decide before implementation:
+
+- latest edit wins
+- duplicate on conflict
+- explicit user choice
+
+Recommendation: duplicate on conflict for Phase 6. It is safer than silent
+overwrite for religious/program content and simpler than a full merge UI.
 
 ## What The User Must Provide
 
@@ -362,7 +531,7 @@ If an atom must exceed that, explain why in the PR body.
 
 Goal: check in this plan before implementation.
 
-Branch: `codex/phase-4-deck-builder-plan`
+Branch: `codex/phase-5-deck-builder`
 
 Validation:
 
@@ -428,19 +597,21 @@ Screenshots:
 - parsed noha/marshiya review state
 - mobile Create Deck with preview fixed
 
-### Atom 4: Theme And Slide Preview
+### Atom 4: Slide Preview With Phase 4 Templates
 
-Goal: add built-in deck themes and preview selected slide output accurately.
+Goal: apply Phase 4 display templates/themes to deck slides and preview selected
+slide output accurately.
 
 Likely files:
 
-- `apps/web/src/areas/deck-builder/services/deck-themes.ts`
 - `apps/web/src/areas/presenter/components/output-frame.tsx`
 - `packages/presenter/src/index.ts`
 
 Tests:
 
-- themes compile to safe output styles
+- deck slides can select Phase 4 display templates
+- default template resolution respects operator, playlist, content, work,
+  kind, and fallback priority
 - highlighted/chorus lines render through the presentation frame
 - lower-third/full layouts keep stable bounds
 
@@ -448,6 +619,8 @@ Screenshots:
 
 - full slide theme
 - lower-third safe theme
+- custom color display template
+- Quran/hadith/dua default template examples
 - chorus slide
 
 ### Atom 5: Deck Presentation Flow
@@ -468,11 +641,11 @@ Tests:
 - adding one slide adds only that slide
 - playlist mode remains explicit
 
-### Atom 6: Phase 4 Mock Run
+### Atom 6: Phase 5 Mock Run
 
 Goal: prove the live workflow.
 
-Add `pnpm mock-run:phase4`.
+Add `pnpm mock-run:phase5`.
 
 Mock run should cover:
 
@@ -498,7 +671,7 @@ Screenshots:
 
 ## Success Criteria
 
-Phase 4 is complete when:
+Phase 5 is complete when:
 
 - a user can create a noha/marshiya/matam/qasida deck locally
 - a chorus can be reused without copy/paste
@@ -507,12 +680,13 @@ Phase 4 is complete when:
 - a deck can be added to a mixed-source playlist
 - tags improve discovery
 - line-level emphasis/color works in output
-- themes/background presets are reusable
+- default templates give Quran, hadith, dua/ziyarat, and deck content a pleasant
+  first-run output without manual setup
 - desktop and mobile screenshots show no clipping, overlap, or preview blocking
 - `pnpm verify` passes
 - `pnpm mock-run:phase1` passes
 - `pnpm mock-run:phase3` passes
-- `pnpm mock-run:phase4` passes
+- `pnpm mock-run:phase5` passes
 
 ## Risks
 
@@ -520,7 +694,7 @@ Phase 4 is complete when:
 - The parser becomes brittle and surprises users.
 - Choruses are modeled as duplicated text instead of reusable references.
 - Deck slides do not integrate with Browse Mode, causing more mode confusion.
-- Themes make output look busy or reduce readability.
+- Deck-specific style logic duplicates Phase 4 display-template behavior.
 - Inline highlighting balloons the scope.
 - Local-only data shape diverges from future Supabase/corpus shape.
 
@@ -536,14 +710,25 @@ Phase 4 is complete when:
    later.
 3. Should adding a whole set to a playlist expand immediately or add a collapsed
    deck entry?
-   Recommendation: expand immediately for Phase 4 so next/previous behavior is
+   Recommendation: expand immediately for Phase 5 so next/previous behavior is
    obvious.
-4. Should inline word highlighting be required before Phase 4 is called done?
+4. Should inline word highlighting be required before Phase 5 is called done?
    Recommendation: no; ship line-level styling first unless the data model work
    is small.
-5. Should themes use image backgrounds in Phase 4?
-   Recommendation: start with CSS/token themes and add reviewed image assets
-   only after the theme model is stable.
+5. Should decks use image backgrounds in Phase 5?
+   Recommendation: use Phase 4 themes first and add reviewed image assets only
+   after the theme model is stable.
 6. Should noha/marshiya text default to `ur`, `en`, or `auto` language?
    Recommendation: default to `auto` in the builder, then infer direction from
    typed language fields when set.
+7. Should display templates apply only to decks, or to all presentable
+   content?
+   Recommendation: model them for all content now, but only expose the richer UI
+   inside deck/custom-content flows first.
+8. For Phase 6 sync conflicts, should we duplicate, overwrite latest, or ask
+   the user?
+   Recommendation: duplicate on conflict for the first backend sync pass.
+9. Should built-in default templates be global only, or should each work/source
+   be able to ship with its own preferred default?
+   Recommendation: Phase 4 supports global content-kind defaults and allows
+   work/source defaults in the data model before Phase 6.

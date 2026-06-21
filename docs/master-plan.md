@@ -29,6 +29,8 @@ It then expands carefully into:
 - saved mosque and personal libraries
 - Shia hadith, dua, and ziyarat source integrations
 - reusable background and output templates
+- custom display templates with selectable colors per text layer, preserving
+  Wilayah Presenter 2 display-template behavior
 - future AI-assisted slide breaking, translation assistance, import review,
   layout suggestions, and search expansion
 - future context-aware suggestions based on tags, day of week, Islamic date,
@@ -510,11 +512,42 @@ Success criteria:
 - imported religious material cannot become public without review
 - offline cache avoids live loading for prepared content
 
-### Phase 4: Deck Builder For Marshiya, Noha, Matam
+### Phase 4: Presentation Templates, Themes, And Defaults
 
-Goal: reduce manual slide creation for poetic/service content.
+Goal: make every supported content source look polished by default while
+restoring saved display templates and custom per-layer colors from Wilayah
+Presenter 2.
 
-Phase plan: `docs/plans/phase-4-deck-builder.md`.
+Phase plan: `docs/plans/phase-4-presentation-templates.md`.
+
+Must ship:
+
+- built-in theme presets
+- saved display templates
+- custom colors for primary/source text, translation, transliteration, chorus,
+  instruction, and metadata layers
+- built-in default templates for Quran, hadith, dua/ziyarat, noha/matam/
+  marshiya/qasida, announcements, and custom text so first-run output is
+  pleasant without setup
+- data-driven default-template rules for content kinds, source kinds, works,
+  users, and future workspaces
+- operator preview and output route use the same selected display template
+
+Success criteria:
+
+- Quran, hadith, dua/ziyarat, announcements, and custom text have pleasant
+  built-in defaults
+- operators can save and reuse a display template locally
+- custom text-layer colors survive reload
+- preview and output route match
+- default-template rules are ready to move to backend storage
+
+### Phase 5: Deck Builder For Marshiya, Noha, Matam
+
+Goal: reduce manual slide creation for poetic/service content, using the Phase
+4 presentation-template system for output styling.
+
+Phase plan: `docs/plans/phase-5-deck-builder.md`.
 
 Must ship:
 
@@ -522,8 +555,8 @@ Must ship:
 - support for choruses
 - transliteration and translation fields
 - per-line emphasis and color highlighting
+- display-template/theme selection using Phase 4
 - saved reusable content sets
-- background/theme picker
 - slide break editor
 - tag system for people, events, emotions, occasions, language, and ritual
 
@@ -534,7 +567,36 @@ Success criteria:
 - tags improve search discovery
 - output can match common mosque slide styles without requiring PowerPoint
 
-### Phase 5: Accounts, Workspaces, Sharing
+### Phase 6: Backend Persistence And Sync Foundation
+
+Goal: move validated local-created data to a real backend without pulling in
+the full workspace-sharing scope.
+
+Confirmed decisions:
+
+- guest-local use remains available; login is required only for cloud sync/save
+- minimal Supabase auth enters here
+- migrate all local-created user data, including decks, custom text,
+  announcement templates, display templates, and playlists
+
+Must ship:
+
+- backend persistence for personal cloud saves
+- local cache/offline fallback
+- local-to-cloud migration/export path
+- sync status and recoverable conflict behavior
+- backend-compatible display-template records
+- backend-compatible default-template rules for content kinds, sources, works,
+  users, and future workspaces
+
+Must not ship:
+
+- full mosque workspace approvals/invites
+- public publishing/moderation queues
+- AI features
+- platform super admin console
+
+### Phase 7: Accounts, Workspaces, Sharing
 
 Goal: support real mosque collaboration.
 
@@ -562,7 +624,26 @@ Success criteria:
   database-console access
 - platform super admin changes are attributable and reversible where possible
 
-### Phase 6: AI Assistance
+### Phase 8: Desktop And Offline
+
+Goal: distribute a reliable booth app.
+
+Must ship:
+
+- Tauri app shell
+- macOS and Windows builds
+- multi-window support for controller, output, and presenter view
+- local cache with sync queue
+- updater/release process
+- offline-ready prepared playlists
+
+Success criteria:
+
+- a mosque can install and run without developer tools
+- prepared content survives internet loss
+- updates can be published without manual reinstall
+
+### Phase 9: AI Assistance
 
 Goal: add controlled AI where it saves time without risking trust.
 
@@ -584,26 +665,64 @@ Must not ship until:
 - generated religious content remains review-only
 - no AI output can go directly live
 
-### Phase 7: Desktop And Offline
+### Phase 10: Contextual Suggestions
 
-Goal: distribute a reliable booth app.
+Goal: help operators quickly find timely content without replacing search or
+requiring them to remember every recommended recitation for a given day,
+occasion, or Islamic date.
+
+This should feel like a quiet assistant beside search, not a feed that takes
+over the operator surface. Example UI:
+
+- `Suggested:` chips near the search box or title area
+- chips for items like Dua Kumayl, Surah Yasin, Ziyarat Ashura, Ziyarat Nahiya,
+  relevant noha/matam/marshiya sets, or prepared mosque announcements
+- clicking a suggestion should open the same result flow as search, so the
+  operator can present now, add to playlist, or inspect details
+
+Inputs this phase may use:
+
+- Gregorian day of week
+- Islamic date for the operator or workspace location
+- mosque location and calendar settings
+- reviewed content tags for people, events, emotions, occasions, rituals,
+  languages, and topics
+- recurring recommendation rules, such as Thursday evening Dua Kumayl and Surah
+  Yasin, Muharram/Ashura Ziyarat Ashura, Arbaeen ziyarat material, Ramadan
+  duas, Eid material, or local workspace customs
+- workspace-specific pinned suggestions for regular programs
 
 Must ship:
 
-- Tauri app shell
-- macOS and Windows builds
-- multi-window support for controller, output, and presenter view
-- local cache with sync queue
-- updater/release process
-- offline-ready prepared playlists
+- reviewed tag taxonomy for duas, ziyarat, noha, matam, marshiya, Quran
+  references, hadith, and custom content
+- location-aware Islamic calendar utility or provider adapter
+- recommendation rule model that can explain why an item is suggested
+- UI surface that is compact and does not crowd search
+- operator controls to hide/dismiss irrelevant suggestions
+- workspace override/pinning path for local mosque practice
+
+Must not ship until:
+
+- Islamic date calculation approach is documented, including location,
+  sunset/day-boundary behavior, and adjustment/manual override
+- suggestions resolve only to approved public, workspace-visible, or local
+  content the current user may access
+- rules are reviewable and editable without code changes
+- suggestions are clearly suggestions, not religious rulings
+- no private workspace content leaks through public suggestion labels or counts
 
 Success criteria:
 
-- a mosque can install and run without developer tools
-- prepared content survives internet loss
-- updates can be published without manual reinstall
+- on a Thursday evening, an operator can quickly pull up Dua Kumayl and Surah
+  Yasin without typing
+- on Ashura or a configured Muharram program, relevant Ziyarat Ashura and
+  noha/matam items are easy to find
+- suggestions are explainable, such as "Thursday evening" or "10 Muharram"
+- wrong or irrelevant suggestions can be hidden without breaking search
+- the same model can support public defaults and mosque-specific customs
 
-### Phase 8: Audio Corpus Search And Follow-Along
+### Phase 11: Audio Corpus Search And Follow-Along
 
 Goal: help operators identify what is being recited or read from live audio,
 search the approved corpus automatically, and suggest the current or next item
@@ -663,63 +782,6 @@ Success criteria:
   considered broadly useful
 - confidence thresholds are conservative enough for a live majaalis setting
 - privacy and local-processing strategy is documented
-
-### Phase 9: Contextual Suggestions
-
-Goal: help operators quickly find timely content without replacing search or
-requiring them to remember every recommended recitation for a given day,
-occasion, or Islamic date.
-
-This should feel like a quiet assistant beside search, not a feed that takes
-over the operator surface. Example UI:
-
-- `Suggested:` chips near the search box or title area
-- chips for items like Dua Kumayl, Surah Yasin, Ziyarat Ashura, Ziyarat Nahiya,
-  relevant noha/matam/marshiya sets, or prepared mosque announcements
-- clicking a suggestion should open the same result flow as search, so the
-  operator can present now, add to playlist, or inspect details
-
-Inputs this phase may use:
-
-- Gregorian day of week
-- Islamic date for the operator or workspace location
-- mosque location and calendar settings
-- reviewed content tags for people, events, emotions, occasions, rituals,
-  languages, and topics
-- recurring recommendation rules, such as Thursday evening Dua Kumayl and Surah
-  Yasin, Muharram/Ashura Ziyarat Ashura, Arbaeen ziyarat material, Ramadan
-  duas, Eid material, or local workspace customs
-- workspace-specific pinned suggestions for regular programs
-
-Must ship:
-
-- reviewed tag taxonomy for duas, ziyarat, noha, matam, marshiya, Quran
-  references, hadith, and custom content
-- location-aware Islamic calendar utility or provider adapter
-- recommendation rule model that can explain why an item is suggested
-- UI surface that is compact and does not crowd search
-- operator controls to hide/dismiss irrelevant suggestions
-- workspace override/pinning path for local mosque practice
-
-Must not ship until:
-
-- Islamic date calculation approach is documented, including location,
-  sunset/day-boundary behavior, and adjustment/manual override
-- suggestions resolve only to approved public, workspace-visible, or local
-  content the current user may access
-- rules are reviewable and editable without code changes
-- suggestions are clearly suggestions, not religious rulings
-- no private workspace content leaks through public suggestion labels or counts
-
-Success criteria:
-
-- on a Thursday evening, an operator can quickly pull up Dua Kumayl and Surah
-  Yasin without typing
-- on Ashura or a configured Muharram program, relevant Ziyarat Ashura and
-  noha/matam items are easy to find
-- suggestions are explainable, such as "Thursday evening" or "10 Muharram"
-- wrong or irrelevant suggestions can be hidden without breaking search
-- the same model can support public defaults and mosque-specific customs
 
 ## Open Questions
 

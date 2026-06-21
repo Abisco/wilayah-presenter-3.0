@@ -18,7 +18,9 @@ Every phase must have a checked-in plan before implementation starts.
   hadith, dua, ziyarat, search polish, and closeout validation have shipped.
 - `phase-3-implementation-report.md`: implementation summary and validation
   evidence for the local Phase 3 stack.
-- `phase-4-deck-builder.md`: planned deck/content-set builder for
+- `phase-4-presentation-templates.md`: planned presentation-template, theme,
+  custom color, and default-template foundation.
+- `phase-5-deck-builder.md`: planned deck/content-set builder for
   noha/marshiya/matam/qasida content.
 
 ## Required Flow
