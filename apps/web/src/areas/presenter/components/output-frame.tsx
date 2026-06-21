@@ -1,6 +1,12 @@
 import { Fragment, type CSSProperties } from 'react'
 
-import type { OutputLookKind } from '@wilayah/domain'
+import {
+  builtInBackgroundAssets,
+  builtInThemePresets,
+  type OutputLookKind,
+  type ResolvedDisplayTemplate,
+  type TextStyle,
+} from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
@@ -13,6 +19,7 @@ export interface OutputFrameProps {
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  template?: ResolvedDisplayTemplate | undefined
 }
 
 const layoutChrome: Record<OutputLookKind, string> = {
@@ -44,10 +51,13 @@ export function OutputFrame({
   display,
   busyBackground = false,
   className,
+  template,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
   const textScale = getBoundedTextScale(frame, display)
   const look = frame.look.kind
+  const theme = getTemplateTheme(template)
+  const themeStyles = theme ? createThemeStyles(theme) : null
 
   return (
     <section
@@ -56,14 +66,23 @@ export function OutputFrame({
         'relative flex aspect-video min-h-[320px] overflow-hidden text-white md:min-h-[360px]',
         layoutChrome[look],
         busyBackground &&
+          !themeStyles &&
           'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',
         className,
       )}
       data-layout={look}
+      data-template-family={template?.family.id}
+      data-template-source={template?.source}
+      style={themeStyles?.background}
     >
-      {busyBackground ? <BusyBackgroundOrnament /> : null}
-      <div className={cn('relative z-10', panelChrome[look])}>
-        <OutputLines lines={visibleLines} display={display} textScale={textScale} />
+      {busyBackground || themeStyles ? <BusyBackgroundOrnament /> : null}
+      <div className={cn('relative z-10', panelChrome[look])} style={themeStyles?.panel}>
+        <OutputLines
+          lines={visibleLines}
+          display={display}
+          textScale={textScale}
+          template={template}
+        />
         <OutputWorkIdentityFooter lines={visibleLines.workIdentity} />
       </div>
     </section>
@@ -74,10 +93,12 @@ function OutputLines({
   lines,
   display,
   textScale,
+  template,
 }: {
   lines: VisibleOutputLines
   display: PresenterDisplaySettings
   textScale: number
+  template?: ResolvedDisplayTemplate | undefined
 }) {
   return (
     <div className="grid w-full gap-3">
@@ -91,6 +112,9 @@ function OutputLines({
             Math.max(display.translationFontSize + 10, 48),
             textScale,
             display.minimumAutoResizeFontSize,
+            template,
+            'announcement',
+            line.style,
           )}
         >
           {line.text}
@@ -107,6 +131,9 @@ function OutputLines({
             display.arabicFontSize,
             textScale,
             display.minimumAutoResizeFontSize,
+            template,
+            'source',
+            line.style,
           )}
         >
           <span>{line.text}</span>
@@ -128,6 +155,9 @@ function OutputLines({
             display.translationFontSize,
             textScale,
             display.minimumAutoResizeFontSize,
+            template,
+            'primary',
+            line.style,
           )}
         >
           {line.text}
@@ -144,6 +174,9 @@ function OutputLines({
             display.translationFontSize,
             textScale,
             display.minimumAutoResizeFontSize,
+            template,
+            'translation',
+            line.style,
           )}
         >
           <span>{line.text}</span>
@@ -161,7 +194,7 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createScaledFontSizeStyle(22)}
+          style={createScaledFontSizeStyle(22, template, 'instruction', line.style)}
         >
           {line.text}
         </p>
@@ -171,7 +204,7 @@ function OutputLines({
         <p
           className="font-semibold text-white/70"
           key={line.id}
-          style={createScaledFontSizeStyle(14)}
+          style={createScaledFontSizeStyle(14, template, 'metadata', line.style)}
         >
           {line.text}
         </p>
@@ -215,17 +248,92 @@ function createFontSizeStyle(
   baseSize: number,
   textScale: number,
   minimumSize: number,
+  template: ResolvedDisplayTemplate | undefined,
+  layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
+  lineStyle: TextStyle | undefined,
 ): CSSProperties {
   const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
+  const layerStyle = template?.variant.layerStyles[layer]
+  const fontScale = layerStyle?.fontScale ?? 1
 
   return {
-    fontSize: `${Math.max(safeMinimumSize, Math.round(baseSize * textScale))}px`,
+    ...createLayerStyle(template, layer, lineStyle),
+    fontSize: `${Math.max(
+      safeMinimumSize,
+      Math.round(baseSize * textScale * fontScale),
+    )}px`,
   }
 }
 
-function createScaledFontSizeStyle(baseSize: number): CSSProperties {
+function createScaledFontSizeStyle(
+  baseSize: number,
+  template?: ResolvedDisplayTemplate,
+  layer?: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
+  lineStyle?: TextStyle,
+): CSSProperties {
+  const fontScale = layer ? (template?.variant.layerStyles[layer]?.fontScale ?? 1) : 1
+
   return {
-    fontSize: `${baseSize}px`,
+    ...(layer ? createLayerStyle(template, layer, lineStyle) : {}),
+    fontSize: `${Math.round(baseSize * fontScale)}px`,
+  }
+}
+
+function createLayerStyle(
+  template: ResolvedDisplayTemplate | undefined,
+  layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
+  lineStyle: TextStyle | undefined,
+): CSSProperties {
+  const layerStyle = template?.variant.layerStyles[layer]
+
+  return {
+    ...(layerStyle?.color ? { color: layerStyle.color } : {}),
+    ...(layerStyle?.backgroundColor
+      ? { backgroundColor: layerStyle.backgroundColor }
+      : {}),
+    ...(lineStyle?.color ? { color: lineStyle.color } : {}),
+    ...(lineStyle?.backgroundColor ? { backgroundColor: lineStyle.backgroundColor } : {}),
+  }
+}
+
+function getTemplateTheme(template: ResolvedDisplayTemplate | undefined) {
+  if (!template?.family.themeId) {
+    return null
+  }
+
+  return builtInThemePresets.find((theme) => theme.id === template.family.themeId) ?? null
+}
+
+function createThemeStyles(theme: (typeof builtInThemePresets)[number]): {
+  background: CSSProperties
+  panel: CSSProperties
+} {
+  const asset = theme.background.assetId
+    ? builtInBackgroundAssets.find(
+        (candidate) => candidate.id === theme.background.assetId,
+      )
+    : null
+  const backgroundImage =
+    theme.background.style === 'image' && asset
+      ? `${theme.background.cssValue}, url("${asset.src}")`
+      : theme.background.style === 'gradient'
+        ? theme.background.cssValue
+        : undefined
+
+  return {
+    background: {
+      backgroundColor: theme.palette.background,
+      ...(backgroundImage
+        ? {
+            backgroundImage,
+            backgroundPosition: 'center',
+            backgroundSize: 'cover',
+          }
+        : {}),
+    },
+    panel: {
+      ...(theme.palette.surface ? { backgroundColor: theme.palette.surface } : {}),
+    },
   }
 }
 

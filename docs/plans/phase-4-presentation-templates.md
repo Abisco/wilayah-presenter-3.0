@@ -377,6 +377,15 @@ Mock run should cover:
 - `pnpm mock-run:phase3` passes.
 - `pnpm mock-run:phase4` passes.
 
+## Follow-Up: Operator Chrome Polish
+
+After Phase 4, run the Phase 4.5 operator chrome pass before building the Phase
+5 deck editor. That pass should simplify the top-right header, keep `Present`
+as the obvious primary action, remove the redundant top-level `Create` button,
+move feedback and operator dark-mode controls to a secondary top-left location,
+and add tooltips/help for unclear controls. The help entry should be a compact
+popover or menu, not a full documentation page.
+
 ## Open Questions
 
 1. Should Phase 4 expose full custom color controls to all content immediately,

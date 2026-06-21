@@ -11,7 +11,10 @@ import {
   getBoundedTextScale,
   getVisibleLines,
 } from './index'
-import { defaultPresenterDisplaySettings } from '../services'
+import {
+  defaultPresenterDisplaySettings,
+  resolvePresenterDisplayTemplate,
+} from '../services'
 
 const content = quranVerseToContentItem(quranFixtureVerses[1]!, {
   now: '2026-06-20T00:00:00.000Z',
@@ -66,6 +69,52 @@ describe('OutputFrame', () => {
       expect(html).toContain(`data-layout="${look}"`)
       expect(html.toLowerCase()).not.toContain('loading')
     }
+  })
+
+  it('applies resolved template backgrounds and layer colors', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'lower-third',
+    })
+
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        template={template}
+      />,
+    )
+
+    expect(html).toContain('data-template-family="template-family:quran-calm"')
+    expect(html).toContain('data-template-source="source_default"')
+    expect(html).toContain('/backgrounds/examples/quran-geometric.svg')
+    expect(html).toContain('color:#f6e7bc')
+  })
+
+  it('passes resolved templates through the scaled preview renderer', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'lower-third',
+    })
+
+    const html = renderToStaticMarkup(
+      <OutputPreviewFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        template={template}
+      />,
+    )
+
+    expect(html).toContain('data-output-preview-canvas="scaled"')
+    expect(html).toContain('data-template-family="template-family:quran-calm"')
   })
 
   it('renders manual announcement text inside a stable alert banner', () => {

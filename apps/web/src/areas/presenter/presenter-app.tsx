@@ -61,6 +61,7 @@ import {
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type { PresenterSearchFilter, PresenterSearchResult } from './services'
+import { resolvePresenterDisplayTemplate } from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type OperatorPanelTab = 'context' | 'playlist' | 'display' | 'create'
@@ -148,6 +149,12 @@ export function PresenterApp() {
     ? buildPresentationFrame({
         content: presenter.activeContent,
         look: defaultOutputLooks[presenter.state.display.outputLook],
+      })
+    : null
+  const activeTemplate = presenter.activeContent
+    ? resolvePresenterDisplayTemplate({
+        content: presenter.activeContent,
+        outputLook: presenter.state.display.outputLook,
       })
     : null
 
@@ -515,6 +522,7 @@ export function PresenterApp() {
                   frame={activeFrame}
                   display={presenter.state.display}
                   busyBackground
+                  template={activeTemplate ?? undefined}
                 />
               ) : (
                 <div className="grid aspect-video w-full place-items-center rounded-panel bg-ink text-surface">
@@ -1106,9 +1114,7 @@ function SearchFilterMenu({
             aria-pressed={active}
             className={[
               'flex h-9 w-full cursor-pointer items-center justify-between rounded-compact px-2.5 text-left text-sm font-bold transition-colors',
-              active
-                ? 'bg-blue/15 text-ink'
-                : 'text-muted hover:bg-soft hover:text-ink',
+              active ? 'bg-blue/15 text-ink' : 'text-muted hover:bg-soft hover:text-ink',
             ].join(' ')}
             key={option.value}
             onClick={() => onSelect(option.value)}
@@ -1142,8 +1148,10 @@ function getSearchFilterOption(filter: PresenterSearchFilter): {
   value: PresenterSearchFilter
 } {
   return (
-    searchFilterOptions.find((option) => option.value === filter) ??
-    { label: 'All sources', value: 'all' }
+    searchFilterOptions.find((option) => option.value === filter) ?? {
+      label: 'All sources',
+      value: 'all',
+    }
   )
 }
 

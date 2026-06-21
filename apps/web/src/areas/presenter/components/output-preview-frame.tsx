@@ -1,12 +1,7 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import type { PresentationFrame } from '@wilayah/presenter'
+import type { ResolvedDisplayTemplate } from '@wilayah/domain'
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { PresenterDisplaySettings } from '../services'
@@ -16,14 +11,14 @@ import { OutputFrame } from './output-frame'
 const previewCanvasWidth = 1920
 const previewCanvasHeight = 1080
 
-const usePreviewLayoutEffect =
-  typeof window === 'undefined' ? useEffect : useLayoutEffect
+const usePreviewLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export interface OutputPreviewFrameProps {
   frame: PresentationFrame
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  template?: ResolvedDisplayTemplate | undefined
 }
 
 export function OutputPreviewFrame({
@@ -31,6 +26,7 @@ export function OutputPreviewFrame({
   display,
   busyBackground = false,
   className,
+  template,
 }: OutputPreviewFrameProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
@@ -89,6 +85,7 @@ export function OutputPreviewFrame({
           className="h-[1080px] min-h-0 w-[1920px] max-w-none"
           display={display}
           frame={frame}
+          template={template}
         />
       </div>
     </div>

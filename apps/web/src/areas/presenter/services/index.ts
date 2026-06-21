@@ -50,6 +50,10 @@ export {
   searchLocalPresenterContent,
   searchPresenterContentLibrary,
 } from './presenter-content-search'
+export {
+  getPresenterTemplateWorkId,
+  resolvePresenterDisplayTemplate,
+} from './presenter-display-template'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
 export type {
   PresenterHotkeyAction,

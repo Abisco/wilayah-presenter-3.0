@@ -9,6 +9,7 @@ import {
   usePresenterHotkeys,
   usePresenterSession,
 } from './hooks'
+import { resolvePresenterDisplayTemplate } from './services'
 
 export function PresenterOutput() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
@@ -39,6 +40,10 @@ export function PresenterOutput() {
     content: activeContent,
     look,
   })
+  const template = resolvePresenterDisplayTemplate({
+    content: activeContent,
+    outputLook: presenter.state.display.outputLook,
+  })
 
   return (
     <main className="h-svh overflow-hidden bg-transparent">
@@ -47,6 +52,7 @@ export function PresenterOutput() {
         frame={frame}
         display={presenter.state.display}
         busyBackground
+        template={template}
       />
     </main>
   )
