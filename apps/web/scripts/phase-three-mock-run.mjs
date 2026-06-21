@@ -21,6 +21,9 @@ const screenshots = {
   customAlertOutput: path.join(outputDir, 'custom-alert-output.png'),
   createTemplates: path.join(outputDir, 'create-templates.png'),
   mixedPlaylist: path.join(outputDir, 'mixed-playlist.png'),
+  searchFilterMenu: path.join(outputDir, 'search-filter-menu.png'),
+  searchHadithFilter: path.join(outputDir, 'search-hadith-filter.png'),
+  searchCreatedFilter: path.join(outputDir, 'search-created-filter.png'),
   feedbackDialog: path.join(outputDir, 'feedback-dialog.png'),
   mobileCreate: path.join(outputDir, 'mobile-create.png'),
 }
@@ -53,6 +56,21 @@ async function main() {
     await assertPageText(tab, 'Feedback')
   })
 
+  await runStep('search filter menu can narrow to hadith results', async () => {
+    await setSearchValue(tab, 'Seeking knowledge')
+    await waitForText(tab, 'Al-Kafi - Hadith 1, Book 2, Chapter 1')
+    await clickButtonByAriaLabel(tab, 'Search filters: All sources')
+    await waitForText(tab, 'Dua / Ziyarat')
+    await captureScreenshot(tab, screenshots.searchFilterMenu)
+    await clickButtonByText(tab, 'Hadith')
+    await waitForText(tab, 'THAQALAYN')
+    await captureScreenshot(tab, screenshots.searchHadithFilter)
+    await clickButtonByAriaLabel(tab, 'Search filters: Hadith')
+    await clickButtonByText(tab, 'All sources')
+    await setSearchValue(tab, '')
+    await blurActiveElement(tab)
+  })
+
   await runStep('template alert can be edited and presented', async () => {
     await clickButtonByText(tab, 'Create')
     await waitForText(tab, 'Create content')
@@ -82,6 +100,19 @@ async function main() {
     await captureScreenshot(tab, screenshots.customAlertOutput)
     await navigate(tab, `${baseUrl}/`)
     await waitForHeading(tab, 'Parking notice')
+  })
+
+  await runStep('created filter finds local custom content', async () => {
+    await clickButtonByAriaLabel(tab, 'Search filters: All sources')
+    await clickButtonByText(tab, 'Created')
+    await setSearchValue(tab, 'Mercedes towing')
+    await waitForText(tab, 'LOCAL')
+    await waitForText(tab, 'Parking notice')
+    await captureScreenshot(tab, screenshots.searchCreatedFilter)
+    await clickButtonByAriaLabel(tab, 'Search filters: Created')
+    await clickButtonByText(tab, 'All sources')
+    await setSearchValue(tab, '')
+    await blurActiveElement(tab)
   })
 
   await runStep('local template can be saved and reused in Create', async () => {
@@ -467,6 +498,7 @@ async function clickButtonInCard(tab, cardText, buttonText) {
       (() => {
         const cards = Array.from(document.querySelectorAll('div, article, aside'))
           .filter((candidate) => candidate.textContent?.includes(${JSON.stringify(cardText)}))
+          .sort((left, right) => (left.textContent?.length ?? 0) - (right.textContent?.length ?? 0))
         const card = cards.find((candidate) =>
           Array.from(candidate.querySelectorAll('button'))
             .some((button) => button.textContent?.includes(${JSON.stringify(buttonText)}))

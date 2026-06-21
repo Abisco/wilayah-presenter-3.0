@@ -26,6 +26,7 @@ import {
   Play,
   Plus,
   Search,
+  SlidersHorizontal,
   Sun,
   Trash2,
   Type,
@@ -55,12 +56,26 @@ import {
   usePresenterSession,
 } from './hooks'
 import { getContentSummary } from './services/phase-one-content'
-import type { PresenterSearchResult } from './services'
+import {
+  rankPresenterSearchResults,
+  searchLocalPresenterContent,
+} from './services/presenter-content-search'
+import type { PresenterSearchFilter, PresenterSearchResult } from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type OperatorPanelTab = 'context' | 'playlist' | 'display' | 'create'
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
+const searchFilterOptions: ReadonlyArray<{
+  label: string
+  value: PresenterSearchFilter
+}> = [
+  { label: 'All sources', value: 'all' },
+  { label: 'Quran', value: 'quran' },
+  { label: 'Dua / Ziyarat', value: 'dua-ziyarat' },
+  { label: 'Hadith', value: 'hadith' },
+  { label: 'Created', value: 'created' },
+]
 
 const layoutCopy = {
   full: {
@@ -97,6 +112,14 @@ export function PresenterApp() {
     () => ({
       ...phaseOneContentLibrary,
       items: [...phaseOneContentLibrary.items, ...customContentLibrary.items],
+      async searchContent(term: string, options?: { filter?: PresenterSearchFilter }) {
+        const phaseResults = await phaseOneContentLibrary.searchContent(term, options)
+        const localResults = shouldSearchCustomContent(options?.filter ?? 'all')
+          ? searchLocalPresenterContent(term, customContentLibrary.items)
+          : []
+
+        return rankPresenterSearchResults([...phaseResults, ...localResults])
+      },
     }),
     [customContentLibrary.items, phaseOneContentLibrary],
   )
@@ -105,6 +128,8 @@ export function PresenterApp() {
   const storage = useMemo(() => getBrowserStorage(), [])
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
+  const [searchFilter, setSearchFilter] = useState<PresenterSearchFilter>('all')
+  const [searchFilterMenuOpen, setSearchFilterMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
@@ -143,7 +168,7 @@ export function PresenterApp() {
   useEffect(() => {
     let active = true
 
-    contentLibrary.searchContent(searchTerm).then(
+    contentLibrary.searchContent(searchTerm, { filter: searchFilter }).then(
       (results) => {
         if (!active) {
           return
@@ -163,13 +188,14 @@ export function PresenterApp() {
     return () => {
       active = false
     }
-  }, [contentLibrary, searchTerm])
+  }, [contentLibrary, searchFilter, searchTerm])
 
   const focusedSearchResult = searchResults[focusedSearchIndex] ?? searchResults[0]
   const normalizedSearchTerm = searchTerm.trim()
 
   function presentSearchResult(result: ContentItem): void {
     presenter.presentContentNow(result)
+    setSearchFilterMenuOpen(false)
     setSearchOpen(false)
     setSearchTerm('')
     searchInputRef.current?.blur()
@@ -178,6 +204,7 @@ export function PresenterApp() {
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
     showOperatorPanel('playlist')
+    setSearchFilterMenuOpen(false)
     searchInputRef.current?.blur()
   }
 
@@ -309,7 +336,7 @@ export function PresenterApp() {
               open={searchSectionOpen}
               title="Find and present"
             >
-              <div className="mt-4">
+              <div className="relative mt-4">
                 <TextField
                   ref={searchInputRef}
                   label="Reference, title, or text"
@@ -323,8 +350,32 @@ export function PresenterApp() {
                   onFocus={() => setSearchOpen(Boolean(searchTerm.trim()))}
                   onKeyDown={handleSearchKeyDown}
                   placeholder="Try 36, Yasin, Ashura, knowledge, or worthy entrance"
+                  trailing={
+                    <button
+                      aria-expanded={searchFilterMenuOpen}
+                      aria-label={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
+                      className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-soft text-muted transition-colors hover:border-saffron hover:bg-saffron/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                      onClick={() => setSearchFilterMenuOpen((open) => !open)}
+                      title={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
+                      type="button"
+                    >
+                      <SlidersHorizontal aria-hidden="true" size={16} />
+                    </button>
+                  }
                   value={searchTerm}
                 />
+                {searchFilterMenuOpen ? (
+                  <SearchFilterMenu
+                    activeFilter={searchFilter}
+                    onSelect={(filter) => {
+                      setSearchFilter(filter)
+                      setFocusedSearchIndex(0)
+                      setSearchOpen(Boolean(searchTerm.trim()))
+                      setSearchFilterMenuOpen(false)
+                      window.requestAnimationFrame(() => searchInputRef.current?.focus())
+                    }}
+                  />
+                ) : null}
               </div>
 
               {searchOpen && searchResults.length ? (
@@ -348,10 +399,7 @@ export function PresenterApp() {
                           onFocus={() => setFocusedSearchIndex(index)}
                           type="button"
                         >
-                          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                            <BookOpen aria-hidden="true" size={14} />
-                            {getSearchKindLabel(result.item)}
-                          </p>
+                          <SearchResultMeta item={result.item} />
                           <h2 className="mt-1 truncate text-base font-bold">
                             <HighlightedText
                               query={normalizedSearchTerm}
@@ -1041,6 +1089,64 @@ function FontStepper({
   )
 }
 
+function SearchFilterMenu({
+  activeFilter,
+  onSelect,
+}: {
+  activeFilter: PresenterSearchFilter
+  onSelect: (filter: PresenterSearchFilter) => void
+}) {
+  return (
+    <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-52 rounded-panel border border-line bg-surface p-1.5 shadow-2xl">
+      {searchFilterOptions.map((option) => {
+        const active = option.value === activeFilter
+
+        return (
+          <button
+            aria-pressed={active}
+            className={[
+              'flex h-9 w-full cursor-pointer items-center justify-between rounded-compact px-2.5 text-left text-sm font-bold transition-colors',
+              active
+                ? 'bg-blue/15 text-ink'
+                : 'text-muted hover:bg-soft hover:text-ink',
+            ].join(' ')}
+            key={option.value}
+            onClick={() => onSelect(option.value)}
+            type="button"
+          >
+            {option.label}
+            {active ? <span className="text-xs uppercase text-blue">On</span> : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function SearchResultMeta({ item }: { item: ContentItem }) {
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em]">
+      <span className="inline-flex min-h-6 items-center gap-1 rounded-full border border-line bg-soft px-2 text-muted">
+        <BookOpen aria-hidden="true" size={13} />
+        {getSearchKindLabel(item)}
+      </span>
+      <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-surface px-2 text-muted">
+        {getSearchSourceLabel(item)}
+      </span>
+    </p>
+  )
+}
+
+function getSearchFilterOption(filter: PresenterSearchFilter): {
+  label: string
+  value: PresenterSearchFilter
+} {
+  return (
+    searchFilterOptions.find((option) => option.value === filter) ??
+    { label: 'All sources', value: 'all' }
+  )
+}
+
 function HighlightedText({ query, text }: { query: string; text: string }) {
   const parts = splitTextByQuery(text, query)
 
@@ -1076,6 +1182,30 @@ function getSearchKindLabel(item: ContentItem): string {
   }
 
   return item.kind.replaceAll('_', ' ')
+}
+
+function getSearchSourceLabel(item: ContentItem): string {
+  if (item.source.sourceKind === 'quran') {
+    return item.source.translator ?? 'Quran'
+  }
+
+  if (item.source.sourceKind === 'duas_org') {
+    return 'Duas.org'
+  }
+
+  if (item.source.sourceKind === 'thaqalayn') {
+    return 'Thaqalayn'
+  }
+
+  if (item.source.sourceKind === 'manual') {
+    return 'Local'
+  }
+
+  return item.source.label
+}
+
+function shouldSearchCustomContent(filter: PresenterSearchFilter): boolean {
+  return filter === 'all' || filter === 'created'
 }
 
 function splitTextByQuery(

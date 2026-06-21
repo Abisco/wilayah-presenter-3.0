@@ -10,10 +10,11 @@ export interface TextFieldProps extends Omit<
   label: string
   hint?: string
   leading?: ReactNode
+  trailing?: ReactNode
 }
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { className, hint, id, label, leading, ...props },
+  { className, hint, id, label, leading, trailing, ...props },
   ref,
 ) {
   const generatedId = useId()
@@ -35,12 +36,16 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             'h-12 w-full rounded-compact border border-line bg-surface px-3 text-base text-ink',
             'placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20',
             leading ? 'pl-10' : null,
+            trailing ? 'pr-12' : null,
             className,
           )}
           id={inputId}
           ref={ref}
           {...props}
         />
+        {trailing ? (
+          <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>
+        ) : null}
       </div>
       {hint ? <p className="text-sm text-muted">{hint}</p> : null}
     </div>

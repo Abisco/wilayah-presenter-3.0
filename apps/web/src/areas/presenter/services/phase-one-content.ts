@@ -471,34 +471,35 @@ function getMatchedFields(
   const fields: Array<PresenterSearchResult['matchedFields'][number]> = []
 
   if (
-    normalizePresenterSearchTerm(
-      `${item.title} ${item.id.replace('quran:', '')}`,
-    ).includes(normalizedTerm)
+    matchesPresenterSearchValue(`${item.title} ${item.id.replace('quran:', '')}`, normalizedTerm)
   ) {
     fields.push('title')
   }
 
   if (
-    item.segments.some((segment) =>
-      normalizePresenterSearchTerm(segment.text).includes(normalizedTerm),
-    )
+    item.segments.some((segment) => matchesPresenterSearchValue(segment.text, normalizedTerm))
   ) {
     fields.push('segment')
   }
 
-  if (normalizePresenterSearchTerm(item.source.label).includes(normalizedTerm)) {
+  if (matchesPresenterSearchValue(item.source.label, normalizedTerm)) {
     fields.push('source')
   }
 
-  if (
-    item.tags.some((tag) =>
-      normalizePresenterSearchTerm(tag.label).includes(normalizedTerm),
-    )
-  ) {
+  if (item.tags.some((tag) => matchesPresenterSearchValue(tag.label, normalizedTerm))) {
     fields.push('tag')
   }
 
   return fields
+}
+
+function matchesPresenterSearchValue(value: string, normalizedTerm: string): boolean {
+  const normalizedValue = normalizePresenterSearchTerm(value)
+
+  return (
+    normalizedValue.includes(normalizedTerm) ||
+    normalizedTerm.split(' ').every((token) => normalizedValue.includes(token))
+  )
 }
 
 function normalizePresenterSearchTerm(term: string): string {
@@ -507,6 +508,8 @@ function normalizePresenterSearchTerm(term: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u064b-\u065f\u0670]/g, '')
+    .replace(/\u0640/g, '')
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[-_]/g, ' ')
