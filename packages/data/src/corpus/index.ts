@@ -13,6 +13,13 @@ export {
   defaultQuranCorpusAccess,
   quranVerseToCorpusItem,
 } from './quran-corpus-repository'
+export {
+  createCompositeCorpusRepository,
+  createInMemoryCorpusRepository,
+  defaultCorpusSearchRankingPolicy,
+  rankCorpusSearchResults,
+} from './corpus-search'
+export type { CorpusSearchRankingPolicy } from './corpus-search'
 export { createAlKafiHadithFixture, createZiyaratAshuraFixture } from './fixtures'
 
 export function filterVisibleCorpusWorks(
