@@ -21,6 +21,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
+  CircleHelp,
   Eye,
   FilePlus2,
   Languages,
@@ -35,6 +36,7 @@ import {
   Sun,
   Trash2,
   Type,
+  X,
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
@@ -148,6 +150,7 @@ export function PresenterApp() {
   const [activeOperatorPanel, setActiveOperatorPanel] =
     useState<OperatorPanelTab>('context')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -304,49 +307,71 @@ export function PresenterApp() {
       data-theme={operatorTheme}
     >
       <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 xl:h-full xl:min-h-0">
-        <header className="grid shrink-0 gap-2 pb-3 md:flex md:items-center md:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-              Wilayah Presenter
-            </p>
-            <h1 className="truncate text-xl font-bold leading-tight">
-              {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
-            </h1>
+        <header className="grid shrink-0 gap-2 pb-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <div className="min-w-[180px] max-w-full">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+                Wilayah Presenter
+              </p>
+              <h1 className="truncate text-xl font-bold leading-tight">
+                {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
+              </h1>
+            </div>
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="relative flex items-center gap-1 rounded-compact border border-line bg-surface p-1">
+                <Button
+                  onClick={() => {
+                    setFeedbackOpen(true)
+                    setHelpOpen(false)
+                  }}
+                  size="icon"
+                  aria-label="Report bug or send feedback"
+                  title="Report bug or send feedback"
+                >
+                  <MessageSquareText aria-hidden="true" size={16} />
+                </Button>
+                <Button
+                  onClick={toggleOperatorTheme}
+                  size="icon"
+                  aria-label={
+                    operatorTheme === 'dark'
+                      ? 'Use light operator theme'
+                      : 'Use dark operator theme'
+                  }
+                  title={
+                    operatorTheme === 'dark'
+                      ? 'Use light operator theme'
+                      : 'Use dark operator theme'
+                  }
+                >
+                  {operatorTheme === 'dark' ? (
+                    <Sun aria-hidden="true" size={16} />
+                  ) : (
+                    <Moon aria-hidden="true" size={16} />
+                  )}
+                </Button>
+                <Button
+                  aria-expanded={helpOpen}
+                  aria-label="Open operator help"
+                  onClick={() => setHelpOpen((open) => !open)}
+                  size="icon"
+                  title="Help"
+                >
+                  <CircleHelp aria-hidden="true" size={16} />
+                </Button>
+                {helpOpen ? (
+                  <OperatorHelpPopover onClose={() => setHelpOpen(false)} />
+                ) : null}
+              </div>
+            </div>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
+          <div className="flex flex-wrap items-center gap-2 justify-self-start lg:justify-self-end">
             <ModeToggle mode={presenter.state.mode} onModeChange={setPresentationMode} />
-            <Button onClick={() => showOperatorPanel('create')} title="Create content">
-              <FilePlus2 aria-hidden="true" size={18} />
-              Create
-            </Button>
             <Button
-              onClick={() => setFeedbackOpen(true)}
-              title="Report bug or send feedback"
+              intent="success"
+              onClick={() => presenter.openOutputWindow()}
+              title="Open the live output window"
             >
-              <MessageSquareText aria-hidden="true" size={18} />
-              Feedback
-            </Button>
-            <Button
-              onClick={toggleOperatorTheme}
-              size="icon"
-              aria-label={
-                operatorTheme === 'dark'
-                  ? 'Use light operator theme'
-                  : 'Use dark operator theme'
-              }
-              title={
-                operatorTheme === 'dark'
-                  ? 'Use light operator theme'
-                  : 'Use dark operator theme'
-              }
-            >
-              {operatorTheme === 'dark' ? (
-                <Sun aria-hidden="true" size={18} />
-              ) : (
-                <Moon aria-hidden="true" size={18} />
-              )}
-            </Button>
-            <Button intent="success" onClick={() => presenter.openOutputWindow()}>
               <MonitorPlay aria-hidden="true" size={18} />
               Present
             </Button>
@@ -523,6 +548,7 @@ export function PresenterApp() {
                   onClick={() => presenter.previous()}
                   size="icon"
                   aria-label="Previous"
+                  title="Show previous item"
                 >
                   <ArrowLeft aria-hidden="true" size={18} />
                 </Button>
@@ -530,6 +556,7 @@ export function PresenterApp() {
                   intent="primary"
                   onClick={() => presenter.next()}
                   aria-label="Next"
+                  title="Show next item"
                 >
                   Next
                   <ArrowRight aria-hidden="true" size={18} />
@@ -562,6 +589,11 @@ export function PresenterApp() {
                       showArabic: !presenter.state.display.showArabic,
                     })
                   }
+                  title={
+                    presenter.state.display.showArabic
+                      ? 'Hide Arabic text'
+                      : 'Show Arabic text'
+                  }
                 >
                   <Languages aria-hidden="true" size={16} />
                   Arabic
@@ -574,6 +606,11 @@ export function PresenterApp() {
                     presenter.setDisplay({
                       showTranslation: !presenter.state.display.showTranslation,
                     })
+                  }
+                  title={
+                    presenter.state.display.showTranslation
+                      ? 'Hide translation'
+                      : 'Show translation'
                   }
                 >
                   <Eye aria-hidden="true" size={16} />
@@ -613,11 +650,13 @@ function ModeToggle({
       icon: <BookOpen aria-hidden="true" size={14} />,
       label: 'Browse',
       mode: 'source-browse' as const,
+      title: 'Browse the current source in order',
     },
     {
       icon: <ListMusic aria-hidden="true" size={14} />,
       label: 'Playlist',
       mode: 'playlist' as const,
+      title: 'Advance through the prepared playlist',
     },
   ]
 
@@ -641,6 +680,7 @@ function ModeToggle({
             ].join(' ')}
             key={option.mode}
             onClick={() => onModeChange(option.mode)}
+            title={option.title}
             type="button"
           >
             {option.icon}
@@ -649,6 +689,50 @@ function ModeToggle({
         )
       })}
     </div>
+  )
+}
+
+function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
+  return (
+    <section className="fixed left-4 right-4 top-24 z-40 rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+8px)] sm:w-[min(340px,calc(100vw-32px))]">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Help</p>
+          <h2 className="text-sm font-bold">Operator basics</h2>
+        </div>
+        <Button aria-label="Close help" onClick={onClose} size="icon" title="Close help">
+          <X aria-hidden="true" size={16} />
+        </Button>
+      </div>
+      <dl className="mt-3 grid gap-2 text-sm">
+        <div>
+          <dt className="font-bold">Browse</dt>
+          <dd className="text-muted">
+            Next follows the current source, such as Quran or Ziyarat Ashura.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-bold">Playlist</dt>
+          <dd className="text-muted">Next follows the prepared queue only.</dd>
+        </div>
+        <div>
+          <dt className="font-bold">Present</dt>
+          <dd className="text-muted">Opens the live output window for the room.</dd>
+        </div>
+        <div>
+          <dt className="font-bold">Search filters</dt>
+          <dd className="text-muted">
+            Narrow lookup to Quran, duas, hadith, or created content.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-bold">Display</dt>
+          <dd className="text-muted">
+            Changes layout, visual style, and text fit for the live output.
+          </dd>
+        </div>
+      </dl>
+    </section>
   )
 }
 
@@ -849,6 +933,7 @@ function OperatorSessionPanel({
           intent={activePanel === 'context' ? 'primary' : 'quiet'}
           onClick={() => onPanelChange('context')}
           size="sm"
+          title="Show previous, live, and next"
         >
           <ArrowRight aria-hidden="true" size={16} />
           Context
@@ -858,6 +943,7 @@ function OperatorSessionPanel({
           intent={activePanel === 'playlist' ? 'primary' : 'quiet'}
           onClick={() => onPanelChange('playlist')}
           size="sm"
+          title="Show prepared playlist"
         >
           <ListMusic aria-hidden="true" size={16} />
           Playlist
@@ -867,6 +953,7 @@ function OperatorSessionPanel({
           intent={activePanel === 'display' ? 'primary' : 'quiet'}
           onClick={() => onPanelChange('display')}
           size="sm"
+          title="Change output settings"
         >
           <Type aria-hidden="true" size={16} />
           Display
@@ -876,6 +963,7 @@ function OperatorSessionPanel({
           intent={activePanel === 'create' ? 'primary' : 'quiet'}
           onClick={() => onPanelChange('create')}
           size="sm"
+          title="Create announcement or custom text"
         >
           <FilePlus2 aria-hidden="true" size={16} />
           Create
@@ -1005,6 +1093,7 @@ function PlaylistPanel({
                     onRemove(entry.id)
                   }}
                   size="icon"
+                  title={`Remove ${entry.title}`}
                 >
                   <Trash2 aria-hidden="true" size={16} />
                 </Button>

@@ -20,6 +20,8 @@ Every phase must have a checked-in plan before implementation starts.
   evidence for the local Phase 3 stack.
 - `phase-4-presentation-templates.md`: planned presentation-template, theme,
   custom color, and default-template foundation.
+- `phase-4-5-operator-chrome.md`: in-progress operator header, tooltip, and
+  help-popover polish before mobile work.
 - `phase-4-6-mobile-operator-controller.md`: planned mobile/foldable operator
   pass before deck-builder work adds more controls.
 - `phase-5-deck-builder.md`: planned deck/content-set builder for

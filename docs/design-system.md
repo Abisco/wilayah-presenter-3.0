@@ -132,9 +132,10 @@ must have a tooltip. Prefer a familiar icon plus tooltip over visible helper
 copy when the operator already has enough context.
 
 The operator header should reserve the top-right corner for the primary action
-path, currently `Present`, plus truly presentation-critical controls. Secondary
-actions such as feedback, operator theme, and help should live in lower-priority
-locations and may be icon-first with tooltips.
+path, currently `Present`, plus truly presentation-critical controls such as
+Browse/Playlist mode. Secondary actions such as feedback, operator theme, and
+help should live in lower-priority locations and may be icon-first with
+tooltips.
 
 Button and text density should match action importance. Primary live actions can
 stay comfortable and prominent, but routine desktop controls should use compact
