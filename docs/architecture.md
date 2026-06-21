@@ -9,7 +9,7 @@ apps/web             React + Vite web app
 apps/desktop         Future Tauri shell
 packages/domain      Product vocabulary and rules
 packages/presenter   Render-block and output contracts
-packages/data        Repository interfaces and data adapters
+packages/data        Repository interfaces, corpus services, and data adapters
 packages/ai          AI provider and entitlement boundaries
 packages/importers   Corpus import validation
 packages/config      App config and feature flags
@@ -39,6 +39,35 @@ UI components must not directly call:
 - Tauri APIs
 
 Those calls belong behind adapters in package or app service layers.
+
+## Corpus Boundary
+
+Wilayah Presenter should be the first customer of a reusable Shia corpus layer.
+The app should consume Quran, hadith, dua, ziyarat, custom text, and future
+noha/matam/marshiya sources through corpus repository/service contracts rather
+than source-specific UI calls.
+
+The corpus boundary should be API-shaped even before a public API exists:
+
+- search across supported sources
+- get content item by stable id
+- get work by stable id
+- get passage by stable id
+- expose pure source data that another app could consume without inheriting
+  Wilayah Presenter rendering behavior
+
+Every corpus lookup should accept an access context, even before auth exists.
+Phase 2 may pass a guest/public-only context, but repository contracts should
+not assume all content is globally visible. Real users, workspace memberships,
+draft visibility, and row-level security can bind to the same context later.
+
+Why: this keeps the presenter fast and focused while preserving a path to a
+future public corpus API. A public API must remain gated until source rights,
+moderation, schema versioning, rate limits, and privacy rules are documented.
+
+Wilayah Presenter may adapt corpus data into presentation frames inside its own
+app/service layer. That rendering adapter is not part of the future public
+corpus API.
 
 ## Backend Layer
 
@@ -120,6 +149,10 @@ Core future tables:
 - content_items
 - content_segments
 - content_tags
+- corpus_works
+- corpus_passages
+- corpus_lines
+- corpus_sources
 - playlists
 - playlist_entries
 - output_templates

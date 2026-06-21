@@ -96,12 +96,8 @@ describe('Quran repository', () => {
     expect(verse).toMatchObject({
       arabicText:
         'وَقُل رَّبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا',
-      translations: [
-        {
-          text: expect.stringContaining('worthy entrance'),
-        },
-      ],
     })
+    expect(verse?.translations[0]?.text).toContain('worthy entrance')
   })
 
   it('adapts a Quran verse into sourced presentation content', async () => {

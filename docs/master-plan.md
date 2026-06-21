@@ -31,6 +31,8 @@ It then expands carefully into:
 - reusable background and output templates
 - future AI-assisted slide breaking, translation assistance, import review,
   layout suggestions, and search expansion
+- future audio-based corpus search, like a Shazam-style assistant for Quran,
+  duas, ziyarat, hadith, noha, matam, marshiya, and saved local libraries
 - future desktop distribution with offline-first behavior
 
 ## Current Problems To Solve
@@ -43,6 +45,9 @@ It then expands carefully into:
 - Playlists are Quran-only in practice; future content must mix freely.
 - Local storage is useful but not enough for mosque sharing.
 - Religious source quality must be explicit and reviewable.
+- Shia source material is fragmented across sites and APIs; there is no simple
+  unified corpus layer for searching Quran, hadith, duas, ziyarat, noha, matam,
+  marshiya, and local mosque content together.
 - Any AI feature can create theological, cost, and trust risk if added loosely.
 
 ## Product Boundaries
@@ -147,6 +152,15 @@ Future:
   al-islam.org, or licensed/imported local corpus.
 - Import scripts for curated datasets.
 - AI-assisted import cleanup, but never as the source of truth.
+
+Strategic direction:
+
+- Build Wilayah Presenter as the first customer of a reusable corpus layer.
+- Keep the corpus contract API-shaped from the beginning, even when the first
+  implementation is local or Supabase-backed.
+- Do not pause the presenter to build a standalone public API first.
+- Do not expose a public API until source rights, moderation, rate limits,
+  schema versioning, and operational expectations are documented.
 
 Religious-source policy:
 
@@ -317,7 +331,76 @@ Success criteria:
 - keyboard workflow is tested
 - old localStorage migration is not required; v3 can start fresh
 
-### Phase 2: Custom Text, Templates, Hadith, Dua, Ziyarat
+### Phase 2: Corpus API Foundation
+
+Goal: create the reusable Shia corpus abstraction layer that the presenter uses
+first and that can later become its own public API.
+
+Must ship:
+
+- canonical corpus model for works, passages, lines, translations, sources,
+  tags, and presentation metadata
+- repository interfaces for search, item lookup, work lookup, and passage lookup
+- Wilayah Presenter app adapter boundary for converting corpus data into
+  presentation frames without making that part of the public corpus API
+- source adapter boundary for Quran, Thaqalayn hadith, duas/ziyarat, custom
+  text, and future noha/matam/marshiya sets
+- local/static implementation that preserves Phase 1 offline behavior
+- API-shaped contract that can later map to Supabase Edge Functions or a public
+  HTTP API without rewriting the presenter
+- source provenance, import status, moderation state, and language metadata in
+  every religious item
+- initial unified search contract across Quran, a dua proof, and at least some
+  Thaqalayn hadith coverage
+- Ziyarat Ashura as the first dua/ziyarat proof, including support for
+  duas.org Arabic, English, transliteration, and instructions/context metadata
+  separate from live recited text
+- a small manually scrubbed Al-Kafi sample through Thaqalayn to prove series,
+  volume, book, chapter/section, and hadith hierarchy
+- line-by-line addressing plus grouped passages, with line-by-line preferred for
+  duas/ziyarat and grouped sections preferred for noha/marshiya/qasida
+- documented API versioning and schema compatibility rules
+- importer contract for curated datasets and LLM-assisted normalization
+- human-readable stable ids where possible
+- source navigation primitives that are separate from Wilayah Presenter playlist
+  navigation
+- public corpus API remains pure data and does not expose Wilayah Presenter
+  presentation-frame rendering
+- configurable search ranking policy, with an initial instinct of Quran,
+  dua/ziyarat, hadith, then other sources
+- manual cache refresh for third-party/public source data at first
+- CLI-first cache refresh that an LLM or maintainer can run and inspect
+- auth-aware corpus access context on every lookup/search, using guest/public
+  access in this phase and real users/workspaces later
+- initial moderation states for `draft`, `private`, `review_pending`,
+  `approved_public`, `rejected`, and `archived`
+
+Success criteria:
+
+- presenter UI depends on `CorpusRepository`/service contracts, not direct
+  Quran-specific data calls
+- Phase 1 Quran behavior still passes after moving behind the corpus boundary
+- a hadith, dua, or ziyarat fixture can be searched, converted to a presenter
+  frame, and queued without special-case UI code
+- schema supports marsiya/noha/matam works with verses, choruses,
+  transliteration, translation, tags, and preferred presentation metadata
+- translations and transliteration are modeled as first-class parallel text
+  layers with language/source metadata
+- public-approved content is visible to everyone while private mosque/user
+  content, drafts, and unapproved items are hidden by authorization and
+  moderation state
+- private content can appear in unified search only after access filtering, and
+  should be clearly labeled by scope
+- saved mosque/user content and community translations can be promoted later,
+  but only through moderation
+- Phase 2 does not require Supabase auth, but it avoids a future rewrite by
+  making visibility scope explicit from day one
+- public API launch remains optional and gated; the phase only proves the
+  boundary and internal API shape
+- docs clearly state what is public, private, source-derived, user-created, and
+  publishable
+
+### Phase 3: Custom Text, Templates, Hadith, Dua, Ziyarat
 
 Goal: make the app useful beyond Quran verses.
 
@@ -326,7 +409,7 @@ Must ship:
 - announcement composer
 - mosque and personal announcement templates
 - lecture-note library entries
-- Thaqalayn hadith search/import adapter
+- Thaqalayn hadith search/import UI using the corpus adapter
 - initial curated Shia dua and ziyarat source path
 - mixed playlist entries across all supported sources
 - source citation display and metadata
@@ -338,7 +421,7 @@ Success criteria:
 - imported religious material cannot become public without review
 - offline cache avoids live loading for prepared content
 
-### Phase 3: Deck Builder For Marshiya, Noha, Matam
+### Phase 4: Deck Builder For Marshiya, Noha, Matam
 
 Goal: reduce manual slide creation for poetic/service content.
 
@@ -360,7 +443,7 @@ Success criteria:
 - tags improve search discovery
 - output can match common mosque slide styles without requiring PowerPoint
 
-### Phase 4: Accounts, Workspaces, Sharing
+### Phase 5: Accounts, Workspaces, Sharing
 
 Goal: support real mosque collaboration.
 
@@ -381,7 +464,7 @@ Success criteria:
 - guest mode still works
 - permissions are covered by tests and row-level security checks
 
-### Phase 5: AI Assistance
+### Phase 6: AI Assistance
 
 Goal: add controlled AI where it saves time without risking trust.
 
@@ -403,7 +486,7 @@ Must not ship until:
 - generated religious content remains review-only
 - no AI output can go directly live
 
-### Phase 6: Desktop And Offline
+### Phase 7: Desktop And Offline
 
 Goal: distribute a reliable booth app.
 
@@ -422,21 +505,65 @@ Success criteria:
 - prepared content survives internet loss
 - updates can be published without manual reinstall
 
-### Phase 7: Audio Follow-Along
+### Phase 8: Audio Corpus Search And Follow-Along
 
-Goal: assist operators during recitation.
+Goal: help operators identify what is being recited or read from live audio,
+search the approved corpus automatically, and suggest the current or next item
+without disrupting the live output.
+
+This should feel like Shazam for the mosque corpus:
+
+- listen to microphone or system audio with explicit permission
+- recognize likely Quran verse, dua passage, ziyarat line, hadith excerpt,
+  noha/matam/marshiya verse, chorus, or saved deck slide
+- search across approved public corpus, mosque workspace corpus, and local
+  prepared content
+- surface likely matches as suggestions the operator can present, queue, or
+  ignore
+- optionally suggest next-slide or next-verse timing once confidence is high
+
+Possible technical approaches:
+
+- text-first matching through speech-to-text, then normal corpus search
+- audio fingerprinting for known recordings when licensed/available
+- embeddings or fuzzy matching for recitation styles, Urdu/Arabic/English
+  transliteration drift, and partial lines
+- precomputed local indexes for prepared/offline content
+- AI-assisted matching where needed, behind the same adapter, entitlement,
+  budget, and audit boundaries as other AI features
 
 Possible features:
 
 - audio input permission flow
-- verse boundary suggestion
+- live audio-to-corpus search panel
+- likely current item suggestions
+- verse, line, chorus, or slide boundary suggestions
 - optional auto-advance after operator opt-in
+- confidence UI with source, match reason, and alternatives
+- operator correction flow so wrong matches can improve future matching
+- offline matching for prepared playlists/decks where feasible
 - confidence UI that suggests rather than surprises
+
+Must not ship until:
+
+- microphone/privacy policy is documented
+- no audio is uploaded unless the operator/workspace explicitly enables it
+- local-first matching path is evaluated for prepared content
+- cloud/AI matching has workspace-level entitlement and budget controls
+- audio-derived suggestions cannot go live without operator action by default
+- all matching still resolves to approved/imported corpus items, not generated
+  source text
+- latency and false-positive behavior are tested with real mosque audio
 
 Success criteria:
 
 - false positives do not disrupt live output
 - operator remains in control
+- a live recitation can produce useful match suggestions quickly enough to help
+  the booth operator
+- matching works across at least Quran and one non-Quran corpus before being
+  considered broadly useful
+- confidence thresholds are conservative enough for a live majaalis setting
 - privacy and local-processing strategy is documented
 
 ## Open Questions

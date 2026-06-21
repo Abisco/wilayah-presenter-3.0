@@ -6,6 +6,8 @@ import type {
   TextFitMode,
 } from '@wilayah/domain'
 
+import { defaultQuranBrowseContentId } from './quran-navigation'
+
 export interface PresenterDisplaySettings {
   outputLook: OutputLookKind
   showArabic: boolean
@@ -25,11 +27,20 @@ export interface PresenterQueueEntry {
   outputLookOverride?: OutputLookKind
 }
 
+export type PresenterMode = 'quran-browse' | 'playlist'
+
+export interface PresenterQuranNavigation {
+  getNextContentId: (contentId: string) => string
+  getPreviousContentId: (contentId: string) => string
+}
+
 export interface PresenterSessionState {
+  mode: PresenterMode
   queue: readonly PresenterQueueEntry[]
   activeIndex: number
   display: PresenterDisplaySettings
-  selectedContentId?: string
+  selectedContentId: string
+  quranBrowseContentId: string
 }
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
@@ -43,9 +54,12 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
 }
 
 export const emptyPresenterSessionState: PresenterSessionState = {
+  mode: 'quran-browse',
   queue: [],
   activeIndex: -1,
   display: defaultPresenterDisplaySettings,
+  selectedContentId: defaultQuranBrowseContentId,
+  quranBrowseContentId: defaultQuranBrowseContentId,
 }
 
 export function createPresenterSessionState(
@@ -58,13 +72,21 @@ export function createPresenterSessionState(
       : clampActiveIndex(input.activeIndex, queue)
 
   return {
+    mode: input.mode ?? emptyPresenterSessionState.mode,
     queue,
     activeIndex,
     display: {
       ...defaultPresenterDisplaySettings,
       ...input.display,
     },
-    ...(input.selectedContentId ? { selectedContentId: input.selectedContentId } : {}),
+    selectedContentId:
+      input.selectedContentId ??
+      input.quranBrowseContentId ??
+      emptyPresenterSessionState.selectedContentId,
+    quranBrowseContentId:
+      input.quranBrowseContentId ??
+      input.selectedContentId ??
+      emptyPresenterSessionState.quranBrowseContentId,
   }
 }
 
@@ -91,8 +113,7 @@ export function addQueueEntry(
   return {
     ...state,
     queue,
-    activeIndex: state.activeIndex === -1 ? 0 : state.activeIndex,
-    selectedContentId: state.selectedContentId ?? entry.contentId,
+    activeIndex: clampActiveIndex(state.activeIndex, queue),
   }
 }
 
@@ -113,7 +134,15 @@ export function removeQueueEntry(
   )
   const activeEntry = queue[activeIndex]
 
-  return withActiveSelection(state, queue, activeIndex, activeEntry)
+  if (state.mode === 'playlist') {
+    return withPlaylistSelection(state, queue, activeIndex, activeEntry)
+  }
+
+  return {
+    ...state,
+    queue,
+    activeIndex,
+  }
 }
 
 export function moveQueueEntry(
@@ -152,11 +181,22 @@ export function selectQueueIndex(
   const safeIndex = clampActiveIndex(activeIndex, state.queue)
   const activeEntry = state.queue[safeIndex]
 
-  return {
-    ...state,
-    activeIndex: safeIndex,
-    ...(activeEntry ? { selectedContentId: activeEntry.contentId } : {}),
-  }
+  return withPlaylistSelection(state, state.queue, safeIndex, activeEntry)
+}
+
+export function enterPlaylistMode(state: PresenterSessionState): PresenterSessionState {
+  return selectQueueIndex(state, state.activeIndex)
+}
+
+export function enterQuranBrowseMode(state: PresenterSessionState): PresenterSessionState {
+  return presentQuranBrowseContent(state, state.quranBrowseContentId)
+}
+
+export function setPresenterMode(
+  state: PresenterSessionState,
+  mode: PresenterMode,
+): PresenterSessionState {
+  return mode === 'playlist' ? enterPlaylistMode(state) : enterQuranBrowseMode(state)
 }
 
 export function goToNextQueueItem(state: PresenterSessionState): PresenterSessionState {
@@ -167,6 +207,46 @@ export function goToPreviousQueueItem(
   state: PresenterSessionState,
 ): PresenterSessionState {
   return selectQueueIndex(state, state.activeIndex - 1)
+}
+
+export function presentQuranBrowseContent(
+  state: PresenterSessionState,
+  contentId: string,
+): PresenterSessionState {
+  return {
+    ...state,
+    mode: 'quran-browse',
+    selectedContentId: contentId,
+    quranBrowseContentId: contentId,
+  }
+}
+
+export function goToNextPresenterItem(
+  state: PresenterSessionState,
+  navigation: PresenterQuranNavigation,
+): PresenterSessionState {
+  if (state.mode === 'playlist') {
+    return goToNextQueueItem(state)
+  }
+
+  return presentQuranBrowseContent(
+    state,
+    navigation.getNextContentId(state.quranBrowseContentId),
+  )
+}
+
+export function goToPreviousPresenterItem(
+  state: PresenterSessionState,
+  navigation: PresenterQuranNavigation,
+): PresenterSessionState {
+  if (state.mode === 'playlist') {
+    return goToPreviousQueueItem(state)
+  }
+
+  return presentQuranBrowseContent(
+    state,
+    navigation.getPreviousContentId(state.quranBrowseContentId),
+  )
 }
 
 export function updatePresenterDisplaySettings(
@@ -186,6 +266,12 @@ export function getActiveQueueEntry(
   state: PresenterSessionState,
 ): PresenterQueueEntry | null {
   return state.queue[state.activeIndex] ?? null
+}
+
+export function getActivePlaylistEntry(
+  state: PresenterSessionState,
+): PresenterQueueEntry | null {
+  return state.mode === 'playlist' ? getActiveQueueEntry(state) : null
 }
 
 export function isContentKind(value: string): value is ContentKind {
@@ -212,7 +298,7 @@ function clampIndex(index: number, min: number, max: number): number {
   return Math.min(Math.max(index, min), max)
 }
 
-function withActiveSelection(
+function withPlaylistSelection(
   state: PresenterSessionState,
   queue: readonly PresenterQueueEntry[],
   activeIndex: number,
@@ -221,6 +307,7 @@ function withActiveSelection(
   if (activeEntry) {
     return {
       ...state,
+      mode: 'playlist',
       queue,
       activeIndex,
       selectedContentId: activeEntry.contentId,
@@ -228,8 +315,10 @@ function withActiveSelection(
   }
 
   return {
+    ...state,
+    mode: 'quran-browse',
     queue,
     activeIndex,
-    display: state.display,
+    selectedContentId: state.quranBrowseContentId,
   }
 }

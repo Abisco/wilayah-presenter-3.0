@@ -56,6 +56,55 @@ describe('OutputFrame', () => {
     }
   })
 
+  it('keeps fixed layout regions for full and lower-third looks', () => {
+    const fullFrame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const lowerThirdFrame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    const fullHtml = renderToStaticMarkup(
+      <OutputFrame frame={fullFrame} display={defaultPresenterDisplaySettings} />,
+    )
+    const lowerThirdHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={lowerThirdFrame}
+        display={defaultPresenterDisplaySettings}
+      />,
+    )
+
+    expect(fullHtml).toContain('grid h-full w-full max-w-none')
+    expect(lowerThirdHtml).toContain('h-[28%] min-h-[112px] w-full')
+  })
+
+  it('renders operator preview with scaled mobile sizing without changing output mode', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    const previewHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        surface="operator-preview"
+      />,
+    )
+    const outputHtml = renderToStaticMarkup(
+      <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+    )
+
+    expect(previewHtml).toContain('min-h-0')
+    expect(previewHtml).toContain('--output-preview-scale:0.62')
+    expect(previewHtml).toContain('font-size:calc(')
+    expect(previewHtml).toContain('var(--output-preview-scale, 1)')
+    expect(outputHtml).toContain('min-h-[320px]')
+    expect(outputHtml).toContain('--output-preview-scale:1')
+  })
+
   it('filters Arabic and translation lines from display settings', () => {
     const frame = buildPresentationFrame({
       content,

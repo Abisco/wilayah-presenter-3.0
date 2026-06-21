@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority'
 
 export const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 rounded-compact border text-sm font-semibold',
+    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-compact border text-sm font-semibold',
     'transition-colors duration-150',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
     'disabled:pointer-events-none disabled:opacity-50',

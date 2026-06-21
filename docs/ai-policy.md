@@ -31,6 +31,7 @@ The platform super admin should be able to adjust these without code changes.
 ## Allowed Future Use Cases
 
 - source search expansion
+- audio-to-corpus matching when local matching is insufficient
 - slide break suggestions
 - layout suggestions
 - translation draft assistance
@@ -45,6 +46,8 @@ The platform super admin should be able to adjust these without code changes.
 - no generated Quran/hadith/dua/ziyarat source text
 - no hidden AI usage
 - no uncapped AI usage
+- no microphone/audio upload without explicit operator or workspace consent
+- no audio-derived suggestion going live by default without operator action
 
 ## Provider Boundary
 

@@ -13,26 +13,27 @@ export interface OutputFrameProps {
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  surface?: 'output' | 'operator-preview'
 }
 
 const layoutChrome: Record<OutputLookKind, string> = {
   full: 'flex-col items-center justify-center bg-[#101418] px-[7%] py-[7%] text-center',
   'presenter-left':
     'flex-col items-start justify-center bg-[#101418] px-[5%] py-[6%] text-left md:pr-[34%]',
-  'lower-third': 'flex-col items-stretch justify-end bg-transparent p-[4%]',
+  'lower-third': 'flex-col items-stretch justify-end bg-transparent p-0',
   'lower-third-left': 'flex-col items-start justify-end bg-transparent p-[4%]',
   'transparent-key': 'flex-col items-stretch justify-end bg-transparent p-[4%]',
   'alert-banner': 'flex-col items-center justify-end bg-transparent p-[4%]',
 }
 
 const panelChrome: Record<OutputLookKind, string> = {
-  full: 'max-w-[1180px] rounded-panel border border-white/10 bg-black/45 px-8 py-7 shadow-2xl',
+  full: 'grid h-full w-full max-w-none place-items-center border-0 bg-black/45 px-8 py-7 text-center shadow-none',
   'presenter-left':
     'w-full max-w-[980px] rounded-panel border border-white/10 bg-black/55 px-7 py-6 shadow-2xl md:w-[68%]',
   'lower-third':
-    'w-full border-y border-white/15 bg-black/85 px-6 py-5 text-center shadow-2xl',
+    'grid h-[28%] min-h-[112px] w-full place-items-center border-y border-white/15 bg-black/85 px-6 py-4 text-center shadow-2xl md:min-h-[150px]',
   'lower-third-left':
-    'w-full max-w-[1080px] rounded-panel border border-white/15 bg-black/85 px-6 py-5 text-left shadow-2xl md:w-[72%]',
+    'grid h-[28%] min-h-[112px] w-full max-w-[1080px] items-center rounded-panel border border-white/15 bg-black/85 px-6 py-4 text-left shadow-2xl md:min-h-[150px] md:w-[72%]',
   'transparent-key':
     'w-full px-6 py-5 text-center text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]',
   'alert-banner':
@@ -44,6 +45,7 @@ export function OutputFrame({
   display,
   busyBackground = false,
   className,
+  surface = 'output',
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
   const textScale = getBoundedTextScale(frame, display)
@@ -53,7 +55,10 @@ export function OutputFrame({
     <section
       aria-label={`Live output: ${frame.title}`}
       className={cn(
-        'relative flex aspect-video min-h-[360px] overflow-hidden text-white',
+        'relative flex aspect-video overflow-hidden text-white',
+        surface === 'operator-preview'
+          ? 'min-h-0 [--output-preview-scale:0.62] sm:min-h-[260px] sm:[--output-preview-scale:0.78] md:min-h-[360px] md:[--output-preview-scale:1]'
+          : 'min-h-[320px] [--output-preview-scale:1] md:min-h-[360px]',
         layoutChrome[look],
         busyBackground &&
           'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',
@@ -105,7 +110,11 @@ function OutputLines({
       ))}
 
       {lines.metadata.map((line) => (
-        <p className="text-sm font-semibold text-white/70" key={line.id}>
+        <p
+          className="font-semibold text-white/70"
+          key={line.id}
+          style={createScaledFontSizeStyle(14)}
+        >
           {'label' in line ? line.label : line.text}
         </p>
       ))}
@@ -119,7 +128,16 @@ function createFontSizeStyle(
   minimumSize: number,
 ): CSSProperties {
   return {
-    fontSize: `${Math.max(minimumSize, Math.round(baseSize * textScale))}px`,
+    fontSize: `calc(${Math.max(
+      minimumSize,
+      Math.round(baseSize * textScale),
+    )}px * var(--output-preview-scale, 1))`,
+  }
+}
+
+function createScaledFontSizeStyle(baseSize: number): CSSProperties {
+  return {
+    fontSize: `calc(${baseSize}px * var(--output-preview-scale, 1))`,
   }
 }
 

@@ -78,15 +78,15 @@ describe('phase one presenter content', () => {
   it('loads full Quran content through an injectable fetcher', async () => {
     resetPhaseOneContentItemsCache()
 
-    const items = await loadPhaseOneContentItems(async (url) => ({
-      ok: true,
-      status: 200,
-      json: async () => {
-        expect(url).toBe(phaseOneContentDataUrl)
+    const items = await loadPhaseOneContentItems((url) => {
+      expect(url).toBe(phaseOneContentDataUrl)
 
-        return fullQuranData
-      },
-    }))
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(fullQuranData),
+      })
+    })
 
     expect(items).toHaveLength(31)
     expect(searchPhaseOneContent('2:255', items)).toMatchObject([

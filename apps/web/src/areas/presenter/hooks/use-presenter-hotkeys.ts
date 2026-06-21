@@ -4,8 +4,16 @@ import { getPresenterHotkeyAction } from '../services'
 import type { PresenterKeyboardDescriptor } from '../services'
 import type { UsePresenterSessionResult } from './use-presenter-session'
 
-export function usePresenterHotkeys(presenter: UsePresenterSessionResult): void {
+export interface UsePresenterHotkeysOptions {
+  onSearchShortcut?: (initialValue: string) => void
+}
+
+export function usePresenterHotkeys(
+  presenter: UsePresenterSessionResult,
+  options: UsePresenterHotkeysOptions = {},
+): void {
   const { applyHotkeyAction, openOutputWindow } = presenter
+  const { onSearchShortcut } = options
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -29,6 +37,16 @@ export function usePresenterHotkeys(presenter: UsePresenterSessionResult): void 
         return
       }
 
+      if (action === 'focus-search') {
+        if (!onSearchShortcut) {
+          return
+        }
+
+        event.preventDefault()
+        onSearchShortcut(event.key)
+        return
+      }
+
       event.preventDefault()
 
       if (action === 'open-output') {
@@ -42,5 +60,5 @@ export function usePresenterHotkeys(presenter: UsePresenterSessionResult): void 
     window.addEventListener('keydown', handleKeyDown)
 
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [applyHotkeyAction, openOutputWindow])
+  }, [applyHotkeyAction, onSearchShortcut, openOutputWindow])
 }

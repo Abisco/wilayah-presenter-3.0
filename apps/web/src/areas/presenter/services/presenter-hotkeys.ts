@@ -1,9 +1,9 @@
 import {
-  goToNextQueueItem,
-  goToPreviousQueueItem,
+  goToNextPresenterItem,
+  goToPreviousPresenterItem,
   updatePresenterDisplaySettings,
 } from './presenter-state'
-import type { PresenterSessionState } from './presenter-state'
+import type { PresenterQuranNavigation, PresenterSessionState } from './presenter-state'
 
 export type PresenterHotkeyAction =
   | 'next'
@@ -15,6 +15,7 @@ export type PresenterHotkeyAction =
   | 'toggle-arabic'
   | 'toggle-translation'
   | 'open-output'
+  | 'focus-search'
 
 export interface PresenterKeyboardDescriptor {
   key: string
@@ -90,18 +91,23 @@ export function getPresenterHotkeyAction(
     return 'open-output'
   }
 
+  if (/^\d$/.test(key)) {
+    return 'focus-search'
+  }
+
   return null
 }
 
 export function applyPresenterHotkeyAction(
   state: PresenterSessionState,
-  action: Exclude<PresenterHotkeyAction, 'open-output'>,
+  action: Exclude<PresenterHotkeyAction, 'focus-search' | 'open-output'>,
+  navigation: PresenterQuranNavigation,
 ): PresenterSessionState {
   switch (action) {
     case 'next':
-      return goToNextQueueItem(state)
+      return goToNextPresenterItem(state, navigation)
     case 'previous':
-      return goToPreviousQueueItem(state)
+      return goToPreviousPresenterItem(state, navigation)
     case 'arabic-size-up':
       return updatePresenterDisplaySettings(state, {
         arabicFontSize: clampFontSize(

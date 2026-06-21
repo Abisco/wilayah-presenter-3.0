@@ -5,8 +5,9 @@ Every phase must have a checked-in plan before implementation starts.
 ## Current Plans
 
 - `phase-0-foundation.md`: implemented in PR 1.
-- `phase-1-current-parity-draft.md`: draft scope for rebuilding current
-  Wilayah Presenter parity.
+- `phase-1-current-parity.md`: current parity plan after user testing updates.
+- `phase-2-corpus-api-foundation.md`: draft plan for API-shaped corpus internals
+  before hadith/dua/deck expansion.
 
 ## Required Flow
 

@@ -6,6 +6,7 @@ import {
 } from './presenter-state'
 import type {
   PresenterDisplaySettings,
+  PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,
 } from './presenter-state'
@@ -14,7 +15,7 @@ import type { KeyValueStorage } from '../../../lib/browser-storage'
 export const presenterSessionStorageKey = 'wilayah-presenter:v3:presenter-session'
 
 interface PersistedPresenterSession {
-  version: 1
+  version: 2
   state: PresenterSessionState
 }
 
@@ -23,7 +24,7 @@ export function savePresenterSessionState(
   state: PresenterSessionState,
 ): void {
   const persisted: PersistedPresenterSession = {
-    version: 1,
+    version: 2,
     state,
   }
 
@@ -51,12 +52,17 @@ export function clearPresenterSessionState(storage: KeyValueStorage): void {
 }
 
 export function parsePresenterSessionState(value: unknown): PresenterSessionState {
-  if (!isRecord(value) || value.version !== 1 || !isRecord(value.state)) {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.state) ||
+    (value.version !== 1 && value.version !== 2)
+  ) {
     return createPresenterSessionState()
   }
 
   const queue = parseQueue(value.state.queue)
   const display = parseDisplay(value.state.display)
+  const mode = parseMode(value.state.mode)
   const activeIndex =
     typeof value.state.activeIndex === 'number' &&
     Number.isInteger(value.state.activeIndex)
@@ -66,12 +72,18 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     typeof value.state.selectedContentId === 'string'
       ? value.state.selectedContentId
       : undefined
+  const quranBrowseContentId =
+    typeof value.state.quranBrowseContentId === 'string'
+      ? value.state.quranBrowseContentId
+      : undefined
 
   return createPresenterSessionState({
     queue,
+    ...(mode ? { mode } : {}),
     ...(activeIndex !== undefined ? { activeIndex } : {}),
     display,
     ...(selectedContentId ? { selectedContentId } : {}),
+    ...(quranBrowseContentId ? { quranBrowseContentId } : {}),
   })
 }
 
@@ -143,6 +155,10 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     autoResize:
       readBoolean(value.autoResize) ?? defaultPresenterDisplaySettings.autoResize,
   }
+}
+
+function parseMode(value: unknown): PresenterMode | undefined {
+  return value === 'quran-browse' || value === 'playlist' ? value : undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
