@@ -28,6 +28,8 @@ Every phase must have a checked-in plan before implementation starts.
   mobile control is stabilized.
 - `phase-5-deck-builder.md`: planned deck/content-set builder for
   noha/marshiya/matam/qasida content.
+- `phase-8-tauri-shell-spike.md`: planned thin Tauri v2 shell spike for
+  parallel desktop feasibility work; full desktop/offline remains later.
 
 ## Required Flow
 
