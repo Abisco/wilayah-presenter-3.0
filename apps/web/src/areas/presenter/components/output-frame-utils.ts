@@ -3,6 +3,16 @@ import type { PresentationFrame } from '@wilayah/presenter'
 
 import type { PresenterDisplaySettings } from '../services'
 
+type TextFitLayer =
+  | 'announcement'
+  | 'source'
+  | 'primary'
+  | 'translation'
+  | 'instruction'
+  | 'metadata'
+
+export type BoundedTextFit = Record<TextFitLayer, number>
+
 export interface VisibleOutputLines {
   announcements: readonly Extract<RenderBlock, { type: 'announcementText' }>[]
   arabic: readonly Extract<RenderBlock, { type: 'arabicLine' }>[]
@@ -11,6 +21,167 @@ export interface VisibleOutputLines {
   instructions: readonly Extract<RenderBlock, { type: 'instruction' }>[]
   metadata: readonly Extract<RenderBlock, { type: 'metadata' }>[]
   workIdentity: readonly Extract<RenderBlock, { type: 'workIdentity' }>[]
+}
+
+const defaultTextFit: BoundedTextFit = {
+  announcement: 1,
+  source: 1,
+  primary: 1,
+  translation: 1,
+  instruction: 1,
+  metadata: 1,
+}
+
+const layoutTextFitProfiles: Record<
+  PresentationFrame['look']['kind'],
+  {
+    maximumScale: { dualLanguage: number; singleLanguage: number }
+    maximumSize: Record<TextFitLayer, number>
+    grow: readonly [
+      { density: number; scale: number },
+      { density: number; scale: number },
+      { density: number; scale: number },
+    ]
+    shrink: readonly [
+      { density: number; scale: number },
+      { density: number; scale: number },
+      { density: number; scale: number },
+      { density: number; scale: number },
+    ]
+  }
+> = {
+  full: {
+    maximumScale: { dualLanguage: 1.75, singleLanguage: 2.35 },
+    maximumSize: {
+      announcement: 110,
+      source: 88,
+      primary: 96,
+      translation: 96,
+      instruction: 34,
+      metadata: 16,
+    },
+    grow: [
+      { density: 180, scale: 2.25 },
+      { density: 320, scale: 1.75 },
+      { density: 520, scale: 1.3 },
+    ],
+    shrink: [
+      { density: 1120, scale: 0.5 },
+      { density: 860, scale: 0.62 },
+      { density: 640, scale: 0.78 },
+      { density: 520, scale: 0.92 },
+    ],
+  },
+  'presenter-left': {
+    maximumScale: { dualLanguage: 1.25, singleLanguage: 1.55 },
+    maximumSize: {
+      announcement: 84,
+      source: 74,
+      primary: 70,
+      translation: 70,
+      instruction: 28,
+      metadata: 16,
+    },
+    grow: [
+      { density: 150, scale: 1.35 },
+      { density: 260, scale: 1.2 },
+      { density: 420, scale: 1.08 },
+    ],
+    shrink: [
+      { density: 820, scale: 0.42 },
+      { density: 620, scale: 0.56 },
+      { density: 440, scale: 0.72 },
+      { density: 300, scale: 0.9 },
+    ],
+  },
+  'lower-third': {
+    maximumScale: { dualLanguage: 1, singleLanguage: 1 },
+    maximumSize: {
+      announcement: 64,
+      source: 60,
+      primary: 48,
+      translation: 48,
+      instruction: 22,
+      metadata: 14,
+    },
+    grow: [
+      { density: 0, scale: 1 },
+      { density: 0, scale: 1 },
+      { density: 0, scale: 1 },
+    ],
+    shrink: [
+      { density: 700, scale: 0.32 },
+      { density: 480, scale: 0.42 },
+      { density: 360, scale: 0.56 },
+      { density: 220, scale: 0.78 },
+    ],
+  },
+  'lower-third-left': {
+    maximumScale: { dualLanguage: 1, singleLanguage: 1 },
+    maximumSize: {
+      announcement: 62,
+      source: 56,
+      primary: 44,
+      translation: 44,
+      instruction: 22,
+      metadata: 14,
+    },
+    grow: [
+      { density: 0, scale: 1 },
+      { density: 0, scale: 1 },
+      { density: 0, scale: 1 },
+    ],
+    shrink: [
+      { density: 620, scale: 0.3 },
+      { density: 420, scale: 0.4 },
+      { density: 300, scale: 0.54 },
+      { density: 180, scale: 0.76 },
+    ],
+  },
+  'transparent-key': {
+    maximumScale: { dualLanguage: 1, singleLanguage: 1 },
+    maximumSize: {
+      announcement: 64,
+      source: 58,
+      primary: 48,
+      translation: 48,
+      instruction: 22,
+      metadata: 14,
+    },
+    grow: [
+      { density: 0, scale: 1 },
+      { density: 0, scale: 1 },
+      { density: 0, scale: 1 },
+    ],
+    shrink: [
+      { density: 620, scale: 0.32 },
+      { density: 420, scale: 0.44 },
+      { density: 300, scale: 0.58 },
+      { density: 200, scale: 0.78 },
+    ],
+  },
+  'alert-banner': {
+    maximumScale: { dualLanguage: 1.08, singleLanguage: 1.18 },
+    maximumSize: {
+      announcement: 72,
+      source: 48,
+      primary: 58,
+      translation: 58,
+      instruction: 22,
+      metadata: 14,
+    },
+    grow: [
+      { density: 90, scale: 1.16 },
+      { density: 140, scale: 1.08 },
+      { density: 220, scale: 1 },
+    ],
+    shrink: [
+      { density: 520, scale: 0.34 },
+      { density: 360, scale: 0.46 },
+      { density: 240, scale: 0.62 },
+      { density: 160, scale: 0.82 },
+    ],
+  },
 }
 
 export function getVisibleLines(
@@ -57,61 +228,131 @@ export function getBoundedTextScale(
   frame: PresentationFrame,
   display: PresenterDisplaySettings,
 ): number {
+  const fit = getBoundedTextFit(frame, display)
+
+  return Math.max(fit.announcement, fit.source, fit.primary, fit.translation)
+}
+
+export function getBoundedTextFit(
+  frame: PresentationFrame,
+  display: PresenterDisplaySettings,
+): BoundedTextFit {
   if (!display.autoResize || display.textFitMode === 'fixed') {
-    return 1
+    return defaultTextFit
   }
 
   const visibleLines = getVisibleLines(frame.blocks, display)
-  const visibleTextLength = [
-    ...visibleLines.announcements,
-    ...visibleLines.arabic,
-    ...visibleLines.primary,
-    ...visibleLines.translations,
-    ...visibleLines.instructions,
-    ...visibleLines.metadata,
-    ...visibleLines.workIdentity,
-  ].reduce((total, block) => {
-    if (block.type === 'workIdentity') {
-      return (
-        total +
-        block.primaryLabel.length +
-        (block.secondaryLabel?.length ?? 0) +
-        (block.sourceDetailLabel?.length ?? 0)
-      )
-    }
+  const profile = layoutTextFitProfiles[frame.look.kind]
+  const density = getVisibleTextDensity(visibleLines)
+  const hasSourceLanguage = visibleLines.arabic.length > 0
+  const hasReadableLanguage =
+    visibleLines.announcements.length +
+      visibleLines.primary.length +
+      visibleLines.translations.length >
+    0
+  const languageMode =
+    hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
+  const preferredScale = getPreferredLayoutScale(density, profile)
+  const layoutMaximumScale = profile.maximumScale[languageMode]
 
-    return total + block.text.length
-  }, 0)
-  const smallestConfiguredFontSize = Math.min(
-    display.showArabic ? display.arabicFontSize : Number.POSITIVE_INFINITY,
-    display.showTranslation ? display.translationFontSize : Number.POSITIVE_INFINITY,
+  return {
+    announcement: getLayerScale(
+      preferredScale,
+      layoutMaximumScale,
+      Math.max(display.translationFontSize + 10, 48),
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.announcement,
+    ),
+    source: getLayerScale(
+      preferredScale,
+      layoutMaximumScale,
+      display.arabicFontSize,
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.source,
+    ),
+    primary: getLayerScale(
+      preferredScale,
+      layoutMaximumScale,
+      display.translationFontSize,
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.primary,
+    ),
+    translation: getLayerScale(
+      preferredScale,
+      layoutMaximumScale,
+      display.translationFontSize,
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.translation,
+    ),
+    instruction: getLayerScale(
+      preferredScale,
+      Math.min(layoutMaximumScale, 1.2),
+      22,
+      Math.min(display.minimumAutoResizeFontSize, 14),
+      profile.maximumSize.instruction,
+    ),
+    metadata: getLayerScale(
+      Math.min(preferredScale, 1),
+      1,
+      14,
+      10,
+      profile.maximumSize.metadata,
+    ),
+  }
+}
+
+function getVisibleTextDensity(lines: VisibleOutputLines): number {
+  const textDensity =
+    lines.announcements.reduce((total, line) => total + line.text.length * 1.05, 0) +
+    lines.arabic.reduce((total, line) => total + line.text.length * 1.18, 0) +
+    lines.primary.reduce((total, line) => total + line.text.length, 0) +
+    lines.translations.reduce((total, line) => total + line.text.length, 0) +
+    lines.instructions.reduce((total, line) => total + line.text.length * 1.08, 0) +
+    lines.metadata.reduce((total, line) => total + line.text.length * 0.7, 0) +
+    lines.workIdentity.reduce(
+      (total, line) =>
+        total + line.primaryLabel.length * 0.3 + (line.secondaryLabel?.length ?? 0) * 0.3,
+      0,
+    )
+  const lineCount =
+    lines.announcements.length +
+    lines.arabic.length +
+    lines.primary.length +
+    lines.translations.length +
+    lines.instructions.length
+
+  return textDensity + Math.max(0, lineCount - 2) * 72
+}
+
+function getPreferredLayoutScale(
+  density: number,
+  profile: (typeof layoutTextFitProfiles)[PresentationFrame['look']['kind']],
+): number {
+  const shrinkMatch = profile.shrink.find((entry) => density > entry.density)
+
+  if (shrinkMatch) {
+    return shrinkMatch.scale
+  }
+
+  return profile.grow.find((entry) => density <= entry.density)?.scale ?? 1
+}
+
+function getLayerScale(
+  preferredScale: number,
+  layoutMaximumScale: number,
+  baseSize: number,
+  configuredMinimum: number,
+  maximumSize: number,
+): number {
+  const safeBaseSize = Math.max(baseSize, 1)
+  const minimumScale = clamp(configuredMinimum, 8, safeBaseSize) / safeBaseSize
+  const maximumScale = maximumSize / safeBaseSize
+
+  return clamp(
+    preferredScale,
+    minimumScale,
+    Math.max(minimumScale, Math.min(layoutMaximumScale, maximumScale)),
   )
-  const configuredMinimum = clamp(
-    display.minimumAutoResizeFontSize,
-    8,
-    Number.isFinite(smallestConfiguredFontSize) ? smallestConfiguredFontSize : 48,
-  )
-  const minimumScale = Number.isFinite(smallestConfiguredFontSize)
-    ? configuredMinimum / smallestConfiguredFontSize
-    : 1
-
-  if (visibleTextLength > 700) {
-    return minimumScale
-  }
-
-  if (visibleTextLength > 480) {
-    return Math.max(minimumScale, 0.36)
-  }
-
-  if (visibleTextLength > 360) {
-    return Math.max(minimumScale, 0.48)
-  }
-
-  if (visibleTextLength > 220) {
-    return Math.max(minimumScale, 0.68)
-  }
-
-  return 1
 }
 
 function clamp(value: number, min: number, max: number): number {

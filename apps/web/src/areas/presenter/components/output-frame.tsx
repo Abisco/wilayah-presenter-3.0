@@ -11,7 +11,7 @@ import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { PresenterDisplaySettings } from '../services'
-import { getBoundedTextScale, getVisibleLines } from './output-frame-utils'
+import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
 
 export interface OutputFrameProps {
@@ -54,7 +54,7 @@ export function OutputFrame({
   template,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
-  const textScale = getBoundedTextScale(frame, display)
+  const textFit = getBoundedTextFit(frame, display)
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
   const themeStyles = createThemeStyles(theme, display)
@@ -80,7 +80,7 @@ export function OutputFrame({
         <OutputLines
           lines={visibleLines}
           display={display}
-          textScale={textScale}
+          textFit={textFit}
           template={template}
         />
         <OutputWorkIdentityFooter
@@ -96,12 +96,12 @@ export function OutputFrame({
 function OutputLines({
   lines,
   display,
-  textScale,
+  textFit,
   template,
 }: {
   lines: VisibleOutputLines
   display: PresenterDisplaySettings
-  textScale: number
+  textFit: ReturnType<typeof getBoundedTextFit>
   template?: ResolvedDisplayTemplate | undefined
 }) {
   return (
@@ -114,7 +114,7 @@ function OutputLines({
           lang={line.language}
           style={createFontSizeStyle(
             Math.max(display.translationFontSize + 10, 48),
-            textScale,
+            textFit.announcement,
             display.minimumAutoResizeFontSize,
             template,
             display,
@@ -134,7 +134,7 @@ function OutputLines({
           lang={line.language}
           style={createFontSizeStyle(
             display.arabicFontSize,
-            textScale,
+            textFit.source,
             display.minimumAutoResizeFontSize,
             template,
             display,
@@ -159,7 +159,7 @@ function OutputLines({
           lang={line.language}
           style={createFontSizeStyle(
             display.translationFontSize,
-            textScale,
+            textFit.primary,
             display.minimumAutoResizeFontSize,
             template,
             display,
@@ -179,7 +179,7 @@ function OutputLines({
           lang={line.language}
           style={createFontSizeStyle(
             display.translationFontSize,
-            textScale,
+            textFit.translation,
             display.minimumAutoResizeFontSize,
             template,
             display,
@@ -202,8 +202,10 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createScaledFontSizeStyle(
+          style={createFontSizeStyle(
             22,
+            textFit.instruction,
+            Math.min(display.minimumAutoResizeFontSize, 14),
             template,
             display,
             'instruction',
@@ -218,7 +220,15 @@ function OutputLines({
         <p
           className="font-semibold text-white/70"
           key={line.id}
-          style={createScaledFontSizeStyle(14, template, display, 'metadata', line.style)}
+          style={createFontSizeStyle(
+            14,
+            textFit.metadata,
+            10,
+            template,
+            display,
+            'metadata',
+            line.style,
+          )}
         >
           {line.text}
         </p>

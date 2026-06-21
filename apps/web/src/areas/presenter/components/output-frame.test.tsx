@@ -8,6 +8,7 @@ import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 import {
   OutputFrame,
   OutputPreviewFrame,
+  getBoundedTextFit,
   getBoundedTextScale,
   getVisibleLines,
 } from './index'
@@ -268,6 +269,86 @@ describe('OutputFrame', () => {
         autoResize: false,
       }),
     ).toBe(1)
+  })
+
+  it('grows short full-screen text while respecting layout caps', () => {
+    const shortContent: ContentItem = {
+      ...content,
+      id: 'quran:short',
+      title: 'Short ayah',
+      segments: [
+        createTextSegment({
+          id: 'quran:short:arabic',
+          role: 'primary',
+          text: 'يس',
+          language: 'ar',
+        }),
+        createTextSegment({
+          id: 'quran:short:translation',
+          role: 'translation',
+          text: 'Ya Seen.',
+          language: 'en',
+        }),
+      ],
+    }
+    const frame = buildPresentationFrame({
+      content: shortContent,
+      look: defaultOutputLooks.full,
+    })
+    const textFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
+    const html = renderToStaticMarkup(
+      <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+    )
+
+    expect(textFit.source).toBeGreaterThan(1)
+    expect(textFit.translation).toBeGreaterThan(1)
+    expect(
+      Math.round(defaultPresenterDisplaySettings.arabicFontSize * textFit.source),
+    ).toBeLessThanOrEqual(88)
+    expect(
+      Math.round(
+        defaultPresenterDisplaySettings.translationFontSize * textFit.translation,
+      ),
+    ).toBeLessThanOrEqual(96)
+    expect(html).toContain('font-size:81px')
+    expect(html).toContain('font-size:53px')
+  })
+
+  it('gives single-language full-screen output more room than dual-language output', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const dualLanguageFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
+    const translationOnlyFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      showArabic: false,
+    })
+
+    expect(translationOnlyFit.translation).toBeGreaterThan(dualLanguageFit.translation)
+  })
+
+  it('keeps lower-third text from growing even when content is short', () => {
+    const shortContent: ContentItem = {
+      ...content,
+      id: 'quran:short-lower-third',
+      title: 'Short lower third',
+      segments: [
+        createTextSegment({
+          id: 'quran:short-lower-third:translation',
+          role: 'translation',
+          text: 'Peace.',
+          language: 'en',
+        }),
+      ],
+    }
+    const frame = buildPresentationFrame({
+      content: shortContent,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const textFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
+
+    expect(textFit.translation).toBe(1)
   })
 
   it('honors the configured minimum font size for very long output', () => {
