@@ -1,7 +1,10 @@
-export { CustomContentDialog } from './components'
-export type { CustomContentDialogProps } from './components'
-export { useLocalCustomContentLibrary } from './hooks'
-export type { UseLocalCustomContentLibraryResult } from './hooks'
+export { CustomContentPanel } from './components'
+export type { CustomContentPanelProps } from './components'
+export { useLocalCustomContentLibrary, useLocalCustomContentTemplates } from './hooks'
+export type {
+  UseLocalCustomContentLibraryResult,
+  UseLocalCustomContentTemplatesResult,
+} from './hooks'
 export {
   CustomContentTemplateValidationError,
   CustomContentValidationError,
