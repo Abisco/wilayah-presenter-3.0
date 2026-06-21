@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { segmentHadithText } from './hadith-segmentation'
+import {
+  HADITH_SEGMENTATION_CONFIDENCE_THRESHOLD,
+  type HadithTextSegmentationResult,
+  segmentHadithText,
+} from './hadith-segmentation'
+import { thaqalaynHadithSegmentationSamples } from './hadith-segmentation-samples.test-data'
 
 describe('hadith semantic segmentation', () => {
   it('splits representative Al-Kafi English narration chains from matn', () => {
@@ -96,9 +101,7 @@ describe('hadith semantic segmentation', () => {
       expect(result.status, testCase.label).toBe('segmented')
       expect(result.confidence, testCase.label).toBeGreaterThanOrEqual(0.9)
       expect(result.segments).toHaveLength(2)
-      expect(result.segments[0]?.semanticRole, testCase.label).toBe(
-        'hadith_attribution',
-      )
+      expect(result.segments[0]?.semanticRole, testCase.label).toBe('hadith_attribution')
       expect(result.segments[1]?.semanticRole, testCase.label).toBe('hadith_body')
       expect(result.segments[1]?.text, testCase.label).toMatch(
         new RegExp(`^${escapeRegExp(testCase.bodyStart)}`),
@@ -159,6 +162,77 @@ describe('hadith semantic segmentation', () => {
     expect(arabic.segments[0]?.semanticRole).toBeUndefined()
   })
 })
+
+describe('Thaqalayn API hadith segmentation samples', () => {
+  it('keeps a broad frozen Thaqalayn sample set stable without network calls', () => {
+    expect(thaqalaynHadithSegmentationSamples).toHaveLength(50)
+
+    const englishSegmentedCount = thaqalaynHadithSegmentationSamples.filter(
+      (sample) => sample.expectedEnglishStatus === 'segmented',
+    ).length
+    const arabicSegmentedCount = thaqalaynHadithSegmentationSamples.filter(
+      (sample) => sample.expectedArabicStatus === 'segmented',
+    ).length
+
+    expect(englishSegmentedCount).toBeGreaterThanOrEqual(40)
+    expect(arabicSegmentedCount).toBeGreaterThanOrEqual(45)
+
+    for (const sample of thaqalaynHadithSegmentationSamples) {
+      const label = `${sample.bookId}/${sample.id}`
+
+      assertSnapshotSegmentation({
+        label: `${label} English`,
+        result: segmentHadithText({
+          text: sample.englishText,
+          language: 'en',
+          direction: 'ltr',
+        }),
+        expectedStatus: sample.expectedEnglishStatus,
+        expectedBodyPrefix: sample.expectedEnglishBodyPrefix,
+      })
+
+      assertSnapshotSegmentation({
+        label: `${label} Arabic`,
+        result: segmentHadithText({
+          text: sample.arabicText,
+          language: 'ar',
+          direction: 'rtl',
+        }),
+        expectedStatus: sample.expectedArabicStatus,
+        expectedBodyPrefix: sample.expectedArabicBodyPrefix,
+      })
+    }
+  })
+})
+
+function assertSnapshotSegmentation(input: {
+  label: string
+  result: HadithTextSegmentationResult
+  expectedStatus: 'segmented' | 'unsegmented'
+  expectedBodyPrefix?: string
+}): void {
+  expect(input.result.status, input.label).toBe(input.expectedStatus)
+
+  if (input.expectedStatus === 'segmented') {
+    expect(input.result.confidence, input.label).toBeGreaterThanOrEqual(
+      HADITH_SEGMENTATION_CONFIDENCE_THRESHOLD,
+    )
+    expect(input.result.segments, input.label).toHaveLength(2)
+    expect(input.result.segments[0]?.semanticRole, input.label).toBe('hadith_attribution')
+    expect(input.result.segments[1]?.semanticRole, input.label).toBe('hadith_body')
+    expect(input.expectedBodyPrefix, input.label).toBeDefined()
+    expect(input.result.segments[1]?.text, input.label).toMatch(
+      new RegExp(`^${escapeRegExp(input.expectedBodyPrefix ?? '')}`),
+    )
+    return
+  }
+
+  expect(input.result.confidence, input.label).toBeLessThan(
+    HADITH_SEGMENTATION_CONFIDENCE_THRESHOLD,
+  )
+  expect(input.result.segments, input.label).toHaveLength(1)
+  expect(input.result.segments[0]?.semanticRole, input.label).toBeUndefined()
+}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

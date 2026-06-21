@@ -37,33 +37,121 @@ const englishFollowingCues = [
   'has said the following',
   'who said the following',
   'has narrated the following',
+  'who has said:',
+  'who said:',
+  'peace be upon him, say:',
+  'peace be upon him, said:',
 ]
 
 const englishNarrationCues = [
   'has narrated from',
   'narrated from',
+  'reported to me',
+  'reported from',
+  'related to us',
+  'narrated to us',
+  'narrated that',
+  'informed us',
+  'quoted on the authority',
+  'quoted',
+  'told',
   'who has said',
   'who said',
   'has said',
   'from',
 ]
 
-const arabicChainCues = [' عَنْ ', ' حَدَّث', ' أَخْبَر', ' رَوَاهُ ', ' رَفَعَهُ ']
+const englishChainStarts = ['abul', 'abu ', 'ahmad', 'al-', 'ali ', 'ibrahim', 'muhammad']
+
+const englishBodyStarts = [
+  'a bedouin',
+  'all praise',
+  'anyone',
+  'be it',
+  'imam',
+  'leave him',
+  'neither',
+  'no, by god',
+  'o ',
+  'some of your',
+  'that is because',
+  'the commander',
+  'the holy prophet',
+  'the imam',
+  'the masters',
+  'the messenger',
+  'the prophet',
+  'when',
+]
+
+const englishSpeakerCues = [
+  'abu `abd allah',
+  'abu ja’far',
+  'commander of the faithful',
+  'imam ',
+  'the holy prophet',
+  'the imam',
+  'the messenger',
+  'the prophet',
+]
+
+const arabicChainCues = [
+  ' عَنْ ',
+  ' عن ',
+  ' حَدَّث',
+  ' حدث',
+  ' أَخْبَر',
+  ' أخبر',
+  ' رَوَاهُ ',
+  ' رواه ',
+  ' رَفَعَهُ ',
+  ' رفعه ',
+  ' الإسناد ',
+  ' الإسنَاد ',
+]
 
 const arabicBodyStarts = [
   'قَالَ رَسُولُ',
+  'قال رسول',
   'قَالَ أَبُو',
+  'قال أبو',
   'قَالَ أَمِيرُ',
+  'قال أمير',
+  'قُلْتُ',
+  'قلت',
   'طَلَبُ',
+  'طلب',
   'سُئِلَ',
+  'سئل',
   'سَمِعْتُ',
+  'سمعت',
   'لَوَدِدْتُ',
+  'لوددت',
   'تَفَقَّهُوا',
+  'تفقهوا',
   'عَلَيْكُمْ',
+  'عليكم',
   'قَالَ لَهُ',
+  'قال له',
+  'سَادَةُ',
+  'سادة',
+  'إذا',
+  'من ',
+  'إن ',
+  'لا ',
+  'ما ',
 ]
 
-const arabicChainStarts = ['حَدَّث', 'أَخْبَر', 'عَنْ ', 'مُحَمَّدُ بْنُ يَحْيَى']
+const arabicChainStarts = [
+  'حَدَّث',
+  'حدث',
+  'أَخْبَر',
+  'أخبر',
+  'عَنْ ',
+  'عن ',
+  'مُحَمَّدُ بْنُ يَحْيَى',
+  'محمد بن',
+]
 
 export function segmentHadithText(input: {
   text: string
@@ -150,11 +238,36 @@ function splitEnglishHadith(text: string): SplitCandidate | null {
     }
   }
 
-  return null
+  const candidates = [...text.matchAll(/\b(?:He|he)\s+said:\s+/g)]
+    .map((match) => {
+      const markerStart = match.index
+      const markerEnd = markerStart + match[0].length
+
+      if (markerStart < 0) {
+        return null
+      }
+
+      const attribution = trimBoundary(text.slice(0, markerEnd))
+      const body = trimBodyBoundary(text.slice(markerEnd))
+      const confidence = scoreEnglishSplit(attribution, body, false)
+
+      return {
+        attribution,
+        body,
+        confidence,
+        reason: 'split after English "He said" narration boundary',
+      }
+    })
+    .filter((candidate): candidate is SplitCandidate => Boolean(candidate))
+    .filter((candidate) => candidate.body.length > 0 && candidate.attribution.length > 0)
+
+  return (
+    candidates.toSorted((left, right) => right.confidence - left.confidence)[0] ?? null
+  )
 }
 
 function splitArabicHadith(text: string): SplitCandidate | null {
-  const candidates = [...text.matchAll(/\sقَالَ\s+/gu)]
+  const candidates = [...text.matchAll(/(?:^|\s)(?:قَالَ|قالَ|قال)\s*[:：،]?\s+/gu)]
     .map((match) => {
       const markerStart = match.index
       const markerEnd = markerStart + match[0].length
@@ -181,7 +294,9 @@ function splitArabicHadith(text: string): SplitCandidate | null {
     return null
   }
 
-  return candidates.toSorted((left, right) => right.confidence - left.confidence)[0] ?? null
+  return (
+    candidates.toSorted((left, right) => right.confidence - left.confidence)[0] ?? null
+  )
 }
 
 function scoreEnglishSplit(attribution: string, body: string, hasQuote: boolean): number {
@@ -200,12 +315,27 @@ function scoreEnglishSplit(attribution: string, body: string, hasQuote: boolean)
     score += 0.05
   }
 
+  if (englishSpeakerCues.some((cue) => lowerAttribution.includes(cue))) {
+    score += 0.05
+  }
+
+  if (englishBodyStarts.some((start) => body.toLowerCase().startsWith(start))) {
+    score += 0.1
+  }
+
   if (/^\d+\./.test(attribution)) {
     score += 0.02
   }
 
   if (body.length > attribution.length * 0.18) {
     score += 0.03
+  }
+
+  if (
+    !hasQuote &&
+    englishChainStarts.some((start) => body.toLowerCase().startsWith(start))
+  ) {
+    score -= 0.12
   }
 
   return clampConfidence(score)
@@ -218,9 +348,10 @@ function scoreArabicSplit(attribution: string, body: string, fullText: string): 
 
   const bodyRatio = body.length / fullText.length
   const hasStrongBodyStart = arabicBodyStarts.some((cue) => body.startsWith(cue))
+  const hasChainCue = arabicChainCues.some((cue) => attribution.includes(cue))
   let score = 0.72
 
-  if (arabicChainCues.some((cue) => attribution.includes(cue))) {
+  if (hasChainCue) {
     score += 0.08
   }
 
@@ -244,11 +375,17 @@ function scoreArabicSplit(attribution: string, body: string, fullText: string): 
     score -= 0.16
   }
 
+  if (!hasChainCue) {
+    score -= 0.18
+  }
+
   return clampConfidence(score)
 }
 
 function findFirstQuoteIndex(text: string): number {
-  const indexes = ['“', '"'].map((quote) => text.indexOf(quote)).filter((index) => index >= 0)
+  const indexes = ['“', '"']
+    .map((quote) => text.indexOf(quote))
+    .filter((index) => index >= 0)
   return indexes.length > 0 ? Math.min(...indexes) : -1
 }
 
@@ -257,11 +394,16 @@ function normalizeWhitespace(text: string): string {
 }
 
 function trimBoundary(text: string): string {
-  return text.trim().replace(/\s+([.,;:!?])/g, '$1').trim()
+  return text
+    .trim()
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim()
 }
 
 function trimBodyBoundary(text: string): string {
-  return trimBoundary(text).replace(/^[.:;\s]+/, '').trim()
+  return trimBoundary(text)
+    .replace(/^[.:;\s]+/, '')
+    .trim()
 }
 
 function trimQuoteBoundary(text: string): string {
