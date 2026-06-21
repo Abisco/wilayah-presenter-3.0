@@ -217,9 +217,9 @@ export function PresenterApp() {
                 <Moon aria-hidden="true" size={18} />
               )}
             </Button>
-            <Button intent="primary" onClick={() => presenter.openOutputWindow()}>
+            <Button intent="success" onClick={() => presenter.openOutputWindow()}>
               <MonitorPlay aria-hidden="true" size={18} />
-              <span className="hidden sm:inline">Output</span>
+              Present
             </Button>
           </div>
         </header>
@@ -327,9 +327,19 @@ export function PresenterApp() {
               title="Previous / live / next"
             >
               <div className="mt-3 grid gap-2 xl:mt-0">
-                <ContextCard label="Previous" item={presenter.previousContent} />
+                <ContextCard
+                  actionIcon={<ArrowLeft aria-hidden="true" size={16} />}
+                  label="Previous"
+                  item={presenter.previousContent}
+                  onActivate={presenter.previous}
+                />
                 <ContextCard active label="Live now" item={presenter.activeContent} />
-                <ContextCard label="Next" item={presenter.nextContent} />
+                <ContextCard
+                  actionIcon={<ArrowRight aria-hidden="true" size={16} />}
+                  label="Next"
+                  item={presenter.nextContent}
+                  onActivate={presenter.next}
+                />
               </div>
             </CollapsibleOperatorSection>
           </div>
@@ -535,21 +545,34 @@ function CollapsibleOperatorSection({
 }
 
 function ContextCard({
+  actionIcon,
   active = false,
   item,
   label,
+  onActivate,
 }: {
+  actionIcon?: ReactNode
   active?: boolean
   item: ContentItem | null
   label: string
+  onActivate?: () => void
 }) {
-  return (
-    <div
-      className={[
-        'grid grid-cols-[82px_minmax(0,1fr)] items-center gap-3 rounded-compact border p-3',
-        active ? 'border-ink bg-ink text-surface' : 'border-line bg-surface',
-      ].join(' ')}
-    >
+  const interactive = Boolean(item && onActivate)
+  const className = [
+    'grid items-center gap-3 rounded-compact border p-3 text-left transition-colors',
+    actionIcon
+      ? 'grid-cols-[82px_minmax(0,1fr)_auto]'
+      : 'grid-cols-[82px_minmax(0,1fr)]',
+    active
+      ? 'border-ink bg-ink text-surface'
+      : interactive
+        ? 'border-line bg-surface hover:border-saffron hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron'
+        : 'border-line bg-surface',
+    interactive ? 'cursor-pointer' : '',
+  ].join(' ')
+
+  const content = (
+    <>
       <p
         className={[
           'text-xs font-semibold uppercase tracking-[0.14em]',
@@ -571,6 +594,37 @@ function ContextCard({
           </p>
         ) : null}
       </div>
+      {actionIcon ? (
+        <span
+          className={[
+            'grid size-8 place-items-center rounded-full border',
+            interactive
+              ? 'border-line bg-soft text-ink'
+              : 'border-line bg-surface text-muted',
+          ].join(' ')}
+        >
+          {actionIcon}
+        </span>
+      ) : null}
+    </>
+  )
+
+  if (interactive) {
+    return (
+      <button
+        aria-label={`Go to ${label.toLowerCase()}: ${item?.title ?? ''}`}
+        className={className}
+        onClick={onActivate}
+        type="button"
+      >
+        {content}
+      </button>
+    )
+  }
+
+  return (
+    <div className={className}>
+      {content}
     </div>
   )
 }

@@ -11,6 +11,7 @@ export const buttonVariants = cva(
     variants: {
       intent: {
         primary: 'border-ink bg-ink text-surface hover:bg-[#23282d]',
+        success: 'border-green bg-green text-surface shadow-sm hover:bg-green/90',
         secondary: 'border-line bg-surface text-ink hover:border-saffron hover:bg-soft',
         quiet:
           'border-transparent bg-transparent text-muted hover:bg-soft hover:text-ink',
