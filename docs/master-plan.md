@@ -177,7 +177,9 @@ and low-effort for non-technical mosque volunteers. It should feel closer to a
 simple presentation tool than an admin dashboard or control booth:
 
 - search and click-to-present are the fastest path
-- Quran Browse Mode should be the default path; playlists should be explicit
+- Browse Mode should be the default path; it starts with Quran but eventually
+  advances through the currently presented source/work, while playlists remain
+  explicit
 - full-screen presentation should be easy to start, like a lightweight
   PowerPoint flow
 - lower-third mode remains easy for regular mosque livestream use
@@ -359,10 +361,10 @@ Must ship:
   every religious item
 - initial unified search contract across Quran, a dua proof, and at least some
   Thaqalayn hadith coverage
-- Ziyarat Ashura as the first dua/ziyarat proof, including support for
-  duas.org Arabic, English, transliteration, and instructions/context metadata
-  separate from live recited text
-- a small manually scrubbed Al-Kafi sample through Thaqalayn to prove series,
+- Ziyarat Ashura as the first dua/ziyarat proof, including all recitable
+  passages with duas.org Arabic, English, transliteration, and
+  instructions/context metadata separate from live recited text
+- a full manually scrubbed Al-Kafi chapter through Thaqalayn to prove series,
   volume, book, chapter/section, and hadith hierarchy
 - line-by-line addressing plus grouped passages, with line-by-line preferred for
   duas/ziyarat and grouped sections preferred for noha/marshiya/qasida
@@ -371,6 +373,9 @@ Must ship:
 - human-readable stable ids where possible
 - source navigation primitives that are separate from Wilayah Presenter playlist
   navigation
+- Browse Mode / `source-browse` navigation that advances through the current
+  source sequence, such as Quran verses, Ziyarat Ashura passages, or a hadith
+  chapter, instead of being Quran-only forever
 - public corpus API remains pure data and does not expose Wilayah Presenter
   presentation-frame rendering
 - configurable search ranking policy, with an initial instinct of Quran,

@@ -328,14 +328,17 @@ as a future feature, but they also require moderation before public visibility.
 
 ## Source Adapter Direction
 
-Phase 2 should define adapters, not necessarily full imports.
+Phase 2 should define adapters and import enough real content depth to catch
+navigation, grouping, source, and rendering issues. It should still avoid broad
+unreviewed corpus imports.
 
 Minimum adapters or fixtures:
 
 - Quran adapter using the Phase 1 corpus
-- Ziyarat Ashura fixture adapter from duas.org, including Arabic, English,
+- full Ziyarat Ashura fixture/import from duas.org, including Arabic, English,
   transliteration, and its instructions/context shape
-- one small Al-Kafi / Thaqalayn hadith fixture or adapter spike
+- one full selected Al-Kafi / Thaqalayn chapter fixture/import, not only a
+  single hadith, so chapter-level sequencing and hierarchy are tested
 - manual/custom text adapter shape
 
 Future adapters:
@@ -349,11 +352,12 @@ Future adapters:
 All adapters must normalize into the same corpus model before the presenter sees
 them.
 
-First hadith proof: choose a small Al-Kafi sample from Thaqalayn. Al-Kafi is a
-good model stress test because it belongs to a series, has volumes, books,
+First hadith proof: use a full selected Al-Kafi chapter from Thaqalayn. Al-Kafi
+is a good model stress test because it belongs to a series, has volumes, books,
 chapters/sections, and individual hadith. The first fixture should be small
-enough to scrub manually while still proving the hierarchy. The sample should
-be intentionally hierarchical rather than merely famous or short.
+enough to scrub manually while still proving chapter-level sequencing. The
+selected chapter should be intentionally hierarchical rather than merely famous
+or short.
 
 Search ranking should be implemented as a configurable scoring/ranking policy
 rather than hardcoded into repository internals. Initial instinct:
@@ -420,12 +424,40 @@ Recommended model direction:
 Corpus works should expose a consistent way to ask for previous/next passages
 or lines. Quran should not be the only source with navigation primitives.
 
+The presenter mode formerly called Quran Browse Mode should evolve into source
+Browse Mode. Recommended naming:
+
+- UI label: `Browse`
+- code name: `source-browse`
+- paired explicit mode: `playlist`
+
+Reason: operators may present a Quran verse, a line of Ziyarat Ashura, a dua
+passage, or a hadith from a chapter without building a playlist first. In
+Browse Mode, next/previous should follow the current source sequence:
+
+- Quran: next/previous verse, including virtual Bismillah behavior when entering
+  a new surah.
+- Dua/ziyarat: next/previous line group or passage in that work.
+- Hadith: next/previous hadith within the selected chapter.
+- Noha/matam/marshiya/qasida: next/previous stanza, chorus, or configured
+  presentation group, not usually a single isolated line.
+
+If a content item has no available source navigation, next/previous should be
+disabled or a no-op with clear preview state rather than silently falling back
+to Quran navigation.
+
 Playlist behavior remains a Wilayah Presenter frontend/session concern:
 
 - corpus navigation answers "what comes next in this source work?"
 - playlist navigation answers "what comes next in tonight's prepared order?"
 - deck navigation may answer "what is the next slide inside this saved work?"
 - the presenter decides which navigation mode is active
+- `Present now` from search exits Playlist Mode into Browse Mode and sets the
+  Browse cursor/source context to the presented item.
+- Selecting a playlist row enters Playlist Mode, where next/previous stays
+  within playlist entries only.
+- The operator UI should always show what next/previous will follow, such as
+  `Browse: Quran`, `Browse: Ziyarat Ashura`, or `Playlist`.
 
 ## Phase PR Atoms
 
@@ -529,7 +561,7 @@ Tests:
 ### PR 5: Dua/Ziyarat And Hadith Fixture Adapters
 
 Goal: prove that non-Quran sources normalize into the same work/passage/line
-model before broad importing begins.
+model before broader fixture depth is added.
 
 Likely files:
 
@@ -540,10 +572,11 @@ Likely files:
 
 Fixtures:
 
-- Ziyarat Ashura from duas.org, with Arabic, English, transliteration, and
-  instructions/context metadata separate from recited text
-- a small manually scrubbed Al-Kafi / Thaqalayn sample that proves series,
-  volume, book, chapter/section, and hadith hierarchy
+- representative Ziyarat Ashura passage from duas.org, with Arabic, English,
+  transliteration, and instructions/context metadata separate from recited text
+- representative manually scrubbed Al-Kafi / Thaqalayn passage that proves
+  series, volume, book, chapter/section, individual hadith, and stable
+  hierarchy
 
 Tests:
 
@@ -552,6 +585,31 @@ Tests:
 - Al-Kafi hierarchy can be addressed at work, passage, and line levels
 - hadith source metadata includes Thaqalayn/source provenance
 - non-Quran passages can become content items without Quran-only assumptions
+
+### PR 5b: Fixture Depth Pass
+
+Goal: expand the initial proof fixtures from toy samples into enough real source
+depth to exercise source Browse navigation and live-presentation grouping.
+
+Likely files:
+
+- `packages/data/src/corpus/fixtures/*`
+- `packages/data/src/corpus/*.test.ts`
+- `apps/web/src/areas/presenter/services/*`
+- `docs/source-import-policy.md`
+
+Tests:
+
+- all recitable Ziyarat Ashura passages from the selected source are represented
+  in stable order
+- duas.org instructions/context remain work metadata unless explicitly turned
+  into presenter content
+- the selected Al-Kafi chapter includes every hadith in that chapter with stable
+  ids and sort keys
+- source navigation returns previous/next within Ziyarat Ashura and within the
+  Al-Kafi chapter
+- search can find terms from later Ziyarat Ashura passages and later hadith in
+  the selected chapter
 
 ### PR 6: Unified Search And Ranking Policy
 
@@ -575,10 +633,10 @@ Tests:
 - empty and very broad queries stay bounded for operator use
 - result ids remain stable and human-readable
 
-### PR 7: Presenter Uses Corpus Service
+### PR 7: Presenter Source Browse Navigation
 
-Goal: route the Phase 1 presenter through the corpus service without changing
-operator behavior.
+Goal: generalize Quran Browse Mode into source Browse Mode without changing the
+explicit Playlist Mode contract.
 
 Likely files:
 
@@ -591,10 +649,15 @@ Likely files:
 Tests:
 
 - Phase 1 mock run still passes
-- Quran Browse Mode still uses Quran navigation correctly
+- Browse Mode still uses Quran navigation correctly for Quran content
+- Browse Mode can navigate Ziyarat Ashura passages and hadith within the
+  selected Al-Kafi chapter
 - Playlist entries can hold a non-Quran fixture content item
 - presentation frames remain deterministic
 - search result actions still support `Present now` and `Add to playlist`
+- `Present now` exits Playlist Mode into Browse Mode for Quran and non-Quran
+  corpus items
+- Playlist Mode next/previous remains playlist-only
 - output route still defaults to `Al-Fatihah 1:1` when no state exists
 
 ### PR 8: API Contract Draft And Import CLI Shape
@@ -640,11 +703,15 @@ No user-blocking questions remain before PR 2 can start.
 
 Implementation-owned questions:
 
-1. Which small Al-Kafi chapter or section is easiest to scrub while preserving
-   the series/volume/book/chapter/hadith hierarchy?
+1. Is the currently selected Al-Kafi chapter small enough to import fully while
+   preserving the series/volume/book/chapter/hadith hierarchy? If not, choose a
+   different full chapter rather than falling back to a single-hadith sample.
 2. What should the first CLI refresh command be named, and what exact summary
    should it print for LLM/maintainer review?
 3. What scoring signals should search ranking expose after the first trial?
+4. What source-navigation interface best serves Quran verses, dua/ziyarat line
+   groups, hadith chapters, and future stanza/chorus-based works without
+   leaking Wilayah Presenter playlist semantics into the corpus API?
 
 Ask the user only if the source choice changes religious meaning, public
 positioning, cost, or scope. Do not block implementation merely because several
@@ -662,15 +729,15 @@ domain change is required for Phase 2.
 ## User Decisions Captured
 
 - A public Shia corpus API is a real product goal, but much later.
-- Phase 2 should prove the model with a dua and at least some Thaqalayn hadith
-  coverage.
-- The first dua/ziyarat proof should be Ziyarat Ashura because it is not too
-  long, has instructions, and is well documented.
+- Phase 2 should prove the model with a dua/ziyarat and at least some
+  Thaqalayn hadith coverage.
+- The first dua/ziyarat proof should be all of Ziyarat Ashura because it is not
+  too long, has instructions, and is well documented.
 - Ziyarat Ashura should use duas.org as the Phase 2 source and include Arabic,
   English, and transliteration.
 - Ziyarat/dua works should support optional informational/context material for
   users who want to learn more later.
-- The first hadith proof should use a small scrubbed Al-Kafi sample via
+- The first hadith proof should use a full scrubbed Al-Kafi chapter via
   Thaqalayn because it tests series, volume, book, chapter/section, and hadith
   hierarchy.
 - The Al-Kafi sample should be intentionally hierarchical rather than chosen
@@ -684,6 +751,9 @@ domain change is required for Phase 2.
 - Stable ids should be human-readable where possible.
 - Corpus works should support source navigation, but playlist navigation remains
   a Wilayah Presenter frontend/session concern.
+- The presenter mode should evolve from Quran Browse Mode into Browse Mode
+  backed by `source-browse` semantics, where next/previous follows the current
+  source/work sequence unless the operator explicitly enters Playlist Mode.
 - Translations need first-class language/source/translator metadata.
 - Transliteration should be treated as a translation-like parallel layer, while
   keeping a distinct role/type.
