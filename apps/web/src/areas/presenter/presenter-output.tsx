@@ -1,5 +1,8 @@
+import { useMemo } from 'react'
+
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
+import { useLocalCustomContentLibrary } from '../custom-content'
 import { OutputFrame } from './components'
 import {
   usePhaseOneContentLibrary,
@@ -8,7 +11,15 @@ import {
 } from './hooks'
 
 export function PresenterOutput() {
-  const contentLibrary = usePhaseOneContentLibrary()
+  const phaseOneContentLibrary = usePhaseOneContentLibrary()
+  const customContentLibrary = useLocalCustomContentLibrary()
+  const contentLibrary = useMemo(
+    () => ({
+      ...phaseOneContentLibrary,
+      items: [...phaseOneContentLibrary.items, ...customContentLibrary.items],
+    }),
+    [customContentLibrary.items, phaseOneContentLibrary],
+  )
   const presenter = usePresenterSession(contentLibrary)
   usePresenterHotkeys(presenter)
   const activeContent = presenter.activeContent

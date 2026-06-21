@@ -1,6 +1,6 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 1 complete; Phase 2 complete
+Status: Phase 1 complete; Phase 2 complete; Phase 2.5/3 local flows implemented
 Owner scope: personal open-source project
 Last updated: 2026-06-21
 
@@ -296,9 +296,9 @@ Phase 2 should start from `main` with the corpus/API-shaped data layer. It must
 keep Phase 1 presenter behavior intact while moving content lookup/search
 behind source-agnostic corpus contracts.
 
-After Phase 2, add a small Phase 2.5 feedback loop before the next large
-feature phase. The goal is to make beta feedback visible to the maintainer and
-future LLM agents while the app is still changing quickly.
+After Phase 2, Phase 2.5 and Phase 3 added local-first beta feedback, custom
+content, templates, and mixed-source presentation flows. Before Phase 4 starts,
+the project should finish Phase 3 validation with a mock run and search polish.
 
 ### Phase 0: Foundation And Guardrails
 
@@ -435,6 +435,8 @@ Success criteria:
 
 ### Phase 2.5: Feedback And Bug Intake
 
+Status: local intake implemented; remote provider destination deferred.
+
 Goal: give beta users a low-friction way to report bugs and send product
 feedback from inside the app, so issues are not lost in texts, calls, or mosque
 group chats.
@@ -484,6 +486,9 @@ Success criteria:
 - feedback intake works before full accounts/workspaces are required
 
 ### Phase 3: Custom Text, Templates, Hadith, Dua, Ziyarat
+
+Status: local-first custom text/templates and static hadith/dua/ziyarat flows
+implemented; search polish and closeout validation are the pre-Phase-4 gate.
 
 Goal: make the app useful beyond Quran verses.
 

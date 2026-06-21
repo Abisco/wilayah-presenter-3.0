@@ -1,6 +1,6 @@
 # Phase 2.5: Feedback And Bug Intake
 
-Status: planned
+Status: local implementation shipped; remote provider deferred
 Owner: personal open-source project
 Date: 2026-06-21
 
@@ -10,6 +10,20 @@ Add a small, reliable feedback loop so beta users can submit bugs and product
 feedback from inside Wilayah Presenter. The reports should be easy for the
 project owner to read and easy for a future LLM agent to summarize into tasks,
 without turning this into a full support desk or requiring accounts/workspaces.
+
+## Implementation Status
+
+The local/dev intake path has shipped. Users can open the feedback dialog from
+the operator header, choose bug or feedback, submit a report, and continue
+presenting without a remote provider dependency.
+
+Still deferred:
+
+- real remote destination, such as Notion, Supabase, email/webhook, or GitHub
+  Issues
+- screenshot attachments
+- spam/abuse handling for anonymous public beta reports
+- final privacy wording for maintainer and AI-assisted review
 
 ## Non-Goals
 
