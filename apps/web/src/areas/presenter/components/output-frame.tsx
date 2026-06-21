@@ -36,7 +36,7 @@ const panelChrome: Record<OutputLookKind, string> = {
   'transparent-key':
     'w-full px-6 py-5 text-center text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]',
   'alert-banner':
-    'max-w-[1160px] rounded-compact border border-black/20 bg-saffron px-8 py-4 text-center text-ink shadow-2xl',
+    'grid min-h-[112px] w-full max-w-[1160px] place-items-center rounded-compact border border-black/20 bg-saffron px-10 py-5 text-center text-ink shadow-2xl',
 }
 
 export function OutputFrame({
@@ -81,6 +81,22 @@ function OutputLines({
 }) {
   return (
     <div className="grid w-full gap-3">
+      {lines.announcements.map((line) => (
+        <p
+          className="font-bold leading-tight text-ink"
+          dir={line.direction === 'auto' ? undefined : line.direction}
+          key={line.id}
+          lang={line.language}
+          style={createFontSizeStyle(
+            Math.max(display.translationFontSize + 10, 48),
+            textScale,
+            display.minimumAutoResizeFontSize,
+          )}
+        >
+          {line.text}
+        </p>
+      ))}
+
       {lines.arabic.map((line) => (
         <p
           className="font-arabic font-semibold leading-tight"
@@ -99,6 +115,22 @@ function OutputLines({
               {line.referenceMarker}
             </span>
           ) : null}
+        </p>
+      ))}
+
+      {lines.primary.map((line) => (
+        <p
+          className="font-bold leading-snug text-[#f6e7bc]"
+          dir={line.direction === 'auto' ? undefined : line.direction}
+          key={line.id}
+          lang={line.language}
+          style={createFontSizeStyle(
+            display.translationFontSize,
+            textScale,
+            display.minimumAutoResizeFontSize,
+          )}
+        >
+          {line.text}
         </p>
       ))}
 
@@ -123,6 +155,18 @@ function OutputLines({
         </p>
       ))}
 
+      {lines.instructions.map((line) => (
+        <p
+          className="rounded-compact bg-saffron/15 px-4 py-2 font-semibold text-saffron"
+          dir={line.direction === 'auto' ? undefined : line.direction}
+          key={line.id}
+          lang={line.language}
+          style={createScaledFontSizeStyle(22)}
+        >
+          {line.text}
+        </p>
+      ))}
+
       {lines.metadata.map((line) => (
         <p
           className="font-semibold text-white/70"
@@ -132,7 +176,6 @@ function OutputLines({
           {line.text}
         </p>
       ))}
-
     </div>
   )
 }

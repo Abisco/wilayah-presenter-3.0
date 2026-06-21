@@ -1,4 +1,9 @@
-import type { ContentItem, OutputLook, OutputLookKind, RenderBlock } from '@wilayah/domain'
+import type {
+  ContentItem,
+  OutputLook,
+  OutputLookKind,
+  RenderBlock,
+} from '@wilayah/domain'
 
 export interface PresentationFrame {
   contentId: string
@@ -102,34 +107,6 @@ function segmentToRenderBlock(
   contentKind: ContentItem['kind'],
   referenceMetadata: ReferenceMetadata,
 ): RenderBlock {
-  if (segment.role === 'primary' && segment.direction === 'rtl') {
-    return {
-      type: 'arabicLine',
-      id: segment.id,
-      text: segment.text,
-      language: segment.language,
-      direction: 'rtl',
-      ...(referenceMetadata.arabicReferenceMarker
-        ? { referenceMarker: referenceMetadata.arabicReferenceMarker }
-        : {}),
-      ...(segment.style ? { style: segment.style } : {}),
-    }
-  }
-
-  if (segment.role === 'translation') {
-    return {
-      type: 'translationLine',
-      id: segment.id,
-      text: segment.text,
-      language: segment.language,
-      direction: segment.direction,
-      ...(referenceMetadata.translationReferenceLabel
-        ? { referenceLabel: referenceMetadata.translationReferenceLabel }
-        : {}),
-      ...(segment.style ? { style: segment.style } : {}),
-    }
-  }
-
   if (segment.role === 'transliteration') {
     return {
       type: 'transliterationLine',
@@ -152,13 +129,52 @@ function segmentToRenderBlock(
     }
   }
 
-  if (contentKind === 'announcement') {
+  if (contentKind === 'announcement' && segment.role === 'primary') {
     return {
       type: 'announcementText',
       id: segment.id,
       text: segment.text,
       language: segment.language,
       direction: segment.direction,
+      ...(segment.style ? { style: segment.style } : {}),
+    }
+  }
+
+  if (segment.role === 'primary' && segment.direction === 'rtl') {
+    return {
+      type: 'arabicLine',
+      id: segment.id,
+      text: segment.text,
+      language: segment.language,
+      direction: 'rtl',
+      ...(referenceMetadata.arabicReferenceMarker
+        ? { referenceMarker: referenceMetadata.arabicReferenceMarker }
+        : {}),
+      ...(segment.style ? { style: segment.style } : {}),
+    }
+  }
+
+  if (segment.role === 'primary') {
+    return {
+      type: 'primaryLine',
+      id: segment.id,
+      text: segment.text,
+      language: segment.language,
+      direction: segment.direction,
+      ...(segment.style ? { style: segment.style } : {}),
+    }
+  }
+
+  if (segment.role === 'translation') {
+    return {
+      type: 'translationLine',
+      id: segment.id,
+      text: segment.text,
+      language: segment.language,
+      direction: segment.direction,
+      ...(referenceMetadata.translationReferenceLabel
+        ? { referenceLabel: referenceMetadata.translationReferenceLabel }
+        : {}),
       ...(segment.style ? { style: segment.style } : {}),
     }
   }

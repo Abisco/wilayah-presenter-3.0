@@ -4,8 +4,11 @@ import type { PresentationFrame } from '@wilayah/presenter'
 import type { PresenterDisplaySettings } from '../services'
 
 export interface VisibleOutputLines {
+  announcements: readonly Extract<RenderBlock, { type: 'announcementText' }>[]
   arabic: readonly Extract<RenderBlock, { type: 'arabicLine' }>[]
+  primary: readonly Extract<RenderBlock, { type: 'primaryLine' }>[]
   translations: readonly Extract<RenderBlock, { type: 'translationLine' }>[]
+  instructions: readonly Extract<RenderBlock, { type: 'instruction' }>[]
   metadata: readonly Extract<RenderBlock, { type: 'metadata' }>[]
   workIdentity: readonly Extract<RenderBlock, { type: 'workIdentity' }>[]
 }
@@ -15,18 +18,30 @@ export function getVisibleLines(
   display: PresenterDisplaySettings,
 ): VisibleOutputLines {
   return {
+    announcements: blocks.filter(
+      (block): block is Extract<RenderBlock, { type: 'announcementText' }> =>
+        block.type === 'announcementText',
+    ),
     arabic: display.showArabic
       ? blocks.filter(
           (block): block is Extract<RenderBlock, { type: 'arabicLine' }> =>
             block.type === 'arabicLine',
         )
       : [],
+    primary: blocks.filter(
+      (block): block is Extract<RenderBlock, { type: 'primaryLine' }> =>
+        block.type === 'primaryLine',
+    ),
     translations: display.showTranslation
       ? blocks.filter(
           (block): block is Extract<RenderBlock, { type: 'translationLine' }> =>
             block.type === 'translationLine',
         )
       : [],
+    instructions: blocks.filter(
+      (block): block is Extract<RenderBlock, { type: 'instruction' }> =>
+        block.type === 'instruction',
+    ),
     metadata: blocks.filter(
       (block): block is Extract<RenderBlock, { type: 'metadata' }> =>
         block.type === 'metadata',
@@ -48,8 +63,11 @@ export function getBoundedTextScale(
 
   const visibleLines = getVisibleLines(frame.blocks, display)
   const visibleTextLength = [
+    ...visibleLines.announcements,
     ...visibleLines.arabic,
+    ...visibleLines.primary,
     ...visibleLines.translations,
+    ...visibleLines.instructions,
     ...visibleLines.metadata,
     ...visibleLines.workIdentity,
   ].reduce((total, block) => {
@@ -66,9 +84,7 @@ export function getBoundedTextScale(
   }, 0)
   const smallestConfiguredFontSize = Math.min(
     display.showArabic ? display.arabicFontSize : Number.POSITIVE_INFINITY,
-    display.showTranslation
-      ? display.translationFontSize
-      : Number.POSITIVE_INFINITY,
+    display.showTranslation ? display.translationFontSize : Number.POSITIVE_INFINITY,
   )
   const configuredMinimum = clamp(
     display.minimumAutoResizeFontSize,

@@ -42,7 +42,10 @@ export interface UsePresenterSessionResult {
   setDisplay: (display: Partial<PresenterDisplaySettings>) => void
   setMode: (mode: PresenterMode) => void
   presentContentNow: (content: ContentItem) => void
-  addContentToQueue: (content: ContentItem) => void
+  addContentToQueue: (
+    content: ContentItem,
+    options?: { outputLookOverride?: OutputLookKind },
+  ) => void
   removeEntry: (entryId: string) => void
   selectEntry: (index: number) => void
   next: () => void
@@ -148,16 +151,22 @@ export function usePresenterSession(
     setState((current) => presentSourceBrowseContent(current, content.id))
   }, [])
 
-  const addContentToQueue = useCallback((content: ContentItem) => {
-    setState((current) =>
-      addQueueEntry(
-        current,
-        createQueueEntryFromContent(content, {
-          id: `queue:${content.id}:${Date.now()}`,
-        }),
-      ),
-    )
-  }, [])
+  const addContentToQueue = useCallback(
+    (content: ContentItem, options: { outputLookOverride?: OutputLookKind } = {}) => {
+      setState((current) =>
+        addQueueEntry(
+          current,
+          createQueueEntryFromContent(content, {
+            id: `queue:${content.id}:${Date.now()}`,
+            ...(options.outputLookOverride
+              ? { outputLookOverride: options.outputLookOverride }
+              : {}),
+          }),
+        ),
+      )
+    },
+    [],
+  )
 
   const removeEntry = useCallback((entryId: string) => {
     setState((current) => removeQueueEntry(current, entryId))

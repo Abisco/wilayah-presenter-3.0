@@ -315,6 +315,12 @@ function withPlaylistSelection(
       queue,
       activeIndex,
       selectedContentId: activeEntry.contentId,
+      display: activeEntry.outputLookOverride
+        ? {
+            ...state.display,
+            outputLook: activeEntry.outputLookOverride,
+          }
+        : state.display,
     }
   }
 

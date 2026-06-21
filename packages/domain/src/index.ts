@@ -178,6 +178,14 @@ export type RenderBlock =
       style?: TextStyle
     }
   | {
+      type: 'primaryLine'
+      id: string
+      text: string
+      language: string
+      direction: TextDirection
+      style?: TextStyle
+    }
+  | {
       type: 'translationLine'
       id: string
       text: string

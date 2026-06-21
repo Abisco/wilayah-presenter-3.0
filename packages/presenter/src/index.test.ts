@@ -52,4 +52,38 @@ describe('presenter frame builder', () => {
     ])
     expect(validateFrameForLiveOutput(frame)).toEqual([])
   })
+
+  it('keeps non-RTL primary text as a first-class render line', () => {
+    const content: ContentItem = {
+      id: 'custom_1',
+      kind: 'custom_text',
+      title: 'Lecture note',
+      segments: [
+        createTextSegment({
+          id: 'primary',
+          role: 'primary',
+          text: 'Please move forward to make room.',
+          language: 'en',
+        }),
+      ],
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-19T00:00:00.000Z',
+      updatedAt: '2026-06-19T00:00:00.000Z',
+    }
+
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+
+    expect(frame.blocks.map((block) => block.type)).toEqual([
+      'primaryLine',
+      'sourceCitation',
+    ])
+  })
 })
