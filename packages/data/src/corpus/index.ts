@@ -13,7 +13,19 @@ export {
   defaultQuranCorpusAccess,
   quranVerseToCorpusItem,
 } from './quran-corpus-repository'
-export { createAlKafiHadithFixture, createZiyaratAshuraFixture } from './fixtures'
+export {
+  createCompositeCorpusRepository,
+  createInMemoryCorpusRepository,
+  defaultCorpusSearchRankingPolicy,
+  rankCorpusSearchResults,
+} from './corpus-search'
+export type { CorpusSearchRankingPolicy } from './corpus-search'
+export {
+  createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
+  createZiyaratAshuraFixture,
+  createZiyaratAshuraFixtures,
+} from './fixtures'
 
 export function filterVisibleCorpusWorks(
   works: readonly CorpusWork[],
