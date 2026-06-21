@@ -91,6 +91,23 @@ describe('custom content template library', () => {
     ).toEqual([savedFromBuiltIn.id, savedTemplate.id])
   })
 
+  it('removes saved templates without removing built-in starters', () => {
+    const storage = createMemoryStorage()
+    const library = createLocalCustomContentTemplateLibrary(storage)
+    const savedTemplate = library.save({
+      title: 'My parking template',
+      input: templateInput,
+    })
+
+    library.remove(starterCustomContentTemplates[0]!.id)
+    library.remove(savedTemplate.id)
+
+    expect(readLocalCustomContentTemplates(storage)).toEqual([])
+    expect(library.list().map((template) => template.id)).toEqual(
+      starterCustomContentTemplates.map((template) => template.id),
+    )
+  })
+
   it('ignores malformed stored templates', () => {
     const storage = createMemoryStorage({
       [customContentTemplateStorageKey]: JSON.stringify([

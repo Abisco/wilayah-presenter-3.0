@@ -10,6 +10,7 @@ import {
 
 export interface UseLocalCustomContentTemplatesResult {
   templates: readonly CustomContentTemplate[]
+  deleteTemplate: (id: string) => void
   saveTemplate: (
     input: CustomContentTemplateInput,
     options?: CustomContentTemplateSaveOptions,
@@ -41,7 +42,17 @@ export function useLocalCustomContentTemplates(): UseLocalCustomContentTemplates
     return template
   }
 
+  function deleteTemplate(id: string): void {
+    if (!library) {
+      throw new Error('Local custom template storage is unavailable.')
+    }
+
+    library.remove(id)
+    setTemplates(library.list())
+  }
+
   return {
+    deleteTemplate,
     saveTemplate,
     templates,
   }

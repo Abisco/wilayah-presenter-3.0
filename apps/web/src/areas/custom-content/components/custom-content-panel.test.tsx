@@ -41,7 +41,7 @@ describe('CustomContentPanel', () => {
     expect(html).toContain('Note')
     expect(html).toContain('More options')
     expect(html).toContain('Alert banner')
-    expect(html).toContain('Save as new')
+    expect(html).toContain('Save this draft as a quick start')
     expect(html).toContain('Present')
   })
 })

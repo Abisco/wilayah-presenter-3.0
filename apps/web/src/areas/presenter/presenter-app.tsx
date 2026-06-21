@@ -135,6 +135,12 @@ const builtInBackgroundAssetById = new Map(
   builtInBackgroundAssets.map((asset) => [asset.id, asset]),
 )
 
+const searchResultInteraction: {
+  closePopoverAfterAddToPlaylist: boolean
+} = {
+  closePopoverAfterAddToPlaylist: true,
+}
+
 export function PresenterApp() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const customContentLibrary = useLocalCustomContentLibrary()
@@ -156,7 +162,7 @@ export function PresenterApp() {
   )
   const presenter = usePresenterSession(contentLibrary)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const searchFilterMenuRef = useRef<HTMLDivElement>(null)
+  const searchInteractionRef = useRef<HTMLDivElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
@@ -219,7 +225,7 @@ export function PresenterApp() {
     function handlePointerDown(event: PointerEvent): void {
       if (
         event.target instanceof Node &&
-        !searchFilterMenuRef.current?.contains(event.target)
+        !searchInteractionRef.current?.contains(event.target)
       ) {
         setSearchFilterMenuOpen(false)
       }
@@ -229,6 +235,25 @@ export function PresenterApp() {
 
     return () => document.removeEventListener('pointerdown', handlePointerDown)
   }, [searchFilterMenuOpen])
+
+  useEffect(() => {
+    if (!searchOpen) {
+      return
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (
+        event.target instanceof Node &&
+        !searchInteractionRef.current?.contains(event.target)
+      ) {
+        setSearchOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+
+    return () => document.removeEventListener('pointerdown', handlePointerDown)
+  }, [searchOpen])
 
   useEffect(() => {
     let active = true
@@ -270,6 +295,9 @@ export function PresenterApp() {
     presenter.addContentToQueue(result)
     showOperatorPanel('playlist')
     setSearchFilterMenuOpen(false)
+    if (searchResultInteraction.closePopoverAfterAddToPlaylist) {
+      setSearchOpen(false)
+    }
     searchInputRef.current?.blur()
   }
 
@@ -278,8 +306,9 @@ export function PresenterApp() {
   }
 
   function setPresentationMode(mode: 'playlist' | 'source-browse'): void {
+    showOperatorPanel(mode === 'playlist' ? 'playlist' : 'context')
+
     if (mode === 'playlist' && presenter.state.queue.length === 0) {
-      showOperatorPanel('playlist')
       return
     }
 
@@ -404,7 +433,11 @@ export function PresenterApp() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 justify-self-start lg:justify-self-end">
-            <ModeToggle mode={presenter.state.mode} onModeChange={setPresentationMode} />
+            <ModeToggle
+              hasTemporaryContent={presenter.hasTemporaryContent}
+              mode={presenter.state.mode}
+              onModeChange={setPresentationMode}
+            />
             <Button
               intent="success"
               onClick={() => presenter.openOutputWindow()}
@@ -426,9 +459,10 @@ export function PresenterApp() {
               open={searchSectionOpen}
               title="Find and present"
             >
-              <div className="relative mt-4" ref={searchFilterMenuRef}>
+              <div className="relative mt-4" ref={searchInteractionRef}>
                 <TextField
                   ref={searchInputRef}
+                  className={searchTerm ? 'pr-24' : undefined}
                   label="Reference, title, or text"
                   leading={<Search aria-hidden="true" size={18} />}
                   onChange={(event) => {
@@ -439,18 +473,41 @@ export function PresenterApp() {
                   }}
                   onFocus={() => setSearchOpen(Boolean(searchTerm.trim()))}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Try 36, Yasin, Ashura, knowledge, or worthy entrance"
+                  placeholder={
+                    'Try searching 2:1, Baqarah, Ashura, Al-Kafi or even "Knowledge"'
+                  }
                   trailing={
-                    <button
-                      aria-expanded={searchFilterMenuOpen}
-                      aria-label={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
-                      className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-soft text-muted transition-colors hover:border-saffron hover:bg-saffron/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-                      onClick={() => setSearchFilterMenuOpen((open) => !open)}
-                      title={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
-                      type="button"
-                    >
-                      <SlidersHorizontal aria-hidden="true" size={16} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      {searchTerm ? (
+                        <button
+                          aria-label="Clear search"
+                          className="grid size-8 cursor-pointer place-items-center rounded-compact border border-transparent text-muted transition-colors hover:border-line hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                          onClick={() => {
+                            setSearchTerm('')
+                            setSearchOpen(false)
+                            setSearchFilterMenuOpen(false)
+                            setFocusedSearchIndex(0)
+                            window.requestAnimationFrame(() =>
+                              searchInputRef.current?.focus(),
+                            )
+                          }}
+                          title="Clear search"
+                          type="button"
+                        >
+                          <X aria-hidden="true" size={16} />
+                        </button>
+                      ) : null}
+                      <button
+                        aria-expanded={searchFilterMenuOpen}
+                        aria-label={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
+                        className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-soft text-muted transition-colors hover:border-saffron hover:bg-saffron/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                        onClick={() => setSearchFilterMenuOpen((open) => !open)}
+                        title={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
+                        type="button"
+                      >
+                        <SlidersHorizontal aria-hidden="true" size={16} />
+                      </button>
+                    </div>
                   }
                   value={searchTerm}
                 />
@@ -466,72 +523,75 @@ export function PresenterApp() {
                     }}
                   />
                 ) : null}
-              </div>
 
-              {searchOpen && searchResults.length ? (
-                <div
-                  className="absolute left-4 right-4 top-[calc(100%-12px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl"
-                  data-mobile-search-results="true"
-                >
-                  {searchResults.map((result, index) => {
-                    const focused = index === focusedSearchIndex
+                {searchOpen && searchResults.length ? (
+                  <div
+                    className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl"
+                    data-mobile-search-results="true"
+                  >
+                    {searchResults.map((result, index) => {
+                      const focused = index === focusedSearchIndex
 
-                    return (
-                      <div
-                        className={[
-                          'grid gap-3 rounded-compact border p-3 transition sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
-                          'hover:border-saffron hover:bg-soft',
-                          focused ? 'border-saffron bg-soft' : 'border-transparent',
-                        ].join(' ')}
-                        key={result.item.id}
-                        onMouseEnter={() => setFocusedSearchIndex(index)}
-                      >
-                        <button
-                          className="min-w-0 cursor-pointer text-left"
-                          onClick={() => presentSearchResult(result.item)}
-                          onFocus={() => setFocusedSearchIndex(index)}
-                          type="button"
+                      return (
+                        <div
+                          className={[
+                            'grid gap-3 rounded-compact border p-3 transition sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
+                            'hover:border-saffron hover:bg-soft',
+                            focused ? 'border-saffron bg-soft' : 'border-transparent',
+                          ].join(' ')}
+                          data-search-result-id={result.item.id}
+                          key={result.item.id}
+                          onMouseEnter={() => setFocusedSearchIndex(index)}
                         >
-                          <SearchResultMeta item={result.item} />
-                          <h2 className="mt-1 truncate text-sm font-bold">
-                            <HighlightedText
-                              query={normalizedSearchTerm}
-                              text={result.item.title}
-                            />
-                          </h2>
-                          <p className="mt-1 line-clamp-2 text-sm text-muted">
-                            <HighlightedText
-                              query={normalizedSearchTerm}
-                              text={getContentSummary(result.item)}
-                            />
-                          </p>
-                        </button>
-                        <div className="flex gap-2 sm:justify-end">
-                          <Button
-                            intent="primary"
+                          <button
+                            className="min-w-0 cursor-pointer text-left"
                             onClick={() => presentSearchResult(result.item)}
                             onFocus={() => setFocusedSearchIndex(index)}
-                            size="sm"
-                            title="Present now"
+                            type="button"
                           >
-                            <Play aria-hidden="true" size={14} />
-                            Present
-                          </Button>
-                          <Button
-                            onClick={() => addSearchResult(result.item)}
-                            onFocus={() => setFocusedSearchIndex(index)}
-                            size="sm"
-                            title="Add to playlist"
-                          >
-                            <Plus aria-hidden="true" size={14} />
-                            Add
-                          </Button>
+                            <SearchResultMeta item={result.item} />
+                            <h2 className="mt-1 truncate text-sm font-bold">
+                              <HighlightedText
+                                query={normalizedSearchTerm}
+                                text={result.item.title}
+                              />
+                            </h2>
+                            <p className="mt-1 line-clamp-2 text-sm text-muted">
+                              <HighlightedText
+                                query={normalizedSearchTerm}
+                                text={getContentSummary(result.item)}
+                              />
+                            </p>
+                          </button>
+                          <div className="flex gap-2 sm:justify-end">
+                            <Button
+                              data-search-result-action="present"
+                              intent="primary"
+                              onClick={() => presentSearchResult(result.item)}
+                              onFocus={() => setFocusedSearchIndex(index)}
+                              size="sm"
+                              title="Present now"
+                            >
+                              <Play aria-hidden="true" size={14} />
+                              Present
+                            </Button>
+                            <Button
+                              data-search-result-action="add"
+                              onClick={() => addSearchResult(result.item)}
+                              onFocus={() => setFocusedSearchIndex(index)}
+                              size="sm"
+                              title="Add to playlist"
+                            >
+                              <Plus aria-hidden="true" size={14} />
+                              Add
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              ) : null}
+                      )
+                    })}
+                  </div>
+                ) : null}
+              </div>
             </CollapsibleOperatorSection>
 
             <CollapsibleOperatorSection
@@ -568,6 +628,7 @@ export function PresenterApp() {
                 queue={presenter.state.queue}
                 customContentTemplates={customContentTemplates.templates}
                 onAddCustomContentToPlaylist={addCustomContentToPlaylist}
+                onDeleteCustomTemplate={customContentTemplates.deleteTemplate}
                 onPresentCustomContentNow={presentCustomContentNow}
                 onSaveCustomContent={customContentLibrary.saveContent}
                 onSaveCustomTemplate={customContentTemplates.saveTemplate}
@@ -685,21 +746,25 @@ export function PresenterApp() {
 }
 
 function ModeToggle({
+  hasTemporaryContent,
   mode,
   onModeChange,
 }: {
+  hasTemporaryContent: boolean
   mode: 'playlist' | 'source-browse'
   onModeChange: (mode: 'playlist' | 'source-browse') => void
 }) {
   const options = [
     {
-      icon: <BookOpen aria-hidden="true" size={14} />,
-      label: 'Browse',
+      icon: <BookOpen aria-hidden="true" size={13} />,
+      label: hasTemporaryContent ? 'Return' : 'Browse',
       mode: 'source-browse' as const,
-      title: 'Browse the current source in order',
+      title: hasTemporaryContent
+        ? 'Return to the last Browse position'
+        : 'Browse the current source in order',
     },
     {
-      icon: <ListMusic aria-hidden="true" size={14} />,
+      icon: <ListMusic aria-hidden="true" size={13} />,
       label: 'Playlist',
       mode: 'playlist' as const,
       title: 'Advance through the prepared playlist',
@@ -709,20 +774,24 @@ function ModeToggle({
   return (
     <div
       aria-label="Presentation mode"
-      className="inline-flex rounded-compact border border-line bg-surface p-1"
+      className="inline-flex rounded-compact border border-line bg-surface p-0.5"
       role="group"
     >
       {options.map((option) => {
-        const active = option.mode === mode
+        const active = option.mode === mode && !hasTemporaryContent
+        const temporaryBrowseReturn =
+          hasTemporaryContent && option.mode === 'source-browse'
 
         return (
           <button
             aria-pressed={active}
             className={[
-              'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-compact border px-2 text-[13px] font-semibold transition-colors',
+              'inline-flex h-6 cursor-pointer items-center gap-1 rounded-compact border px-1.5 text-xs font-semibold transition-colors',
               active
                 ? 'border-blue/45 bg-blue/15 text-ink'
-                : 'border-transparent text-muted hover:bg-soft hover:text-ink',
+                : temporaryBrowseReturn
+                  ? 'border-saffron/55 bg-saffron/15 text-ink hover:bg-saffron/20'
+                  : 'border-transparent text-muted hover:bg-soft hover:text-ink',
             ].join(' ')}
             key={option.mode}
             onClick={() => onModeChange(option.mode)}
@@ -939,6 +1008,7 @@ function OperatorSessionPanel({
   onSelect,
   presenter,
   queue,
+  onDeleteCustomTemplate,
 }: {
   activePanel: OperatorPanelTab
   activeIndex: number
@@ -952,6 +1022,7 @@ function OperatorSessionPanel({
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ) => void
+  onDeleteCustomTemplate: (id: string) => void
   onNext: () => void
   onPanelChange: (panel: OperatorPanelTab) => void
   onPrevious: () => void
@@ -971,7 +1042,7 @@ function OperatorSessionPanel({
     <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-4">
       <div
         aria-label="Session panel"
-        className="grid grid-cols-2 gap-2 rounded-compact border border-line bg-soft p-1 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5 sm:grid-cols-4"
         role="group"
       >
         <Button
@@ -981,7 +1052,7 @@ function OperatorSessionPanel({
           size="sm"
           title="Show previous, live, and next"
         >
-          <ArrowRight aria-hidden="true" size={16} />
+          <ArrowRight aria-hidden="true" size={14} />
           Context
         </Button>
         <Button
@@ -991,7 +1062,7 @@ function OperatorSessionPanel({
           size="sm"
           title="Show prepared playlist"
         >
-          <ListMusic aria-hidden="true" size={16} />
+          <ListMusic aria-hidden="true" size={14} />
           Playlist
         </Button>
         <Button
@@ -1001,7 +1072,7 @@ function OperatorSessionPanel({
           size="sm"
           title="Change output settings"
         >
-          <Type aria-hidden="true" size={16} />
+          <Type aria-hidden="true" size={14} />
           Display
         </Button>
         <Button
@@ -1011,7 +1082,7 @@ function OperatorSessionPanel({
           size="sm"
           title="Create announcement or custom text"
         >
-          <FilePlus2 aria-hidden="true" size={16} />
+          <FilePlus2 aria-hidden="true" size={14} />
           Create
         </Button>
       </div>
@@ -1045,6 +1116,7 @@ function OperatorSessionPanel({
         ) : (
           <CustomContentPanel
             onAddToPlaylist={onAddCustomContentToPlaylist}
+            onDeleteTemplate={onDeleteCustomTemplate}
             onPresentNow={onPresentCustomContentNow}
             onSave={onSaveCustomContent}
             onSaveTemplate={onSaveCustomTemplate}

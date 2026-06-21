@@ -6,11 +6,14 @@ import { Button } from '@wilayah/ui/components'
 import {
   Bell,
   ChevronDown,
+  Check,
   FileText,
   MessageSquareText,
   NotebookText,
   Plus,
+  RotateCcw,
   Save,
+  Trash2,
 } from 'lucide-react'
 
 import {
@@ -29,6 +32,7 @@ import type {
 
 export interface CustomContentPanelProps {
   onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onDeleteTemplate?: (id: string) => void
   onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   onSave: (input: CustomContentDraftInput) => ContentItem
   onSaveTemplate?: (
@@ -55,6 +59,7 @@ const initialInput: CustomContentDraftInput = {
 
 export function CustomContentPanel({
   onAddToPlaylist,
+  onDeleteTemplate,
   onPresentNow,
   onSave,
   onSaveTemplate,
@@ -79,12 +84,7 @@ export function CustomContentPanel({
     setInput(cloneCustomContentTemplateInput(template.input))
     setLoadedTemplate(template)
     setFieldErrors({})
-    setStatusMessage({
-      tone: 'info',
-      text: template.builtIn
-        ? `${template.title} loaded. Built-in quick starts cannot be edited directly; save as new to customize it.`
-        : `${template.title} loaded. You can update this saved quick start or save as new.`,
-    })
+    setStatusMessage(null)
   }
 
   function saveTemplate(mode: 'new' | 'update'): void {
@@ -128,6 +128,28 @@ export function CustomContentPanel({
     }
   }
 
+  function deleteLoadedTemplate(): void {
+    if (!loadedTemplate || loadedTemplate.builtIn || !onDeleteTemplate) {
+      return
+    }
+
+    const deletedTitle = loadedTemplate.title
+
+    onDeleteTemplate(loadedTemplate.id)
+    setLoadedTemplate(null)
+    setStatusMessage({
+      tone: 'info',
+      text: `${deletedTitle} deleted. The draft is still open.`,
+    })
+  }
+
+  function clearDraft(): void {
+    setInput(initialInput)
+    setLoadedTemplate(null)
+    setFieldErrors({})
+    setStatusMessage(null)
+  }
+
   function handleAction(action: SubmitAction): void {
     setFieldErrors({})
     setStatusMessage(null)
@@ -141,8 +163,6 @@ export function CustomContentPanel({
         onAddToPlaylist(item, input.preferredOutputLook)
       }
 
-      setInput(initialInput)
-      setLoadedTemplate(null)
       setStatusMessage({
         tone: 'info',
         text: action === 'present' ? 'Presented.' : 'Added to playlist.',
@@ -177,25 +197,43 @@ export function CustomContentPanel({
           <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
             Quick starts
           </h3>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {templates.map((template) => (
-              <button
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-soft px-2.5 py-1 text-xs font-bold text-ink transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-                key={template.id}
-                onClick={() => applyTemplate(template)}
-                title={
-                  template.builtIn
-                    ? `${template.title} is built in. Load it, edit the draft, then save as new.`
-                    : `${template.title} is saved locally. Load it to update or save as new.`
-                }
-                type="button"
-              >
-                <span>{template.title}</span>
-                <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted">
-                  {template.builtIn ? 'Built-in' : 'Saved'}
-                </span>
-              </button>
-            ))}
+          <div className="flex gap-1 overflow-x-auto pb-1">
+            {templates.map((template) => {
+              const selected = loadedTemplate?.id === template.id
+
+              return (
+                <button
+                  aria-pressed={selected}
+                  className={[
+                    'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+                    selected
+                      ? 'border-ink bg-ink text-surface'
+                      : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
+                  ].join(' ')}
+                  key={template.id}
+                  onClick={() => applyTemplate(template)}
+                  title={
+                    template.builtIn
+                      ? `${template.title} is built in. Load it, edit the draft, then save as new.`
+                      : `${template.title} is saved locally. Load it to update or save as new.`
+                  }
+                  type="button"
+                >
+                  {selected ? <Check aria-hidden="true" size={12} /> : null}
+                  <span>{template.title}</span>
+                  <span
+                    className={[
+                      'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
+                      selected
+                        ? 'bg-surface/15 text-surface/75'
+                        : 'bg-surface text-muted',
+                    ].join(' ')}
+                  >
+                    {template.builtIn ? 'Built-in' : 'Saved'}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </section>
       ) : null}
@@ -207,7 +245,7 @@ export function CustomContentPanel({
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Type</p>
         <div
           aria-label="Content type"
-          className="grid grid-cols-3 gap-1.5 rounded-compact border border-line bg-soft p-1"
+          className="grid grid-cols-3 gap-1 rounded-compact border border-line bg-soft p-0.5"
           role="group"
         >
           <KindButton
@@ -260,44 +298,77 @@ export function CustomContentPanel({
             Text
           </label>
           <div className="flex flex-wrap justify-end gap-1.5">
+            <Button onClick={clearDraft} size="sm" title="Clear draft" type="button">
+              <RotateCcw aria-hidden="true" size={15} />
+              Clear
+            </Button>
             <Button onClick={() => handleAction('add')} size="sm" type="button">
               <Plus aria-hidden="true" size={17} />
-              Add
+              Add to playlist
             </Button>
-            {onSaveTemplate ? (
-              <>
-                {loadedTemplate && !loadedTemplate.builtIn ? (
-                  <Button
-                    onClick={() => saveTemplate('update')}
-                    size="sm"
-                    title="Update this saved quick start"
-                    type="button"
-                  >
-                    <Save aria-hidden="true" size={17} />
-                    Update saved
-                  </Button>
-                ) : null}
-                <Button
-                  onClick={() => saveTemplate('new')}
-                  size="sm"
-                  title={
-                    loadedTemplate?.builtIn
-                      ? 'Built-in quick starts cannot be edited directly. This saves your own copy.'
-                      : 'Save this as a new quick start.'
-                  }
-                  type="button"
-                >
-                  <Save aria-hidden="true" size={17} />
-                  Save as new
-                </Button>
-              </>
-            ) : null}
             <Button intent="success" size="sm" type="submit">
               <MessageSquareText aria-hidden="true" size={17} />
               Present
             </Button>
           </div>
         </div>
+        {onSaveTemplate ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-compact border border-line bg-soft px-2 py-1.5">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-ink">
+                {loadedTemplate
+                  ? `Quick start: ${loadedTemplate.title}`
+                  : 'Save this draft as a quick start'}
+              </p>
+              <p className="text-[11px] font-semibold text-muted">
+                {loadedTemplate?.builtIn
+                  ? 'Built-in and locked. Save a copy to customize.'
+                  : loadedTemplate
+                    ? 'Saved locally. You can update or delete it.'
+                    : 'Reusable announcements stay on this device for now.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              {loadedTemplate && !loadedTemplate.builtIn ? (
+                <Button
+                  onClick={() => saveTemplate('update')}
+                  size="sm"
+                  title="Update this saved quick start"
+                  type="button"
+                >
+                  <Save aria-hidden="true" size={15} />
+                  Update
+                </Button>
+              ) : null}
+              <Button
+                intent="quiet"
+                onClick={() => saveTemplate('new')}
+                size="sm"
+                title={
+                  loadedTemplate?.builtIn
+                    ? 'Built-in quick starts cannot be edited directly. This saves your own copy.'
+                    : 'Save this as a new quick start.'
+                }
+                type="button"
+              >
+                <Save aria-hidden="true" size={15} />
+                {loadedTemplate ? 'Save copy' : 'Save'}
+              </Button>
+              {loadedTemplate && !loadedTemplate.builtIn && onDeleteTemplate ? (
+                <Button
+                  aria-label={`Delete ${loadedTemplate.title}`}
+                  intent="quiet"
+                  onClick={deleteLoadedTemplate}
+                  size="icon"
+                  title={`Delete ${loadedTemplate.title}`}
+                  type="button"
+                >
+                  <Trash2 aria-hidden="true" size={15} />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
         <textarea
           id="custom-content-primary-text"
           className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
@@ -393,7 +464,7 @@ function KindButton({
     <button
       aria-pressed={active}
       className={[
-        'flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-compact border px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        'flex h-6 cursor-pointer items-center justify-center gap-1 rounded-compact border px-1.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
         active
           ? 'border-ink bg-ink text-surface'
           : 'border-transparent text-muted hover:bg-surface hover:text-ink',
