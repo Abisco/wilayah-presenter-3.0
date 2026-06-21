@@ -12,10 +12,13 @@ Every phase must have a checked-in plan before implementation starts.
   corpus internals before hadith/dua/deck expansion.
 - `phase-2-implementation-report.md`: completion summary for the static
   no-database Phase 2 corpus foundation stack.
-- `phase-2-5-feedback-intake.md`: planned lightweight bug and feedback intake
-  loop for beta users before heavier Phase 3 work.
-- `phase-3-custom-text-hadith-dua.md`: planned local-first custom text,
-  templates, hadith, dua, and ziyarat workflow phase.
+- `phase-2-5-feedback-intake.md`: local feedback intake has shipped; remote
+  provider setup remains deferred.
+- `phase-3-custom-text-hadith-dua.md`: local-first custom text, templates,
+  hadith, dua, and ziyarat flows have shipped; search polish and closeout
+  validation gate Phase 4.
+- `phase-3-implementation-report.md`: implementation summary and validation
+  evidence for the local Phase 3 stack.
 
 ## Required Flow
 

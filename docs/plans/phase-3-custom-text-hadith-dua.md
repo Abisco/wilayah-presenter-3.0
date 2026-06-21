@@ -1,6 +1,6 @@
 # Phase 3: Custom Text, Templates, Hadith, Dua, Ziyarat
 
-Status: planned
+Status: local implementation shipped; search polish and closeout validation pending
 Owner: personal open-source project
 Date: 2026-06-21
 
@@ -11,6 +11,26 @@ announcement templates, lecture notes, and first-class presentation workflows
 for the Phase 2 hadith and dua/ziyarat corpus. This phase should prove that a
 single live queue can mix Quran, announcements, hadith, dua, and ziyarat without
 turning the operator page back into a dense control booth.
+
+## Implementation Status
+
+The local-first Phase 3 stack has shipped for:
+
+- local custom content library
+- compact Create tab
+- built-in announcement templates
+- local saved templates
+- custom content presentation and playlist insertion
+- static Quran, Ziyarat Ashura, and Al-Kafi corpus search/presentation through
+  the Phase 2 corpus adapter
+- local feedback intake from Phase 2.5
+
+Before Phase 4 begins, the phase needs:
+
+- `pnpm mock-run:phase3` validation
+- search UI polish for source labels, filters, and more intentional ranking
+- a closeout decision that remote Thaqalayn, remote feedback, auth/workspaces,
+  and database storage remain deferred
 
 ## Phase Entry Gate
 
