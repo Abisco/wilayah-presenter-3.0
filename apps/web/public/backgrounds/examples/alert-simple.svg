@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Generated simple alert background">
+  <defs>
+    <linearGradient id="alert" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff7e8"/>
+      <stop offset=".62" stop-color="#f2d8af"/>
+      <stop offset="1" stop-color="#e9925b"/>
+    </linearGradient>
+    <pattern id="grid" width="120" height="120" patternUnits="userSpaceOnUse">
+      <path d="M0 60H120M60 0V120" stroke="#69301d" stroke-opacity=".07" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#alert)"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <path d="M0 710h1920v370H0Z" fill="#fffaf0" fill-opacity=".50"/>
+  <path d="M160 210h420v56H160zm0 108h700v38H160zm0 78h560v38H160z" fill="#1f2428" fill-opacity=".08"/>
+  <path d="M1370 180h280v280h-280z" fill="none" stroke="#1f2428" stroke-opacity=".10" stroke-width="24"/>
+  <path d="M1418 320h184" stroke="#d95d39" stroke-opacity=".40" stroke-width="28" stroke-linecap="round"/>
+</svg>

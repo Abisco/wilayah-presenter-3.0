@@ -286,6 +286,9 @@ Asset rules:
 - store source/credit/license metadata even if attribution is not displayed
 - store hosted URLs in the app manifest; do not check image binaries into the
   repo for routine Phase 4 work
+- while Cloudflare asset hosting is not ready, generated local examples may live
+  under `apps/web/public/backgrounds/examples` with `local-example` storage and
+  clear source metadata
 - recommended hosting: Cloudflare R2 with a public custom domain such as
   `assets.wilayahpresenter.com` or `static.wilayahpresenter.com`
 - optimize assets for web delivery before upload
