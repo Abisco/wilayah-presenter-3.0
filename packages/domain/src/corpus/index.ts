@@ -1,9 +1,4 @@
-import type {
-  ModerationState,
-  OutputLookKind,
-  SourceKind,
-  TextDirection,
-} from '../index'
+import type { ModerationState, OutputLookKind, SourceKind, TextDirection } from '../index'
 
 export type CorpusId = string & { readonly __brand: 'CorpusId' }
 
@@ -51,12 +46,7 @@ export const corpusLineRoles = [
 
 export type CorpusLineRole = (typeof corpusLineRoles)[number]
 
-export const corpusTextEmphasisKinds = [
-  'highlight',
-  'color',
-  'strong',
-  'soft',
-] as const
+export const corpusTextEmphasisKinds = ['highlight', 'color', 'strong', 'soft'] as const
 
 export type CorpusTextEmphasisKind = (typeof corpusTextEmphasisKinds)[number]
 
@@ -106,14 +96,7 @@ export interface CorpusTranslation {
 export interface CorpusTag {
   id: CorpusId
   label: string
-  category:
-    | 'person'
-    | 'event'
-    | 'emotion'
-    | 'occasion'
-    | 'language'
-    | 'ritual'
-    | 'topic'
+  category: 'person' | 'event' | 'emotion' | 'occasion' | 'language' | 'ritual' | 'topic'
 }
 
 export interface CorpusWorkInfo {
@@ -136,6 +119,7 @@ export interface CorpusWork {
   source: CorpusSource
   tags: readonly CorpusTag[]
   moderationState: ModerationState
+  owner: CorpusOwner
   subtitle?: string
   language?: string
   info?: CorpusWorkInfo
@@ -157,6 +141,90 @@ export interface CorpusContentItem {
   id: CorpusId
   work: CorpusWork
   passage: CorpusPassage
+}
+
+export type CorpusOwner =
+  | { type: 'public' }
+  | { type: 'workspace'; workspaceId: string }
+  | { type: 'personal'; userId: string }
+  | { type: 'local' }
+
+export interface CorpusAccessContext {
+  public: boolean
+  workspaceIds: readonly string[]
+  personalUserId: string | null
+  includeDrafts: boolean
+  includeLocal: boolean
+}
+
+export interface CorpusValidationResult {
+  valid: boolean
+  errors: readonly string[]
+}
+
+export const guestCorpusAccess: CorpusAccessContext = {
+  public: true,
+  workspaceIds: [],
+  personalUserId: null,
+  includeDrafts: false,
+  includeLocal: true,
+}
+
+export function canAccessCorpusWork(
+  work: CorpusWork,
+  access: CorpusAccessContext,
+): boolean {
+  if (!canAccessModerationState(work.moderationState, access)) {
+    return false
+  }
+
+  if (work.owner.type === 'public') {
+    return access.public && work.moderationState === 'approved_public'
+  }
+
+  if (work.owner.type === 'workspace') {
+    return access.workspaceIds.includes(work.owner.workspaceId)
+  }
+
+  if (work.owner.type === 'personal') {
+    return access.personalUserId === work.owner.userId
+  }
+
+  return access.includeLocal
+}
+
+export function validateCorpusWork(work: CorpusWork): CorpusValidationResult {
+  const errors: string[] = []
+  const isReligiousWork = isReligiousCorpusWorkKind(work.kind)
+
+  if (work.title.trim().length === 0) {
+    errors.push(`${work.id} must include a title`)
+  }
+
+  if (work.source.name.trim().length === 0) {
+    errors.push(`${work.id} must include a source name`)
+  }
+
+  if (work.source.citationLabel.trim().length === 0) {
+    errors.push(`${work.id} must include a source citation label`)
+  }
+
+  if (isReligiousWork && work.source.sourceKind === 'manual') {
+    errors.push(`${work.id} religious content cannot use manual-only provenance`)
+  }
+
+  if (work.owner.type === 'public' && work.moderationState !== 'approved_public') {
+    errors.push(`${work.id} public corpus items must be approved_public`)
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+  }
+}
+
+export function isReligiousCorpusWorkKind(kind: CorpusWorkKind): boolean {
+  return !['announcement', 'custom_text', 'saved_deck'].includes(kind)
 }
 
 export function createCorpusId(...parts: readonly [string, ...string[]]): CorpusId {
@@ -205,6 +273,17 @@ export function isCorpusId(value: string): value is CorpusId {
 
 function isDatabaseShapedId(value: string): boolean {
   return uuidPattern.test(value) || numericDatabaseIdPattern.test(value)
+}
+
+function canAccessModerationState(
+  moderationState: ModerationState,
+  access: CorpusAccessContext,
+): boolean {
+  if (moderationState === 'approved_public' || moderationState === 'private') {
+    return true
+  }
+
+  return access.includeDrafts
 }
 
 const uuidPattern =
