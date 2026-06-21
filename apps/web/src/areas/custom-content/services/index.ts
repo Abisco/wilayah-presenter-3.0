@@ -17,3 +17,18 @@ export type {
   CustomContentKind,
   CustomContentLibrary,
 } from './custom-content-library'
+export {
+  CustomContentTemplateValidationError,
+  cloneCustomContentTemplateInput,
+  createCustomContentTemplate,
+  createLocalCustomContentTemplateLibrary,
+  customContentTemplateStorageKey,
+  readLocalCustomContentTemplates,
+  starterCustomContentTemplates,
+  writeLocalCustomContentTemplates,
+} from './custom-content-template-library'
+export type {
+  CustomContentTemplate,
+  CustomContentTemplateInput,
+  CustomContentTemplateLibrary,
+} from './custom-content-template-library'

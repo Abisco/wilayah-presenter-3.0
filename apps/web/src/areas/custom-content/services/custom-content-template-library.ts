@@ -1,0 +1,244 @@
+import type { KeyValueStorage } from '../../../lib/browser-storage'
+import {
+  CustomContentValidationError,
+  validateCustomContentDraftInput,
+} from './custom-content-library'
+import type { CustomContentDraftInput } from './custom-content-library'
+
+export interface CustomContentTemplate {
+  schemaVersion: 1
+  id: string
+  title: string
+  input: CustomContentDraftInput
+  createdAt: string
+  updatedAt: string
+  builtIn?: boolean
+}
+
+export interface CustomContentTemplateInput {
+  title: string
+  input: CustomContentDraftInput
+}
+
+export interface CustomContentTemplateLibrary {
+  list(): readonly CustomContentTemplate[]
+  save(input: CustomContentTemplateInput): CustomContentTemplate
+  remove(id: string): void
+  clearSaved(): void
+}
+
+export const customContentTemplateStorageKey =
+  'wilayah-presenter:v3:custom-content-templates'
+
+const maxStoredTemplates = 50
+const maxTemplateTitleLength = 80
+
+const alertTemplateBase: CustomContentDraftInput = {
+  kind: 'announcement',
+  title: '',
+  primaryText: '',
+  primaryLanguage: 'en',
+  translationText: '',
+  translationLanguage: 'en',
+  transliterationText: '',
+  transliterationLanguage: 'en',
+  preferredOutputLook: 'alert-banner',
+}
+
+export const starterCustomContentTemplates: readonly CustomContentTemplate[] = [
+  createBuiltInTemplate('template:starter:parking-towing', 'Parking / towing', {
+    ...alertTemplateBase,
+    title: 'Parking notice',
+    primaryText: 'Vehicle [plate number] towing now.',
+  }),
+  createBuiltInTemplate('template:starter:move-forward', 'Please move forward', {
+    ...alertTemplateBase,
+    title: 'Please move forward',
+    primaryText: 'Please move forward to make room for others.',
+    preferredOutputLook: 'lower-third',
+  }),
+  createBuiltInTemplate('template:starter:maintain-silence', 'Maintain silence', {
+    ...alertTemplateBase,
+    title: 'Maintain silence',
+    primaryText: 'Please maintain silence in the hall.',
+    preferredOutputLook: 'lower-third',
+  }),
+  createBuiltInTemplate('template:starter:program-starting', 'Program starting', {
+    ...alertTemplateBase,
+    title: 'Program starting',
+    primaryText: 'The program will begin shortly.',
+    preferredOutputLook: 'full',
+  }),
+  createBuiltInTemplate('template:starter:ladies-section', 'Ladies section', {
+    ...alertTemplateBase,
+    title: 'Ladies section',
+    primaryText: 'Please make space in the ladies section.',
+    preferredOutputLook: 'lower-third',
+  }),
+]
+
+export function createCustomContentTemplate(
+  input: CustomContentTemplateInput,
+  options: { id?: string; now?: Date } = {},
+): CustomContentTemplate {
+  const title = input.title.trim() || input.input.title.trim()
+  const validation = validateCustomContentDraftInput(input.input)
+
+  if (!title) {
+    throw new CustomContentTemplateValidationError('Add a template title.')
+  }
+
+  if (title.length > maxTemplateTitleLength) {
+    throw new CustomContentTemplateValidationError(
+      `Keep the template title under ${maxTemplateTitleLength} characters.`,
+    )
+  }
+
+  if (!validation.ok) {
+    throw new CustomContentValidationError(validation.fieldErrors)
+  }
+
+  const now = options.now ?? new Date()
+  const nowIso = now.toISOString()
+
+  return {
+    schemaVersion: 1,
+    id: options.id ?? createCustomContentTemplateId(now),
+    title,
+    input: cloneCustomContentTemplateInput(validation.input),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  }
+}
+
+export function cloneCustomContentTemplateInput(
+  input: CustomContentDraftInput,
+): CustomContentDraftInput {
+  return {
+    ...input,
+  }
+}
+
+export function createLocalCustomContentTemplateLibrary(
+  storage: KeyValueStorage,
+): CustomContentTemplateLibrary {
+  return {
+    list() {
+      return [
+        ...starterCustomContentTemplates,
+        ...readLocalCustomContentTemplates(storage),
+      ]
+    },
+    save(input) {
+      const nextTemplate = createCustomContentTemplate(input)
+      const existingTemplates = readLocalCustomContentTemplates(storage).filter(
+        (template) => template.id !== nextTemplate.id,
+      )
+      const nextTemplates = [nextTemplate, ...existingTemplates].slice(
+        0,
+        maxStoredTemplates,
+      )
+
+      writeLocalCustomContentTemplates(storage, nextTemplates)
+
+      return nextTemplate
+    },
+    remove(id) {
+      writeLocalCustomContentTemplates(
+        storage,
+        readLocalCustomContentTemplates(storage).filter((template) => template.id !== id),
+      )
+    },
+    clearSaved() {
+      storage.removeItem(customContentTemplateStorageKey)
+    },
+  }
+}
+
+export function readLocalCustomContentTemplates(
+  storage: KeyValueStorage,
+): readonly CustomContentTemplate[] {
+  const rawValue = storage.getItem(customContentTemplateStorageKey)
+
+  if (!rawValue) {
+    return []
+  }
+
+  try {
+    const parsedValue: unknown = JSON.parse(rawValue)
+
+    if (!Array.isArray(parsedValue)) {
+      return []
+    }
+
+    return parsedValue.flatMap((item) => (isCustomContentTemplate(item) ? [item] : []))
+  } catch {
+    return []
+  }
+}
+
+export function writeLocalCustomContentTemplates(
+  storage: KeyValueStorage,
+  templates: readonly CustomContentTemplate[],
+): void {
+  storage.setItem(
+    customContentTemplateStorageKey,
+    JSON.stringify(
+      templates.filter((template) => !template.builtIn).slice(0, maxStoredTemplates),
+    ),
+  )
+}
+
+export class CustomContentTemplateValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CustomContentTemplateValidationError'
+  }
+}
+
+function createBuiltInTemplate(
+  id: string,
+  title: string,
+  input: CustomContentDraftInput,
+): CustomContentTemplate {
+  return {
+    schemaVersion: 1,
+    id,
+    title,
+    input: cloneCustomContentTemplateInput(input),
+    builtIn: true,
+    createdAt: '2026-06-21T00:00:00.000Z',
+    updatedAt: '2026-06-21T00:00:00.000Z',
+  }
+}
+
+function createCustomContentTemplateId(now: Date): string {
+  const timestamp = now.toISOString().replaceAll(/[-:.TZ]/g, '')
+  const random = Math.random().toString(36).slice(2, 8)
+
+  return `template:${timestamp}:${random}`
+}
+
+function isCustomContentTemplate(value: unknown): value is CustomContentTemplate {
+  if (!isRecord(value) || value.schemaVersion !== 1) {
+    return false
+  }
+
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.title !== 'string' ||
+    typeof value.createdAt !== 'string' ||
+    typeof value.updatedAt !== 'string' ||
+    !isRecord(value.input)
+  ) {
+    return false
+  }
+
+  return validateCustomContentDraftInput(
+    value.input as unknown as CustomContentDraftInput,
+  ).ok
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}

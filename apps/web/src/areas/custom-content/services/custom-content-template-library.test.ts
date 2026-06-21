@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+
+import { createMemoryStorage } from '../../../lib/browser-storage'
+import {
+  cloneCustomContentTemplateInput,
+  createCustomContentTemplate,
+  createLocalCustomContentTemplateLibrary,
+  customContentTemplateStorageKey,
+  readLocalCustomContentTemplates,
+  starterCustomContentTemplates,
+} from './custom-content-template-library'
+import type { CustomContentDraftInput } from './custom-content-library'
+
+const templateInput: CustomContentDraftInput = {
+  kind: 'announcement',
+  title: 'Parking notice',
+  primaryText: 'Vehicle ABC 123 towing now.',
+  primaryLanguage: 'en',
+  translationText: '',
+  translationLanguage: 'en',
+  transliterationText: '',
+  transliterationLanguage: 'en',
+  preferredOutputLook: 'alert-banner',
+}
+
+describe('custom content template library', () => {
+  it('ships starter announcement templates', () => {
+    expect(starterCustomContentTemplates.map((template) => template.title)).toEqual([
+      'Parking / towing',
+      'Please move forward',
+      'Maintain silence',
+      'Program starting',
+      'Ladies section',
+    ])
+    expect(starterCustomContentTemplates.every((template) => template.builtIn)).toBe(true)
+  })
+
+  it('clones template inputs so editing drafts does not mutate templates', () => {
+    const clonedInput = cloneCustomContentTemplateInput(templateInput)
+
+    clonedInput.primaryText = 'Changed'
+
+    expect(templateInput.primaryText).toBe('Vehicle ABC 123 towing now.')
+  })
+
+  it('saves local templates after built-in templates and restores them', () => {
+    const storage = createMemoryStorage()
+    const library = createLocalCustomContentTemplateLibrary(storage)
+    const savedTemplate = library.save({
+      title: 'My parking template',
+      input: templateInput,
+    })
+
+    expect(library.list().at(0)?.builtIn).toBe(true)
+    expect(library.list().map((template) => template.id)).toContain(savedTemplate.id)
+    expect(readLocalCustomContentTemplates(storage)).toEqual([savedTemplate])
+  })
+
+  it('ignores malformed stored templates', () => {
+    const storage = createMemoryStorage({
+      [customContentTemplateStorageKey]: JSON.stringify([
+        { id: 'bad', schemaVersion: 1 },
+        createCustomContentTemplate(
+          {
+            title: 'Good template',
+            input: templateInput,
+          },
+          {
+            id: 'template:good',
+            now: new Date('2026-06-21T00:00:00.000Z'),
+          },
+        ),
+      ]),
+    })
+
+    expect(
+      readLocalCustomContentTemplates(storage).map((template) => template.id),
+    ).toEqual(['template:good'])
+  })
+})
