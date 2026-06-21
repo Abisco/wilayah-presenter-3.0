@@ -39,13 +39,6 @@ describe('corpus API contract', () => {
       passage: {
         referenceLabel: 'Hadith 1, Book 2, Chapter 1',
         sortKey: '001:002:001:001',
-        lines: [
-          expect.objectContaining({
-            role: 'source',
-            language: 'ar',
-            direction: 'rtl',
-          }),
-        ],
         translations: [
           expect.objectContaining({
             language: 'en',
@@ -54,6 +47,22 @@ describe('corpus API contract', () => {
         ],
       },
     })
+    expect(item.passage.lines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          role: 'source',
+          language: 'ar',
+          direction: 'rtl',
+          semanticRole: 'hadith_attribution',
+        }),
+        expect.objectContaining({
+          role: 'source',
+          language: 'ar',
+          direction: 'rtl',
+          semanticRole: 'hadith_body',
+        }),
+      ]),
+    )
     expect(JSON.stringify(item)).not.toContain('database')
   })
 

@@ -47,6 +47,9 @@ export interface CorpusApiLineResponse {
   text: string
   language: string
   direction: string
+  semanticRole?: string
+  semanticConfidence?: number
+  semanticMethod?: string
   emphasis?: readonly {
     kind: string
     label?: string
@@ -223,6 +226,9 @@ function serializeCorpusLine(line: CorpusLine): CorpusApiLineResponse {
     text: line.text,
     language: line.language,
     direction: line.direction,
+    ...(line.semanticRole ? { semanticRole: line.semanticRole } : {}),
+    ...(line.semanticConfidence ? { semanticConfidence: line.semanticConfidence } : {}),
+    ...(line.semanticMethod ? { semanticMethod: line.semanticMethod } : {}),
     ...(line.emphasis ? { emphasis: line.emphasis } : {}),
   }
 }

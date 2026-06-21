@@ -1,5 +1,6 @@
 import {
   createAlKafiHadithFixture,
+  createAlKafiKnowledgeChapterFixtures,
   createQuranCorpusRepository,
   createZiyaratAshuraFixture,
   createZiyaratAshuraFixtures,
@@ -95,6 +96,36 @@ describe('corpus presenter adapter', () => {
         expect.objectContaining({
           type: 'workIdentity',
           primaryLabel: 'Al-Kafi',
+        }),
+      ]),
+    )
+  })
+
+  it('preserves hadith semantic attribution metadata for future display rules', () => {
+    const fixture = createAlKafiKnowledgeChapterFixtures()[0]!
+    const item = corpusItemToPresenterContentItem(fixture)
+
+    expect(item.segments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          role: 'primary',
+          semanticRole: 'hadith_attribution',
+          semanticMethod: 'deterministic',
+        }),
+        expect.objectContaining({
+          role: 'primary',
+          semanticRole: 'hadith_body',
+          semanticMethod: 'deterministic',
+        }),
+        expect.objectContaining({
+          role: 'translation',
+          semanticRole: 'hadith_attribution',
+          semanticMethod: 'deterministic',
+        }),
+        expect.objectContaining({
+          role: 'translation',
+          semanticRole: 'hadith_body',
+          semanticMethod: 'deterministic',
         }),
       ]),
     )

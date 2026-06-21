@@ -37,6 +37,27 @@ Recommended flow:
 AI may help normalize, split, tag, or suggest cleanup. AI must not become the
 source of truth.
 
+## Hadith Semantic Segmentation
+
+Hadith imports should preserve the difference between narration
+chain/attribution and the recited or quoted hadith body when the importer can do
+so confidently.
+
+Rules:
+
+- keep the original raw source text recoverable
+- split attribution/body at import time, not in presenter rendering code
+- require high-confidence deterministic or reviewed segmentation before marking
+  `hadith_attribution` and `hadith_body`
+- leave ambiguous text unsegmented rather than guessing
+- store segmentation confidence and method with the line metadata
+- apply this only to hadith unless another source kind gets its own reviewed
+  semantic rules
+
+Presenter layouts may later mute, hide, or separately display attribution, but
+that visual behavior should consume stored semantic metadata rather than parsing
+live text.
+
 First manual review command shape:
 
 ```sh

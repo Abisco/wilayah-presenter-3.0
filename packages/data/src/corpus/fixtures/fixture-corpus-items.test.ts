@@ -144,6 +144,37 @@ describe('corpus fixture adapters', () => {
     })
   })
 
+  it('marks Al-Kafi hadith attribution and body segments during import', () => {
+    const items = createAlKafiKnowledgeChapterFixtures()
+    const firstHadith = items[0]!
+
+    expect(
+      firstHadith.passage.lines.map((line) => ({
+        role: line.role,
+        semanticRole: line.semanticRole,
+      })),
+    ).toEqual([
+      { role: 'source', semanticRole: 'hadith_attribution' },
+      { role: 'source', semanticRole: 'hadith_body' },
+    ])
+    expect(
+      firstHadith.passage.translations[0]?.lines.map((line) => ({
+        role: line.role,
+        semanticRole: line.semanticRole,
+      })),
+    ).toEqual([
+      { role: 'translation', semanticRole: 'hadith_attribution' },
+      { role: 'translation', semanticRole: 'hadith_body' },
+    ])
+    expect(firstHadith.passage.lines[1]?.text).toMatch(/^قَالَ رَسُولُ الله/)
+    expect(firstHadith.passage.translations[0]?.lines[1]?.text).toMatch(
+      /^The Messenger of Allah said/,
+    )
+    expect(firstHadith.passage.lines[1]?.semanticConfidence).toBeGreaterThanOrEqual(
+      0.9,
+    )
+  })
+
   it('validates non-Quran religious fixtures without Quran-specific assumptions', () => {
     const ziyarat = createZiyaratAshuraFixture()
     const hadith = createAlKafiHadithFixture()

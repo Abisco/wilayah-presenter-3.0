@@ -17,7 +17,8 @@
     "typecheck": "tsc -b --pretty false"
   },
   "dependencies": {
-    "@wilayah/domain": "workspace:*"
+    "@wilayah/domain": "workspace:*",
+    "@wilayah/importers": "workspace:*"
   },
   "devDependencies": {
     "@wilayah/test-utils": "workspace:*"

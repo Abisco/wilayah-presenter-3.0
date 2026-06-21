@@ -662,6 +662,8 @@ Must ship:
   records
 - backend-compatible default-template rules for content kinds, sources, works,
   users, and future workspaces
+- backend-compatible corpus line semantic metadata, including hadith
+  attribution/body segmentation confidence and method
 
 Must not ship:
 

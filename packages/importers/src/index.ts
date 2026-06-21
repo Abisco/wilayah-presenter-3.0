@@ -147,6 +147,16 @@ export function formatCorpusImportReviewReport(
 
 export const importPolicySummary = shiaSourcePolicy.importRule
 
+export {
+  HADITH_SEGMENTATION_CONFIDENCE_THRESHOLD,
+  segmentHadithText,
+} from './hadith-segmentation'
+export type {
+  HadithSegmentationStatus,
+  HadithTextSegment,
+  HadithTextSegmentationResult,
+} from './hadith-segmentation'
+
 function addWorkLanguages(
   counts: Map<string, number>,
   item: CorpusContentItem,
