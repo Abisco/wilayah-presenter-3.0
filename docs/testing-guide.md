@@ -81,6 +81,22 @@ Output is written to:
 The generated screenshots are review evidence for the session or PR body. Do
 not commit routine mock-run screenshots to the repository.
 
+Mobile operator mock run:
+
+```bash
+pnpm mock-run:mobile
+```
+
+Output is written to:
+
+```text
+/tmp/wilayah-presenter-mobile-mock-run
+```
+
+The Phase 4.6 mobile mock run records geometry observations in `report.json`,
+captures phone/foldable/desktop screenshots, and fails when it finds preview
+overlap, horizontal overflow, or other controller-blocking geometry issues.
+
 Mobile mock runs must be treated as real operator rehearsals, not decorative
 responsive screenshots. At minimum, a mobile mock run should cover:
 
@@ -102,6 +118,7 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm mock-run:phase1
+pnpm mock-run:mobile
 pnpm verify
 ```
 

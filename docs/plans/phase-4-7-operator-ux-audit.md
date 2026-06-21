@@ -49,6 +49,8 @@ Must include:
 - Display controls, including visual style, layer colors, opacity, layout, and
   text-fit controls
 - Create tab density and custom template ownership/editing indicators
+- Create tab saved quick-start actions, including delete, update, save-as-new,
+  add-to-playlist, and present hierarchy
 - Help, Feedback, theme toggle, and other secondary controls
 - modal/popover light-dismiss behavior
 - output preview accuracy and perceived scale on mobile
@@ -91,6 +93,9 @@ Recommended next step when improving the picker:
    - Reduce overlarge non-output headings/buttons where appropriate.
    - Remove or hide duplicated controls.
    - Clarify primary vs secondary actions.
+   - Rework Create quick-start actions so `Present` remains visible but
+     add/update/save-as-new/delete do not all compete as full-size buttons in
+     the first viewport.
 3. Display settings simplification.
    - Group advanced choices behind progressive disclosure.
    - Rework color/style controls if they feel too busy.
@@ -114,6 +119,10 @@ Recommended next step when improving the picker:
   to.
 - Display settings expose common actions quickly and hide detailed tuning until
   needed.
+- Saved quick starts can be deleted when user-owned, while built-in defaults are
+  clearly marked as locked and can only be copied or used as a base.
+- The Create tab fits its core title, type, text, and primary action controls in
+  the initial viewport at desktop booth sizes without visual crowding.
 - Screenshots and mock-run evidence are included before the user reviews the
   pass.
 

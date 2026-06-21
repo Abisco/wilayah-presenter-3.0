@@ -15,6 +15,7 @@
     "lint": "eslint \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx}\" \"*.config.{js,ts}\"",
     "mock-run:phase1": "node apps/web/scripts/phase-one-mock-run.mjs",
     "mock-run:phase3": "node apps/web/scripts/phase-three-mock-run.mjs",
+    "mock-run:mobile": "node apps/web/scripts/mobile-operator-mock-run.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --pretty false",
