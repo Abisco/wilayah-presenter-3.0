@@ -28,6 +28,7 @@ Phase 4 therefore builds the presentation system first:
 - saved display templates
 - custom colors per text layer
 - reusable theme presets
+- curated built-in background images/artwork for common tags and occasions
 - default-template resolution rules
 
 Then Phase 5 can use those pieces for noha/marshiya/matam decks without
@@ -37,7 +38,82 @@ inventing a second rendering model.
 
 - Theme: visual mood kit. It owns palette, accent colors, background style,
   optional background asset, ornament density, and occasion fit.
-- Display template: rendering recipe. It owns layout, safe area, text fit,
+- Display template family: user-facing template choice. It groups one or more
+  layout-specific variants that share a visual identity.
+- Display template variant: rendering recipe for one layout. It owns safe area,
+  text fit, layer visibility, typography scale, text-layer colors, panel
+  treatment, citation/source display, and metadata placement.
+- Display template: shorthand for a family when talking about user choices, or
+  a variant when talking about renderer input.
+- Default template rule: data-driven mapping that says which template family or
+  variant should be used first for a content kind, source, work, tag, user, or
+  workspace.
+
+Older wording may say "display template" generally, but implementation should
+avoid treating a single full-slide design as if it automatically works in every
+layout.
+
+## Template Hierarchy And Defaults
+
+Default templates should make first-run output pleasant, but operators must
+always be able to see other templates, select another one, edit one, and save
+their own local template.
+
+The hierarchy should support general and specific defaults:
+
+- Quran can have a general default.
+- A specific surah, such as Yasin, can have a more specific default.
+- Duas and ziyarat can have general defaults and work-specific defaults.
+- Hadith can have a general citation-forward default.
+- Decks/nohas/marshiyas can have defaults by kind, tag, or work.
+
+Recommended default resolution order:
+
+1. Live session override, such as the operator selecting a template now.
+2. Playlist entry override.
+3. Content item or deck-set preferred template.
+4. Passage/slide-specific preferred template, if a curated item needs it.
+5. Work-specific default, such as Surah Yasin or Ziyarat Ashura.
+6. Source-specific default, such as Quran or Al-Kafi.
+7. Content-kind default, such as `quran_verse`, `hadith`, `ziyarat`, or `noha`.
+8. Workspace/user default after backend phases.
+9. Built-in safe fallback.
+
+Tags should help users discover and filter templates, and they can participate
+in recommendation rules later. They should not silently override a more
+specific default unless there is an explicit default-template rule with a clear
+priority. This avoids surprising results when one item has many tags.
+
+## Layout Variants
+
+Changing the output layout must avoid making content ugly.
+
+A template family should define variants for supported layouts, such as:
+
+- full slide
+- lower third
+- lower left
+- transparent/keyable
+- alert
+
+When an operator changes layout:
+
+1. keep the selected template family
+2. use the variant for the new layout if it exists
+3. otherwise use the family fallback variant if safe
+4. otherwise fall back to a built-in safe template for that layout
+5. optionally show a subtle operator-only warning that the selected family does
+   not have an optimized variant for the chosen layout
+
+Do not stretch a full-slide template into lower-third automatically. Do not
+force lower-third typography into a full slide automatically. Template changes
+must be deterministic and testable.
+
+## Theme, Template, And Rule Separation
+
+- Theme: visual mood kit. It owns palette, accent colors, background style,
+  optional background asset, ornament density, and occasion fit.
+- Display template variant: rendering recipe. It owns layout, safe area, text fit,
   layer visibility, typography scale, text-layer colors, panel treatment,
   citation/source display, and metadata placement.
 - Default template rule: data-driven mapping that says which display template
@@ -51,29 +127,42 @@ use a neutral, Karbala, or Fatimiyyah theme.
 ## Product Boundary
 
 Phase 4 ships local-first presentation customization. It does not ship cloud
-sync, workspace sharing, public template publishing, image upload, or a full
-PowerPoint-style design editor.
+sync, workspace sharing, public template publishing, a full platform admin
+template editor, user image upload, or a full PowerPoint-style design editor.
+
+Platform admins eventually need a way to define template families, attach
+background images, set font colors, tag templates, and seed defaults. That can
+wait until backend/admin phases. For now, built-in templates and background
+assets can be constants or seeded data that are easy to move to a database.
 
 ## Must Ship
 
 - built-in theme presets
-- built-in display templates for common full-slide, lower-third, lower-left,
-  transparent/keyable, and alert looks
+- curated built-in background/image presets for common tags, occasions, and
+  mosque slide styles
+- built-in display template families with variants for common full-slide,
+  lower-third, lower-left, transparent/keyable, and alert looks
 - custom color controls for primary/source text, translation, transliteration,
   chorus, instruction, and metadata layers where those layers exist
 - local saved display templates
-- built-in default-template rules for Quran, hadith, dua/ziyarat,
-  noha/matam/marshiya/qasida, announcements, and custom text
+- built-in default-template rules for Quran, specific Quran works where needed
+  such as Yasin, hadith, dua/ziyarat, noha/matam/marshiya/qasida,
+  announcements, and custom text
+- template tags for people, events, emotions, occasions, language, ritual, and
+  topic where useful
 - default resolution order:
   1. live session override
   2. playlist entry override
   3. content item or deck-set preferred template
-  4. work/source default
-  5. content kind default
-  6. user/workspace default after backend phases
-  7. built-in safe fallback
+  4. passage/slide-specific preferred template
+  5. work-specific default
+  6. source-specific default
+  7. content-kind default
+  8. user/workspace default after backend phases
+  9. built-in safe fallback
 - output preview uses the selected display template
 - output route renders the same template as operator preview
+- layout changes resolve to a safe variant or fallback, not a distorted template
 
 ## Data Direction
 
@@ -95,12 +184,33 @@ interface ThemePresetDraft {
   occasionTags: readonly string[]
 }
 
-interface DisplayTemplateDraft {
+interface BackgroundAssetDraft {
   id: string
   title: string
-  outputLook: OutputLookKind
+  kind: 'image' | 'pattern' | 'artwork' | 'texture'
+  src: string
+  tags: readonly ContentTag[]
+  source: {
+    label: string
+    url?: string
+    license?: string
+  }
+  recommendedOverlay: 'dark' | 'light' | 'gradient' | 'solid-panel'
+}
+
+interface DisplayTemplateFamilyDraft {
+  id: string
+  title: string
   themeId?: string
   appliesTo: readonly DisplayTemplateTarget[]
+  tags: readonly ContentTag[]
+  variants: readonly DisplayTemplateVariantDraft[]
+}
+
+interface DisplayTemplateVariantDraft {
+  id: string
+  familyId: string
+  outputLook: OutputLookKind
   textFitMode: TextFitMode
   safeArea: 'standard' | 'broadcast'
   citationMode: 'hidden' | 'compact' | 'full'
@@ -125,24 +235,61 @@ type DisplayTemplateTarget =
   | { type: 'content_kind'; kind: ContentKind }
   | { type: 'source_kind'; sourceKind: SourceKind }
   | { type: 'work'; workId: string }
+  | { type: 'tag'; tagId: string }
   | { type: 'global' }
 ```
 
 ## PR Atoms
 
-### Atom 1: Theme And Template Domain
+### Atom 1: Theme, Background, And Template Domain
 
-Goal: add local domain/services for themes, display templates, and default
-resolution.
+Goal: add local domain/services for themes, background assets, display
+templates, and default resolution.
 
 Tests:
 
 - default resolution order
-- display templates preserve custom layer colors
+- template families select safe layout variants
+- display template variants preserve custom layer colors
+- background assets can be filtered by tag and recommended overlay
 - invalid stored templates fail safely
 - templates are reusable records, not copied into content items
+- template tags filter/search as metadata without silently overriding defaults
 
-### Atom 2: Template Controls UI
+### Atom 2: Curated Background Library
+
+Goal: add a small built-in set of image/artwork/design backgrounds that mimic
+common mosque slide styles without requiring upload or database storage.
+
+Initial tag coverage:
+
+- Quran/general recitation
+- Dua/ziyarat
+- Karbala/Ashura
+- Fatimiyyah
+- Eid/celebration
+- neutral majlis
+- announcement/alert
+
+Asset rules:
+
+- use reviewed, allowed assets only: generated/owned artwork, public-domain or
+  permissively licensed images, or mosque-provided assets we are allowed to use
+- store source/credit/license metadata even if attribution is not displayed
+- optimize assets for web delivery before bundling
+- keep a plain CSS/token fallback for every image-backed theme
+- do not check routine screenshots into the repo
+- do not allow user upload in Phase 4
+
+Tests/screenshots:
+
+- each initial tag has at least one candidate asset
+- image-backed templates remain readable with default text layers
+- asset metadata exists for every bundled image
+- desktop and output screenshots for at least Quran, Karbala/Ashura, and alert
+  backgrounds
+
+### Atom 3: Template Controls UI
 
 Goal: expose compact display-template controls without cluttering the operator
 view.
@@ -151,22 +298,26 @@ Tests/screenshots:
 
 - desktop display-template controls
 - custom color controls
+- background picker filtered by template tags
 - mobile controls remain below fixed preview
 
-### Atom 3: Renderer Integration
+### Atom 4: Renderer Integration
 
 Goal: apply display templates to operator preview and output route.
 
 Tests/screenshots:
 
 - Quran default template
+- Surah-specific default template, such as Yasin
 - hadith default template
 - dua/ziyarat default template
 - announcement default template
+- image-backed template with readable overlay
+- layout switch uses a safe variant/fallback
 - custom color lower-third
 - output route matches preview
 
-### Atom 4: Phase 4 Mock Run
+### Atom 5: Phase 4 Mock Run
 
 Goal: add `pnpm mock-run:phase4` proving presentation customization.
 
@@ -174,8 +325,11 @@ Mock run should cover:
 
 - fresh app starts with pleasant Quran default
 - switch to hadith and dua/ziyarat default templates
+- show a specific surah/work default where configured
+- choose an image-backed background tagged for the content
 - save a custom display template
 - apply a custom color template to live output
+- switch layout and confirm the output remains readable
 - reload and keep local template
 - mobile controls remain reachable without covering preview
 
@@ -184,8 +338,12 @@ Mock run should cover:
 - Quran, hadith, dua/ziyarat, announcements, and custom text have pleasant
   built-in defaults.
 - Operators can save and reuse a display template locally.
+- Curated built-in image/artwork backgrounds exist for key tags and occasions.
 - Custom text-layer colors survive reload.
+- Template families provide safe variants or fallbacks when layout changes.
 - Preview and output route match.
+- Template tags can help users find suitable templates without changing source
+  content unexpectedly.
 - Default-template rules are data-driven and ready to move to Phase 6 backend
   storage.
 - `pnpm verify` passes.
@@ -199,9 +357,19 @@ Mock run should cover:
    or start with a compact advanced panel?
    Recommendation: compact advanced panel.
 2. Should image-backed themes ship in Phase 4?
-   Recommendation: no upload yet; start with CSS/token themes, then reviewed
-   built-in images only if they are small and stable.
+   Decision: yes, ship a small curated built-in image/artwork/background set for
+   key tags and occasions. Do not allow upload yet.
 3. Should a work/source default be editable in Phase 4, or only built in?
    Recommendation: built in locally; editable work/source defaults wait for
    backend/admin phases.
-
+4. Should we allow tag-based defaults automatically, or should tags only help
+   discovery until platform admins can manage priorities?
+   Recommendation: tags help discovery now; automatic tag defaults wait for
+   explicit priority rules.
+5. Should Phase 4 ship a platform-admin template editor?
+   Recommendation: no; use constants/seed data now, then platform admin editing
+   after backend/admin foundations exist.
+6. What sources are acceptable for the initial bundled images?
+   Recommendation: generated/owned artwork, permissively licensed/public-domain
+   images, or mosque-provided assets we are allowed to bundle. Keep metadata
+   even when attribution is not required.

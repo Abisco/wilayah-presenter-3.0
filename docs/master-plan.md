@@ -523,14 +523,18 @@ Phase plan: `docs/plans/phase-4-presentation-templates.md`.
 Must ship:
 
 - built-in theme presets
-- saved display templates
+- curated built-in image/artwork backgrounds for common tags and mosque-style
+  slide designs, with no user upload yet
+- saved display template families with safe variants for each supported layout
 - custom colors for primary/source text, translation, transliteration, chorus,
   instruction, and metadata layers
-- built-in default templates for Quran, hadith, dua/ziyarat, noha/matam/
-  marshiya/qasida, announcements, and custom text so first-run output is
-  pleasant without setup
+- built-in default templates for Quran, specific works such as Surah Yasin,
+  hadith, dua/ziyarat, noha/matam/marshiya/qasida, announcements, and custom
+  text so first-run output is pleasant without setup
 - data-driven default-template rules for content kinds, source kinds, works,
   users, and future workspaces
+- template tags to help users discover designs for occasions, people, emotions,
+  languages, and rituals
 - operator preview and output route use the same selected display template
 
 Success criteria:
@@ -539,6 +543,9 @@ Success criteria:
   built-in defaults
 - operators can save and reuse a display template locally
 - custom text-layer colors survive reload
+- curated image-backed templates remain readable
+- changing layout resolves to a safe variant/fallback and does not make the
+  content ugly
 - preview and output route match
 - default-template rules are ready to move to backend storage
 
@@ -586,6 +593,8 @@ Must ship:
 - local-to-cloud migration/export path
 - sync status and recoverable conflict behavior
 - backend-compatible display-template records
+- backend-compatible display-template family, variant, tag, and background-asset
+  records
 - backend-compatible default-template rules for content kinds, sources, works,
   users, and future workspaces
 
