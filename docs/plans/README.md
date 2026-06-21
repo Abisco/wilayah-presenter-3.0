@@ -14,6 +14,8 @@ Every phase must have a checked-in plan before implementation starts.
   no-database Phase 2 corpus foundation stack.
 - `phase-2-5-feedback-intake.md`: planned lightweight bug and feedback intake
   loop for beta users before heavier Phase 3 work.
+- `phase-3-custom-text-hadith-dua.md`: planned local-first custom text,
+  templates, hadith, dua, and ziyarat workflow phase.
 
 ## Required Flow
 
