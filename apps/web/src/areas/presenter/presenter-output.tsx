@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import { useLocalCustomContentLibrary } from '../custom-content'
+import { useLocalDeckLibrary } from '../deck-builder'
 import { OutputFrame } from './components'
 import {
   usePhaseOneContentLibrary,
@@ -14,12 +15,17 @@ import { resolvePresenterDisplayTemplate } from './services'
 export function PresenterOutput() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const customContentLibrary = useLocalCustomContentLibrary()
+  const deckLibrary = useLocalDeckLibrary()
   const contentLibrary = useMemo(
     () => ({
       ...phaseOneContentLibrary,
-      items: [...phaseOneContentLibrary.items, ...customContentLibrary.items],
+      items: [
+        ...phaseOneContentLibrary.items,
+        ...customContentLibrary.items,
+        ...deckLibrary.items,
+      ],
     }),
-    [customContentLibrary.items, phaseOneContentLibrary],
+    [customContentLibrary.items, deckLibrary.items, phaseOneContentLibrary],
   )
   const presenter = usePresenterSession(contentLibrary)
   usePresenterHotkeys(presenter)

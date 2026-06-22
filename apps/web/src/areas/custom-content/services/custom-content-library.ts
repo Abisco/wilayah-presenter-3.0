@@ -53,9 +53,16 @@ export interface CustomContentDraftFactoryOptions {
   now?: Date
 }
 
+export interface CustomContentLibrarySaveOptions {
+  id?: string
+}
+
 export interface CustomContentLibrary {
   list(): readonly CustomContentDraft[]
-  save(input: CustomContentDraftInput): CustomContentDraft
+  save(
+    input: CustomContentDraftInput,
+    options?: CustomContentLibrarySaveOptions,
+  ): CustomContentDraft
   remove(id: string): void
   clear(): void
 }
@@ -220,12 +227,22 @@ export function createLocalCustomContentLibrary(
     list() {
       return readLocalCustomContentDrafts(storage)
     },
-    save(input) {
-      const nextDraft = createCustomContentDraft(input)
-      const existingDrafts = readLocalCustomContentDrafts(storage).filter(
-        (draft) => draft.id !== nextDraft.id,
-      )
-      const nextDrafts = [nextDraft, ...existingDrafts].slice(0, maxStoredDrafts)
+    save(input, options = {}) {
+      const existingDrafts = readLocalCustomContentDrafts(storage)
+      const existingDraft = options.id
+        ? existingDrafts.find((draft) => draft.id === options.id)
+        : null
+      const createdDraft = createCustomContentDraft(input, {
+        ...(options.id ? { id: options.id } : {}),
+      })
+      const nextDraft = existingDraft
+        ? {
+            ...createdDraft,
+            createdAt: existingDraft.createdAt,
+          }
+        : createdDraft
+      const otherDrafts = existingDrafts.filter((draft) => draft.id !== nextDraft.id)
+      const nextDrafts = [nextDraft, ...otherDrafts].slice(0, maxStoredDrafts)
 
       writeLocalCustomContentDrafts(storage, nextDrafts)
 

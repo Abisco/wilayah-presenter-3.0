@@ -46,7 +46,9 @@ import {
   useLocalCustomContentTemplates,
 } from '../custom-content'
 import type {
+  CustomContentDraft,
   CustomContentDraftInput,
+  CustomContentLibrarySaveOptions,
   CustomContentTemplate,
   CustomContentTemplateInput,
 } from '../custom-content'
@@ -72,6 +74,8 @@ import {
 import type { PresenterSearchFilter, PresenterSearchResult } from './services'
 import {
   defaultPresenterDisplaySettings,
+  getDeckChorusTarget,
+  isDeckChorusContent,
   resolvePresenterDisplayTemplate,
 } from './services'
 
@@ -183,6 +187,7 @@ export function PresenterApp() {
     useState<OperatorPanelTab>('context')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [chorusReturnContentId, setChorusReturnContentId] = useState<string | null>(null)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -209,6 +214,17 @@ export function PresenterApp() {
         templateFamilyId: presenter.state.display.templateFamilyId,
       })
     : null
+  const chorusTargetContent = useMemo(
+    () => getDeckChorusTarget(presenter.activeContent, contentLibrary.items),
+    [contentLibrary.items, presenter.activeContent],
+  )
+  const chorusReturnContent = useMemo(() => {
+    if (!chorusReturnContentId || !isDeckChorusContent(presenter.activeContent)) {
+      return null
+    }
+
+    return contentLibrary.items.find((item) => item.id === chorusReturnContentId) ?? null
+  }, [chorusReturnContentId, contentLibrary.items, presenter.activeContent])
 
   usePresenterHotkeys(presenter, {
     onSearchShortcut: (initialValue) => {
@@ -369,6 +385,26 @@ export function PresenterApp() {
       })
     }
     showOperatorPanel('playlist')
+  }
+
+  function showDeckChorus(): void {
+    if (!presenter.activeContent || !chorusTargetContent) {
+      return
+    }
+
+    setChorusReturnContentId(presenter.activeContent.id)
+    presenter.presentContentNow(chorusTargetContent)
+    showOperatorPanel('context')
+  }
+
+  function returnFromDeckChorus(): void {
+    if (!chorusReturnContent) {
+      return
+    }
+
+    presenter.presentContentNow(chorusReturnContent)
+    setChorusReturnContentId(null)
+    showOperatorPanel('context')
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -653,14 +689,20 @@ export function PresenterApp() {
                 onRemove={presenter.removeEntry}
                 onSelect={presenter.selectEntry}
                 presenter={presenter}
+                chorusContent={chorusTargetContent}
+                chorusReturnContent={chorusReturnContent}
                 previousContent={presenter.previousContent}
                 liveContent={presenter.activeContent}
                 nextContent={presenter.nextContent}
+                onShowChorus={showDeckChorus}
+                onReturnFromChorus={returnFromDeckChorus}
                 onPrevious={presenter.previous}
                 onNext={presenter.next}
                 queue={presenter.state.queue}
                 customContentTemplates={customContentTemplates.templates}
+                savedCustomContent={customContentLibrary.drafts}
                 onAddCustomContentToPlaylist={addCustomContentToPlaylist}
+                onDeleteCustomContent={customContentLibrary.deleteContent}
                 onDeleteCustomTemplate={customContentTemplates.deleteTemplate}
                 onPresentCustomContentNow={presentCustomContentNow}
                 onSaveCustomContent={customContentLibrary.saveContent}
@@ -1029,10 +1071,13 @@ function OperatorSessionPanel({
   activeIndex,
   activeTemplate,
   automaticTemplate,
+  chorusContent,
+  chorusReturnContent,
   customContentTemplates,
   liveContent,
   mode,
   onAddDeckSetToPlaylist,
+  onDeleteCustomContent,
   nextContent,
   onAddCustomContentToPlaylist,
   onNext,
@@ -1040,6 +1085,8 @@ function OperatorSessionPanel({
   onPrevious,
   onPresentCustomContentNow,
   onPresentDeckSetNow,
+  onReturnFromChorus,
+  onShowChorus,
   previousContent,
   onRemove,
   onSaveCustomContent,
@@ -1048,6 +1095,7 @@ function OperatorSessionPanel({
   onSelect,
   presenter,
   queue,
+  savedCustomContent,
   savedDecks,
   onDeleteCustomTemplate,
 }: {
@@ -1055,6 +1103,8 @@ function OperatorSessionPanel({
   activeIndex: number
   activeTemplate: ResolvedDisplayTemplate | null
   automaticTemplate: ResolvedDisplayTemplate | null
+  chorusContent: ContentItem | null
+  chorusReturnContent: ContentItem | null
   customContentTemplates: readonly CustomContentTemplate[]
   liveContent: ContentItem | null
   mode: 'playlist' | 'source-browse'
@@ -1067,6 +1117,7 @@ function OperatorSessionPanel({
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ) => void
+  onDeleteCustomContent: (id: string) => void
   onDeleteCustomTemplate: (id: string) => void
   onNext: () => void
   onPanelChange: (panel: OperatorPanelTab) => void
@@ -1076,14 +1127,20 @@ function OperatorSessionPanel({
     preferredOutputLook: OutputLookKind,
   ) => void
   onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onReturnFromChorus: () => void
+  onShowChorus: () => void
   previousContent: ContentItem | null
   onRemove: (entryId: string) => void
-  onSaveCustomContent: (input: CustomContentDraftInput) => ContentItem
+  onSaveCustomContent: (
+    input: CustomContentDraftInput,
+    options?: CustomContentLibrarySaveOptions,
+  ) => ContentItem
   onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
   onSaveCustomTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
   onSelect: (index: number) => void
   presenter: ReturnType<typeof usePresenterSession>
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
+  savedCustomContent: readonly CustomContentDraft[]
   savedDecks: readonly DeckSetDraft[]
 }) {
   return (
@@ -1141,11 +1198,15 @@ function OperatorSessionPanel({
       >
         {activePanel === 'context' ? (
           <ContextPanel
+            chorusContent={chorusContent}
             liveContent={liveContent}
             nextContent={nextContent}
             onNext={onNext}
             onPrevious={onPrevious}
+            onReturnFromChorus={onReturnFromChorus}
+            onShowChorus={onShowChorus}
             previousContent={previousContent}
+            returnContent={chorusReturnContent}
           />
         ) : activePanel === 'playlist' ? (
           <PlaylistPanel
@@ -1164,8 +1225,10 @@ function OperatorSessionPanel({
         ) : (
           <CreateContentPanel
             customContentTemplates={customContentTemplates}
+            savedCustomContent={savedCustomContent}
             onAddToPlaylist={onAddCustomContentToPlaylist}
             onAddDeckSetToPlaylist={onAddDeckSetToPlaylist}
+            onDeleteCustomContent={onDeleteCustomContent}
             onDeleteTemplate={onDeleteCustomTemplate}
             onPresentNow={onPresentCustomContentNow}
             onPresentDeckSetNow={onPresentDeckSetNow}
@@ -1186,12 +1249,14 @@ function CreateContentPanel({
   customContentTemplates,
   onAddDeckSetToPlaylist,
   onAddToPlaylist,
+  onDeleteCustomContent,
   onDeleteTemplate,
   onPresentDeckSetNow,
   onPresentNow,
   onSave,
   onSaveDeck,
   onSaveTemplate,
+  savedCustomContent,
   savedDecks,
 }: {
   customContentTemplates: readonly CustomContentTemplate[]
@@ -1200,12 +1265,17 @@ function CreateContentPanel({
     preferredOutputLook: OutputLookKind,
   ) => void
   onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onDeleteCustomContent: (id: string) => void
   onDeleteTemplate: (id: string) => void
   onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onSave: (input: CustomContentDraftInput) => ContentItem
+  onSave: (
+    input: CustomContentDraftInput,
+    options?: CustomContentLibrarySaveOptions,
+  ) => ContentItem
   onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
   onSaveTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
+  savedCustomContent: readonly CustomContentDraft[]
   savedDecks: readonly DeckSetDraft[]
 }) {
   const [mode, setMode] = useState<CreateContentMode>('text')
@@ -1244,10 +1314,12 @@ function CreateContentPanel({
       {mode === 'text' ? (
         <CustomContentPanel
           onAddToPlaylist={onAddToPlaylist}
+          onDeleteSavedContent={onDeleteCustomContent}
           onDeleteTemplate={onDeleteTemplate}
           onPresentNow={onPresentNow}
           onSave={onSave}
           onSaveTemplate={onSaveTemplate}
+          savedContent={savedCustomContent}
           templates={customContentTemplates}
         />
       ) : (
@@ -1263,20 +1335,44 @@ function CreateContentPanel({
 }
 
 function ContextPanel({
+  chorusContent,
   liveContent,
   nextContent,
   onNext,
   onPrevious,
+  onReturnFromChorus,
+  onShowChorus,
   previousContent,
+  returnContent,
 }: {
+  chorusContent: ContentItem | null
   liveContent: ContentItem | null
   nextContent: ContentItem | null
   onNext: () => void
   onPrevious: () => void
+  onReturnFromChorus: () => void
+  onShowChorus: () => void
   previousContent: ContentItem | null
+  returnContent: ContentItem | null
 }) {
   return (
     <div className="grid gap-2">
+      {returnContent || chorusContent ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-compact border border-line bg-soft p-2">
+          {returnContent ? (
+            <Button onClick={onReturnFromChorus} size="sm" type="button">
+              <ArrowLeft aria-hidden="true" size={15} />
+              Back to {getShortContentTitle(returnContent)}
+            </Button>
+          ) : null}
+          {chorusContent ? (
+            <Button onClick={onShowChorus} size="sm" type="button">
+              <ListMusic aria-hidden="true" size={15} />
+              Chorus
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       <ContextCard
         actionIcon={<ArrowLeft aria-hidden="true" size={16} />}
         label="Previous"
@@ -2100,6 +2196,10 @@ function SearchResultMeta({ item }: { item: ContentItem }) {
       </span>
     </p>
   )
+}
+
+function getShortContentTitle(item: ContentItem): string {
+  return item.title.length > 28 ? `${item.title.slice(0, 25)}...` : item.title
 }
 
 function getSearchFilterOption(filter: PresenterSearchFilter): {

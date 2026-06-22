@@ -153,6 +153,26 @@ describe('custom content library', () => {
     expect(library.list()).toEqual([])
   })
 
+  it('updates a local draft by id without duplicating it', () => {
+    const storage = createMemoryStorage()
+    const library = createLocalCustomContentLibrary(storage)
+
+    const draft = library.save(announcementInput)
+    const updatedDraft = library.save(
+      {
+        ...announcementInput,
+        title: 'Updated parking notice',
+        primaryText: 'Please move forward',
+      },
+      { id: draft.id },
+    )
+
+    expect(updatedDraft.id).toBe(draft.id)
+    expect(updatedDraft.createdAt).toBe(draft.createdAt)
+    expect(updatedDraft.primaryText).toBe('Please move forward')
+    expect(library.list()).toEqual([updatedDraft])
+  })
+
   it('throws field errors before saving invalid drafts', () => {
     const storage = createMemoryStorage()
     const library = createLocalCustomContentLibrary(storage)

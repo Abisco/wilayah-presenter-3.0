@@ -16,6 +16,7 @@ export type {
   CustomContentDraftValidationResult,
   CustomContentKind,
   CustomContentLibrary,
+  CustomContentLibrarySaveOptions,
 } from './custom-content-library'
 export {
   CustomContentTemplateValidationError,
