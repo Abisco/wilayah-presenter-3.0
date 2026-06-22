@@ -33,7 +33,11 @@ export {
   getPreviousSourceBrowseContentId,
 } from './source-browse-navigation'
 export type { SourceBrowseContentLibrary } from './source-browse-navigation'
-export { applyPresenterHotkeyAction, getPresenterHotkeyAction } from './presenter-hotkeys'
+export {
+  applyPresenterHotkeyAction,
+  getPresenterHotkeyAction,
+  presenterHotkeyHelpGroups,
+} from './presenter-hotkeys'
 export {
   clearPresenterSessionState,
   parsePresenterSessionState,
@@ -58,6 +62,8 @@ export {
 export { getDeckChorusTarget, isDeckChorusContent } from './deck-chorus-navigation'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
 export type {
+  PresenterHotkeyHelpGroup,
+  PresenterHotkeyHelpItem,
   PresenterHotkeyAction,
   PresenterKeyboardDescriptor,
 } from './presenter-hotkeys'

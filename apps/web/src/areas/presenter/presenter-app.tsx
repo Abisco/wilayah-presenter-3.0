@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 
 import {
@@ -76,6 +76,7 @@ import {
   defaultPresenterDisplaySettings,
   getDeckChorusTarget,
   isDeckChorusContent,
+  presenterHotkeyHelpGroups,
   resolvePresenterDisplayTemplate,
 } from './services'
 
@@ -905,7 +906,7 @@ function ModeToggle({
 
 function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
   return (
-    <section className="fixed left-4 right-4 top-24 z-40 rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+8px)] sm:w-[min(340px,calc(100vw-32px))]">
+    <section className="fixed left-4 right-4 top-24 z-40 max-h-[min(720px,calc(100svh-7rem))] overflow-y-auto rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+8px)] sm:w-[min(420px,calc(100vw-32px))]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Help</p>
@@ -943,7 +944,47 @@ function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
           </dd>
         </div>
       </dl>
+      <div className="mt-4 border-t border-line pt-3">
+        <h3 className="text-sm font-bold">Keyboard shortcuts</h3>
+        <div className="mt-2 grid gap-3">
+          {presenterHotkeyHelpGroups.map((group) => (
+            <section key={group.title}>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+                {group.title}
+              </h4>
+              <div className="mt-1.5 grid gap-1.5">
+                {group.items.map((item) => (
+                  <div
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm"
+                    key={`${group.title}:${item.label}`}
+                  >
+                    <span className="min-w-0 text-muted">{item.label}</span>
+                    <span className="flex items-center gap-1">
+                      {item.keys.map((key, index) => (
+                        <Fragment key={`${item.label}:${key}:${index}`}>
+                          {index > 0 ? (
+                            <span className="text-xs font-bold text-muted">+</span>
+                          ) : null}
+                          <Kbd>{key}</Kbd>
+                        </Fragment>
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
     </section>
+  )
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="rounded-compact border border-line bg-soft px-2 py-1 text-[11px] font-bold leading-none text-ink shadow-sm">
+      {children}
+    </kbd>
   )
 }
 

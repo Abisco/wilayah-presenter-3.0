@@ -20,6 +20,7 @@ export function usePresenterHotkeys(
       const target = event.target instanceof HTMLElement ? event.target : null
       const descriptor: PresenterKeyboardDescriptor = {
         key: event.key,
+        code: event.code,
         altKey: event.altKey,
         shiftKey: event.shiftKey,
         ctrlKey: event.ctrlKey,

@@ -49,6 +49,15 @@ describe('presenter hotkeys', () => {
     expect(getPresenterHotkeyAction({ key: '3' })).toBe('focus-search')
   })
 
+  it('uses physical key codes when alt-key characters are localized by the OS', () => {
+    expect(getPresenterHotkeyAction({ key: 'œ', code: 'KeyQ', altKey: true })).toBe(
+      'arabic-size-up',
+    )
+    expect(getPresenterHotkeyAction({ key: 'Dead', code: 'KeyE', altKey: true })).toBe(
+      'translation-size-up',
+    )
+  })
+
   it('does not trigger while typing in editable controls', () => {
     expect(
       getPresenterHotkeyAction({
