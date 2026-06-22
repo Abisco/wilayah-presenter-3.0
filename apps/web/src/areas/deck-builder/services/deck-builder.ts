@@ -366,7 +366,7 @@ function parseDeckMetadata(
     rawMetadata.get('type') ?? rawMetadata.get('kind'),
     warnings,
   )
-  const tags = parseDeckTags(rawMetadata.get('tags') ?? '')
+  const tags = createDeckTagsFromInput(rawMetadata.get('tags') ?? '')
   const sourceNote = rawMetadata.get('notes')?.trim()
 
   return {
@@ -413,7 +413,7 @@ function normalizeDeckKind(
   return defaultDeckKind
 }
 
-function parseDeckTags(rawTags: string): readonly ContentTag[] {
+export function createDeckTagsFromInput(rawTags: string): readonly ContentTag[] {
   return rawTags
     .split(',')
     .map((tag) => tag.trim())

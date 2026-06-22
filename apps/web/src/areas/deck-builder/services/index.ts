@@ -1,6 +1,7 @@
 export {
   DeckValidationError,
   createContentItemsFromDeckSetDraft,
+  createDeckTagsFromInput,
   parseDeckSetDraft,
   validateDeckSetDraft,
 } from './deck-builder'

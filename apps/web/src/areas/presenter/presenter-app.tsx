@@ -50,6 +50,8 @@ import type {
   CustomContentTemplate,
   CustomContentTemplateInput,
 } from '../custom-content'
+import { DeckBuilderPanel, useLocalDeckLibrary } from '../deck-builder'
+import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
 import {
   FeedbackDialog,
   collectFeedbackAppContext,
@@ -145,20 +147,25 @@ export function PresenterApp() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const customContentLibrary = useLocalCustomContentLibrary()
   const customContentTemplates = useLocalCustomContentTemplates()
+  const deckLibrary = useLocalDeckLibrary()
+  const localContentItems = useMemo(
+    () => [...customContentLibrary.items, ...deckLibrary.items],
+    [customContentLibrary.items, deckLibrary.items],
+  )
   const contentLibrary = useMemo(
     () => ({
       ...phaseOneContentLibrary,
-      items: [...phaseOneContentLibrary.items, ...customContentLibrary.items],
+      items: [...phaseOneContentLibrary.items, ...localContentItems],
       async searchContent(term: string, options?: { filter?: PresenterSearchFilter }) {
         const phaseResults = await phaseOneContentLibrary.searchContent(term, options)
-        const localResults = shouldSearchCustomContent(options?.filter ?? 'all')
-          ? searchLocalPresenterContent(term, customContentLibrary.items)
+        const localResults = shouldSearchLocalContent(options?.filter ?? 'all')
+          ? searchLocalPresenterContent(term, localContentItems)
           : []
 
         return rankPresenterSearchResults([...phaseResults, ...localResults])
       },
     }),
-    [customContentLibrary.items, phaseOneContentLibrary],
+    [localContentItems, phaseOneContentLibrary],
   )
   const presenter = usePresenterSession(contentLibrary)
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -326,6 +333,7 @@ export function PresenterApp() {
   ): void {
     presenter.setOutputLook(preferredOutputLook)
     presenter.presentContentNow(item)
+    showOperatorPanel('context')
   }
 
   function addCustomContentToPlaylist(
@@ -335,6 +343,31 @@ export function PresenterApp() {
     presenter.addContentToQueue(item, {
       outputLookOverride: preferredOutputLook,
     })
+    showOperatorPanel('playlist')
+  }
+
+  function saveDeck(draft: DeckSetDraft): DeckBuilderSaveResult {
+    return deckLibrary.saveDeck(draft)
+  }
+
+  function presentDeckSetNow(
+    item: ContentItem,
+    preferredOutputLook: OutputLookKind,
+  ): void {
+    presenter.setOutputLook(preferredOutputLook)
+    presenter.presentContentNow(item)
+    showOperatorPanel('context')
+  }
+
+  function addDeckSetToPlaylist(
+    items: readonly ContentItem[],
+    preferredOutputLook: OutputLookKind,
+  ): void {
+    for (const item of items) {
+      presenter.addContentToQueue(item, {
+        outputLookOverride: preferredOutputLook,
+      })
+    }
     showOperatorPanel('playlist')
   }
 
@@ -632,6 +665,10 @@ export function PresenterApp() {
                 onPresentCustomContentNow={presentCustomContentNow}
                 onSaveCustomContent={customContentLibrary.saveContent}
                 onSaveCustomTemplate={customContentTemplates.saveTemplate}
+                onAddDeckSetToPlaylist={addDeckSetToPlaylist}
+                onPresentDeckSetNow={presentDeckSetNow}
+                onSaveDeck={saveDeck}
+                savedDecks={deckLibrary.decks}
               />
             </CollapsibleOperatorSection>
           </div>
@@ -995,19 +1032,23 @@ function OperatorSessionPanel({
   customContentTemplates,
   liveContent,
   mode,
+  onAddDeckSetToPlaylist,
   nextContent,
   onAddCustomContentToPlaylist,
   onNext,
   onPanelChange,
   onPrevious,
   onPresentCustomContentNow,
+  onPresentDeckSetNow,
   previousContent,
   onRemove,
   onSaveCustomContent,
+  onSaveDeck,
   onSaveCustomTemplate,
   onSelect,
   presenter,
   queue,
+  savedDecks,
   onDeleteCustomTemplate,
 }: {
   activePanel: OperatorPanelTab
@@ -1018,6 +1059,10 @@ function OperatorSessionPanel({
   liveContent: ContentItem | null
   mode: 'playlist' | 'source-browse'
   nextContent: ContentItem | null
+  onAddDeckSetToPlaylist: (
+    items: readonly ContentItem[],
+    preferredOutputLook: OutputLookKind,
+  ) => void
   onAddCustomContentToPlaylist: (
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
@@ -1030,13 +1075,16 @@ function OperatorSessionPanel({
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ) => void
+  onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   previousContent: ContentItem | null
   onRemove: (entryId: string) => void
   onSaveCustomContent: (input: CustomContentDraftInput) => ContentItem
+  onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
   onSaveCustomTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
   onSelect: (index: number) => void
   presenter: ReturnType<typeof usePresenterSession>
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
+  savedDecks: readonly DeckSetDraft[]
 }) {
   return (
     <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-4">
@@ -1114,17 +1162,103 @@ function OperatorSessionPanel({
             template={activeTemplate}
           />
         ) : (
-          <CustomContentPanel
+          <CreateContentPanel
+            customContentTemplates={customContentTemplates}
             onAddToPlaylist={onAddCustomContentToPlaylist}
+            onAddDeckSetToPlaylist={onAddDeckSetToPlaylist}
             onDeleteTemplate={onDeleteCustomTemplate}
             onPresentNow={onPresentCustomContentNow}
+            onPresentDeckSetNow={onPresentDeckSetNow}
             onSave={onSaveCustomContent}
+            onSaveDeck={onSaveDeck}
             onSaveTemplate={onSaveCustomTemplate}
-            templates={customContentTemplates}
+            savedDecks={savedDecks}
           />
         )}
       </div>
     </div>
+  )
+}
+
+type CreateContentMode = 'text' | 'set'
+
+function CreateContentPanel({
+  customContentTemplates,
+  onAddDeckSetToPlaylist,
+  onAddToPlaylist,
+  onDeleteTemplate,
+  onPresentDeckSetNow,
+  onPresentNow,
+  onSave,
+  onSaveDeck,
+  onSaveTemplate,
+  savedDecks,
+}: {
+  customContentTemplates: readonly CustomContentTemplate[]
+  onAddDeckSetToPlaylist: (
+    items: readonly ContentItem[],
+    preferredOutputLook: OutputLookKind,
+  ) => void
+  onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onDeleteTemplate: (id: string) => void
+  onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onSave: (input: CustomContentDraftInput) => ContentItem
+  onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
+  onSaveTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
+  savedDecks: readonly DeckSetDraft[]
+}) {
+  const [mode, setMode] = useState<CreateContentMode>('text')
+
+  return (
+    <section className="grid gap-3" aria-label="Create content">
+      <div
+        aria-label="Create content type"
+        className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5"
+        role="group"
+      >
+        <Button
+          aria-pressed={mode === 'text'}
+          intent={mode === 'text' ? 'primary' : 'quiet'}
+          onClick={() => setMode('text')}
+          size="sm"
+          title="Create announcements, custom text, or lecture notes"
+          type="button"
+        >
+          <FilePlus2 aria-hidden="true" size={14} />
+          Quick text
+        </Button>
+        <Button
+          aria-pressed={mode === 'set'}
+          intent={mode === 'set' ? 'primary' : 'quiet'}
+          onClick={() => setMode('set')}
+          size="sm"
+          title="Create noha, matam, marshiya, or qasida sets"
+          type="button"
+        >
+          <BookOpen aria-hidden="true" size={14} />
+          Noha / Marshiya
+        </Button>
+      </div>
+
+      {mode === 'text' ? (
+        <CustomContentPanel
+          onAddToPlaylist={onAddToPlaylist}
+          onDeleteTemplate={onDeleteTemplate}
+          onPresentNow={onPresentNow}
+          onSave={onSave}
+          onSaveTemplate={onSaveTemplate}
+          templates={customContentTemplates}
+        />
+      ) : (
+        <DeckBuilderPanel
+          onAddSetToPlaylist={onAddDeckSetToPlaylist}
+          onPresentSetNow={onPresentDeckSetNow}
+          onSaveDeck={onSaveDeck}
+          savedDecks={savedDecks}
+        />
+      )}
+    </section>
   )
 }
 
@@ -2037,7 +2171,7 @@ function getSearchSourceLabel(item: ContentItem): string {
   return item.source.label
 }
 
-function shouldSearchCustomContent(filter: PresenterSearchFilter): boolean {
+function shouldSearchLocalContent(filter: PresenterSearchFilter): boolean {
   return filter === 'all' || filter === 'created'
 }
 
