@@ -32,6 +32,8 @@ Every phase must have a checked-in plan before implementation starts.
   architecture rework that replaces the broad Create tab with persistent
   search/context and tool sections for Playlist, Display, Recitations, and
   Announcements.
+- `phase-8-tauri-shell-spike.md`: planned thin Tauri v2 shell spike for
+  parallel desktop feasibility work; full desktop/offline remains later.
 
 ## Required Flow
 

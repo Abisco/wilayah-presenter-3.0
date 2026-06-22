@@ -1,0 +1,14 @@
+{
+  "name": "@wilayah/desktop",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "bundle": "tauri build",
+    "dev": "tauri dev",
+    "info": "tauri info"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.3"
+  }
+}
