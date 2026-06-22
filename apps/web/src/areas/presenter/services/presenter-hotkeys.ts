@@ -19,6 +19,7 @@ export type PresenterHotkeyAction =
 
 export interface PresenterKeyboardDescriptor {
   key: string
+  code?: string
   altKey?: boolean
   shiftKey?: boolean
   ctrlKey?: boolean
@@ -26,6 +27,43 @@ export interface PresenterKeyboardDescriptor {
   targetTagName?: string
   targetIsContentEditable?: boolean
 }
+
+export interface PresenterHotkeyHelpGroup {
+  title: string
+  items: readonly PresenterHotkeyHelpItem[]
+}
+
+export interface PresenterHotkeyHelpItem {
+  label: string
+  keys: readonly string[]
+}
+
+export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
+  {
+    title: 'Navigation',
+    items: [
+      { label: 'Previous', keys: ['←'] },
+      { label: 'Next', keys: ['→'] },
+      { label: 'Open output', keys: ['F'] },
+    ],
+  },
+  {
+    title: 'Display',
+    items: [
+      { label: 'Toggle Arabic', keys: ['Shift', 'Q'] },
+      { label: 'Toggle translation', keys: ['Shift', 'E'] },
+    ],
+  },
+  {
+    title: 'Font sizes',
+    items: [
+      { label: 'Increase Arabic', keys: ['Alt', 'Q'] },
+      { label: 'Decrease Arabic', keys: ['Alt', 'W'] },
+      { label: 'Increase translation', keys: ['Alt', 'E'] },
+      { label: 'Decrease translation', keys: ['Alt', 'R'] },
+    ],
+  },
+]
 
 const fontSizeStep = 2
 const minimumArabicFontSize = 24
@@ -40,7 +78,7 @@ export function getPresenterHotkeyAction(
     return null
   }
 
-  const key = descriptor.key.toLowerCase()
+  const key = getShortcutKey(descriptor)
 
   if (descriptor.altKey) {
     if (key === 'q') {
@@ -149,6 +187,26 @@ export function applyPresenterHotkeyAction(
         showTranslation: !state.display.showTranslation,
       })
   }
+}
+
+function getShortcutKey(descriptor: PresenterKeyboardDescriptor): string {
+  const key = descriptor.key.toLowerCase()
+
+  if (/^[a-z0-9]$/.test(key) || key.startsWith('arrow')) {
+    return key
+  }
+
+  const code = descriptor.code?.toLowerCase()
+
+  if (code?.startsWith('key') && code.length === 4) {
+    return code.slice(3)
+  }
+
+  if (code?.startsWith('digit') && code.length === 6) {
+    return code.slice(5)
+  }
+
+  return key
 }
 
 function isTypingTarget(descriptor: PresenterKeyboardDescriptor): boolean {
