@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   contentKinds,
+  corpusLineSemanticMethods,
+  corpusLineSemanticRoles,
   corpusLineRoles,
   canAccessCorpusWork,
   createCorpusId,
@@ -76,6 +78,15 @@ describe('corpus vocabulary', () => {
       'note',
       'instruction',
       'chorus',
+    ])
+  })
+
+  it('supports optional semantic markup for hadith imports', () => {
+    expect(corpusLineSemanticRoles).toEqual(['hadith_attribution', 'hadith_body'])
+    expect(corpusLineSemanticMethods).toEqual([
+      'manual',
+      'deterministic',
+      'ai_assisted',
     ])
   })
 

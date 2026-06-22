@@ -104,6 +104,9 @@ importers:
       '@wilayah/domain':
         specifier: workspace:*
         version: link:../domain
+      '@wilayah/importers':
+        specifier: workspace:*
+        version: link:../importers
     devDependencies:
       '@wilayah/test-utils':
         specifier: workspace:*

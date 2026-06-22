@@ -46,6 +46,18 @@ export const corpusLineRoles = [
 
 export type CorpusLineRole = (typeof corpusLineRoles)[number]
 
+export const corpusLineSemanticRoles = ['hadith_attribution', 'hadith_body'] as const
+
+export type CorpusLineSemanticRole = (typeof corpusLineSemanticRoles)[number]
+
+export const corpusLineSemanticMethods = [
+  'manual',
+  'deterministic',
+  'ai_assisted',
+] as const
+
+export type CorpusLineSemanticMethod = (typeof corpusLineSemanticMethods)[number]
+
 export const corpusTextEmphasisKinds = ['highlight', 'color', 'strong', 'soft'] as const
 
 export type CorpusTextEmphasisKind = (typeof corpusTextEmphasisKinds)[number]
@@ -71,6 +83,9 @@ export interface CorpusLine {
   text: string
   language: string
   direction: TextDirection
+  semanticRole?: CorpusLineSemanticRole
+  semanticConfidence?: number
+  semanticMethod?: CorpusLineSemanticMethod
   emphasis?: readonly CorpusTextEmphasis[]
 }
 

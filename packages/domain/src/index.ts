@@ -1,3 +1,5 @@
+import type { CorpusLineSemanticMethod, CorpusLineSemanticRole } from './corpus'
+
 export const contentKinds = [
   'quran_verse',
   'hadith',
@@ -99,6 +101,9 @@ export interface TextSegment {
   text: string
   language: string
   direction: TextDirection
+  semanticRole?: CorpusLineSemanticRole
+  semanticConfidence?: number
+  semanticMethod?: CorpusLineSemanticMethod
   style?: TextStyle
 }
 

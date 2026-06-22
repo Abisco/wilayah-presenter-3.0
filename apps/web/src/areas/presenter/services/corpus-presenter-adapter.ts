@@ -70,6 +70,9 @@ function corpusLineToPresenterSegment(line: CorpusLine): TextSegment {
     text: line.text,
     language: line.language,
     direction: line.direction,
+    ...(line.semanticRole ? { semanticRole: line.semanticRole } : {}),
+    ...(line.semanticConfidence ? { semanticConfidence: line.semanticConfidence } : {}),
+    ...(line.semanticMethod ? { semanticMethod: line.semanticMethod } : {}),
     ...(style ? { style } : {}),
   }
 }
