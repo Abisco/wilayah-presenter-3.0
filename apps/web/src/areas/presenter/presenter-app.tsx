@@ -36,10 +36,12 @@ import {
   Sun,
   Trash2,
   Type,
+  UserCircle,
   X,
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
+import { AccountPopover, useCloudAuth } from '../auth'
 import {
   CustomContentPanel,
   useLocalCustomContentLibrary,
@@ -187,6 +189,7 @@ export function PresenterApp() {
   const [contextSectionOpen, setContextSectionOpen] = useState(false)
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
   const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('playlist')
+  const [accountOpen, setAccountOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [chorusReturnContentId, setChorusReturnContentId] = useState<string | null>(null)
@@ -197,6 +200,7 @@ export function PresenterApp() {
     () => createFeedbackService(createLocalFeedbackProvider(storage)),
     [storage],
   )
+  const cloudAuth = useCloudAuth()
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
         content: presenter.activeContent,
@@ -463,9 +467,28 @@ export function PresenterApp() {
             <div className="flex min-w-0 items-center gap-2">
               <div className="relative flex items-center gap-1 rounded-compact border border-line bg-surface p-1">
                 <Button
+                  aria-expanded={accountOpen}
+                  aria-label="Open account"
+                  onClick={() => {
+                    setAccountOpen(true)
+                    setHelpOpen(false)
+                  }}
+                  size="icon"
+                  title="Account"
+                >
+                  <UserCircle aria-hidden="true" size={16} />
+                </Button>
+                {accountOpen ? (
+                  <AccountPopover
+                    auth={cloudAuth}
+                    onClose={() => setAccountOpen(false)}
+                  />
+                ) : null}
+                <Button
                   onClick={() => {
                     setFeedbackOpen(true)
                     setHelpOpen(false)
+                    setAccountOpen(false)
                   }}
                   size="icon"
                   aria-label="Report bug or send feedback"
@@ -496,7 +519,10 @@ export function PresenterApp() {
                 <Button
                   aria-expanded={helpOpen}
                   aria-label="Open operator help"
-                  onClick={() => setHelpOpen((open) => !open)}
+                  onClick={() => {
+                    setHelpOpen((open) => !open)
+                    setAccountOpen(false)
+                  }}
                   size="icon"
                   title="Help"
                 >
