@@ -52,7 +52,8 @@ const findings = []
 const screenshots = {
   phoneCollapsed: path.join(outputDir, 'phone-portrait-collapsed.png'),
   phoneSearchOpen: path.join(outputDir, 'phone-portrait-search-open.png'),
-  phoneSessionOpen: path.join(outputDir, 'phone-portrait-session-open.png'),
+  phoneContextOpen: path.join(outputDir, 'phone-portrait-live-flow-open.png'),
+  phoneToolsOpen: path.join(outputDir, 'phone-portrait-tools-open.png'),
   phoneDisplayOpen: path.join(outputDir, 'phone-portrait-display-open.png'),
   foldablePortraitSearchOpen: path.join(outputDir, 'foldable-portrait-search-open.png'),
   foldableLandscape: path.join(outputDir, 'foldable-landscape.png'),
@@ -92,17 +93,25 @@ async function main() {
     await captureScreenshot(tab, screenshots.phoneSearchOpen)
   })
 
-  await runStep('phone portrait session panel keeps controls reachable', async () => {
+  await runStep('phone portrait live flow keeps controls reachable', async () => {
     await prepareViewport(tab, 'phone-portrait')
-    await openCollapsibleSection(tab, 'operator workspace')
-    await waitForText(tab, 'Previous / live / next')
-    await recordGeometryFinding(tab, 'phone session open')
-    await captureScreenshot(tab, screenshots.phoneSessionOpen)
+    await openCollapsibleSection(tab, 'live flow')
+    await waitForText(tab, 'LIVE NOW')
+    await recordGeometryFinding(tab, 'phone live flow open')
+    await captureScreenshot(tab, screenshots.phoneContextOpen)
+  })
+
+  await runStep('phone portrait tools panel stays below preview', async () => {
+    await prepareViewport(tab, 'phone-portrait')
+    await openCollapsibleSection(tab, 'operator tools')
+    await waitForText(tab, 'Recitations')
+    await recordGeometryFinding(tab, 'phone tools open')
+    await captureScreenshot(tab, screenshots.phoneToolsOpen)
   })
 
   await runStep('phone portrait display panel can tune output', async () => {
     await prepareViewport(tab, 'phone-portrait')
-    await openCollapsibleSection(tab, 'operator workspace')
+    await openCollapsibleSection(tab, 'operator tools')
     await clickButtonByText(tab, 'Display')
     await waitForText(tab, 'Box and text colors')
     await recordGeometryFinding(tab, 'phone display open')
@@ -250,7 +259,8 @@ async function readOperatorGeometry(tab) {
         const preview = rectOf(document.querySelector('[aria-label="live output preview"]'))
         const candidates = [
           ['search section', document.querySelector('[aria-label="Quran search"]')],
-          ['session section', document.querySelector('[aria-label="operator workspace"]')],
+          ['live flow section', document.querySelector('[aria-label="live flow"]')],
+          ['tools section', document.querySelector('[aria-label="operator tools"]')],
           ['search results', document.querySelector('[data-mobile-search-results]')],
           ['feedback dialog', document.querySelector('[role="dialog"]')],
           ['help popover', document.querySelector('[data-operator-help-popover]')],
@@ -272,7 +282,8 @@ async function readOperatorGeometry(tab) {
           preview,
           outputCanvas: rectOf(document.querySelector('[data-output-preview-canvas="scaled"]')),
           searchSection: rectOf(document.querySelector('[aria-label="Quran search"]')),
-          sessionSection: rectOf(document.querySelector('[aria-label="operator workspace"]')),
+          liveFlowSection: rectOf(document.querySelector('[aria-label="live flow"]')),
+          toolsSection: rectOf(document.querySelector('[aria-label="operator tools"]')),
           overlapsPreview,
         }
       })()

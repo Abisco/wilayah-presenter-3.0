@@ -19,13 +19,13 @@ const stepResults = []
 const screenshots = {
   customAlertOperator: path.join(outputDir, 'custom-alert-operator.png'),
   customAlertOutput: path.join(outputDir, 'custom-alert-output.png'),
-  createTemplates: path.join(outputDir, 'create-templates.png'),
+  announcementTemplates: path.join(outputDir, 'announcement-templates.png'),
   mixedPlaylist: path.join(outputDir, 'mixed-playlist.png'),
   searchFilterMenu: path.join(outputDir, 'search-filter-menu.png'),
   searchHadithFilter: path.join(outputDir, 'search-hadith-filter.png'),
   searchCreatedFilter: path.join(outputDir, 'search-created-filter.png'),
   feedbackDialog: path.join(outputDir, 'feedback-dialog.png'),
-  mobileCreate: path.join(outputDir, 'mobile-create.png'),
+  mobileAnnouncements: path.join(outputDir, 'mobile-announcements.png'),
 }
 
 let devServer
@@ -52,8 +52,8 @@ async function main() {
     await clearAppStorage(tab)
     await navigate(tab, `${baseUrl}/`)
     await waitForText(tab, 'Al-Fatihah 1:1')
-    await assertPageText(tab, 'Create')
-    await assertPageText(tab, 'Feedback')
+    await assertPageText(tab, 'Recitations')
+    await assertPageText(tab, 'Announcements')
   })
 
   await runStep('search filter menu can narrow to hadith results', async () => {
@@ -72,8 +72,8 @@ async function main() {
   })
 
   await runStep('template alert can be edited and presented', async () => {
-    await clickButtonByText(tab, 'Create')
-    await waitForText(tab, 'Create content')
+    await clickToolSection(tab, 'announcements')
+    await waitForToolSection(tab, 'announcements', 'Quick starts')
     await clickButtonByText(tab, 'Parking / towing')
     await setInputValue(tab, 'input[placeholder="Parking notice"]', 'Parking notice')
     await setInputValue(
@@ -115,19 +115,19 @@ async function main() {
     await blurActiveElement(tab)
   })
 
-  await runStep('local template can be saved and reused in Create', async () => {
-    await clickButtonByText(tab, 'Create')
-    await waitForText(tab, 'Create content')
+  await runStep('local template can be saved and reused in Announcements', async () => {
+    await clickToolSection(tab, 'announcements')
+    await waitForToolSection(tab, 'announcements', 'Quick starts')
     await setInputValue(tab, 'input[placeholder="Parking notice"]', 'Ladies overflow')
     await setInputValue(
       tab,
       '#custom-content-primary-text',
       'Please use the upstairs hall for additional seating.',
     )
-    await clickFormButtonByText(tab, 'Save template')
-    await waitForText(tab, 'Ladies overflow saved as a local template.')
+    await clickFormButtonByText(tab, 'Save')
+    await waitForText(tab, 'Ladies overflow saved as a new quick start.')
     await waitForText(tab, 'Ladies overflow')
-    await captureScreenshot(tab, screenshots.createTemplates)
+    await captureScreenshot(tab, screenshots.announcementTemplates)
   })
 
   await runStep('mixed Quran, ziyarat, and hadith playlist can be prepared', async () => {
@@ -142,7 +142,6 @@ async function main() {
       'Seeking knowledge',
       'Al-Kafi - Hadith 1, Book 2, Chapter 1',
     )
-    await assertPageText(tab, 'Session playlist')
     await assertPageText(tab, 'Al-Isra 17:80')
     await assertPageText(tab, 'Ziyarat Ashura - Instruction 133')
     await assertPageText(tab, 'Al-Kafi - Hadith 1, Book 2, Chapter 1')
@@ -161,7 +160,7 @@ async function main() {
   })
 
   await runStep('feedback dialog stores a local beta report', async () => {
-    await clickButtonByText(tab, 'Feedback')
+    await clickButtonByAriaLabel(tab, 'Report bug or send feedback')
     await waitForText(tab, 'Report something')
     await setInputValue(
       tab,
@@ -174,14 +173,18 @@ async function main() {
     await clickButtonByAriaLabel(tab, 'Close feedback')
   })
 
-  await runStep('mobile keeps preview first while Create is reachable', async () => {
-    await setViewport(tab, 430, 900)
-    await navigate(tab, `${baseUrl}/?operatorTheme=light`)
-    await waitForText(tab, 'PREVIEW')
-    await clickButtonByText(tab, 'Create')
-    await waitForText(tab, 'Create content')
-    await captureScreenshot(tab, screenshots.mobileCreate)
-  })
+  await runStep(
+    'mobile keeps preview first while Announcements are reachable',
+    async () => {
+      await setViewport(tab, 430, 900)
+      await navigate(tab, `${baseUrl}/?operatorTheme=light`)
+      await waitForText(tab, 'PREVIEW')
+      await clickButtonByText(tab, 'Tools')
+      await clickToolSection(tab, 'announcements')
+      await waitForToolSection(tab, 'announcements', 'Quick starts')
+      await captureScreenshot(tab, screenshots.mobileAnnouncements)
+    },
+  )
 
   await writeReport()
   console.log(`Phase 3 mock run passed (${stepResults.length} steps).`)
@@ -195,7 +198,8 @@ async function addSearchResultToPlaylist(tab, query, expectedCardText) {
   await setSearchValue(tab, query)
   await waitForText(tab, expectedCardText)
   await clickButtonInCard(tab, expectedCardText, 'Add')
-  await waitForText(tab, 'Session playlist')
+  await waitForSearchResultsClosed(tab)
+  await waitForText(tab, expectedCardText)
 }
 
 async function runStep(name, action) {
@@ -477,6 +481,19 @@ async function clickButtonByAriaLabel(tab, label) {
   )
 }
 
+async function clickToolSection(tab, sectionId) {
+  await evaluate(
+    tab,
+    `
+      (() => {
+        const button = document.querySelector(${JSON.stringify(`[data-tool-section-trigger="${sectionId}"]`)})
+        if (!button) throw new Error('Tool section trigger not found: ${escapeForError(sectionId)}')
+        button.click()
+      })()
+    `,
+  )
+}
+
 async function clickFormButtonByText(tab, text) {
   await evaluate(
     tab,
@@ -542,6 +559,33 @@ async function waitForHeading(tab, text) {
     tab,
     `Array.from(document.querySelectorAll('h1,h2')).some((heading) => heading.textContent?.includes(${JSON.stringify(text)}))`,
     `heading ${text}`,
+  )
+}
+
+async function waitForSearchResultsClosed(tab) {
+  await waitForCondition(
+    tab,
+    `document.querySelector('[data-mobile-search-results="true"]') === null`,
+    'search results popover to close',
+  )
+}
+
+async function waitForToolSection(tab, sectionId, text) {
+  await waitForCondition(
+    tab,
+    `
+      (() => {
+        const body = document.querySelector('[data-operator-tools-body="true"]')
+        const section = document.querySelector(${JSON.stringify(`[data-tool-section="${sectionId}"]`)})
+        if (!body || !section || !section.textContent?.includes(${JSON.stringify(text)})) {
+          return false
+        }
+        const bodyRect = body.getBoundingClientRect()
+        const sectionRect = section.getBoundingClientRect()
+        return sectionRect.bottom > bodyRect.top && sectionRect.top < bodyRect.bottom
+      })()
+    `,
+    `visible tool section ${sectionId}`,
   )
 }
 

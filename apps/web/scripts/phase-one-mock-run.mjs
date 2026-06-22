@@ -80,9 +80,9 @@ async function main() {
     await setSearchValue(tab, '17:80')
     await waitForText(tab, 'Al-Isra 17:80')
     await clickButtonInCard(tab, 'Al-Isra 17:80', 'Add')
-    await waitForText(tab, 'Session playlist')
+    await waitForSearchResultsClosed(tab)
+    await waitForText(tab, 'Al-Isra 17:80')
     await assertHeading(tab, 'Yasin 36:1')
-    await clickButtonByText(tab, 'Context')
   })
 
   await runStep(
@@ -91,14 +91,14 @@ async function main() {
       await setSearchValue(tab, '2:255')
       await waitForText(tab, 'Al-Baqarah 2:255')
       await clickButtonInCard(tab, 'Al-Baqarah 2:255', 'Add')
-      await waitForText(tab, 'Session playlist')
+      await waitForSearchResultsClosed(tab)
+      await waitForText(tab, 'Al-Baqarah 2:255')
       await clickButtonByText(tab, 'Al-Isra 17:80')
       await waitForHeading(tab, 'Al-Isra 17:80')
       await assertPageText(tab, 'Playlist')
       await pressKey(tab, 'ArrowRight')
       await waitForHeading(tab, 'Al-Baqarah 2:255')
       await assertPageText(tab, 'Playlist')
-      await clickButtonByText(tab, 'Context')
     },
   )
 
@@ -126,7 +126,7 @@ async function main() {
 
   await runStep('display drawer changes layouts and exposes font controls', async () => {
     await clickButtonByText(tab, 'Display')
-    await waitForText(tab, 'Output settings')
+    await waitForText(tab, 'Visual style')
     await selectLayout(tab, 'Full', 'full')
     await selectLayout(tab, 'Presenter left', 'presenter-left')
     await selectLayout(tab, 'Lower left', 'lower-third-left')
@@ -147,7 +147,6 @@ async function main() {
       })()`,
       'Arabic font size increment',
     )
-    await clickButtonByText(tab, 'Context')
   })
 
   await runStep('local reload keeps queue, layout, and display settings', async () => {
@@ -156,16 +155,14 @@ async function main() {
     await clickButtonByText(tab, 'Playlist')
     await waitForText(tab, 'Al-Isra 17:80')
     await waitForText(tab, 'Al-Baqarah 2:255')
-    await clickButtonByText(tab, 'Context')
     await waitForCondition(
       tab,
       `document.querySelector('[data-layout="lower-third"]') !== null`,
       'persisted lower-third layout preview',
     )
     await clickButtonByText(tab, 'Display')
-    await waitForText(tab, 'Output settings')
+    await waitForText(tab, 'Visual style')
     await assertFontStepperValue(tab, 'Arabic', expectedArabicFontSizeAfterDisplayStep)
-    await clickButtonByText(tab, 'Context')
   })
 
   await runStep(
@@ -510,19 +507,17 @@ async function clickButtonByAriaLabel(tab, label) {
 }
 
 async function clickFontStepper(tab, label, buttonText) {
+  const actionLabel =
+    buttonText === '+' ? `Increase ${label} font size` : `Decrease ${label} font size`
+
   await evaluate(
     tab,
     `
       (() => {
-        const rows = Array.from(document.querySelectorAll('div'))
-          .filter((candidate) => candidate.textContent?.includes(${JSON.stringify(label)}))
-        const row = rows.find((candidate) =>
-          Array.from(candidate.querySelectorAll('button'))
-            .some((button) => button.textContent?.trim() === ${JSON.stringify(buttonText)})
-        )
+        const row = document.querySelector(${JSON.stringify(`[data-font-stepper="${label}"]`)})
         if (!row) throw new Error('Font stepper not found: ${escapeForError(label)}')
         const button = Array.from(row.querySelectorAll('button'))
-          .find((candidate) => candidate.textContent?.trim() === ${JSON.stringify(buttonText)})
+          .find((candidate) => candidate.getAttribute('aria-label') === ${JSON.stringify(actionLabel)})
         if (!button) throw new Error('Font stepper button not found: ${escapeForError(buttonText)}')
         button.click()
       })()
@@ -535,12 +530,7 @@ async function getFontStepperValue(tab, label) {
     tab,
     `
       (() => {
-        const rows = Array.from(document.querySelectorAll('div'))
-          .filter((candidate) => candidate.textContent?.includes(${JSON.stringify(label)}))
-        const row = rows.find((candidate) =>
-          Array.from(candidate.querySelectorAll('button'))
-            .some((button) => button.textContent?.trim() === '+')
-        )
+        const row = document.querySelector(${JSON.stringify(`[data-font-stepper="${label}"]`)})
         if (!row) throw new Error('Font stepper not found: ${escapeForError(label)}')
         const value = Array.from(row.querySelectorAll('span'))
           .map((candidate) => candidate.textContent?.trim())
@@ -581,6 +571,14 @@ async function waitForHeading(tab, text) {
     tab,
     `Array.from(document.querySelectorAll('h1,h2')).some((heading) => heading.textContent?.includes(${JSON.stringify(text)}))`,
     `heading ${text}`,
+  )
+}
+
+async function waitForSearchResultsClosed(tab) {
+  await waitForCondition(
+    tab,
+    `document.querySelector('[data-mobile-search-results="true"]') === null`,
+    'search results popover to close',
   )
 }
 
