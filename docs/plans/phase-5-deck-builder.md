@@ -511,6 +511,15 @@ Before Atom 3:
 - preferred default user-facing label: `Noha / Marshiya`, `Set`, or another
   term
 
+Fixture policy:
+
+- checked-in noha, marshiya, matam, and qasida samples should use
+  mosque-owned, explicitly licensed, public-domain, or synthetic text
+- famous reciter/title metadata may be used for workflow validation, but do not
+  check in full copyrighted lyrics unless rights are explicit
+- personal live-use text can be pasted locally by an operator without becoming a
+  repository fixture or public corpus item
+
 Before Atom 4:
 
 - whether initial themes should be simple CSS/token themes only or include a
