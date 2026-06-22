@@ -22,12 +22,13 @@ describe('DeckBuilderPanel', () => {
       />,
     )
 
-    expect(html).toContain('Samples')
+    expect(html).toContain('Load sample')
     expect(html).toContain('Noha')
     expect(html).toContain('Matam')
     expect(html).toContain('Marshiya')
     expect(html).toContain('Qasida')
     expect(html).toContain('Structured text')
+    expect(html).toContain('Details')
     expect(html).toContain('Save set')
     expect(html).toContain('Add all')
     expect(html).toContain('Present')

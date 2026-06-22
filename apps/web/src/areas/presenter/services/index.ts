@@ -55,6 +55,7 @@ export {
   getPresenterTemplateWorkId,
   resolvePresenterDisplayTemplate,
 } from './presenter-display-template'
+export { getDeckChorusTarget, isDeckChorusContent } from './deck-chorus-navigation'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
 export type {
   PresenterHotkeyAction,

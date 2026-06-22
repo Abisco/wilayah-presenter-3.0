@@ -22,9 +22,11 @@ import {
   cloneCustomContentTemplateInput,
 } from '../services'
 import type {
+  CustomContentDraft,
   CustomContentDraftFieldErrors,
   CustomContentDraftInput,
   CustomContentKind,
+  CustomContentLibrarySaveOptions,
   CustomContentTemplate,
   CustomContentTemplateInput,
   CustomContentTemplateSaveOptions,
@@ -32,13 +34,18 @@ import type {
 
 export interface CustomContentPanelProps {
   onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
+  onDeleteSavedContent?: (id: string) => void
   onDeleteTemplate?: (id: string) => void
   onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onSave: (input: CustomContentDraftInput) => ContentItem
+  onSave: (
+    input: CustomContentDraftInput,
+    options?: CustomContentLibrarySaveOptions,
+  ) => ContentItem
   onSaveTemplate?: (
     input: CustomContentTemplateInput,
     options?: CustomContentTemplateSaveOptions,
   ) => CustomContentTemplate
+  savedContent?: readonly CustomContentDraft[]
   templates?: readonly CustomContentTemplate[]
 }
 
@@ -59,18 +66,24 @@ const initialInput: CustomContentDraftInput = {
 
 export function CustomContentPanel({
   onAddToPlaylist,
+  onDeleteSavedContent,
   onDeleteTemplate,
   onPresentNow,
   onSave,
   onSaveTemplate,
+  savedContent = [],
   templates = [],
 }: CustomContentPanelProps) {
   const [input, setInput] = useState<CustomContentDraftInput>(initialInput)
+  const [loadedSavedContent, setLoadedSavedContent] = useState<CustomContentDraft | null>(
+    null,
+  )
   const [loadedTemplate, setLoadedTemplate] = useState<CustomContentTemplate | null>(null)
   const [fieldErrors, setFieldErrors] = useState<CustomContentDraftFieldErrors>({})
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null)
 
   function handleKindChange(kind: CustomContentKind): void {
+    setLoadedSavedContent(null)
     setLoadedTemplate(null)
     setInput((value) => ({
       ...value,
@@ -82,7 +95,26 @@ export function CustomContentPanel({
 
   function applyTemplate(template: CustomContentTemplate): void {
     setInput(cloneCustomContentTemplateInput(template.input))
+    setLoadedSavedContent(null)
     setLoadedTemplate(template)
+    setFieldErrors({})
+    setStatusMessage(null)
+  }
+
+  function applySavedContent(draft: CustomContentDraft): void {
+    setInput({
+      kind: draft.kind,
+      title: draft.title,
+      primaryText: draft.primaryText,
+      primaryLanguage: draft.primaryLanguage,
+      translationText: draft.translationText,
+      translationLanguage: draft.translationLanguage,
+      transliterationText: draft.transliterationText,
+      transliterationLanguage: draft.transliterationLanguage,
+      preferredOutputLook: draft.preferredOutputLook,
+    })
+    setLoadedSavedContent(draft)
+    setLoadedTemplate(null)
     setFieldErrors({})
     setStatusMessage(null)
   }
@@ -145,9 +177,48 @@ export function CustomContentPanel({
 
   function clearDraft(): void {
     setInput(initialInput)
+    setLoadedSavedContent(null)
     setLoadedTemplate(null)
     setFieldErrors({})
     setStatusMessage(null)
+  }
+
+  function saveAsNewContent(): void {
+    setFieldErrors({})
+    setStatusMessage(null)
+
+    try {
+      const item = onSave(input)
+
+      setLoadedSavedContent(null)
+      setStatusMessage({
+        tone: 'info',
+        text: `${item.title} saved as a new item.`,
+      })
+    } catch (error) {
+      if (error instanceof CustomContentValidationError) {
+        setFieldErrors(error.fieldErrors)
+        setStatusMessage({ tone: 'error', text: 'Check the highlighted fields.' })
+        return
+      }
+
+      setStatusMessage({ tone: 'error', text: 'Could not save this item.' })
+    }
+  }
+
+  function deleteLoadedSavedContent(): void {
+    if (!loadedSavedContent || !onDeleteSavedContent) {
+      return
+    }
+
+    const deletedTitle = loadedSavedContent.title
+
+    onDeleteSavedContent(loadedSavedContent.id)
+    setLoadedSavedContent(null)
+    setStatusMessage({
+      tone: 'info',
+      text: `${deletedTitle} deleted. The draft is still open.`,
+    })
   }
 
   function handleAction(action: SubmitAction): void {
@@ -155,7 +226,10 @@ export function CustomContentPanel({
     setStatusMessage(null)
 
     try {
-      const item = onSave(input)
+      const item = onSave(
+        input,
+        loadedSavedContent ? { id: loadedSavedContent.id } : undefined,
+      )
 
       if (action === 'present') {
         onPresentNow(item, input.preferredOutputLook)
@@ -165,7 +239,14 @@ export function CustomContentPanel({
 
       setStatusMessage({
         tone: 'info',
-        text: action === 'present' ? 'Presented.' : 'Added to playlist.',
+        text:
+          action === 'present'
+            ? loadedSavedContent
+              ? 'Updated and presented.'
+              : 'Presented.'
+            : loadedSavedContent
+              ? 'Updated and added to playlist.'
+              : 'Added to playlist.',
       })
     } catch (error) {
       if (error instanceof CustomContentValidationError) {
@@ -236,6 +317,52 @@ export function CustomContentPanel({
             })}
           </div>
         </section>
+      ) : null}
+
+      {savedContent.length > 0 ? (
+        <details className="group rounded-panel border border-line bg-surface p-2">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
+            Saved items ({savedContent.length})
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 text-muted transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
+            {savedContent.map((draft) => {
+              const selected = loadedSavedContent?.id === draft.id
+
+              return (
+                <button
+                  aria-pressed={selected}
+                  className={[
+                    'inline-flex max-w-56 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+                    selected
+                      ? 'border-ink bg-ink text-surface'
+                      : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
+                  ].join(' ')}
+                  key={draft.id}
+                  onClick={() => applySavedContent(draft)}
+                  title={`Load ${draft.title}`}
+                  type="button"
+                >
+                  {selected ? <Check aria-hidden="true" size={12} /> : null}
+                  <span className="truncate">{draft.title}</span>
+                  <span
+                    className={[
+                      'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
+                      selected
+                        ? 'bg-surface/15 text-surface/75'
+                        : 'bg-surface text-muted',
+                    ].join(' ')}
+                  >
+                    {getCustomContentKindLabel(draft.kind)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </details>
       ) : null}
 
       <div
@@ -369,6 +496,31 @@ export function CustomContentPanel({
             </div>
           </div>
         ) : null}
+        {loadedSavedContent ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-compact border border-line bg-soft px-2 py-1.5">
+            <p className="min-w-0 truncate text-xs font-bold text-ink">
+              Editing saved item: {loadedSavedContent.title}
+            </p>
+            <div className="flex flex-wrap justify-end gap-1.5">
+              <Button onClick={saveAsNewContent} size="sm" type="button">
+                <Save aria-hidden="true" size={15} />
+                Save copy
+              </Button>
+              {onDeleteSavedContent ? (
+                <Button
+                  aria-label={`Delete ${loadedSavedContent.title}`}
+                  intent="quiet"
+                  onClick={deleteLoadedSavedContent}
+                  size="icon"
+                  title={`Delete ${loadedSavedContent.title}`}
+                  type="button"
+                >
+                  <Trash2 aria-hidden="true" size={15} />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
         <textarea
           id="custom-content-primary-text"
           className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
@@ -476,4 +628,16 @@ function KindButton({
       {label}
     </button>
   )
+}
+
+function getCustomContentKindLabel(kind: CustomContentKind): string {
+  if (kind === 'announcement') {
+    return 'Alert'
+  }
+
+  if (kind === 'lecture_note') {
+    return 'Note'
+  }
+
+  return 'Text'
 }

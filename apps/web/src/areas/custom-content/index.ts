@@ -31,6 +31,7 @@ export type {
   CustomContentDraftValidationResult,
   CustomContentKind,
   CustomContentLibrary,
+  CustomContentLibrarySaveOptions,
   CustomContentTemplate,
   CustomContentTemplateInput,
   CustomContentTemplateLibrary,

@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
 
 import type { ContentItem, OutputLookKind } from '@wilayah/domain'
 import { Button } from '@wilayah/ui/components'
 import {
   AlertCircle,
-  BookOpenText,
+  ChevronDown,
   FileStack,
   ListPlus,
   Play,
   RotateCcw,
   Save,
-  Tags,
 } from 'lucide-react'
 
 import {
@@ -205,99 +203,59 @@ export function DeckBuilderPanel({
 
   return (
     <section className="grid gap-2.5" aria-label="Create noha or marshiya set">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
-        <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-          Samples
-        </h3>
-        <div className="flex gap-1 overflow-x-auto pb-1">
-          {deckValidationSamples.map((sample, index) => (
-            <button
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-line bg-soft px-2 py-0.5 text-[11px] font-bold text-ink transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-              key={sample.id}
-              onClick={() => applySample(index)}
-              title={sample.inspirationLabel}
-              type="button"
-            >
-              <BookOpenText aria-hidden="true" size={12} />
-              {sample.title.replace(' validation sample', '')}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Type</p>
-        <div
-          aria-label="Set type"
-          className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5 sm:grid-cols-4"
-          role="group"
-        >
-          {kindOptions.map((option) => (
-            <ToggleButton
-              active={activeKind === option.value}
-              key={option.value}
-              onClick={() =>
-                updateForm({
-                  kind: option.value,
-                  kindTouched: true,
-                })
-              }
-            >
-              {option.label}
-            </ToggleButton>
-          ))}
-        </div>
-      </div>
-
-      <label className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2">
-        <span className="text-sm font-semibold text-ink">Title</span>
-        <input
-          className="h-9 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
-          onChange={(event) => updateForm({ title: event.target.value })}
-          placeholder="Fatimiyyah noha"
-          value={form.title}
-        />
-      </label>
-
       <label className="grid gap-1.5">
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-          <Tags aria-hidden="true" size={14} />
-          Tags
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Load sample
         </span>
-        <input
-          className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
-          onChange={(event) => updateForm({ tagText: event.target.value })}
-          placeholder="Bibi Fatimah, Ashura, sad, Urdu"
-          value={form.tagText}
-        />
+        <select
+          className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          onChange={(event) => {
+            const sampleIndex = Number(event.target.value)
+
+            if (Number.isInteger(sampleIndex)) {
+              applySample(sampleIndex)
+              event.target.value = ''
+            }
+          }}
+          value=""
+        >
+          <option value="">Choose a sample...</option>
+          {deckValidationSamples.map((sample, index) => (
+            <option key={sample.id} value={index}>
+              {sample.title.replace(' validation sample', '')}
+            </option>
+          ))}
+        </select>
       </label>
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
         <label className="grid gap-1.5">
-          <span className="text-sm font-semibold text-ink">Layout</span>
+          <span className="text-sm font-semibold text-ink">Title</span>
+          <input
+            className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+            onChange={(event) => updateForm({ title: event.target.value })}
+            placeholder="Fatimiyyah noha"
+            value={form.title}
+          />
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold text-ink">Type</span>
           <select
             className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             onChange={(event) =>
               updateForm({
-                preferredOutputLook: event.target.value as OutputLookKind,
+                kind: event.target.value as DeckContentKind,
+                kindTouched: true,
               })
             }
-            value={form.preferredOutputLook}
+            value={activeKind}
           >
-            {outputOptions.map((option) => (
+            {kindOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold text-ink">Language</span>
-          <input
-            className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
-            onChange={(event) => updateForm({ language: event.target.value })}
-            value={form.language}
-          />
         </label>
       </div>
 
@@ -310,6 +268,56 @@ export function DeckBuilderPanel({
           value={form.rawText}
         />
       </label>
+
+      <details className="group rounded-panel border border-line bg-surface p-2">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Details
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 text-muted transition-transform group-open:rotate-180"
+          />
+        </summary>
+        <div className="mt-2 grid gap-2">
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold text-ink">Tags</span>
+            <input
+              className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+              onChange={(event) => updateForm({ tagText: event.target.value })}
+              placeholder="Bibi Fatimah, Ashura, sad, Urdu"
+              value={form.tagText}
+            />
+          </label>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold text-ink">Layout</span>
+              <select
+                className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) =>
+                  updateForm({
+                    preferredOutputLook: event.target.value as OutputLookKind,
+                  })
+                }
+                value={form.preferredOutputLook}
+              >
+                {outputOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold text-ink">Language</span>
+              <input
+                className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) => updateForm({ language: event.target.value })}
+                value={form.language}
+              />
+            </label>
+          </div>
+        </div>
+      </details>
 
       <div className="flex flex-wrap justify-end gap-1.5">
         <Button onClick={clearDraft} size="sm" title="Clear set draft" type="button">
@@ -401,32 +409,6 @@ export function DeckBuilderPanel({
         </p>
       ) : null}
     </section>
-  )
-}
-
-function ToggleButton({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean
-  children: ReactNode
-  onClick: () => void
-}) {
-  return (
-    <button
-      aria-pressed={active}
-      className={[
-        'h-7 cursor-pointer rounded-compact border px-2 text-[12px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-        active
-          ? 'border-ink bg-ink text-surface'
-          : 'border-transparent text-muted hover:bg-surface hover:text-ink',
-      ].join(' ')}
-      onClick={onClick}
-      type="button"
-    >
-      {children}
-    </button>
   )
 }
 

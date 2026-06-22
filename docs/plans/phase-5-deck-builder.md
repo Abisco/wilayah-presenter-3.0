@@ -196,6 +196,9 @@ The parser should be forgiving:
 - `---` creates a slide break
 - `[Chorus]` starts or inserts chorus content
 - repeated chorus blocks should become reusable chorus references where possible
+- common noha shorthand such as `(refrain line) x2` or `(refrain line) x4`
+  should be recognized as a likely repeated refrain and offered as a chorus
+  candidate before saving
 - unknown labels should become notes, not data loss
 - the editor must show the parsed structure before saving
 
@@ -213,12 +216,14 @@ Minimum behavior:
 - render chorus slides with a clear visual treatment
 - search can match chorus text
 - playlist expansion includes chorus slides in the chosen sequence
+- Context view should offer a quick `Chorus` action from created-set verses and
+  a `Back` action when the operator temporarily jumps to the chorus.
 
 Deferred behavior:
 
 - call-and-response operator mode
 - audio timing
-- automatic repeated chorus detection across libraries
+- automatic repeated chorus detection across larger imported libraries
 
 ## Highlighting And Styling
 
