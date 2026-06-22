@@ -80,7 +80,8 @@ import {
 } from './services'
 
 type OperatorTheme = 'light' | 'dark'
-type OperatorPanelTab = 'context' | 'playlist' | 'display' | 'create'
+type ToolSectionId = 'playlist' | 'display' | 'recitations' | 'announcements'
+type OperatorFocusTarget = 'context' | ToolSectionId
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
 const searchFilterOptions: ReadonlyArray<{
@@ -182,9 +183,9 @@ export function PresenterApp() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
-  const [navigationSectionOpen, setNavigationSectionOpen] = useState(false)
-  const [activeOperatorPanel, setActiveOperatorPanel] =
-    useState<OperatorPanelTab>('context')
+  const [contextSectionOpen, setContextSectionOpen] = useState(false)
+  const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
+  const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('playlist')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [chorusReturnContentId, setChorusReturnContentId] = useState<string | null>(null)
@@ -316,7 +317,7 @@ export function PresenterApp() {
 
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
-    showOperatorPanel('playlist')
+    focusOperatorArea('playlist')
     setSearchFilterMenuOpen(false)
     if (searchResultInteraction.closePopoverAfterAddToPlaylist) {
       setSearchOpen(false)
@@ -329,7 +330,7 @@ export function PresenterApp() {
   }
 
   function setPresentationMode(mode: 'playlist' | 'source-browse'): void {
-    showOperatorPanel(mode === 'playlist' ? 'playlist' : 'context')
+    focusOperatorArea(mode === 'playlist' ? 'playlist' : 'context')
 
     if (mode === 'playlist' && presenter.state.queue.length === 0) {
       return
@@ -338,9 +339,14 @@ export function PresenterApp() {
     presenter.setMode(mode)
   }
 
-  function showOperatorPanel(panel: OperatorPanelTab): void {
-    setActiveOperatorPanel(panel)
-    setNavigationSectionOpen(true)
+  function focusOperatorArea(target: OperatorFocusTarget): void {
+    if (target === 'context') {
+      setContextSectionOpen(true)
+      return
+    }
+
+    setActiveToolSection(target)
+    setToolsSectionOpen(true)
   }
 
   function presentCustomContentNow(
@@ -349,7 +355,7 @@ export function PresenterApp() {
   ): void {
     presenter.setOutputLook(preferredOutputLook)
     presenter.presentContentNow(item)
-    showOperatorPanel('context')
+    focusOperatorArea('context')
   }
 
   function addCustomContentToPlaylist(
@@ -359,7 +365,7 @@ export function PresenterApp() {
     presenter.addContentToQueue(item, {
       outputLookOverride: preferredOutputLook,
     })
-    showOperatorPanel('playlist')
+    focusOperatorArea('playlist')
   }
 
   function saveDeck(draft: DeckSetDraft): DeckBuilderSaveResult {
@@ -372,7 +378,7 @@ export function PresenterApp() {
   ): void {
     presenter.setOutputLook(preferredOutputLook)
     presenter.presentContentNow(item)
-    showOperatorPanel('context')
+    focusOperatorArea('context')
   }
 
   function addDeckSetToPlaylist(
@@ -384,7 +390,7 @@ export function PresenterApp() {
         outputLookOverride: preferredOutputLook,
       })
     }
-    showOperatorPanel('playlist')
+    focusOperatorArea('playlist')
   }
 
   function showDeckChorus(): void {
@@ -394,7 +400,7 @@ export function PresenterApp() {
 
     setChorusReturnContentId(presenter.activeContent.id)
     presenter.presentContentNow(chorusTargetContent)
-    showOperatorPanel('context')
+    focusOperatorArea('context')
   }
 
   function returnFromDeckChorus(): void {
@@ -404,7 +410,7 @@ export function PresenterApp() {
 
     presenter.presentContentNow(chorusReturnContent)
     setChorusReturnContentId(null)
-    showOperatorPanel('context')
+    focusOperatorArea('context')
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -518,20 +524,23 @@ export function PresenterApp() {
           </div>
         </header>
 
-        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:min-h-0 lg:grid-cols-[minmax(320px,0.78fr)_minmax(520px,1.22fr)] lg:overflow-hidden xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)]">
-          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 lg:grid-rows-[auto_minmax(0,1fr)]">
+        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:min-h-0 lg:content-stretch lg:grid-cols-[minmax(320px,0.78fr)_minmax(520px,1.22fr)] lg:overflow-hidden xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)]">
+          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:content-stretch lg:overflow-hidden">
             <CollapsibleOperatorSection
               ariaLabel="Quran search"
-              className="relative z-20 overflow-visible"
+              className="relative z-20 overflow-visible p-3"
+              desktopHeader={false}
               eyebrow="Search"
               onToggle={() => setSearchSectionOpen((open) => !open)}
               open={searchSectionOpen}
               title="Find and present"
             >
-              <div className="relative mt-4" ref={searchInteractionRef}>
+              <div className="relative mt-3 lg:mt-0" ref={searchInteractionRef}>
                 <TextField
                   ref={searchInputRef}
-                  className={searchTerm ? 'pr-24' : undefined}
+                  className={['h-10 text-sm', searchTerm ? 'pr-24' : '']
+                    .filter(Boolean)
+                    .join(' ')}
                   label="Reference, title, or text"
                   leading={<Search aria-hidden="true" size={18} />}
                   onChange={(event) => {
@@ -664,52 +673,60 @@ export function PresenterApp() {
             </CollapsibleOperatorSection>
 
             <CollapsibleOperatorSection
-              ariaLabel="operator workspace"
-              className="flex min-h-0 flex-col overflow-hidden"
-              eyebrow="Session"
-              onToggle={() => setNavigationSectionOpen((open) => !open)}
-              open={navigationSectionOpen}
-              title={
-                activeOperatorPanel === 'context'
-                  ? 'Previous / live / next'
-                  : activeOperatorPanel === 'playlist'
-                    ? 'Session playlist'
-                    : activeOperatorPanel === 'display'
-                      ? 'Output settings'
-                      : 'Create content'
-              }
+              ariaLabel="live flow"
+              className="flex min-h-0 flex-col overflow-hidden p-3"
+              desktopHeader={false}
+              eyebrow="Live flow"
+              onToggle={() => setContextSectionOpen((open) => !open)}
+              open={contextSectionOpen}
+              title="Previous / live / next"
             >
-              <OperatorSessionPanel
+              <div className="mt-3 lg:mt-0">
+                <ContextPanel
+                  chorusContent={chorusTargetContent}
+                  liveContent={presenter.activeContent}
+                  nextContent={presenter.nextContent}
+                  onNext={presenter.next}
+                  onPrevious={presenter.previous}
+                  onReturnFromChorus={returnFromDeckChorus}
+                  onShowChorus={showDeckChorus}
+                  previousContent={presenter.previousContent}
+                  returnContent={chorusReturnContent}
+                />
+              </div>
+            </CollapsibleOperatorSection>
+
+            <CollapsibleOperatorSection
+              ariaLabel="operator tools"
+              className="flex min-h-0 flex-col overflow-hidden p-3"
+              desktopHeader={false}
+              eyebrow="Tools"
+              onToggle={() => setToolsSectionOpen((open) => !open)}
+              open={toolsSectionOpen}
+              title="Tools"
+            >
+              <OperatorToolsPanel
                 activeIndex={presenter.state.activeIndex}
-                activePanel={activeOperatorPanel}
+                activeSection={activeToolSection}
                 activeTemplate={activeTemplate}
                 automaticTemplate={automaticTemplate}
-                mode={presenter.state.mode}
-                onPanelChange={showOperatorPanel}
-                onRemove={presenter.removeEntry}
-                onSelect={presenter.selectEntry}
-                presenter={presenter}
-                chorusContent={chorusTargetContent}
-                chorusReturnContent={chorusReturnContent}
-                previousContent={presenter.previousContent}
-                liveContent={presenter.activeContent}
-                nextContent={presenter.nextContent}
-                onShowChorus={showDeckChorus}
-                onReturnFromChorus={returnFromDeckChorus}
-                onPrevious={presenter.previous}
-                onNext={presenter.next}
-                queue={presenter.state.queue}
                 customContentTemplates={customContentTemplates.templates}
-                savedCustomContent={customContentLibrary.drafts}
+                mode={presenter.state.mode}
                 onAddCustomContentToPlaylist={addCustomContentToPlaylist}
+                onAddDeckSetToPlaylist={addDeckSetToPlaylist}
                 onDeleteCustomContent={customContentLibrary.deleteContent}
                 onDeleteCustomTemplate={customContentTemplates.deleteTemplate}
+                onRemove={presenter.removeEntry}
+                onSectionChange={setActiveToolSection}
+                onSelect={presenter.selectEntry}
                 onPresentCustomContentNow={presentCustomContentNow}
                 onSaveCustomContent={customContentLibrary.saveContent}
                 onSaveCustomTemplate={customContentTemplates.saveTemplate}
-                onAddDeckSetToPlaylist={addDeckSetToPlaylist}
                 onPresentDeckSetNow={presentDeckSetNow}
                 onSaveDeck={saveDeck}
+                presenter={presenter}
+                queue={presenter.state.queue}
+                savedCustomContent={customContentLibrary.drafts}
                 savedDecks={deckLibrary.decks}
               />
             </CollapsibleOperatorSection>
@@ -1002,8 +1019,8 @@ function ContextCard({
 }) {
   const interactive = Boolean(item && onActivate)
   const className = [
-    'grid items-center gap-3 rounded-compact border p-3 text-left transition-colors',
-    actionIcon ? 'grid-cols-[82px_minmax(0,1fr)_auto]' : 'grid-cols-[82px_minmax(0,1fr)]',
+    'grid items-center gap-2 rounded-compact border p-2 text-left transition-colors',
+    actionIcon ? 'grid-cols-[62px_minmax(0,1fr)_auto]' : 'grid-cols-[62px_minmax(0,1fr)]',
     active
       ? 'border-ink bg-ink text-surface'
       : interactive
@@ -1016,18 +1033,18 @@ function ContextCard({
     <>
       <p
         className={[
-          'text-xs font-semibold uppercase tracking-[0.14em]',
+          'text-[10px] font-semibold uppercase tracking-[0.12em]',
           active ? 'text-surface/60' : 'text-muted',
         ].join(' ')}
       >
         {label}
       </p>
       <div className="min-w-0">
-        <p className="truncate text-sm font-bold">{item?.title ?? 'None'}</p>
+        <p className="truncate text-[13px] font-bold">{item?.title ?? 'None'}</p>
         {item ? (
           <p
             className={[
-              'truncate text-sm',
+              'truncate text-xs',
               active ? 'text-surface/70' : 'text-muted',
             ].join(' ')}
           >
@@ -1038,7 +1055,7 @@ function ContextCard({
       {actionIcon ? (
         <span
           className={[
-            'grid size-8 place-items-center rounded-full border',
+            'grid size-7 place-items-center rounded-full border',
             interactive
               ? 'border-line bg-soft text-ink'
               : 'border-line bg-surface text-muted',
@@ -1066,32 +1083,55 @@ function ContextCard({
   return <div className={className}>{content}</div>
 }
 
-function OperatorSessionPanel({
-  activePanel,
+const toolSectionOptions: ReadonlyArray<{
+  id: ToolSectionId
+  title: string
+  description: string
+  icon: ReactNode
+}> = [
+  {
+    id: 'playlist',
+    title: 'Playlist',
+    description: 'Prepared queue',
+    icon: <ListMusic aria-hidden="true" size={14} />,
+  },
+  {
+    id: 'display',
+    title: 'Display',
+    description: 'Layout and text fit',
+    icon: <Type aria-hidden="true" size={14} />,
+  },
+  {
+    id: 'recitations',
+    title: 'Recitations',
+    description: 'Noha, matam, marshiya',
+    icon: <BookOpen aria-hidden="true" size={14} />,
+  },
+  {
+    id: 'announcements',
+    title: 'Announcements',
+    description: 'Quick text and alerts',
+    icon: <FilePlus2 aria-hidden="true" size={14} />,
+  },
+]
+
+function OperatorToolsPanel({
   activeIndex,
+  activeSection,
   activeTemplate,
   automaticTemplate,
-  chorusContent,
-  chorusReturnContent,
   customContentTemplates,
-  liveContent,
   mode,
   onAddDeckSetToPlaylist,
   onDeleteCustomContent,
-  nextContent,
   onAddCustomContentToPlaylist,
-  onNext,
-  onPanelChange,
-  onPrevious,
   onPresentCustomContentNow,
   onPresentDeckSetNow,
-  onReturnFromChorus,
-  onShowChorus,
-  previousContent,
   onRemove,
   onSaveCustomContent,
   onSaveDeck,
   onSaveCustomTemplate,
+  onSectionChange,
   onSelect,
   presenter,
   queue,
@@ -1099,16 +1139,12 @@ function OperatorSessionPanel({
   savedDecks,
   onDeleteCustomTemplate,
 }: {
-  activePanel: OperatorPanelTab
   activeIndex: number
+  activeSection: ToolSectionId
   activeTemplate: ResolvedDisplayTemplate | null
   automaticTemplate: ResolvedDisplayTemplate | null
-  chorusContent: ContentItem | null
-  chorusReturnContent: ContentItem | null
   customContentTemplates: readonly CustomContentTemplate[]
-  liveContent: ContentItem | null
   mode: 'playlist' | 'source-browse'
-  nextContent: ContentItem | null
   onAddDeckSetToPlaylist: (
     items: readonly ContentItem[],
     preferredOutputLook: OutputLookKind,
@@ -1119,17 +1155,11 @@ function OperatorSessionPanel({
   ) => void
   onDeleteCustomContent: (id: string) => void
   onDeleteCustomTemplate: (id: string) => void
-  onNext: () => void
-  onPanelChange: (panel: OperatorPanelTab) => void
-  onPrevious: () => void
   onPresentCustomContentNow: (
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ) => void
   onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onReturnFromChorus: () => void
-  onShowChorus: () => void
-  previousContent: ContentItem | null
   onRemove: (entryId: string) => void
   onSaveCustomContent: (
     input: CustomContentDraftInput,
@@ -1137,199 +1167,203 @@ function OperatorSessionPanel({
   ) => ContentItem
   onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
   onSaveCustomTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
+  onSectionChange: (section: ToolSectionId) => void
   onSelect: (index: number) => void
   presenter: ReturnType<typeof usePresenterSession>
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
   savedCustomContent: readonly CustomContentDraft[]
   savedDecks: readonly DeckSetDraft[]
 }) {
+  const sectionRefs = useRef<Record<ToolSectionId, HTMLElement | null>>({
+    playlist: null,
+    display: null,
+    recitations: null,
+    announcements: null,
+  })
+  const toolsBodyRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    scrollToolSectionIntoView(activeSection)
+  }, [activeSection])
+
+  function scrollToolSectionIntoView(section: ToolSectionId): void {
+    const sectionElement = sectionRefs.current[section]
+    const scrollElement = toolsBodyRef.current
+    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)')
+      .matches
+      ? 'auto'
+      : 'smooth'
+
+    if (!sectionElement || !scrollElement) {
+      return
+    }
+
+    if (scrollElement.scrollHeight <= scrollElement.clientHeight + 1) {
+      sectionElement.scrollIntoView({
+        behavior,
+        block: 'start',
+      })
+      return
+    }
+
+    const sectionTop =
+      sectionElement.getBoundingClientRect().top -
+      scrollElement.getBoundingClientRect().top +
+      scrollElement.scrollTop
+
+    scrollElement.scrollTo({
+      top: Math.max(sectionTop, 0),
+      behavior,
+    })
+  }
+
+  function selectToolSection(section: ToolSectionId): void {
+    onSectionChange(section)
+    window.requestAnimationFrame(() => scrollToolSectionIntoView(section))
+  }
+
   return (
-    <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-4">
-      <div
-        aria-label="Session panel"
-        className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5 sm:grid-cols-4"
-        role="group"
-      >
-        <Button
-          aria-pressed={activePanel === 'context'}
-          intent={activePanel === 'context' ? 'primary' : 'quiet'}
-          onClick={() => onPanelChange('context')}
-          size="sm"
-          title="Show previous, live, and next"
+    <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-0">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+            Tools
+          </p>
+          <h2 className="truncate text-sm font-bold text-ink">
+            {toolSectionOptions.find((section) => section.id === activeSection)?.title ??
+              'Operator tools'}
+          </h2>
+        </div>
+        <nav
+          aria-label="Tool table of contents"
+          className="flex shrink-0 items-center gap-1 rounded-compact border border-line bg-soft p-1"
         >
-          <ArrowRight aria-hidden="true" size={14} />
-          Context
-        </Button>
-        <Button
-          aria-pressed={activePanel === 'playlist'}
-          intent={activePanel === 'playlist' ? 'primary' : 'quiet'}
-          onClick={() => onPanelChange('playlist')}
-          size="sm"
-          title="Show prepared playlist"
-        >
-          <ListMusic aria-hidden="true" size={14} />
-          Playlist
-        </Button>
-        <Button
-          aria-pressed={activePanel === 'display'}
-          intent={activePanel === 'display' ? 'primary' : 'quiet'}
-          onClick={() => onPanelChange('display')}
-          size="sm"
-          title="Change output settings"
-        >
-          <Type aria-hidden="true" size={14} />
-          Display
-        </Button>
-        <Button
-          aria-pressed={activePanel === 'create'}
-          intent={activePanel === 'create' ? 'primary' : 'quiet'}
-          onClick={() => onPanelChange('create')}
-          size="sm"
-          title="Create announcement or custom text"
-        >
-          <FilePlus2 aria-hidden="true" size={14} />
-          Create
-        </Button>
+          {toolSectionOptions.map((section) => (
+            <button
+              aria-label={`${section.title}: ${section.description}`}
+              aria-pressed={activeSection === section.id}
+              className={[
+                'grid size-7 cursor-pointer place-items-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+                activeSection === section.id
+                  ? 'bg-ink text-surface'
+                  : 'text-muted hover:bg-surface hover:text-ink',
+              ].join(' ')}
+              data-tool-section-trigger={section.id}
+              key={section.id}
+              onClick={() => selectToolSection(section.id)}
+              title={`${section.title}: ${section.description}`}
+              type="button"
+            >
+              {section.icon}
+              <span className="sr-only">{section.title}</span>
+            </button>
+          ))}
+        </nav>
       </div>
 
       <div
-        className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1"
-        data-session-panel-body="true"
+        className="max-h-[48svh] min-h-0 flex-1 overflow-y-auto pr-1 scroll-smooth lg:max-h-[calc(100svh-420px)]"
+        data-operator-tools-body="true"
+        ref={toolsBodyRef}
       >
-        {activePanel === 'context' ? (
-          <ContextPanel
-            chorusContent={chorusContent}
-            liveContent={liveContent}
-            nextContent={nextContent}
-            onNext={onNext}
-            onPrevious={onPrevious}
-            onReturnFromChorus={onReturnFromChorus}
-            onShowChorus={onShowChorus}
-            previousContent={previousContent}
-            returnContent={chorusReturnContent}
-          />
-        ) : activePanel === 'playlist' ? (
-          <PlaylistPanel
-            activeIndex={activeIndex}
-            mode={mode}
-            onRemove={onRemove}
-            onSelect={onSelect}
-            queue={queue}
-          />
-        ) : activePanel === 'display' ? (
-          <DisplaySettingsPanel
-            automaticTemplate={automaticTemplate}
-            presenter={presenter}
-            template={activeTemplate}
-          />
-        ) : (
-          <CreateContentPanel
-            customContentTemplates={customContentTemplates}
-            savedCustomContent={savedCustomContent}
-            onAddToPlaylist={onAddCustomContentToPlaylist}
-            onAddDeckSetToPlaylist={onAddDeckSetToPlaylist}
-            onDeleteCustomContent={onDeleteCustomContent}
-            onDeleteTemplate={onDeleteCustomTemplate}
-            onPresentNow={onPresentCustomContentNow}
-            onPresentDeckSetNow={onPresentDeckSetNow}
-            onSave={onSaveCustomContent}
-            onSaveDeck={onSaveDeck}
-            onSaveTemplate={onSaveCustomTemplate}
-            savedDecks={savedDecks}
-          />
-        )}
+        <div className="grid gap-3">
+          <ToolSection
+            description="Build and adjust the mixed-source queue for the program."
+            id="playlist"
+            sectionRef={(node) => {
+              sectionRefs.current.playlist = node
+            }}
+            title="Playlist"
+          >
+            <PlaylistPanel
+              activeIndex={activeIndex}
+              mode={mode}
+              onRemove={onRemove}
+              onSelect={onSelect}
+              queue={queue}
+            />
+          </ToolSection>
+
+          <ToolSection
+            description="Tune layout, visual style, colors, and text fit."
+            id="display"
+            sectionRef={(node) => {
+              sectionRefs.current.display = node
+            }}
+            title="Display"
+          >
+            <DisplaySettingsPanel
+              automaticTemplate={automaticTemplate}
+              presenter={presenter}
+              template={activeTemplate}
+            />
+          </ToolSection>
+
+          <ToolSection
+            description="Create noha, matam, marshiya, and qasida slide sets."
+            id="recitations"
+            sectionRef={(node) => {
+              sectionRefs.current.recitations = node
+            }}
+            title="Recitations"
+          >
+            <DeckBuilderPanel
+              onAddSetToPlaylist={onAddDeckSetToPlaylist}
+              onPresentSetNow={onPresentDeckSetNow}
+              onSaveDeck={onSaveDeck}
+              savedDecks={savedDecks}
+            />
+          </ToolSection>
+
+          <ToolSection
+            description="Prepare quick alerts, custom text, and lecture notes."
+            id="announcements"
+            sectionRef={(node) => {
+              sectionRefs.current.announcements = node
+            }}
+            title="Announcements"
+          >
+            <CustomContentPanel
+              onAddToPlaylist={onAddCustomContentToPlaylist}
+              onDeleteSavedContent={onDeleteCustomContent}
+              onDeleteTemplate={onDeleteCustomTemplate}
+              onPresentNow={onPresentCustomContentNow}
+              onSave={onSaveCustomContent}
+              onSaveTemplate={onSaveCustomTemplate}
+              savedContent={savedCustomContent}
+              templates={customContentTemplates}
+            />
+          </ToolSection>
+        </div>
       </div>
     </div>
   )
 }
 
-type CreateContentMode = 'text' | 'set'
-
-function CreateContentPanel({
-  customContentTemplates,
-  onAddDeckSetToPlaylist,
-  onAddToPlaylist,
-  onDeleteCustomContent,
-  onDeleteTemplate,
-  onPresentDeckSetNow,
-  onPresentNow,
-  onSave,
-  onSaveDeck,
-  onSaveTemplate,
-  savedCustomContent,
-  savedDecks,
+function ToolSection({
+  children,
+  description,
+  id,
+  sectionRef,
+  title,
 }: {
-  customContentTemplates: readonly CustomContentTemplate[]
-  onAddDeckSetToPlaylist: (
-    items: readonly ContentItem[],
-    preferredOutputLook: OutputLookKind,
-  ) => void
-  onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onDeleteCustomContent: (id: string) => void
-  onDeleteTemplate: (id: string) => void
-  onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onSave: (
-    input: CustomContentDraftInput,
-    options?: CustomContentLibrarySaveOptions,
-  ) => ContentItem
-  onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
-  onSaveTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
-  savedCustomContent: readonly CustomContentDraft[]
-  savedDecks: readonly DeckSetDraft[]
+  children: ReactNode
+  description: string
+  id: ToolSectionId
+  sectionRef: (node: HTMLElement | null) => void
+  title: string
 }) {
-  const [mode, setMode] = useState<CreateContentMode>('text')
-
   return (
-    <section className="grid gap-3" aria-label="Create content">
-      <div
-        aria-label="Create content type"
-        className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5"
-        role="group"
-      >
-        <Button
-          aria-pressed={mode === 'text'}
-          intent={mode === 'text' ? 'primary' : 'quiet'}
-          onClick={() => setMode('text')}
-          size="sm"
-          title="Create announcements, custom text, or lecture notes"
-          type="button"
-        >
-          <FilePlus2 aria-hidden="true" size={14} />
-          Quick text
-        </Button>
-        <Button
-          aria-pressed={mode === 'set'}
-          intent={mode === 'set' ? 'primary' : 'quiet'}
-          onClick={() => setMode('set')}
-          size="sm"
-          title="Create noha, matam, marshiya, or qasida sets"
-          type="button"
-        >
-          <BookOpen aria-hidden="true" size={14} />
-          Noha / Marshiya
-        </Button>
+    <section
+      className="scroll-mt-3 overflow-hidden rounded-panel border border-line bg-surface"
+      data-tool-section={id}
+      ref={sectionRef}
+    >
+      <div className="border-b border-line bg-soft px-3 py-2">
+        <h3 className="text-sm font-bold text-ink">{title}</h3>
+        <p className="mt-0.5 text-xs font-semibold text-muted">{description}</p>
       </div>
-
-      {mode === 'text' ? (
-        <CustomContentPanel
-          onAddToPlaylist={onAddToPlaylist}
-          onDeleteSavedContent={onDeleteCustomContent}
-          onDeleteTemplate={onDeleteTemplate}
-          onPresentNow={onPresentNow}
-          onSave={onSave}
-          onSaveTemplate={onSaveTemplate}
-          savedContent={savedCustomContent}
-          templates={customContentTemplates}
-        />
-      ) : (
-        <DeckBuilderPanel
-          onAddSetToPlaylist={onAddDeckSetToPlaylist}
-          onPresentSetNow={onPresentDeckSetNow}
-          onSaveDeck={onSaveDeck}
-          savedDecks={savedDecks}
-        />
-      )}
+      <div className="p-2.5">{children}</div>
     </section>
   )
 }
@@ -1356,9 +1390,9 @@ function ContextPanel({
   returnContent: ContentItem | null
 }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-1.5">
       {returnContent || chorusContent ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-compact border border-line bg-soft p-2">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-compact border border-line bg-soft p-1.5">
           {returnContent ? (
             <Button onClick={onReturnFromChorus} size="sm" type="button">
               <ArrowLeft aria-hidden="true" size={15} />
@@ -1775,6 +1809,7 @@ function LayoutOptionButton({
 }) {
   return (
     <button
+      aria-label={`Use ${title} layout`}
       aria-pressed={active}
       className={[
         'flex h-10 cursor-pointer items-center justify-between gap-3 rounded-compact border px-3 text-left text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
@@ -2137,14 +2172,25 @@ function FontStepper({
   value: number
 }) {
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-3">
+    <div
+      className="grid grid-cols-[1fr_auto] items-center gap-3"
+      data-font-stepper={label}
+    >
       <span className="text-sm font-semibold">{label}</span>
       <div className="flex items-center gap-2">
-        <Button onClick={() => onChange(clamp(value - 2, 16, 96))} size="sm">
+        <Button
+          aria-label={`Decrease ${label} font size`}
+          onClick={() => onChange(clamp(value - 2, 16, 96))}
+          size="sm"
+        >
           -
         </Button>
         <span className="w-10 text-center text-sm font-bold">{value}</span>
-        <Button onClick={() => onChange(clamp(value + 2, 16, 96))} size="sm">
+        <Button
+          aria-label={`Increase ${label} font size`}
+          onClick={() => onChange(clamp(value + 2, 16, 96))}
+          size="sm"
+        >
           +
         </Button>
       </div>
