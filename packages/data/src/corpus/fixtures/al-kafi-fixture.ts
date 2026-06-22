@@ -3,8 +3,11 @@ import type {
   CorpusContentItem,
   CorpusHierarchyNode,
   CorpusLine,
+  CorpusLineRole,
   CorpusSource,
+  TextDirection,
 } from '@wilayah/domain'
+import { segmentHadithText } from '@wilayah/importers'
 
 import { alKafiKnowledgeChapterHadiths } from './al-kafi-source-data'
 
@@ -171,13 +174,14 @@ export function createAlKafiKnowledgeChapterFixtures(): readonly CorpusContentIt
         referenceLabel: `Hadith ${hadith.number}, Book 2, Chapter 1`,
         sortKey: `001:002:001:${sortKey}`,
         lines: [
-          {
-            id: createCorpusId(hadithPassageId, 'source', '1'),
+          ...createSegmentedHadithLines({
+            passageId: hadithPassageId,
+            idPrefix: 'source',
             role: 'source',
             text: hadith.arabic,
             language: 'ar',
             direction: 'rtl',
-          },
+          }),
         ],
         translations: [
           {
@@ -186,15 +190,14 @@ export function createAlKafiKnowledgeChapterFixtures(): readonly CorpusContentIt
             direction: 'ltr',
             source: hadithSource,
             translator: 'Muhammad Sarwar',
-            lines: [
-              {
-                id: createCorpusId(hadithPassageId, 'translation', 'en', '1'),
-                role: 'translation',
-                text: hadith.english,
-                language: 'en',
-                direction: 'ltr',
-              },
-            ],
+            lines: createSegmentedHadithLines({
+              passageId: hadithPassageId,
+              idPrefix: 'translation',
+              role: 'translation',
+              text: hadith.english,
+              language: 'en',
+              direction: 'ltr',
+            }),
           },
         ],
         tags: [],
@@ -211,6 +214,32 @@ export function createAlKafiKnowledgeChapterFixtures(): readonly CorpusContentIt
       },
     }
   })
+}
+
+function createSegmentedHadithLines(input: {
+  passageId: CorpusContentItem['id']
+  idPrefix: string
+  role: CorpusLineRole
+  text: string
+  language: string
+  direction: TextDirection
+}): readonly CorpusLine[] {
+  const segmentation = segmentHadithText({
+    text: input.text,
+    language: input.language,
+    direction: input.direction,
+  })
+
+  return segmentation.segments.map((segment, index) => ({
+    id: createCorpusId(input.passageId, input.idPrefix, input.language, String(index + 1)),
+    role: input.role,
+    text: segment.text,
+    language: input.language,
+    direction: input.direction,
+    ...(segment.semanticRole ? { semanticRole: segment.semanticRole } : {}),
+    ...(segment.confidence ? { semanticConfidence: segment.confidence } : {}),
+    ...(segment.method ? { semanticMethod: segment.method } : {}),
+  }))
 }
 
 function createAlKafiKnowledgeChapterWork(): CorpusContentItem['work'] {
