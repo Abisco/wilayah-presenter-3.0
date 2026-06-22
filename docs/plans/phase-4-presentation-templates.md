@@ -395,7 +395,7 @@ all`.
 
 After Phase 4, run the Phase 4.5 operator chrome pass before building the Phase
 5 deck editor. That pass should simplify the top-right header, keep `Present`
-as the obvious primary action, remove the redundant top-level `Create` button,
+as the obvious primary action, remove redundant top-level creation controls,
 move feedback and operator dark-mode controls to a secondary top-left location,
 and add tooltips/help for unclear controls. The help entry should be a compact
 popover or menu, not a full documentation page.
@@ -406,7 +406,7 @@ After Phase 4 and the header/chrome polish, run
 `phase-4-6-mobile-operator-controller.md` before the Phase 5 deck builder. Phone
 portrait, foldable/tablet portrait, and foldable/tablet landscape each need
 mock-run coverage. The preview must not be covered by open Search, Session,
-Display, Create, or Playlist controls.
+Display, Recitations, Announcements, or Playlist controls.
 
 ## Follow-Up: Full Operator UI/UX Audit
 

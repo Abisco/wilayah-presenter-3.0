@@ -395,22 +395,32 @@ policy is explicit.
 
 ## UI Direction
 
-Use the existing operator shape:
+Use the Phase 5.1 operator tools rework as the current UI source of truth:
+`docs/plans/phase-5-1-operator-tools-rework.md`.
 
-- top-level `Create` stays the entry point
-- add a compact `Deck` path inside Create, beside the existing quick text path
-- live preview remains visible
-- builder controls should not block preview on desktop
-- mobile should keep preview fixed and put builder controls in one scrollable
-  area below it
+The broad `Create` tab is not the long-term organizing concept. It was useful
+for the first local custom-content and deck-builder slices, but it groups too
+many different mosque jobs together. Phase 5 should move toward this operator
+shape:
+
+- Search stays the top-left primary action.
+- Previous/live/next context stays directly below search.
+- The live preview remains dominant and should never be blocked by tool panels.
+- A contained tools panel below context owns Playlist, Display, Recitations, and
+  Announcements.
+- Recitations owns noha, marshiya, matam, and qasida builder workflows.
+- Announcements owns quick text, parking alerts, lecture notes, and saved quick
+  starts.
+- Mobile keeps the preview stable and places tools in a predictable lower
+  control area.
 
 Recommended surfaces:
 
-- `Create -> Text` for existing announcement/custom text
-- `Create -> Deck` for noha/marshiya/matam/qasida
-- left/session panel for parser, editor, theme, and tags
-- preview area shows the currently selected slide
-- next/previous context cards show adjacent deck slides
+- `Tools -> Recitations` for noha/marshiya/matam/qasida
+- `Tools -> Announcements` for existing announcement/custom text
+- tools panel for parser, editor, theme, tags, and saved items
+- preview area shows the currently selected slide or output item
+- next/previous context cards show adjacent source/deck/playlist items
 
 Avoid:
 
@@ -592,7 +602,7 @@ Tests:
 
 ### Atom 3: Deck Builder UI
 
-Goal: add a compact builder inside `Create`.
+Goal: add a compact builder in the Recitations tools section.
 
 Likely files:
 
@@ -607,9 +617,9 @@ Tests:
 
 Screenshots:
 
-- desktop Create Deck default state
+- desktop Recitations default state
 - parsed noha/marshiya review state
-- mobile Create Deck with preview fixed
+- mobile Recitations with preview fixed
 
 ### Atom 4: Slide Preview With Phase 4 Templates
 

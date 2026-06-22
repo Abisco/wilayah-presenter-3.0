@@ -193,6 +193,9 @@ simple presentation tool than an admin dashboard or control booth:
 - Browse Mode should be the default path; it starts with Quran but eventually
   advances through the currently presented source/work, while playlists remain
   explicit
+- the operator page should keep search, current context, and preview as stable
+  primary surfaces; growing feature work should live in a contained tools area
+  rather than more top-level tabs
 - full-screen presentation should be easy to start, like a lightweight
   PowerPoint flow
 - lower-third mode remains easy for regular mosque livestream use
@@ -210,6 +213,9 @@ simple presentation tool than an admin dashboard or control booth:
   controls
 - playlist, layout, and font power controls should use drawers, command
   surfaces, or compact controls instead of overwhelming the first screen
+- noha, marshiya, matam, and qasida preparation should be labeled as
+  Recitations; quick text, parking alerts, lecture notes, and saved quick starts
+  should be labeled as Announcements
 - the UI should have form as well as function: calmer hierarchy, better spacing,
   polished typography, and tasteful mosque-appropriate visual identity
 - no decorative UI should compete with the content being presented
@@ -565,8 +571,8 @@ Must ship:
 
 - reserve the top-right corner for the primary `Present` action and truly
   presentation-critical controls such as Browse/Playlist mode
-- remove the redundant top-level `Create` button when create remains available
-  as a session-panel tab
+- remove redundant top-level creation controls as Recitations and Announcements
+  move into the contained tools area
 - move low-priority controls such as feedback and operator dark mode to the
   top-left or another secondary location
 - make feedback and dark mode icon-first buttons with clear tooltips
@@ -620,6 +626,11 @@ Goal: reduce manual slide creation for poetic/service content, using the Phase
 4 presentation-template system for output styling.
 
 Phase plan: `docs/plans/phase-5-deck-builder.md`.
+
+Operator surface update: `docs/plans/phase-5-1-operator-tools-rework.md`
+captures the newer direction for the app shell. Phase 5 deck-builder work
+should move noha/marshiya/matam/qasida workflows into a Recitations section,
+not continue expanding a broad Create tab.
 
 Must ship:
 
