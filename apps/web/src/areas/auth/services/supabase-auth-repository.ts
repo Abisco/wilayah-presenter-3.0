@@ -52,10 +52,13 @@ export function createSupabaseAuthRepository(
       return mapSupabaseSession(data.session)
     },
     async sendMagicLink(input) {
-      const { error } = await client.auth.signInWithOtp({
+      const credentials = {
         email: input.email,
-        options: input.redirectTo ? { emailRedirectTo: input.redirectTo } : undefined,
-      })
+        ...(input.redirectTo
+          ? { options: { emailRedirectTo: input.redirectTo } }
+          : {}),
+      }
+      const { error } = await client.auth.signInWithOtp(credentials)
 
       if (error) {
         throw error
@@ -101,10 +104,10 @@ function mapSupabaseSession(session: Session | null): CloudAuthSession | null {
 
   return {
     accessToken: session.access_token,
-    expiresAt: session.expires_at,
     user: {
       id: session.user.id,
       ...(session.user.email ? { email: session.user.email } : {}),
     },
+    ...(session.expires_at ? { expiresAt: session.expires_at } : {}),
   }
 }
