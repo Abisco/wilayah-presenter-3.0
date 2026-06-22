@@ -16,6 +16,7 @@ export {
   isOutputLookKind,
   moveQueueEntry,
   presentSourceBrowseContent,
+  presentTemporaryContent,
   removeQueueEntry,
   selectQueueIndex,
   setPresenterMode,

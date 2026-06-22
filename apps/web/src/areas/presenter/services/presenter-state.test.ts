@@ -14,6 +14,7 @@ import {
   goToPreviousQueueItem,
   moveQueueEntry,
   presentSourceBrowseContent,
+  presentTemporaryContent,
   removeQueueEntry,
   selectQueueIndex,
   setPresenterMode,
@@ -131,6 +132,44 @@ describe('presenter session state', () => {
     expect(state.selectedContentId).toBe('quran:36:1')
     expect(state.browseContentId).toBe('quran:36:1')
     expect(state.activeIndex).toBe(0)
+  })
+
+  it('presents temporary content without replacing the Browse anchor', () => {
+    const browseState = presentSourceBrowseContent(
+      createPresenterSessionState(),
+      'quran:36:1',
+    )
+    const temporaryState = presentTemporaryContent(browseState, 'announcement:parking')
+    const returnedState = setPresenterMode(temporaryState, 'source-browse')
+
+    expect(temporaryState).toMatchObject({
+      mode: 'source-browse',
+      selectedContentId: 'announcement:parking',
+      browseContentId: 'quran:36:1',
+    })
+    expect(returnedState).toMatchObject({
+      mode: 'source-browse',
+      selectedContentId: 'quran:36:1',
+      browseContentId: 'quran:36:1',
+    })
+  })
+
+  it('advances temporary content from the saved Browse anchor', () => {
+    const temporaryState = presentTemporaryContent(
+      presentSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
+      'announcement:parking',
+    )
+    const state = goToNextPresenterItem(temporaryState, {
+      getNextContentId: (contentId) =>
+        contentId === 'quran:36:1' ? 'quran:36:2' : 'wrong-anchor',
+      getPreviousContentId: () => 'quran:35:45',
+    })
+
+    expect(state).toMatchObject({
+      mode: 'source-browse',
+      selectedContentId: 'quran:36:2',
+      browseContentId: 'quran:36:2',
+    })
   })
 
   it('navigates by Browse Mode or Playlist Mode explicitly', () => {

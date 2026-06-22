@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { isReligiousContent } from '@wilayah/domain'
 import type { ContentItem, OutputLookKind } from '@wilayah/domain'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
@@ -13,6 +14,7 @@ import {
   goToNextQueueItem,
   goToPreviousQueueItem,
   presentSourceBrowseContent,
+  presentTemporaryContent,
   presenterSessionStorageKey,
   removeQueueEntry,
   restorePresenterSessionState,
@@ -36,6 +38,7 @@ import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 export interface UsePresenterSessionResult {
   state: PresenterSessionState
   activeContent: ContentItem | null
+  hasTemporaryContent: boolean
   previousContent: ContentItem | null
   nextContent: ContentItem | null
   setOutputLook: (look: OutputLookKind) => void
@@ -114,6 +117,8 @@ export function usePresenterSession(
     contentLibrary,
     contentById,
   )
+  const hasTemporaryContent =
+    state.mode === 'source-browse' && state.selectedContentId !== state.browseContentId
   const previousContentId =
     state.mode === 'playlist'
       ? state.queue[state.activeIndex - 1]?.contentId
@@ -148,7 +153,11 @@ export function usePresenterSession(
   }, [])
 
   const presentContentNow = useCallback((content: ContentItem) => {
-    setState((current) => presentSourceBrowseContent(current, content.id))
+    setState((current) =>
+      isSourceBrowsableContent(content)
+        ? presentSourceBrowseContent(current, content.id)
+        : presentTemporaryContent(current, content.id),
+    )
   }, [])
 
   const addContentToQueue = useCallback(
@@ -219,6 +228,7 @@ export function usePresenterSession(
   return {
     state,
     activeContent,
+    hasTemporaryContent,
     previousContent,
     nextContent,
     setOutputLook,
@@ -233,6 +243,10 @@ export function usePresenterSession(
     applyHotkeyAction,
     openOutputWindow,
   }
+}
+
+function isSourceBrowsableContent(content: ContentItem): boolean {
+  return isReligiousContent(content.kind)
 }
 
 function getPresenterContentItem(

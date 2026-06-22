@@ -237,6 +237,17 @@ export function presentSourceBrowseContent(
   }
 }
 
+export function presentTemporaryContent(
+  state: PresenterSessionState,
+  contentId: string,
+): PresenterSessionState {
+  return {
+    ...state,
+    mode: 'source-browse',
+    selectedContentId: contentId,
+  }
+}
+
 export function goToNextPresenterItem(
   state: PresenterSessionState,
   navigation: PresenterSourceNavigation,
