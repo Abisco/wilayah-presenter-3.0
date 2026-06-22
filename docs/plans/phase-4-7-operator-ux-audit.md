@@ -23,8 +23,8 @@ trust, and first-run clarity.
 - Can a new operator open the app and present the default item without reading a
   manual?
 - Is the primary path obvious: search or browse, present, advance, adjust output?
-- Do Browse, Playlist, Create, Display, Feedback, Help, and theme controls have
-  the right prominence?
+- Do Browse, Playlist, Display, Recitations, Announcements, Feedback, Help, and
+  theme controls have the right prominence?
 - Are we showing too much metadata, helper text, labels, or duplicated controls?
 - Are buttons and titles sized for a control surface rather than a marketing
   page?
@@ -48,8 +48,9 @@ Must include:
 - session panel and previous/live/next cards
 - Display controls, including visual style, layer colors, opacity, layout, and
   text-fit controls
-- Create tab density and custom template ownership/editing indicators
-- Create tab saved quick-start actions, including delete, update, save-as-new,
+- Recitations and Announcements section density, including ownership/editing
+  indicators for user-owned vs built-in saved items
+- saved quick-start actions, including delete, update, save-as-new,
   add-to-playlist, and present hierarchy
 - Help, Feedback, theme toggle, and other secondary controls
 - modal/popover light-dismiss behavior
@@ -93,7 +94,7 @@ Recommended next step when improving the picker:
    - Reduce overlarge non-output headings/buttons where appropriate.
    - Remove or hide duplicated controls.
    - Clarify primary vs secondary actions.
-   - Rework Create quick-start actions so `Present` remains visible but
+   - Rework quick-start actions so `Present` remains visible but
      add/update/save-as-new/delete do not all compete as full-size buttons in
      the first viewport.
 3. Display settings simplification.
@@ -121,8 +122,9 @@ Recommended next step when improving the picker:
   needed.
 - Saved quick starts can be deleted when user-owned, while built-in defaults are
   clearly marked as locked and can only be copied or used as a base.
-- The Create tab fits its core title, type, text, and primary action controls in
-  the initial viewport at desktop booth sizes without visual crowding.
+- The Announcements section fits its core title, type, text, and primary action
+  controls in the initial viewport at desktop booth sizes without visual
+  crowding.
 - Screenshots and mock-run evidence are included before the user reviews the
   pass.
 
@@ -137,7 +139,7 @@ Recommended next step when improving the picker:
 - browser screenshots for:
   - desktop operator
   - desktop display settings
-  - desktop create tab
+  - desktop Recitations and Announcements sections
   - phone portrait
   - foldable/tablet portrait
   - foldable/tablet landscape
