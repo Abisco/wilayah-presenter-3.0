@@ -42,7 +42,7 @@ inventing a second rendering model.
   layout-specific variants that share a visual identity.
 - Display template variant: rendering recipe for one layout. It owns safe area,
   text fit, layer visibility, typography scale, text-layer colors, panel
-  treatment, citation/source display, and metadata placement.
+  treatment, line spacing, citation/source display, and metadata placement.
 - Display template: shorthand for a family when talking about user choices, or
   a variant when talking about renderer input.
 - Default template rule: data-driven mapping that says which template family or
@@ -145,6 +145,9 @@ assets can be constants or seeded data that are easy to move to a database.
   lower-third, lower-left, transparent/keyable, and alert looks
 - custom color controls for primary/source text, translation, transliteration,
   chorus, instruction, and metadata layers where those layers exist
+- compact line spacing controls for primary/source text, translation,
+  transliteration, chorus, instruction, and metadata layers where those layers
+  exist
 - custom visible box/panel background color with an opacity percentage control,
   especially for lower-third and keyable overlay workflows
 - local saved display templates
@@ -232,6 +235,7 @@ interface TextLayerStyle {
   color?: string
   backgroundColor?: string
   fontScale?: number
+  lineHeight?: number
   visible?: boolean
 }
 
@@ -323,6 +327,7 @@ Tests/screenshots:
 
 - desktop display-template controls
 - custom color controls
+- line spacing controls for source/original and translation layers
 - background picker filtered by template tags
 - mobile controls remain below fixed preview
 
@@ -341,6 +346,9 @@ Tests/screenshots:
 - image-backed template with readable overlay
 - layout switch uses a safe variant/fallback
 - custom color lower-third
+- custom line spacing in full and lower-third layouts
+- auto-resize still keeps text inside the selected layout when line spacing
+  increases
 - output route matches preview
 
 ### Atom 5: Phase 4 Mock Run
@@ -356,6 +364,7 @@ Mock run should cover:
 - choose an image-backed background tagged for the content
 - save a custom display template
 - apply a custom color template to live output
+- adjust line spacing and confirm text fit remains bounded
 - switch layout and confirm the output remains readable
 - reload and keep local template
 - mobile controls remain reachable without covering preview
@@ -368,6 +377,7 @@ Mock run should cover:
 - Operators can save and reuse a display template locally.
 - Curated built-in image/artwork backgrounds exist for key tags and occasions.
 - Custom text-layer colors survive reload.
+- Custom line spacing survives reload and does not cause silent clipping.
 - Template families provide safe variants or fallbacks when layout changes.
 - Preview and output route match.
 - Template tags can help users find suitable templates without changing source

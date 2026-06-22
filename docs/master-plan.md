@@ -146,6 +146,18 @@ Temporary playlists should exist. Saving should be explicit:
 - Workspace playlist: shared with a mosque.
 - Published content set: public/reusable only after approval.
 
+Future prepared services should use a `Program` model. The UI may later say
+Event, Majlis, or Program, but the domain should prefer `Program` because
+`Event` is overloaded by analytics, audit logs, and calendar integrations. A
+Program can represent a named service such as `Ladies Majlis June 22nd` and hold
+named sections such as Announcements, Marsiyas, Nohas, Quran, Lecture Notes, or
+Du'a/Ziyarat. Program sections can contain playlist-like entries, but they are
+preparation structure; the live playlist remains the active presentation queue.
+Program UI should always make the operator's location clear, such as `Ladies
+Program June 22nd / Nohas / Yeh Mera Dil`, and should allow adding an item to a
+different Program section through an explicit target picker instead of silently
+changing the live playlist.
+
 ## Source Strategy
 
 Required early:
@@ -534,6 +546,8 @@ Must ship:
 - saved display template families with safe variants for each supported layout
 - custom colors for primary/source text, translation, transliteration, chorus,
   instruction, and metadata layers
+- line spacing controls for original/source, translation, transliteration,
+  chorus, instruction, and metadata layers
 - built-in default templates for Quran, specific works such as Surah Yasin and
   Ziyarat Ashura, hadith, dua/ziyarat, noha/matam/marshiya/qasida,
   announcements, and custom text so first-run output is pleasant without setup
@@ -636,6 +650,8 @@ Must ship:
 
 - structured manual input box
 - support for choruses
+- slide grouping controls such as max lines per slide, paired original and
+  translation lines, and line-count mismatch warnings
 - transliteration and translation fields
 - per-line emphasis and color highlighting
 - display-template/theme selection using Phase 4
@@ -675,6 +691,8 @@ Must ship:
   users, and future workspaces
 - backend-compatible corpus line semantic metadata, including hadith
   attribution/body segmentation confidence and method
+- schema-compatible placeholders for future Programs and Program sections if
+  playlist/cloud-save persistence would otherwise block them later
 
 Must not ship:
 
@@ -692,6 +710,10 @@ Must ship:
 - Supabase auth
 - personal libraries
 - mosque organizations/workspaces
+- workspace Programs with named sections for prepared majlis/service flows
+- Program switcher and breadcrumbs so operators know the active Program,
+  section, and item
+- explicit `Add to Program` flow for adding content to another Program section
 - workspace invites and roles
 - platform super admin approval of mosques
 - platform super admin console for viewing and repairing corpus data, public
@@ -705,6 +727,10 @@ Success criteria:
 
 - individual users can sign up free
 - a mosque can request access and invite users after approval
+- a mosque can prepare a named Program with sections such as Announcements,
+  Nohas, Marsiyas, Quran, and lecture notes
+- a user can tell whether they are browsing a Program section, the live
+  playlist, or general search
 - guest mode still works
 - permissions are covered by tests and row-level security checks
 - platform super admins can find and correct bad public/corpus data without
