@@ -32,6 +32,9 @@ Every phase must have a checked-in plan before implementation starts.
   architecture rework that replaces the broad Create tab with persistent
   search/context and tool sections for Playlist, Display, Recitations, and
   Announcements.
+- `phase-5-2-backend-sync-spike.md`: planned thin Supabase backend slice for
+  email magic link auth, read-only corpus mirror, and personal saved
+  announcements/recitation sets before full workspace sharing.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.

@@ -1,8 +1,8 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 1 complete; Phase 2 complete; Phase 2.5/3 local flows implemented; Phase 4 planned
+Status: Phase 1 complete; Phase 2 complete; Phase 2.5/3 local flows implemented; Phase 4/5 local UI work in progress; Phase 5.2 backend sync planned
 Owner scope: personal open-source project
-Last updated: 2026-06-21
+Last updated: 2026-06-22
 
 ## Product Thesis
 
@@ -666,23 +666,72 @@ Success criteria:
 - tags improve search discovery
 - output can match common mosque slide styles without requiring PowerPoint
 
-### Phase 6: Backend Persistence And Sync Foundation
+### Phase 5.2: Backend Sync Spike
 
-Goal: move validated local-created data to a real backend without pulling in
-the full workspace-sharing scope.
+Goal: connect the beta app to Supabase in the smallest useful way before full
+workspace sharing, so real users can validate auth, public corpus reads, and
+personal saved content across sessions/devices.
+
+Phase plan: `docs/plans/phase-5-2-backend-sync-spike.md`.
 
 Confirmed decisions:
 
-- guest-local use remains available; login is required only for cloud sync/save
-- minimal Supabase auth enters here
-- migrate all local-created user data, including decks, custom text,
-  announcement templates, display templates, and playlists
+- Supabase browser env uses `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- Auth uses email magic link.
+- Cloud saves require sign-in.
+- Guest users can still present temporary content, but new backend-backed saved
+  announcements and recitation sets are disabled until sign-in.
+- Existing local development data does not need to migrate.
+- Corpus mirror covers the current local corpus shape first: Quran, Ziyarat
+  Ashura, and Al-Kafi samples.
+- First personal cloud-save targets are saved announcements and saved
+  recitation sets.
+- Playlists and display templates wait until the first backend path is proven.
+- Scope is personal cloud only; no workspaces, mosque approvals, public
+  publishing, or platform-admin console.
+
+Must ship:
+
+- Supabase client/auth/storage adapters behind application services
+- email magic link sign-in/out
+- read-only backend corpus mirror with local/static fallback
+- personal saved announcements
+- personal saved recitation sets
+- RLS policies that allow public corpus reads and user-owned personal saves
+- visible signed-out save gating
+
+Success criteria:
+
+- Cloudflare Preview and Production builds have Supabase env variables
+- signed-in user can save/load announcements and recitation sets after reload
+- signed-out user can browse/present but cannot save backend-backed records
+- Quran, Ziyarat Ashura, and Al-Kafi sample search can be served from backend
+  data when available
+- local/static corpus fallback still works
+- no secret keys are committed or exposed to browser code
+- React UI components do not import Supabase directly
+
+### Phase 6: Backend Persistence And Sync Foundation
+
+Goal: broaden the validated Phase 5.2 backend path into the durable personal
+cloud/storage foundation without pulling in the full workspace-sharing scope.
+
+Confirmed decisions:
+
+- Phase 5.2 has already introduced minimal Supabase auth
+- guest presentation remains available; saved cloud records require sign-in
+- decide whether guest-local saved drafts return before workspace sharing
+- migrate or export local-created user data only if it has become valuable after
+  Phase 5.2; current development-only local data does not need migration
+- broaden backend support to playlists and display templates after
+  announcements and recitations prove the path
 
 Must ship:
 
 - backend persistence for personal cloud saves
 - local cache/offline fallback
-- local-to-cloud migration/export path
+- local-to-cloud migration/export path if guest-local saved drafts are restored
 - sync status and recoverable conflict behavior
 - backend-compatible display-template records
 - backend-compatible display-template family, variant, tag, and background-asset

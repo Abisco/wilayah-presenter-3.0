@@ -458,7 +458,8 @@ Search actions:
 
 ## Storage
 
-Phase 5 remains local-first.
+Phase 5 starts from the local deck model, but Phase 5.2 now pulls forward a thin
+Supabase validation slice before the full Phase 6 backend foundation.
 
 Use local storage through a typed service, following Phase 3 custom content
 patterns:
@@ -469,36 +470,44 @@ patterns:
 - no raw component access to `localStorage`
 - no database migration
 
-Phase 6 storage should be able to map the local deck model to Supabase
-personal cloud saves first, while keeping the model compatible with Phase 7
-workspace libraries.
+Phase 5.2 should store signed-in personal recitation sets first. It does not
+need to migrate existing local development data. Phase 6 can broaden the storage
+model after announcements and recitation sets prove the backend path.
 
-## Backend Implication For Phase 6
+## Backend Implication For Phase 5.2 And Phase 6
 
-Phase 6 is the backend migration layer between the local deck builder and
-full workspace collaboration.
+Phase 5.2 now pulls forward the first Supabase validation slice before the full
+Phase 6 persistence foundation. Phase 5.2 should prove personal saved
+announcements and recitation sets first; Phase 6 can broaden persistence after
+that path works.
 
 Confirmed decisions:
 
-- Login requirement: guest-local remains usable; login is required only for
-  cloud sync or cloud save.
-- Data moved first: all local-created user data should move through the backend
-  foundation, including decks, custom text, announcement templates, display
-  templates, and playlists.
-- Auth scope: use minimal Supabase auth in Phase 6.
+- Login requirement: cloud-backed saves require sign-in.
+- Guest users can still present temporary content, but Phase 5.2 does not need
+  to preserve new saved records for signed-out users.
+- Data moved first: saved announcements and saved recitation sets.
+- Existing local development data does not need to migrate.
+- Auth scope: email magic link enters in Phase 5.2.
 
-Phase 6 should ship:
+Phase 5.2 should ship:
 
-- Supabase project wiring for minimal authenticated personal cloud saves
-- backend tables or typed API contracts for local-created content, templates,
-  display templates, playlists, and deck sets
+- Supabase project wiring for authenticated personal cloud saves
+- backend tables or typed API contracts for announcements and recitation sets
+- read-only backend corpus mirror for Quran, Ziyarat Ashura, and Al-Kafi
+  samples
+- ownership model for personal records and future workspace data
+- sync status and errors that do not block live presenting
+- tests for access filtering, save gating, and local corpus fallback
+
+Phase 6 can broaden into:
+
+- display templates
+- playlists
+- local-to-cloud migration/export path if guest-local saved drafts are restored
 - backend-compatible built-in/default display-template rule records
-- ownership model for guest-local, personal, and future workspace data
-- local-to-cloud migration/export path
 - local cache remains available for offline use
-- sync status and error states that do not block live presenting
 - backend-backed search where useful, with local search/cache still available
-- tests for access filtering, sync mapping, and local fallback
 
 Phase 6 should not ship:
 
@@ -749,9 +758,9 @@ Phase 5 is complete when:
    content?
    Recommendation: model them for all content now, but only expose the richer UI
    inside deck/custom-content flows first.
-8. For Phase 6 sync conflicts, should we duplicate, overwrite latest, or ask
-   the user?
-   Recommendation: duplicate on conflict for the first backend sync pass.
+8. For sync conflicts after Phase 5.2, should we duplicate, overwrite latest,
+   or ask the user?
+   Recommendation: duplicate on conflict for the first broader sync pass.
 9. Should built-in default templates be global only, or should each work/source
    be able to ship with its own preferred default?
    Recommendation: Phase 4 supports global content-kind defaults and allows

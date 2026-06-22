@@ -51,7 +51,7 @@ Optional later:
 Never commit secrets. Expected environment variables later:
 
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `VITE_POSTHOG_KEY`
 - `VITE_POSTHOG_HOST`
@@ -60,6 +60,10 @@ Never commit secrets. Expected environment variables later:
 
 Client-side keys must be safe for browser exposure. Privileged provider calls go
 through backend/edge functions.
+
+For Supabase's newer API key model, browser code should use the publishable key.
+Older docs may refer to this as an anon key; this project uses
+`VITE_SUPABASE_PUBLISHABLE_KEY` to avoid baking legacy naming into new code.
 
 ## Cutover Criteria
 

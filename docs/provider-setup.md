@@ -22,15 +22,25 @@ Use for:
 - row-level security
 - edge functions
 
-Setup needed before Phase 4 or earlier if cloud sync is pulled forward:
+Setup needed before Phase 5.2:
 
 - create personal Supabase project
 - choose region
 - confirm pricing tier
-- configure auth providers
-- create separate beta/production projects if needed
+- enable Data API
+- disable automatic exposure of new tables
+- enable automatic RLS for new tables
+- configure email magic link auth
+- add Cloudflare Pages Preview and Production environment variables:
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_PUBLISHABLE_KEY`
+- create separate beta/production projects later if needed
 
 Pricing reference: https://supabase.com/pricing
+
+Do not share or commit the database password, direct database URI, secret key,
+service role key, or JWT secret. Browser code should use only the Supabase
+project URL and publishable key.
 
 ## PostHog
 

@@ -118,6 +118,13 @@ Application code still owns:
 Do not let generated Supabase types become the product domain. Map them through
 repositories.
 
+Phase 5.2 introduces the first thin Supabase-backed slice before full workspace
+sharing. That slice should use email magic link auth, public read-only corpus
+mirrors for Quran/Ziyarat Ashura/Al-Kafi samples, and personal saved
+announcements/recitation sets. Signed-out users may still present temporary
+content, but new cloud-backed saved records require sign-in. Existing local
+development data does not need to migrate.
+
 ## Cross-Window Sync
 
 Presenter/output synchronization must live behind an app service and hook. Page
