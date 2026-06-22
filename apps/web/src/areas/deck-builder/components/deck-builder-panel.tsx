@@ -19,6 +19,7 @@ import {
   validateDeckSetDraft,
 } from '../services'
 import type {
+  DeckChorusDraft,
   DeckContentKind,
   DeckParseWarning,
   DeckSetDraft,
@@ -134,6 +135,23 @@ export function DeckBuilderPanel({
     })
   }
 
+  function applySavedDeck(draft: DeckSetDraft): void {
+    setStatusMessage(null)
+    setForm({
+      id: draft.id,
+      title: draft.title,
+      kind: draft.kind,
+      kindTouched: true,
+      rawText: serializeDeckSetDraftForEditing(draft),
+      tagText: draft.tags.map((tag) => tag.label).join(', '),
+      language: draft.language,
+      transliterationLanguage: draft.transliterationLanguage,
+      translationLanguage: draft.translationLanguage,
+      preferredOutputLook: draft.preferredOutputLook,
+      themeId: draft.themeId,
+    })
+  }
+
   function clearDraft(): void {
     setForm({
       ...initialForm,
@@ -210,8 +228,11 @@ export function DeckBuilderPanel({
         <select
           className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
           onChange={(event) => {
-            const sampleIndex = Number(event.target.value)
+            if (!event.target.value) {
+              return
+            }
 
+            const sampleIndex = Number(event.target.value)
             if (Number.isInteger(sampleIndex)) {
               applySample(sampleIndex)
               event.target.value = ''
@@ -393,8 +414,43 @@ export function DeckBuilderPanel({
       </div>
 
       <p className="text-[11px] font-semibold text-muted">
-        {savedDecks.length} saved locally on this device.
+        Saved sets stay local to this device for now.
       </p>
+
+      {savedDecks.length > 0 ? (
+        <details className="group rounded-panel border border-line bg-surface p-2">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
+            Saved sets ({savedDecks.length})
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 text-muted transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="mt-2 max-h-40 overflow-y-auto pr-1">
+            <div className="grid gap-1.5">
+              {savedDecks.map((draft) => (
+                <button
+                  className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-compact border border-line bg-soft px-2 py-1.5 text-left transition-colors hover:border-saffron hover:bg-saffron/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+                  key={draft.id}
+                  onClick={() => applySavedDeck(draft)}
+                  title={`Load ${draft.title}`}
+                  type="button"
+                >
+                  <span className="truncate text-sm font-bold text-ink">
+                    {draft.title}
+                  </span>
+                  <span className="rounded-full bg-surface px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-muted">
+                    {draft.kind}
+                  </span>
+                  <span className="col-span-2 truncate text-xs font-semibold text-muted">
+                    {getSavedDeckSummary(draft)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </details>
+      ) : null}
 
       {statusMessage ? (
         <p
@@ -439,6 +495,82 @@ function ParsedSlidePreview({
       <p className="truncate text-sm font-semibold text-ink">{previewText}</p>
     </div>
   )
+}
+
+function getSavedDeckSummary(draft: DeckSetDraft): string {
+  const slideCount = draft.sections.reduce(
+    (count, section) => count + section.slides.length,
+    0,
+  )
+  const slideLabel = slideCount === 1 ? 'slide' : 'slides'
+
+  return `${slideCount} ${slideLabel} - ${draft.updatedAt.slice(0, 10)}`
+}
+
+function serializeDeckSetDraftForEditing(draft: DeckSetDraft): string {
+  const lines = [
+    `Title: ${draft.title}`,
+    `Type: ${draft.kind}`,
+    `Language: ${draft.language}`,
+    `Transliteration language: ${draft.transliterationLanguage}`,
+    `Translation language: ${draft.translationLanguage}`,
+    `Layout: ${draft.preferredOutputLook}`,
+    `Theme: ${draft.themeId}`,
+  ]
+
+  if (draft.tags.length > 0) {
+    lines.push(`Tags: ${draft.tags.map((tag) => tag.label).join(', ')}`)
+  }
+
+  if (draft.sourceNote) {
+    lines.push(`Notes: ${draft.sourceNote}`)
+  }
+
+  lines.push('')
+
+  const emittedChorusIds = new Set<string>()
+
+  draft.sections.forEach((section) => {
+    section.slides.forEach((slide, slideIndex) => {
+      const chorus = slide.chorusRefId
+        ? draft.choruses.find((candidate) => candidate.id === slide.chorusRefId)
+        : null
+
+      if (chorus) {
+        lines.push(`[${chorus.label || 'Chorus'}]`)
+
+        if (!emittedChorusIds.has(chorus.id)) {
+          appendDeckBlockLines(lines, chorus)
+          emittedChorusIds.add(chorus.id)
+        }
+      } else {
+        lines.push(`[${slide.title || `Verse ${slideIndex + 1}`}]`)
+        appendDeckBlockLines(lines, slide)
+      }
+
+      lines.push('---', '')
+    })
+  })
+
+  return lines.join('\n').trim()
+}
+
+function appendDeckBlockLines(
+  lines: string[],
+  block: Pick<
+    DeckSlideDraft | DeckChorusDraft,
+    'sourceLines' | 'transliterationLines' | 'translationLines'
+  > & { notes?: string },
+): void {
+  block.sourceLines.forEach((line) => lines.push(line.text))
+  block.transliterationLines.forEach((line) =>
+    lines.push(`Transliteration: ${line.text}`),
+  )
+  block.translationLines.forEach((line) => lines.push(`Translation: ${line.text}`))
+
+  if (block.notes) {
+    block.notes.split('\n').forEach((note) => lines.push(`Note: ${note}`))
+  }
 }
 
 function parseFormDeck(form: DeckBuilderFormState): {

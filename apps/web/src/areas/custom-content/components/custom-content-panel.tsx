@@ -328,39 +328,41 @@ export function CustomContentPanel({
               className="size-4 text-muted transition-transform group-open:rotate-180"
             />
           </summary>
-          <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
-            {savedContent.map((draft) => {
-              const selected = loadedSavedContent?.id === draft.id
+          <div className="mt-2 max-h-28 overflow-y-auto pr-1">
+            <div className="flex flex-wrap gap-1 pb-1">
+              {savedContent.map((draft) => {
+                const selected = loadedSavedContent?.id === draft.id
 
-              return (
-                <button
-                  aria-pressed={selected}
-                  className={[
-                    'inline-flex max-w-56 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-                    selected
-                      ? 'border-ink bg-ink text-surface'
-                      : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
-                  ].join(' ')}
-                  key={draft.id}
-                  onClick={() => applySavedContent(draft)}
-                  title={`Load ${draft.title}`}
-                  type="button"
-                >
-                  {selected ? <Check aria-hidden="true" size={12} /> : null}
-                  <span className="truncate">{draft.title}</span>
-                  <span
+                return (
+                  <button
+                    aria-pressed={selected}
                     className={[
-                      'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
+                      'inline-flex max-w-56 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
                       selected
-                        ? 'bg-surface/15 text-surface/75'
-                        : 'bg-surface text-muted',
+                        ? 'border-ink bg-ink text-surface'
+                        : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
                     ].join(' ')}
+                    key={draft.id}
+                    onClick={() => applySavedContent(draft)}
+                    title={`Load ${draft.title}`}
+                    type="button"
                   >
-                    {getCustomContentKindLabel(draft.kind)}
-                  </span>
-                </button>
-              )
-            })}
+                    {selected ? <Check aria-hidden="true" size={12} /> : null}
+                    <span className="truncate">{draft.title}</span>
+                    <span
+                      className={[
+                        'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
+                        selected
+                          ? 'bg-surface/15 text-surface/75'
+                          : 'bg-surface text-muted',
+                      ].join(' ')}
+                    >
+                      {getCustomContentKindLabel(draft.kind)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </details>
       ) : null}

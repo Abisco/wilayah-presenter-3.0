@@ -29,6 +29,12 @@ describe('CustomContentPanel', () => {
         onPresentNow={() => undefined}
         onSave={() => createPreviewCustomContentItem()}
         onSaveTemplate={() => starterCustomContentTemplates[0]!}
+        savedContent={[
+          createCustomContentDraft(input, {
+            id: 'custom-content:saved:parking',
+            now: new Date('2026-06-21T00:00:00.000Z'),
+          }),
+        ]}
         templates={starterCustomContentTemplates}
       />,
     )
@@ -42,6 +48,8 @@ describe('CustomContentPanel', () => {
     expect(html).toContain('More options')
     expect(html).toContain('Alert banner')
     expect(html).toContain('Save this draft as a quick start')
+    expect(html).toContain('Saved items (1)')
+    expect(html).toContain('max-h-28 overflow-y-auto')
     expect(html).toContain('Present')
   })
 })

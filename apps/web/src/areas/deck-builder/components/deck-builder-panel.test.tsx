@@ -32,7 +32,8 @@ describe('DeckBuilderPanel', () => {
     expect(html).toContain('Save set')
     expect(html).toContain('Add all')
     expect(html).toContain('Present')
-    expect(html).toContain('1 saved locally')
+    expect(html).toContain('Saved sets (1)')
+    expect(html).toContain('max-h-40 overflow-y-auto')
   })
 })
 
