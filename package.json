@@ -6,6 +6,9 @@
   "packageManager": "pnpm@10.5.2",
   "scripts": {
     "build": "pnpm -r --if-present build",
+    "desktop:build": "pnpm --filter @wilayah/desktop bundle",
+    "desktop:dev": "pnpm --filter @wilayah/desktop dev",
+    "desktop:info": "pnpm --filter @wilayah/desktop info",
     "dev": "pnpm --filter @wilayah/web dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

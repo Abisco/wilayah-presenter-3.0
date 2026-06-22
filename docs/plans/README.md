@@ -35,6 +35,8 @@ Every phase must have a checked-in plan before implementation starts.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.
+- `phase-8-tauri-shell-spike.md`: planned thin Tauri v2 shell spike for
+  parallel desktop feasibility work; full desktop/offline remains later.
 
 ## Required Flow
 
