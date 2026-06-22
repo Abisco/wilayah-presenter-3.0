@@ -32,6 +32,9 @@ Every phase must have a checked-in plan before implementation starts.
   architecture rework that replaces the broad Create tab with persistent
   search/context and tool sections for Playlist, Display, Recitations, and
   Announcements.
+- `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
+  display line spacing, recitation-builder prior art, custom dropdowns, and
+  mobile mock-run expectations.
 
 ## Required Flow
 
@@ -41,7 +44,10 @@ Every phase must have a checked-in plan before implementation starts.
 4. Break the phase into reviewable PR atoms.
 5. Include testing, browser validation, and documentation updates in the plan.
 6. Define the stack shape when atoms depend on each other.
-7. Commit the plan before implementation begins.
+7. Before committing the plan, ask the user the alignment questions that would
+   expose wrong assumptions, hard-to-reverse decisions, or hidden scope creep.
+8. Commit the plan before implementation begins only after that checkpoint is
+   resolved.
 
 ## PR Size Rule
 

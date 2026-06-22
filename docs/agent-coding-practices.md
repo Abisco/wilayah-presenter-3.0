@@ -148,6 +148,24 @@ Use this shape:
 Be direct when correcting terminology or assumptions. The goal is to help the
 user learn, not to smooth over meaningful distinctions.
 
+## Alignment Before Commit
+
+Before committing a plan update, implementation change, architecture decision,
+UI direction, provider choice, naming convention, or workflow rule, stop and
+grill the user on the assumptions that would be hard to unwind later.
+
+This checkpoint should happen before the git commit, not after the PR is opened.
+It should include:
+
+- the decision being locked in
+- what alternatives were considered
+- what will become harder to change later
+- what scope is explicitly not included
+- what the agent needs the user to confirm or reject
+
+Small mechanical fixes can proceed only when they do not introduce a new
+decision and do not change product behavior. If there is any doubt, ask.
+
 ## PR Readiness
 
 A PR is not ready until:

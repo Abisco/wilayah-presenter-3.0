@@ -181,6 +181,9 @@ Core future tables:
 - recommendation_rules
 - recommendation_dismissals
 - workspace_calendar_settings
+- programs
+- program_sections
+- program_section_entries
 - playlists
 - playlist_entries
 - theme_presets
@@ -201,6 +204,16 @@ Core future tables:
 Guest-local mode stores equivalent local drafts in browser storage and later in
 desktop filesystem storage.
 
+`programs` represent prepared majlis/service containers such as a named ladies
+majlis, Ashura program, Thursday night amaal, or house majlis. Use `Program` as
+the domain name even if the UI later says Event or Majlis. Program sections
+organize prepared content into named buckets such as Announcements, Nohas,
+Marsiyas, Quran, Lecture Notes, and Du'a/Ziyarat. They may contain entries that
+look similar to playlist entries, but a Program is preparation structure while a
+playlist is the live presentation queue. Program-aware UI should expose the
+current Program, section, and item as navigable context, and adding content to a
+Program should choose an explicit target Program and section.
+
 `output_template_families` and `output_template_variants` must be real reusable
 records, not anonymous JSON embedded inside content rows. They should preserve
 Wilayah Presenter 2 behavior where operators could save display templates and
@@ -208,9 +221,11 @@ choose custom colors for individual text layers. A family is the user-facing
 template choice; variants are layout-specific rendering recipes. A variant
 should be able to define layout, safe area, text fit, background treatment, and
 layer styles for primary/source text, translation, transliteration, chorus,
-instruction, and metadata. Content, deck sets, and playlist entries may
-reference a preferred template family or variant, but live operators must still
-be able to override the template for the current session.
+instruction, and metadata. Layer styles should include text color, optional
+panel/background color, font scale, visibility, and line height. Content, deck
+sets, and playlist entries may reference a preferred template family or variant,
+but live operators must still be able to override the template for the current
+session.
 
 Layout changes should resolve to a compatible variant in the selected family or
 fall back to a known-safe built-in variant. The renderer must not blindly
