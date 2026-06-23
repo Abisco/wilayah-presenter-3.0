@@ -44,7 +44,7 @@ import { getBrowserStorage } from '../../lib/browser-storage'
 import { AccountPopover, useCloudAuth } from '../auth'
 import {
   CustomContentPanel,
-  useLocalCustomContentLibrary,
+  useCloudCustomContentLibrary,
   useLocalCustomContentTemplates,
 } from '../custom-content'
 import type {
@@ -53,6 +53,7 @@ import type {
   CustomContentLibrarySaveOptions,
   CustomContentTemplate,
   CustomContentTemplateInput,
+  CustomContentTemplateSaveOptions,
 } from '../custom-content'
 import { DeckBuilderPanel, useLocalDeckLibrary } from '../deck-builder'
 import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
@@ -153,7 +154,8 @@ const searchResultInteraction: {
 
 export function PresenterApp() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
-  const customContentLibrary = useLocalCustomContentLibrary()
+  const cloudAuth = useCloudAuth()
+  const customContentLibrary = useCloudCustomContentLibrary(cloudAuth.state)
   const customContentTemplates = useLocalCustomContentTemplates()
   const deckLibrary = useLocalDeckLibrary()
   const localContentItems = useMemo(
@@ -200,7 +202,6 @@ export function PresenterApp() {
     () => createFeedbackService(createLocalFeedbackProvider(storage)),
     [storage],
   )
-  const cloudAuth = useCloudAuth()
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
         content: presenter.activeContent,
@@ -738,6 +739,9 @@ export function PresenterApp() {
                 activeTemplate={activeTemplate}
                 automaticTemplate={automaticTemplate}
                 customContentTemplates={customContentTemplates.templates}
+                canSaveCustomContent={customContentLibrary.canSave}
+                customContentSaveMessage={customContentLibrary.message}
+                createTemporaryCustomContent={customContentLibrary.createTemporaryContent}
                 mode={presenter.state.mode}
                 onAddCustomContentToPlaylist={addCustomContentToPlaylist}
                 onAddDeckSetToPlaylist={addDeckSetToPlaylist}
@@ -1187,7 +1191,10 @@ function OperatorToolsPanel({
   activeSection,
   activeTemplate,
   automaticTemplate,
+  canSaveCustomContent,
+  createTemporaryCustomContent,
   customContentTemplates,
+  customContentSaveMessage,
   mode,
   onAddDeckSetToPlaylist,
   onDeleteCustomContent,
@@ -1210,7 +1217,10 @@ function OperatorToolsPanel({
   activeSection: ToolSectionId
   activeTemplate: ResolvedDisplayTemplate | null
   automaticTemplate: ResolvedDisplayTemplate | null
+  canSaveCustomContent: boolean
+  createTemporaryCustomContent: (input: CustomContentDraftInput) => ContentItem
   customContentTemplates: readonly CustomContentTemplate[]
+  customContentSaveMessage: string
   mode: 'playlist' | 'source-browse'
   onAddDeckSetToPlaylist: (
     items: readonly ContentItem[],
@@ -1220,7 +1230,7 @@ function OperatorToolsPanel({
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ) => void
-  onDeleteCustomContent: (id: string) => void
+  onDeleteCustomContent: (id: string) => Promise<void> | void
   onDeleteCustomTemplate: (id: string) => void
   onPresentCustomContentNow: (
     item: ContentItem,
@@ -1231,9 +1241,12 @@ function OperatorToolsPanel({
   onSaveCustomContent: (
     input: CustomContentDraftInput,
     options?: CustomContentLibrarySaveOptions,
-  ) => ContentItem
+  ) => ContentItem | Promise<ContentItem>
   onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
-  onSaveCustomTemplate: (input: CustomContentTemplateInput) => CustomContentTemplate
+  onSaveCustomTemplate: (
+    input: CustomContentTemplateInput,
+    options?: CustomContentTemplateSaveOptions,
+  ) => CustomContentTemplate
   onSectionChange: (section: ToolSectionId) => void
   onSelect: (index: number) => void
   presenter: ReturnType<typeof usePresenterSession>
@@ -1391,12 +1404,15 @@ function OperatorToolsPanel({
             title="Announcements"
           >
             <CustomContentPanel
+              canSaveContent={canSaveCustomContent}
+              createTemporaryContent={createTemporaryCustomContent}
               onAddToPlaylist={onAddCustomContentToPlaylist}
               onDeleteSavedContent={onDeleteCustomContent}
               onDeleteTemplate={onDeleteCustomTemplate}
               onPresentNow={onPresentCustomContentNow}
               onSave={onSaveCustomContent}
               onSaveTemplate={onSaveCustomTemplate}
+              saveContentUnavailableMessage={customContentSaveMessage}
               savedContent={savedCustomContent}
               templates={customContentTemplates}
             />
