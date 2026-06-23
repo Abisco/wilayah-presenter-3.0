@@ -55,12 +55,20 @@ export {
   searchLocalPresenterContent,
   searchPresenterContentLibrary,
 } from './presenter-content-search'
+export { createResilientPresenterCorpusLibrary } from './cloud-presenter-corpus-library'
 export {
   getPresenterTemplateWorkId,
   resolvePresenterDisplayTemplate,
 } from './presenter-display-template'
+export {
+  createBrowserCloudCorpusLibrary,
+  createSupabaseCorpusRepository,
+  createSupabasePresenterCorpusLibrary,
+} from './supabase-presenter-corpus-library'
 export { getDeckChorusTarget, isDeckChorusContent } from './deck-chorus-navigation'
+export type { CreateResilientPresenterCorpusLibraryInput } from './cloud-presenter-corpus-library'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
+export type { CloudCorpusSetupResult } from './supabase-presenter-corpus-library'
 export type {
   PresenterHotkeyHelpGroup,
   PresenterHotkeyHelpItem,
