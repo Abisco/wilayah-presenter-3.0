@@ -30,12 +30,15 @@ export {
 } from './corpus-api-contract'
 export type {
   CorpusApiContentItemResponse,
+  CorpusApiHierarchyNodeResponse,
   CorpusApiLineResponse,
   CorpusApiPassageResponse,
+  CorpusApiPresentationHintsResponse,
   CorpusApiSearchResponse,
   CorpusApiSearchResultResponse,
   CorpusApiSourceResponse,
   CorpusApiSourcesResponse,
+  CorpusApiTagResponse,
   CorpusApiTranslationResponse,
   CorpusApiWorkResponse,
 } from './corpus-api-contract'
