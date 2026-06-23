@@ -23,6 +23,24 @@ supabase db push
 For now, the SQL in `migrations/` can also be reviewed and run manually in the
 Supabase SQL editor.
 
+## Seed The Phase 5.2 Corpus
+
+Generate the Quran, Ziyarat Ashura, and Al-Kafi sample corpus seed SQL from the
+repo source data:
+
+```bash
+pnpm supabase:seed:phase5.2
+```
+
+By default this writes:
+
+```text
+/tmp/wilayah-presenter-phase-5-2-corpus-seed.sql
+```
+
+Run that generated SQL in the Supabase SQL editor after applying the migration.
+Set `WILAYAH_CORPUS_SEED_OUTPUT` to write the generated SQL somewhere else.
+
 ## Phase 5.2 Backend Smoke Run
 
 After the migration and Phase 5.2 corpus seed are applied, run the backend smoke

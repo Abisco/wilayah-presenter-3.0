@@ -212,7 +212,9 @@ Fields should support:
   Supabase and read them through the corpus adapter with local fallback.
 - **Dependencies:** U3
 - **Verification:** search returns expected Quran, Ziyarat Ashura, and Al-Kafi
-  results from backend when available; local fallback still passes.
+  results from backend when available; local fallback still passes. Use
+  `pnpm supabase:seed:phase5.2` to generate the beta seed SQL from the local
+  corpus source data.
 
 ### U6. Saved Announcements Cloud Path
 
