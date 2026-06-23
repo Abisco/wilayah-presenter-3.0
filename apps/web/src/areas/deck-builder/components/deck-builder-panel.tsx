@@ -32,13 +32,19 @@ export interface DeckBuilderSaveResult {
 }
 
 export interface DeckBuilderPanelProps {
+  canSaveDeck?: boolean
+  createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
   savedDecks: readonly DeckSetDraft[]
   onAddSetToPlaylist: (
     items: readonly ContentItem[],
     preferredOutputLook: OutputLookKind,
   ) => void
   onPresentSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
+  onSaveDeck: (
+    draft: DeckSetDraft,
+    options?: { rawText?: string },
+  ) => DeckBuilderSaveResult | Promise<DeckBuilderSaveResult>
+  saveDeckUnavailableMessage?: string
 }
 
 interface DeckBuilderFormState {
@@ -86,9 +92,12 @@ const outputOptions: ReadonlyArray<{ label: string; value: OutputLookKind }> = [
 ]
 
 export function DeckBuilderPanel({
+  canSaveDeck = true,
+  createTemporaryDeckResult,
   onAddSetToPlaylist,
   onPresentSetNow,
   onSaveDeck,
+  saveDeckUnavailableMessage = 'Sign in to save recitation sets across devices.',
   savedDecks,
 }: DeckBuilderPanelProps) {
   const [form, setForm] = useState<DeckBuilderFormState>(initialForm)
@@ -160,7 +169,7 @@ export function DeckBuilderPanel({
     setStatusMessage(null)
   }
 
-  function saveDeck(): DeckBuilderSaveResult | null {
+  async function saveDeck(): Promise<DeckBuilderSaveResult | null> {
     if (!parsedDeck.draft) {
       setStatusMessage({
         tone: 'error',
@@ -169,8 +178,18 @@ export function DeckBuilderPanel({
       return null
     }
 
+    if (!canSaveDeck) {
+      setStatusMessage({
+        tone: 'error',
+        text: saveDeckUnavailableMessage,
+      })
+      return null
+    }
+
     try {
-      const result = onSaveDeck(parsedDeck.draft)
+      const result = await onSaveDeck(parsedDeck.draft, {
+        rawText: form.rawText,
+      })
 
       setStatusMessage({
         tone: 'info',
@@ -190,8 +209,18 @@ export function DeckBuilderPanel({
     }
   }
 
-  function handlePresent(): void {
-    const result = saveDeck()
+  async function handlePresent(): Promise<void> {
+    if (!parsedDeck.draft) {
+      setStatusMessage({
+        tone: 'error',
+        text: parsedDeck.error ?? 'Add deck text before presenting.',
+      })
+      return
+    }
+
+    const result = canSaveDeck
+      ? await saveDeck()
+      : createTemporaryDeckResult(parsedDeck.draft)
     const firstItem = result?.items[0]
 
     if (!result || !firstItem) {
@@ -201,12 +230,24 @@ export function DeckBuilderPanel({
     onPresentSetNow(firstItem, result.draft.preferredOutputLook)
     setStatusMessage({
       tone: 'info',
-      text: `Presenting ${result.draft.title}.`,
+      text: canSaveDeck
+        ? `Presenting ${result.draft.title}.`
+        : `Presenting without saving. ${saveDeckUnavailableMessage}`,
     })
   }
 
-  function handleAddAll(): void {
-    const result = saveDeck()
+  async function handleAddAll(): Promise<void> {
+    if (!parsedDeck.draft) {
+      setStatusMessage({
+        tone: 'error',
+        text: parsedDeck.error ?? 'Add deck text before adding it.',
+      })
+      return
+    }
+
+    const result = canSaveDeck
+      ? await saveDeck()
+      : createTemporaryDeckResult(parsedDeck.draft)
 
     if (!result || result.items.length === 0) {
       return
@@ -215,7 +256,9 @@ export function DeckBuilderPanel({
     onAddSetToPlaylist(result.items, result.draft.preferredOutputLook)
     setStatusMessage({
       tone: 'info',
-      text: `Added ${result.items.length} slides to playlist.`,
+      text: canSaveDeck
+        ? `Added ${result.items.length} slides to playlist.`
+        : `Added ${result.items.length} unsaved slides. ${saveDeckUnavailableMessage}`,
     })
   }
 
@@ -345,19 +388,29 @@ export function DeckBuilderPanel({
           <RotateCcw aria-hidden="true" size={15} />
           Clear
         </Button>
-        <Button onClick={saveDeck} size="sm" type="button">
+        <Button onClick={() => void saveDeck()} size="sm" type="button">
           <Save aria-hidden="true" size={15} />
           Save set
         </Button>
-        <Button onClick={handleAddAll} size="sm" type="button">
+        <Button onClick={() => void handleAddAll()} size="sm" type="button">
           <ListPlus aria-hidden="true" size={15} />
           Add all
         </Button>
-        <Button intent="success" onClick={handlePresent} size="sm" type="button">
+        <Button
+          intent="success"
+          onClick={() => void handlePresent()}
+          size="sm"
+          type="button"
+        >
           <Play aria-hidden="true" size={15} />
           Present
         </Button>
       </div>
+      {!canSaveDeck ? (
+        <p className="rounded-compact border border-line bg-soft px-2 py-1.5 text-xs font-semibold text-muted">
+          {saveDeckUnavailableMessage}
+        </p>
+      ) : null}
 
       <div className="rounded-panel border border-line bg-surface p-2.5">
         <div className="mb-2 flex items-start justify-between gap-2">
@@ -414,7 +467,9 @@ export function DeckBuilderPanel({
       </div>
 
       <p className="text-[11px] font-semibold text-muted">
-        Saved sets stay local to this device for now.
+        {canSaveDeck
+          ? 'Saved sets sync to your personal cloud library.'
+          : 'Temporary sets can be presented now. Sign in to save them.'}
       </p>
 
       {savedDecks.length > 0 ? (

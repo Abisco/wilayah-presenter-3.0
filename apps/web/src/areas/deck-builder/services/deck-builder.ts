@@ -272,6 +272,57 @@ export function createContentItemsFromDeckSetDraft(
   )
 }
 
+export function rebaseDeckSetDraftId(draft: DeckSetDraft, id: string): DeckSetDraft {
+  if (draft.id === id) {
+    return draft
+  }
+
+  const rebaseId = (value: string): string =>
+    value.startsWith(draft.id) ? `${id}${value.slice(draft.id.length)}` : value
+
+  return {
+    ...draft,
+    id,
+    sections: draft.sections.map((section) => ({
+      ...section,
+      id: rebaseId(section.id),
+      slides: section.slides.map((slide) => ({
+        ...slide,
+        id: rebaseId(slide.id),
+        ...(slide.chorusRefId ? { chorusRefId: rebaseId(slide.chorusRefId) } : {}),
+        sourceLines: slide.sourceLines.map((line) => ({
+          ...line,
+          id: rebaseId(line.id),
+        })),
+        transliterationLines: slide.transliterationLines.map((line) => ({
+          ...line,
+          id: rebaseId(line.id),
+        })),
+        translationLines: slide.translationLines.map((line) => ({
+          ...line,
+          id: rebaseId(line.id),
+        })),
+      })),
+    })),
+    choruses: draft.choruses.map((chorus) => ({
+      ...chorus,
+      id: rebaseId(chorus.id),
+      sourceLines: chorus.sourceLines.map((line) => ({
+        ...line,
+        id: rebaseId(line.id),
+      })),
+      transliterationLines: chorus.transliterationLines.map((line) => ({
+        ...line,
+        id: rebaseId(line.id),
+      })),
+      translationLines: chorus.translationLines.map((line) => ({
+        ...line,
+        id: rebaseId(line.id),
+      })),
+    })),
+  }
+}
+
 export function validateDeckSetDraft(draft: DeckSetDraft): void {
   if (!draft.title.trim()) {
     throw new DeckValidationError('Deck title is required.')
