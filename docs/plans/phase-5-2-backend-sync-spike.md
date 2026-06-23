@@ -235,8 +235,10 @@ Fields should support:
 - **Goal:** Make backend validation repeatable.
 - **Dependencies:** U5, U6, U7
 - **Verification:** backend smoke covers auth, public corpus read, announcement
-  save/load, recitation save/load, and local fallback. UI screenshots include
-  signed-out and signed-in save states.
+  save/load, recitation save/load, and local fallback. Add
+  `pnpm mock-run:phase5.2:backend` as the repeatable command. UI screenshots
+  include signed-out and signed-in save states when browser automation is
+  available.
 
 ## Success Criteria
 
