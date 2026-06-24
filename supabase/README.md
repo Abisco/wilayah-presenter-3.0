@@ -23,6 +23,35 @@ supabase db push
 For now, the SQL in `migrations/` can also be reviewed and run manually in the
 Supabase SQL editor.
 
+## Phase 5.2 Backend Smoke Run
+
+After the migration and Phase 5.2 corpus seed are applied, run the backend smoke
+gate from the repo root:
+
+```bash
+pnpm mock-run:phase5.2:backend
+```
+
+The smoke run reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from
+the shell or `apps/web/.env.local`. It checks:
+
+- Supabase browser env values are present and use the publishable-key naming.
+- `corpus_items` is publicly readable for approved Quran, Ziyarat, and Hadith
+  rows.
+- Ashura text search returns public corpus results.
+- signed-out users cannot save announcements or recitation sets.
+
+To include authenticated save/load/delete checks, sign into the app, copy a
+temporary access token for that user, and run:
+
+```bash
+SUPABASE_SMOKE_ACCESS_TOKEN=<signed-in-user-access-token> pnpm mock-run:phase5.2:backend
+```
+
+The script writes its report to
+`/tmp/wilayah-presenter-phase-5-2-backend-smoke-run/report.json` by default. Set
+`WILAYAH_BACKEND_SMOKE_OUTPUT_DIR` to override the report location.
+
 ## Security Rules
 
 - `corpus_items` is public-read only when `moderation_state` is
