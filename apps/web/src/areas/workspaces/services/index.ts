@@ -23,6 +23,7 @@ export {
   workspaceMembershipRowToMembership,
   workspaceRowToSummary,
 } from './supabase-workspace-repositories'
+export { selectWorkspaceId, workspaceSelectionStorageKey } from './workspace-selection'
 export type {
   AuditEventRow,
   CloudWorkspaceRepositoriesSetupResult,

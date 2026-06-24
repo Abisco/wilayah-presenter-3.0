@@ -10,6 +10,8 @@ describe('getAppRoute', () => {
     expect(getAppRoute('/auth/callback')).toBe('auth-callback')
     expect(getAppRoute('/maintainer')).toBe('maintainer')
     expect(getAppRoute('/maintainer/')).toBe('maintainer')
+    expect(getAppRoute('/workspaces')).toBe('workspaces')
+    expect(getAppRoute('/workspaces/')).toBe('workspaces')
     expect(getAppRoute('/presenter')).toBe('operator')
     expect(getAppRoute('/something-else')).toBe('operator')
   })
