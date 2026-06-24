@@ -101,6 +101,46 @@ corpus data in Phase 5.2.
 - Consequence: app search can prefer backend corpus when available but must
   retain local/static fallback.
 
+### Browser Data Entry Point
+
+Decision: browser runtime code imports app-safe data helpers from
+`@wilayah/data/browser`, while seed generation, importers, and server-oriented
+utilities stay behind narrower package paths.
+
+- Why: Vite dependency scanning follows package barrels. Keeping browser code on
+  an explicit entry point prevents local dev from crawling seed SQL generation,
+  importer helpers, and other heavy corpus build paths.
+- Tradeoff: web imports are a little more explicit than the package root import.
+- Consequence: new browser-facing data helpers should be added to
+  `packages/data/src/browser/index.ts` intentionally instead of exporting every
+  data package module to the app.
+- Revisit trigger: if the data package is split into separate runtime and
+  tooling packages.
+
+### Explicit Vite Dependency Optimization
+
+Decision: local web dev uses the React Vite plugin, disables dependency
+discovery, and avoids crawl-end/pre-transform request waiting instead of
+prebundling over this workspace during startup.
+
+- Why: default dependency discovery crawls the whole workspace source graph
+  before the dev server can serve reliably. Moving the checkout out of the
+  File Provider-managed Documents folder makes the React plugin viable again,
+  and the plugin is needed for React 19 development runtime compatibility.
+- Tradeoff: local dev keeps Vite HMR/page reloads but does not get React Fast
+  Refresh until the plugin/optimizer issue is revisited.
+- Consequence: source/package boundaries still carry the architecture; Vite
+  config avoids local workspace module lists, ignores generated cache/build
+  outputs plus false TypeScript-config change events, and keeps React Fast
+  Refresh available.
+- Related tooling choice: React runtime dependencies are explicitly listed in
+  `optimizeDeps.include` because dependency discovery is disabled.
+- Related tooling choice: Tailwind sources are extension-scoped to app/UI
+  `ts`/`tsx` files plus `index.html`, avoiding broad stylesheet self-watching
+  while still covering runtime UI classes.
+- Revisit trigger: if Vite dependency discovery becomes fast enough for this
+  workspace or the app moves to built package outputs.
+
 ### Keep Database Operations Light
 
 Decision: Phase 5.2 may use disposable beta database resets while schema and
