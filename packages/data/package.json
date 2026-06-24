@@ -17,6 +17,7 @@
     "typecheck": "tsc -b --pretty false"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.108.2",
     "@wilayah/domain": "workspace:*",
     "@wilayah/importers": "workspace:*"
   },

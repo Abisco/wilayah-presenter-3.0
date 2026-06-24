@@ -2,6 +2,8 @@ import type { ContentItem, ContentKind, Playlist } from '@wilayah/domain'
 
 export * from './quran'
 export * from './corpus'
+export * from './cloud'
+export * from './supabase'
 
 export interface ContentSearchQuery {
   term: string
