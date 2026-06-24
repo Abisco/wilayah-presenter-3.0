@@ -205,7 +205,12 @@ export function enterPlaylistMode(state: PresenterSessionState): PresenterSessio
 export function enterSourceBrowseMode(
   state: PresenterSessionState,
 ): PresenterSessionState {
-  return presentSourceBrowseContent(state, state.browseContentId)
+  const activePlaylistEntry = getActivePlaylistEntry(state)
+
+  return presentSourceBrowseContent(
+    state,
+    activePlaylistEntry?.contentId ?? state.browseContentId,
+  )
 }
 
 export function setPresenterMode(

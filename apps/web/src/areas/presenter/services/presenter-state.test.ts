@@ -98,7 +98,7 @@ describe('presenter session state', () => {
     expect(state.display.outputLook).toBe('alert-banner')
   })
 
-  it('switches between Browse Mode and Playlist Mode explicitly', () => {
+  it('keeps the live playlist item as the Browse anchor when leaving Playlist Mode', () => {
     const entry = createQueueEntryFromContent(quranContent)
     const queuedState = addQueueEntry(
       presentSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
@@ -115,8 +115,48 @@ describe('presenter session state', () => {
     })
     expect(browseState).toMatchObject({
       mode: 'source-browse',
-      selectedContentId: 'quran:36:1',
-      browseContentId: 'quran:36:1',
+      selectedContentId: 'quran:17:80',
+      browseContentId: 'quran:17:80',
+    })
+  })
+
+  it('uses the playlist item as the sequential navigation anchor after switching to Browse Mode', () => {
+    const lineTwo = {
+      id: 'queue:ziyarat-ashura-line-2',
+      contentId: 'ziyarat:ashura:passage:002',
+      contentKind: 'ziyarat' as const,
+      title: 'Ziyarat Ashura line 2',
+    }
+    const lineThree = {
+      id: 'queue:ziyarat-ashura-line-3',
+      contentId: 'ziyarat:ashura:passage:003',
+      contentKind: 'ziyarat' as const,
+      title: 'Ziyarat Ashura line 3',
+    }
+    const playlistState = selectQueueIndex(
+      addQueueEntry(addQueueEntry(createPresenterSessionState(), lineTwo), lineThree),
+      1,
+    )
+    const browseState = setPresenterMode(playlistState, 'source-browse')
+
+    const previousState = goToPreviousPresenterItem(browseState, {
+      getNextContentId: () => 'ziyarat:ashura:passage:004',
+      getPreviousContentId: (contentId) =>
+        contentId === 'ziyarat:ashura:passage:003'
+          ? 'ziyarat:ashura:passage:002'
+          : 'wrong-anchor',
+    })
+
+    expect(browseState).toMatchObject({
+      mode: 'source-browse',
+      selectedContentId: 'ziyarat:ashura:passage:003',
+      browseContentId: 'ziyarat:ashura:passage:003',
+      activeIndex: 1,
+    })
+    expect(previousState).toMatchObject({
+      mode: 'source-browse',
+      selectedContentId: 'ziyarat:ashura:passage:002',
+      browseContentId: 'ziyarat:ashura:passage:002',
     })
   })
 
