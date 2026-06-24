@@ -15,6 +15,10 @@ import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 import { corpusItemToPresenterContentItem } from '../services/corpus-presenter-adapter'
 import { searchPresenterContentLibrary } from '../services/presenter-content-search'
 import { createReviewPresenterCorpusLibrary } from '../services/presenter-corpus-library'
+import {
+  createBrowserCloudCorpusLibrary,
+  createResilientPresenterCorpusLibrary,
+} from '../services'
 import type { PresenterSearchOptions } from '../services/presenter-search'
 import type { PresenterSearchResult } from '../services/presenter-search'
 
@@ -36,9 +40,6 @@ const reviewCorpusContentItems: readonly ContentItem[] = [
   ...createZiyaratAshuraFixtures(),
   ...createAlKafiKnowledgeChapterFixtures(),
 ].map((item) => corpusItemToPresenterContentItem(item))
-const reviewCorpusSearchLibrary = createReviewPresenterCorpusLibrary({
-  includeQuran: false,
-})
 
 export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
   const [library, setLibrary] = useState<PhaseOneContentLibrary>({
@@ -86,15 +87,36 @@ function createPhaseOneContentLibrary(
   quranLibrary: PhaseOneQuranLibrary,
 ): Pick<PhaseOneContentLibrary, 'items' | 'quran' | 'searchable' | 'searchContent'> {
   const items = [...quranLibrary.items, ...reviewCorpusContentItems]
+  const corpusSearchLibrary = createPhaseFiveTwoCorpusSearchLibrary()
 
   return {
     items,
     quran: quranLibrary,
     searchable: createPhaseOneQuranLibraryFromItems(items, quranLibrary.chapters),
     searchContent: (term, options) =>
-      searchPresenterContentLibrary(term, {
-        quran: quranLibrary,
-        corpus: reviewCorpusSearchLibrary,
-      }, options),
+      searchPresenterContentLibrary(
+        term,
+        {
+          quran: quranLibrary,
+          corpus: corpusSearchLibrary,
+        },
+        options,
+      ),
   }
+}
+
+function createPhaseFiveTwoCorpusSearchLibrary() {
+  const fallback = createReviewPresenterCorpusLibrary({
+    includeQuran: false,
+  })
+  const setup = createBrowserCloudCorpusLibrary(import.meta.env)
+
+  if (!setup.ok) {
+    return fallback
+  }
+
+  return createResilientPresenterCorpusLibrary({
+    primary: setup.library,
+    fallback,
+  })
 }
