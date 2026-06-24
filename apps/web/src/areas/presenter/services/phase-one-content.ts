@@ -3,10 +3,10 @@ import {
   quranFixtureChapters,
   quranFixtureVerses,
   quranVerseToContentItem,
-} from '@wilayah/data'
+} from '@wilayah/data/browser'
 import { createTextSegment } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
-import type { QuranChapter } from '@wilayah/data'
+import type { QuranChapter } from '@wilayah/data/browser'
 import type { PresenterSearchResult } from './presenter-search'
 
 export interface PhaseOneQuranLibrary {

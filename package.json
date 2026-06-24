@@ -16,6 +16,7 @@
     "mock-run:phase1": "node apps/web/scripts/phase-one-mock-run.mjs",
     "mock-run:phase3": "node apps/web/scripts/phase-three-mock-run.mjs",
     "mock-run:phase5.2:backend": "node apps/web/scripts/phase-five-two-backend-smoke-run.mjs",
+    "mock-run:phase6": "node apps/web/scripts/phase-six-sync-foundation-mock-run.mjs",
     "mock-run:mobile": "node apps/web/scripts/mobile-operator-mock-run.mjs",
     "supabase:seed:phase5.2": "pnpm --filter @wilayah/data generate:cloud-corpus-seed",
     "test": "vitest run",

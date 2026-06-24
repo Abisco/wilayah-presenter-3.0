@@ -55,6 +55,14 @@ export {
   searchLocalPresenterContent,
   searchPresenterContentLibrary,
 } from './presenter-content-search'
+export {
+  isCacheablePresenterContentItem,
+  mergePresenterContentCacheItems,
+  presenterContentCacheStorageKey,
+  readPresenterContentCache,
+  rememberPresenterContentCacheItems,
+  writePresenterContentCache,
+} from './presenter-content-cache'
 export { createResilientPresenterCorpusLibrary } from './cloud-presenter-corpus-library'
 export {
   getPresenterTemplateWorkId,
@@ -62,13 +70,17 @@ export {
 } from './presenter-display-template'
 export {
   createBrowserCloudCorpusLibrary,
+  createBrowserCloudCorpusRepository,
   createSupabaseCorpusRepository,
   createSupabasePresenterCorpusLibrary,
 } from './supabase-presenter-corpus-library'
 export { getDeckChorusTarget, isDeckChorusContent } from './deck-chorus-navigation'
 export type { CreateResilientPresenterCorpusLibraryInput } from './cloud-presenter-corpus-library'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
-export type { CloudCorpusSetupResult } from './supabase-presenter-corpus-library'
+export type {
+  CloudCorpusRepositorySetupResult,
+  CloudCorpusSetupResult,
+} from './supabase-presenter-corpus-library'
 export type {
   PresenterHotkeyHelpGroup,
   PresenterHotkeyHelpItem,

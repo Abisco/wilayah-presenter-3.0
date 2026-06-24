@@ -4,12 +4,12 @@ import {
   createInMemoryCorpusRepository,
   createQuranCorpusRepository,
   createZiyaratAshuraFixtures,
-} from '@wilayah/data'
+} from '@wilayah/data/browser'
 import type {
   CorpusRepository,
   CorpusSearchQuery,
   CorpusSourceSummary,
-} from '@wilayah/data'
+} from '@wilayah/data/browser'
 import {
   guestCorpusAccess,
   type ContentItem,
@@ -90,20 +90,26 @@ export function listPresenterCorpusSources(
 export function createReviewPresenterCorpusLibrary(
   input: CreateReviewPresenterCorpusLibraryInput = {},
 ): PresenterCorpusLibrary {
+  return createPresenterCorpusLibrary({
+    repository: createReviewCorpusRepository(input),
+    access: localReviewCorpusAccess,
+  })
+}
+
+export function createReviewCorpusRepository(
+  input: CreateReviewPresenterCorpusLibraryInput = {},
+): CorpusRepository {
   const includeQuran = input.includeQuran ?? true
 
-  return createPresenterCorpusLibrary({
-    repository: createCompositeCorpusRepository({
-      repositories: [
-        ...(includeQuran ? [createQuranCorpusRepository()] : []),
-        createInMemoryCorpusRepository({
-          items: [
-            ...createZiyaratAshuraFixtures(),
-            ...createAlKafiKnowledgeChapterFixtures(),
-          ],
-        }),
-      ],
-    }),
-    access: localReviewCorpusAccess,
+  return createCompositeCorpusRepository({
+    repositories: [
+      ...(includeQuran ? [createQuranCorpusRepository()] : []),
+      createInMemoryCorpusRepository({
+        items: [
+          ...createZiyaratAshuraFixtures(),
+          ...createAlKafiKnowledgeChapterFixtures(),
+        ],
+      }),
+    ],
   })
 }

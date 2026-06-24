@@ -35,6 +35,9 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-5-2-backend-sync-spike.md`: planned thin Supabase backend slice for
   email magic link auth, read-only corpus mirror, and personal saved
   announcements/recitation sets before full workspace sharing.
+- `phase-6-backend-persistence-sync-foundation.md`: planned backend persistence,
+  online corpus, local cache/offline fallback, and sync-status foundation after
+  the Phase 5.2 Supabase validation slice.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.
