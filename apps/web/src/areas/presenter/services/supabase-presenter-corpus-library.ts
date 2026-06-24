@@ -1,18 +1,14 @@
-import { createClient } from '@supabase/supabase-js'
-import {
-  cloudCorpusItemRowToContentItem,
-  createWilayahSupabaseClientOptions,
-  readSupabaseClientConfig,
-} from '@wilayah/data'
+import { cloudCorpusItemRowToContentItem } from '@wilayah/data/browser'
 import type {
   CloudCorpusItemRow,
   CorpusMatchedField,
   CorpusRepository,
   CorpusSourceSummary,
-  SupabaseConfigResult,
-} from '@wilayah/data'
+} from '@wilayah/data/browser'
+import type { SupabaseConfigResult } from '@wilayah/data/supabase'
 import { guestCorpusAccess } from '@wilayah/domain'
 
+import { getBrowserSupabaseClient } from '../../../lib/supabase-client'
 import { corpusItemToPresenterContentItem } from './corpus-presenter-adapter'
 import type { PresenterCorpusLibrary } from './presenter-corpus-library'
 
@@ -20,6 +16,16 @@ export type CloudCorpusSetupResult =
   | {
       ok: true
       library: PresenterCorpusLibrary
+    }
+  | {
+      ok: false
+      errors: readonly string[]
+    }
+
+export type CloudCorpusRepositorySetupResult =
+  | {
+      ok: true
+      repository: CorpusRepository
     }
   | {
       ok: false
@@ -84,19 +90,34 @@ const corpusSelectColumns = [
 export function createBrowserCloudCorpusLibrary(
   env: ImportMetaEnv,
 ): CloudCorpusSetupResult {
-  const config = readSupabaseClientConfig(env)
+  const setup = createBrowserCloudCorpusRepository(env)
 
-  if (!config.ok) {
+  if (!setup.ok) {
+    return setup
+  }
+
+  return {
+    ok: true,
+    library: createPresenterCorpusLibraryFromRepository(setup.repository),
+  }
+}
+
+export function createBrowserCloudCorpusRepository(
+  env: ImportMetaEnv,
+): CloudCorpusRepositorySetupResult {
+  const setup = getBrowserSupabaseClient(env)
+
+  if (!setup.ok) {
     return {
       ok: false,
-      errors: config.errors,
+      errors: setup.errors,
     }
   }
 
   return {
     ok: true,
-    library: createSupabasePresenterCorpusLibrary(
-      createSupabaseCorpusClient(config.config),
+    repository: createSupabaseCorpusRepository(
+      setup.client as unknown as SupabaseCorpusClient,
     ),
   }
 }
@@ -106,6 +127,12 @@ export function createSupabasePresenterCorpusLibrary(
 ): PresenterCorpusLibrary {
   const repository = createSupabaseCorpusRepository(client)
 
+  return createPresenterCorpusLibraryFromRepository(repository)
+}
+
+function createPresenterCorpusLibraryFromRepository(
+  repository: CorpusRepository,
+): PresenterCorpusLibrary {
   return {
     async searchContent(query) {
       const results = await repository.search(query, guestCorpusAccess)
@@ -131,7 +158,7 @@ export function createSupabasePresenterCorpusLibrary(
 export function createSupabaseCorpusRepository(
   client: SupabaseCorpusClient,
 ): CorpusRepository {
-  return {
+  const repository: CorpusRepository = {
     async search(query) {
       const normalizedTerm = query.term.trim()
 
@@ -183,13 +210,13 @@ export function createSupabaseCorpusRepository(
     },
 
     async getWork(id, access) {
-      const results = await this.search({ term: id, limit: 1 }, access)
+      const results = await repository.search({ term: id, limit: 1 }, access)
 
       return results.find((result) => result.item.work.id === id)?.item.work ?? null
     },
 
     async getPassage(id, access) {
-      const item = await this.getItem(id, access)
+      const item = await repository.getItem(id, access)
 
       return item?.passage ?? null
     },
@@ -208,6 +235,8 @@ export function createSupabaseCorpusRepository(
       return listSourceSummaries(readRows(data))
     },
   }
+
+  return repository
 }
 
 export function mapSupabaseCorpusConfigResult(
@@ -342,15 +371,4 @@ function normalizeSearchTerm(term: string): string {
 
 function escapePostgrestLikePattern(value: string): string {
   return value.replace(/[%_]/g, (match) => `\\${match}`)
-}
-
-function createSupabaseCorpusClient(config: {
-  url: string
-  publishableKey: string
-}): SupabaseCorpusClient {
-  return createClient(
-    config.url,
-    config.publishableKey,
-    createWilayahSupabaseClientOptions(),
-  ) as unknown as SupabaseCorpusClient
 }

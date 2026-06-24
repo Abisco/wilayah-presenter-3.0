@@ -1,4 +1,4 @@
-import type { CorpusMatchedField, CorpusSearchResult } from '@wilayah/data'
+import type { CorpusMatchedField, CorpusSearchResult } from '@wilayah/data/browser'
 import type {
   ContentItem,
   CorpusContentItem,

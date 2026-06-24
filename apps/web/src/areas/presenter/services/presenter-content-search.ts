@@ -1,4 +1,4 @@
-import type { CorpusSearchQuery } from '@wilayah/data'
+import type { CorpusSearchQuery } from '@wilayah/data/browser'
 import type { ContentItem } from '@wilayah/domain'
 
 import type { PhaseOneQuranLibrary } from './phase-one-content'

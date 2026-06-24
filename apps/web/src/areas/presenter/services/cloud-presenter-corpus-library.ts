@@ -1,4 +1,4 @@
-import type { CorpusSourceSummary } from '@wilayah/data'
+import type { CorpusSourceSummary } from '@wilayah/data/browser'
 
 import type { PresenterCorpusLibrary } from './presenter-corpus-library'
 import type { PresenterSearchResult } from './presenter-search'

@@ -3,13 +3,18 @@ import { describe, expect, it } from 'vitest'
 
 import { createMemoryStorage } from '../../lib/browser-storage'
 import type { KeyValueStorage } from '../../lib/browser-storage'
+import type { ContentItem } from '@wilayah/domain'
 import {
   createContentItemsFromDeckSetDraft,
   createLocalDeckLibrary,
   deckValidationSamples,
   parseDeckSetDraft,
 } from '../deck-builder'
-import { createPresenterSessionState, savePresenterSessionState } from './services'
+import {
+  createPresenterSessionState,
+  savePresenterSessionState,
+  writePresenterContentCache,
+} from './services'
 import { PresenterOutput } from './presenter-output'
 
 describe('PresenterOutput', () => {
@@ -51,7 +56,59 @@ describe('PresenterOutput', () => {
     expect(html).toContain(firstSlide.title)
     expect(html).toContain(visibleSegment?.text)
   })
+
+  it('resolves recently discovered corpus content from the output window cache', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    savePresenterSessionState(
+      storage,
+      createPresenterSessionState({
+        selectedContentId: item.id,
+        browseContentId: item.id,
+      }),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).not.toContain('No live content selected')
+    expect(html).toContain(item.title)
+    expect(html).toContain(item.segments[0]?.text)
+  })
 })
+
+function createCorpusContentItem(): ContentItem {
+  return {
+    id: 'corpus:hadith:knowledge:1',
+    kind: 'hadith',
+    title: 'Al-Kafi - Knowledge 1',
+    segments: [
+      {
+        id: 'corpus:hadith:knowledge:1:primary',
+        role: 'primary',
+        text: 'Knowledge gives life to the heart.',
+        language: 'en',
+        direction: 'ltr',
+      },
+    ],
+    source: {
+      sourceKind: 'thaqalayn',
+      label: 'Al-Kafi',
+      referenceLabel: 'Book of Knowledge',
+    },
+    tags: [],
+    moderationState: 'approved_public',
+    createdAt: '2026-06-22T00:00:00.000Z',
+    updatedAt: '2026-06-22T00:00:00.000Z',
+    sequence: {
+      id: 'al-kafi:book-of-knowledge',
+      sortKey: '001',
+    },
+  }
+}
 
 function withBrowserStorage<T>(storage: KeyValueStorage, render: () => T): T {
   const hadWindow = Object.prototype.hasOwnProperty.call(globalThis, 'window')

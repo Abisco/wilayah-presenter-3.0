@@ -717,6 +717,8 @@ Success criteria:
 Goal: broaden the validated Phase 5.2 backend path into the durable personal
 cloud/storage foundation without pulling in the full workspace-sharing scope.
 
+Phase plan: `docs/plans/phase-6-backend-persistence-sync-foundation.md`.
+
 Confirmed decisions:
 
 - Phase 5.2 has already introduced minimal Supabase auth
