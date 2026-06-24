@@ -13,8 +13,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
     "@wilayah/config": "workspace:*",
-    "@wilayah/domain": "workspace:*",
     "@wilayah/data": "workspace:*",
+    "@wilayah/domain": "workspace:*",
     "@wilayah/presenter": "workspace:*",
     "@wilayah/ui": "workspace:*",
     "lucide-react": "^1.21.0",
@@ -22,11 +22,12 @@
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.1",
+    "@tailwindcss/postcss": "4.3.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.1",
+    "@vitejs/plugin-react": "^5.2.0",
+    "postcss": "8.5.15",
     "tailwindcss": "^4.3.1",
-    "vite": "^8.0.12"
+    "vite": "^7.3.5"
   }
 }

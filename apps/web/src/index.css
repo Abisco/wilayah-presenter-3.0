@@ -1,5 +1,10 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 
+@source '../index.html';
+@source './App.tsx';
+@source './main.tsx';
+@source './areas';
+@source './lib';
 @source '../../../packages/ui/src';
 
 @theme {
