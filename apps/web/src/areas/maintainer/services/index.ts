@@ -1,4 +1,21 @@
 export {
+  feedbackEventInputToInsertRow,
+  feedbackEventRowToEvent,
+  feedbackReportRowToReport,
+  createBrowserAdminFeedbackRepository,
+  createSupabaseAdminFeedbackRepository,
+} from './supabase-admin-feedback-console'
+export type { AdminFeedbackSetupResult } from './supabase-admin-feedback-console'
+export type {
+  AdminFeedbackEvent,
+  AdminFeedbackEventInput,
+  AdminFeedbackEventKind,
+  AdminFeedbackListInput,
+  AdminFeedbackReport,
+  AdminFeedbackRepository,
+  AdminFeedbackReportStatus,
+} from './admin-feedback-console'
+export {
   createMaintainerCorpusOverview,
   filterMaintainerCorpusRows,
   maintainerCorpusRowToPreview,
