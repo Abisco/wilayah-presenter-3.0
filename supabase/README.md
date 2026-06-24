@@ -1,11 +1,16 @@
 # Supabase
 
-Phase 5.2 uses Supabase for a thin backend validation slice:
+Phase 5.2 introduced Supabase for a thin backend validation slice:
 
 - public, read-only corpus mirror
 - personal saved announcements
 - personal saved recitation sets
 - write-only beta feedback reports
+
+Phase 7 extends the linked project with workspace collaboration, Program
+preparation, guarded platform-admin access, feedback triage, and audit-event
+tables. Those tables are intentionally exposed through browser-safe RLS and
+application repositories; browser code must not use service-role credentials.
 
 The database is intentionally resettable during this early beta spike. Do not
 store production-only user data here until the project has a documented backup,
@@ -73,6 +78,27 @@ The script writes its report to
 `/tmp/wilayah-presenter-phase-5-2-backend-smoke-run/report.json` by default. Set
 `WILAYAH_BACKEND_SMOKE_OUTPUT_DIR` to override the report location.
 
+## Phase 7 Workspace/Admin Smoke Run
+
+After the Phase 7 migration has been pushed to the linked development project,
+run the workspace/admin closeout gate from the repo root:
+
+```bash
+pnpm mock-run:phase7
+```
+
+The Phase 7 gate checks:
+
+- workspace, Program, admin, and audit domain contracts
+- workspace, Program, feedback, and corpus repository mappers
+- workspace, Program, maintainer, and route render contracts
+- linked Supabase migration dry-run status
+- Phase 6 and Phase 5.2 backend smoke compatibility
+
+The script writes its report to
+`/tmp/wilayah-presenter-phase-7-workspaces/report.json` by default. Set
+`WILAYAH_PHASE_7_SMOKE_OUTPUT_DIR` to override the report location.
+
 ## Security Rules
 
 - `corpus_items` is public-read only when `moderation_state` is
@@ -81,5 +107,10 @@ The script writes its report to
   only by the authenticated owner.
 - `feedback_reports` is insert-only from the browser for signed-out guests and
   signed-in users. Browser clients cannot read the private feedback queue.
+- Phase 7 workspace/admin tables rely on RLS helpers for platform-admin,
+  workspace-admin, editor, viewer, and personal-owner access.
+- Platform-admin console foundations are read/triage oriented. Destructive
+  corpus or workspace mutations should require explicit audited service
+  methods in future PRs.
 - Browser apps must use the publishable key only. Never commit service-role
   keys, database passwords, JWT secrets, or direct database URLs.
