@@ -781,6 +781,8 @@ Success criteria:
 
 Goal: support real mosque collaboration.
 
+Phase plan: `docs/plans/phase-7-accounts-workspaces-sharing.md`.
+
 Must ship:
 
 - Supabase auth
