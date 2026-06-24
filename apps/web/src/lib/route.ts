@@ -1,4 +1,4 @@
-export type AppRoute = 'auth-callback' | 'operator' | 'output'
+export type AppRoute = 'auth-callback' | 'maintainer' | 'operator' | 'output'
 
 export function getAppRoute(pathname: string): AppRoute {
   const normalizedPath = pathname.replace(/\/+$/, '') || '/'
@@ -9,6 +9,10 @@ export function getAppRoute(pathname: string): AppRoute {
 
   if (normalizedPath === '/auth/callback') {
     return 'auth-callback'
+  }
+
+  if (normalizedPath === '/maintainer') {
+    return 'maintainer'
   }
 
   return 'operator'
