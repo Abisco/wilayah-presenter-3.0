@@ -21,6 +21,10 @@ import {
   CustomContentValidationError,
   cloneCustomContentTemplateInput,
 } from '../services'
+import {
+  getCloudSyncStatusClassName,
+  getCloudSyncStatusLabel,
+} from '../../../lib/cloud-sync-status'
 import type {
   CustomContentDraft,
   CustomContentDraftFieldErrors,
@@ -382,6 +386,18 @@ export function CustomContentPanel({
                     >
                       {getCustomContentKindLabel(draft.kind)}
                     </span>
+                    {draft.sync ? (
+                      <span
+                        className={[
+                          'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
+                          selected
+                            ? 'bg-surface/15 text-surface/75'
+                            : getCloudSyncStatusClassName(draft.sync.status),
+                        ].join(' ')}
+                      >
+                        {getCloudSyncStatusLabel(draft.sync.status)}
+                      </span>
+                    ) : null}
                   </button>
                 )
               })}

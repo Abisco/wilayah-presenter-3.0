@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { CloudRecordSyncMetadata } from '@wilayah/data/browser'
 import type { ContentItem } from '@wilayah/domain'
 import type { CloudAuthState } from '../../auth'
+import {
+  createCloudSyncErrorMetadata,
+  createSyncedMetadata,
+  localOnlySyncMetadata,
+  syncingSyncMetadata,
+} from '../../../lib/cloud-sync-status'
 
 import {
   createBrowserCloudCustomContentRepository,
@@ -24,6 +31,7 @@ export interface UseCloudCustomContentLibraryResult {
   ) => Promise<ContentItem>
   createTemporaryContent: (input: CustomContentDraftInput) => ContentItem
   deleteContent: (id: string) => Promise<void>
+  sync: CloudRecordSyncMetadata
 }
 
 export class CloudCustomContentSaveUnavailableError extends Error {
@@ -33,6 +41,13 @@ export class CloudCustomContentSaveUnavailableError extends Error {
   }
 }
 
+interface LoadedCloudCustomContentDrafts {
+  userId: string
+  drafts: readonly CustomContentDraft[]
+}
+
+const emptyCustomContentDrafts: readonly CustomContentDraft[] = []
+
 export function useCloudCustomContentLibrary(
   authState: CloudAuthState,
 ): UseCloudCustomContentLibraryResult {
@@ -40,33 +55,49 @@ export function useCloudCustomContentLibrary(
     () => createBrowserCloudCustomContentRepository(import.meta.env),
     [],
   )
-  const [drafts, setDrafts] = useState<readonly CustomContentDraft[]>([])
-  const items = useMemo(() => drafts.map(createContentItemFromCustomDraft), [drafts])
+  const [loadedDrafts, setLoadedDrafts] =
+    useState<LoadedCloudCustomContentDrafts | null>(null)
+  const [sync, setSync] = useState<CloudRecordSyncMetadata>(localOnlySyncMetadata)
   const signedInState = authState.status === 'signed-in' ? authState : null
+  const signedInUserId = signedInState ? signedInState.session.user.id : null
+  const drafts =
+    setup.ok && loadedDrafts?.userId === signedInUserId
+      ? loadedDrafts.drafts
+      : emptyCustomContentDrafts
+  const items = useMemo(() => drafts.map(createContentItemFromCustomDraft), [drafts])
   const canSave = Boolean(signedInState && setup.ok)
   const message = getCloudSaveMessage({ authState, setupOk: setup.ok })
 
   useEffect(() => {
     if (!signedInState || !setup.ok) {
-      setDrafts([])
       return
     }
 
     let active = true
     const userId = signedInState.session.user.id
 
-    setup.repository.list(userId).then(
-      (nextDrafts) => {
+    Promise.resolve()
+      .then(() => {
         if (active) {
-          setDrafts(nextDrafts)
+          setSync(syncingSyncMetadata)
         }
-      },
-      () => {
-        if (active) {
-          setDrafts([])
-        }
-      },
-    )
+
+        return setup.repository.list(userId)
+      })
+      .then(
+        (nextDrafts) => {
+          if (active) {
+            setLoadedDrafts({ userId, drafts: nextDrafts })
+            setSync(createSyncedMetadata(nextDrafts))
+          }
+        },
+        (error: unknown) => {
+          if (active) {
+            setLoadedDrafts({ userId, drafts: [] })
+            setSync(createCloudSyncErrorMetadata(error))
+          }
+        },
+      )
 
     return () => {
       active = false
@@ -96,15 +127,26 @@ export function useCloudCustomContentLibrary(
       ...(existingDraft ? { createdAt: existingDraft.createdAt } : {}),
       id: options?.id ?? createRandomId(),
     })
-    const savedDraft = await setup.repository.save({
-      draft,
-      userId: signedInState.session.user.id,
-    })
-    const nextDrafts = await setup.repository.list(signedInState.session.user.id)
+    setSync(syncingSyncMetadata)
 
-    setDrafts(nextDrafts)
+    try {
+      const savedDraft = await setup.repository.save({
+        draft,
+        userId: signedInState.session.user.id,
+      })
+      const nextDrafts = await setup.repository.list(signedInState.session.user.id)
 
-    return createContentItemFromCustomDraft(savedDraft)
+      setLoadedDrafts({
+        userId: signedInState.session.user.id,
+        drafts: nextDrafts,
+      })
+      setSync(createSyncedMetadata(nextDrafts))
+
+      return createContentItemFromCustomDraft(savedDraft)
+    } catch (error) {
+      setSync(createCloudSyncErrorMetadata(error))
+      throw error
+    }
   }
 
   async function deleteContent(id: string): Promise<void> {
@@ -112,12 +154,25 @@ export function useCloudCustomContentLibrary(
       throw new CloudCustomContentSaveUnavailableError(message)
     }
 
-    await setup.repository.remove({
-      id,
-      userId: signedInState.session.user.id,
-    })
+    setSync(syncingSyncMetadata)
 
-    setDrafts(await setup.repository.list(signedInState.session.user.id))
+    try {
+      await setup.repository.remove({
+        id,
+        userId: signedInState.session.user.id,
+      })
+
+      const nextDrafts = await setup.repository.list(signedInState.session.user.id)
+
+      setLoadedDrafts({
+        userId: signedInState.session.user.id,
+        drafts: nextDrafts,
+      })
+      setSync(createSyncedMetadata(nextDrafts))
+    } catch (error) {
+      setSync(createCloudSyncErrorMetadata(error))
+      throw error
+    }
   }
 
   return {
@@ -125,6 +180,7 @@ export function useCloudCustomContentLibrary(
     drafts,
     items,
     message,
+    sync: signedInState && setup.ok ? sync : localOnlySyncMetadata,
     createTemporaryContent,
     deleteContent,
     saveContent,
@@ -151,5 +207,9 @@ function createTemporaryCustomContentId(kind: string): string {
 }
 
 function createRandomId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)
+  const browserGlobal = globalThis as unknown as {
+    crypto?: { randomUUID?: () => string }
+  }
+
+  return browserGlobal.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)
 }

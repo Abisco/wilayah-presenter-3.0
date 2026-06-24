@@ -1,5 +1,6 @@
 import { createTextSegment } from '@wilayah/domain'
 import type { ContentItem, ContentKind, OutputLookKind } from '@wilayah/domain'
+import type { CloudRecordSyncMetadata } from '@wilayah/data/browser'
 
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 
@@ -24,6 +25,7 @@ export interface CustomContentDraft extends CustomContentDraftInput {
   schemaVersion: 1
   id: string
   createdAt: string
+  sync?: CloudRecordSyncMetadata
   updatedAt: string
 }
 
