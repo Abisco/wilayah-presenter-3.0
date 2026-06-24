@@ -6,6 +6,15 @@ import type {
   CorpusSearchResult,
   CorpusSourceSummary,
 } from '../corpus'
+import type { CorpusSyncStatus } from '../corpus/corpus-manifest'
+export { corpusSyncStatuses as cloudRecordSyncStatuses } from '../corpus/corpus-manifest'
+export type { CorpusSyncStatus as CloudRecordSyncStatus } from '../corpus/corpus-manifest'
+
+export interface CloudRecordSyncMetadata {
+  status: CorpusSyncStatus
+  syncedAt?: string
+  errorMessage?: string
+}
 
 export interface CloudAuthUser {
   id: string
@@ -76,6 +85,40 @@ export interface CloudRecitationSetRecord extends UserOwnedCloudRecord {
   preferredOutputLook: OutputLookKind
   themeId: string
   tags: readonly string[]
+}
+
+export const cloudPlaylistTargetKinds = [
+  'corpus_item',
+  'saved_announcement',
+  'saved_recitation_slide',
+] as const
+
+export type CloudPlaylistTargetKind = (typeof cloudPlaylistTargetKinds)[number]
+
+export interface CloudPlaylistEntryTarget {
+  kind: CloudPlaylistTargetKind
+  contentId: string
+  contentKind: ContentKind
+}
+
+export interface CloudPlaylistEntryRecord {
+  id: string
+  position: number
+  title: string
+  target: CloudPlaylistEntryTarget
+  outputLookOverride?: OutputLookKind
+}
+
+export interface CloudPlaylistRecord extends UserOwnedCloudRecord {
+  title: string
+  entries: readonly CloudPlaylistEntryRecord[]
+}
+
+export interface CloudDisplayTemplatePreferenceRecord extends UserOwnedCloudRecord {
+  contentKind: ContentKind
+  templateFamilyId: string
+  templateVariantId?: string
+  corpusWorkId?: string
 }
 
 export interface UserOwnedCloudRepository<TRecord extends UserOwnedCloudRecord> {

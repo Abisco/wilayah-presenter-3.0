@@ -21,6 +21,37 @@ export {
 } from './corpus-search'
 export type { CorpusSearchRankingPolicy } from './corpus-search'
 export {
+  corpusDataOrigins,
+  corpusManifestStatuses,
+  corpusSyncStatuses,
+  currentCorpusManifestSchemaVersion,
+  evaluateCorpusManifest,
+  parseCorpusManifest,
+  readCorpusManifest,
+} from './corpus-manifest'
+export type {
+  CorpusDataOrigin,
+  CorpusManifest,
+  CorpusManifestCoverageEntry,
+  CorpusManifestEvaluation,
+  CorpusManifestEvaluationOptions,
+  CorpusManifestParseResult,
+  CorpusManifestStatus,
+  CorpusSyncStatus,
+} from './corpus-manifest'
+export {
+  createBackendPreferredCorpusRepository,
+  createCacheFirstCorpusRepository,
+  createInMemoryCorpusCacheRepository,
+} from './corpus-cache-repository'
+export type {
+  CorpusCacheRepository,
+  CorpusCacheSnapshot,
+  CreateBackendPreferredCorpusRepositoryInput,
+  CreateCacheFirstCorpusRepositoryInput,
+  CreateInMemoryCorpusCacheRepositoryInput,
+} from './corpus-cache-repository'
+export {
   createCorpusApiSearchResponse,
   createCorpusApiSourcesResponse,
   serializeCorpusContentItem,
