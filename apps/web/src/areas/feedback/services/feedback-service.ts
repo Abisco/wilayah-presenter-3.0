@@ -49,7 +49,7 @@ export type FeedbackValidationResult =
   | { ok: false; fieldErrors: FeedbackFieldErrors }
 
 export interface FeedbackSubmissionReceipt {
-  delivery: 'local'
+  delivery: 'backend' | 'local'
   reportId: string
   storedAtIso: string
   note: string
@@ -97,6 +97,29 @@ export function createFeedbackService(provider: FeedbackProvider): FeedbackServi
       const receipt = await provider.submit(report)
 
       return { report, receipt }
+    },
+  }
+}
+
+export function createFallbackFeedbackProvider({
+  fallback,
+  primary,
+}: {
+  fallback: FeedbackProvider
+  primary: FeedbackProvider
+}): FeedbackProvider {
+  return {
+    async submit(report) {
+      try {
+        return await primary.submit(report)
+      } catch {
+        const receipt = await fallback.submit(report)
+
+        return {
+          ...receipt,
+          note: 'Saved locally because cloud feedback delivery is unavailable. Presenting is unaffected.',
+        }
+      }
     },
   }
 }

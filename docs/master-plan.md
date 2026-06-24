@@ -456,7 +456,8 @@ Success criteria:
 
 ### Phase 2.5: Feedback And Bug Intake
 
-Status: local intake implemented; remote provider destination deferred.
+Status: local intake implemented; write-only Supabase submission added in
+Phase 6, richer triage UI deferred.
 
 Goal: give beta users a low-friction way to report bugs and send product
 feedback from inside the app, so issues are not lost in texts, calls, or mosque

@@ -1,6 +1,7 @@
 export {
   FeedbackValidationError,
   collectFeedbackAppContext,
+  createFallbackFeedbackProvider,
   createFeedbackReport,
   createFeedbackService,
   createLocalFeedbackProvider,
@@ -21,3 +22,12 @@ export type {
   FeedbackSubmissionReceipt,
   FeedbackValidationResult,
 } from './feedback-service'
+export {
+  createBrowserCloudFeedbackProvider,
+  createSupabaseFeedbackProvider,
+  feedbackReportToInsertRow,
+} from './supabase-feedback-provider'
+export type {
+  CloudFeedbackSetupResult,
+  FeedbackReportInsertRow,
+} from './supabase-feedback-provider'
