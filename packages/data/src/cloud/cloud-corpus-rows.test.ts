@@ -56,28 +56,24 @@ describe('cloud corpus rows', () => {
     ].map(cloudCorpusItemRowToContentItem)
     const repository = createInMemoryCorpusRepository({ items })
 
-    await expect(
-      repository.search({ term: 'Ashura' }, guestCorpusAccess),
-    ).resolves.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          item: expect.objectContaining({
-            id: 'ziyarat:ashura:passage:001',
-          }),
-        }),
-      ]),
+    const ashuraResults = await repository.search(
+      { term: 'Ashura' },
+      guestCorpusAccess,
     )
-    await expect(
-      repository.search({ term: 'Messenger of Allah' }, guestCorpusAccess),
-    ).resolves.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          item: expect.objectContaining({
-            work: expect.objectContaining({ kind: 'hadith' }),
-          }),
-          matchedFields: expect.arrayContaining(['translation']),
-        }),
-      ]),
+    expect(
+      ashuraResults.some((result) => result.item.id === 'ziyarat:ashura:passage:001'),
+    ).toBe(true)
+
+    const hadithResults = await repository.search(
+      { term: 'Messenger of Allah' },
+      guestCorpusAccess,
     )
+    expect(
+      hadithResults.some(
+        (result) =>
+          result.item.work.kind === 'hadith' &&
+          result.matchedFields.includes('translation'),
+      ),
+    ).toBe(true)
   })
 })

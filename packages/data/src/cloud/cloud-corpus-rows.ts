@@ -47,7 +47,7 @@ import {
   type CorpusApiTagResponse,
   type CorpusApiTranslationResponse,
   type CorpusApiWorkResponse,
-} from '../corpus'
+} from '../corpus/corpus-api-contract'
 
 export interface CloudCorpusItemRow {
   id: string
