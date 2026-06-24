@@ -322,6 +322,8 @@ Implemented in the Phase 6 continuation stack:
   whole online work sequence for Browse previous/next.
 - Cloud playlist and display-template save/load UI remains deferred; this phase
   only adds backend-compatible contracts.
+- Read-only maintainer corpus inspection moves to Phase 6.1 so the backend
+  corpus can be reviewed without pulling in full Phase 7 admin/publishing.
 - Service-worker app-shell offline, Tauri-specific offline storage, workspace
   sharing, moderation, publishing, and admin surfaces remain out of scope.
 

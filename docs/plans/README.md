@@ -38,6 +38,8 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-6-backend-persistence-sync-foundation.md`: planned backend persistence,
   online corpus, local cache/offline fallback, feedback backend intake, and
   sync-status foundation after the Phase 5.2 Supabase validation slice.
+- `phase-6-1-maintainer-corpus-console.md`: planned read-only maintainer corpus
+  and feedback diagnostics before the full Phase 7 platform admin console.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.

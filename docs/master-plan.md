@@ -753,6 +753,30 @@ Must not ship:
 - AI features
 - platform super admin console
 
+### Phase 6.1: Maintainer Corpus Console
+
+Goal: give the project maintainer a narrow in-app way to inspect backend corpus
+and feedback state before the full Phase 7 admin/workspace surface exists.
+
+Phase plan: `docs/plans/phase-6-1-maintainer-corpus-console.md`.
+
+Must ship:
+
+- hidden maintainer route outside the normal operator flow
+- read-only backend corpus counts, filters, search, and payload/source preview
+- local feedback fallback visibility and documented backend feedback queue path
+- service/repository boundaries for maintainer data access
+- no browser service-role secrets
+- no public publishing, moderation queue, corpus editing, or workspace admin
+
+Success criteria:
+
+- maintainer can inspect backend corpus coverage without using a database console
+- live output route remains clean
+- normal users do not see maintainer tooling
+- console access and future mutations have a clear path to audit-backed Phase 7
+  admin tooling
+
 ### Phase 7: Accounts, Workspaces, Sharing
 
 Goal: support real mosque collaboration.
