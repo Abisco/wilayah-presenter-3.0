@@ -7,7 +7,14 @@ import type {
 } from '@wilayah/data/browser'
 import type { WorkspaceSummary } from '@wilayah/domain'
 import { Badge, Button, Panel } from '@wilayah/ui/components'
-import { ArrowLeft, Building2, CheckCircle2, RefreshCw, Send } from 'lucide-react'
+import {
+  ArrowLeft,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  RefreshCw,
+  Send,
+} from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
@@ -211,6 +218,10 @@ export function WorkspaceShellView({
             <Button onClick={() => window.location.assign('/')} size="sm">
               <ArrowLeft aria-hidden="true" size={16} />
               Operator
+            </Button>
+            <Button onClick={() => window.location.assign('/programs')} size="sm">
+              <CalendarDays aria-hidden="true" size={16} />
+              Programs
             </Button>
             <Button
               disabled={authStatus !== 'signed-in'}

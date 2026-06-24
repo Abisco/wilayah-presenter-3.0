@@ -3,6 +3,7 @@ export type AppRoute =
   | 'maintainer'
   | 'operator'
   | 'output'
+  | 'programs'
   | 'workspaces'
 
 export function getAppRoute(pathname: string): AppRoute {
@@ -22,6 +23,10 @@ export function getAppRoute(pathname: string): AppRoute {
 
   if (normalizedPath === '/workspaces') {
     return 'workspaces'
+  }
+
+  if (normalizedPath === '/programs') {
+    return 'programs'
   }
 
   return 'operator'

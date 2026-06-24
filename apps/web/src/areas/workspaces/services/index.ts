@@ -1,4 +1,12 @@
 export {
+  createNextProgramSortKey,
+  createProgramEntryContentRef,
+  getDefaultContentKindForEntrySource,
+  getProgramEntryContentKindOptions,
+  programEntrySourceTypes,
+} from './program-prep'
+export type { ProgramEntryContentRefInput, ProgramEntrySourceType } from './program-prep'
+export {
   auditEventRowToAuditEvent,
   auditEventToInsertRow,
   createBrowserCloudWorkspaceRepositories,
