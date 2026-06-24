@@ -49,6 +49,7 @@ export type CustomContentDraftValidationResult =
     }
 
 export interface CustomContentDraftFactoryOptions {
+  createdAt?: string
   id?: string
   now?: Date
 }
@@ -96,7 +97,7 @@ export function createCustomContentDraft(
     schemaVersion: 1,
     id: options.id ?? createCustomContentDraftId(validation.input.kind, now),
     ...validation.input,
-    createdAt: nowIso,
+    createdAt: options.createdAt ?? nowIso,
     updatedAt: nowIso,
   }
 }
@@ -233,14 +234,10 @@ export function createLocalCustomContentLibrary(
         ? existingDrafts.find((draft) => draft.id === options.id)
         : null
       const createdDraft = createCustomContentDraft(input, {
+        ...(existingDraft ? { createdAt: existingDraft.createdAt } : {}),
         ...(options.id ? { id: options.id } : {}),
       })
-      const nextDraft = existingDraft
-        ? {
-            ...createdDraft,
-            createdAt: existingDraft.createdAt,
-          }
-        : createdDraft
+      const nextDraft = existingDraft ? createdDraft : createdDraft
       const otherDrafts = existingDrafts.filter((draft) => draft.id !== nextDraft.id)
       const nextDrafts = [nextDraft, ...otherDrafts].slice(0, maxStoredDrafts)
 

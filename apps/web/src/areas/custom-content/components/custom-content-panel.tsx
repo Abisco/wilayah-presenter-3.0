@@ -33,18 +33,21 @@ import type {
 } from '../services'
 
 export interface CustomContentPanelProps {
+  canSaveContent?: boolean
+  createTemporaryContent: (input: CustomContentDraftInput) => ContentItem
   onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onDeleteSavedContent?: (id: string) => void
+  onDeleteSavedContent?: (id: string) => Promise<void> | void
   onDeleteTemplate?: (id: string) => void
   onPresentNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   onSave: (
     input: CustomContentDraftInput,
     options?: CustomContentLibrarySaveOptions,
-  ) => ContentItem
+  ) => ContentItem | Promise<ContentItem>
   onSaveTemplate?: (
     input: CustomContentTemplateInput,
     options?: CustomContentTemplateSaveOptions,
   ) => CustomContentTemplate
+  saveContentUnavailableMessage?: string
   savedContent?: readonly CustomContentDraft[]
   templates?: readonly CustomContentTemplate[]
 }
@@ -65,12 +68,15 @@ const initialInput: CustomContentDraftInput = {
 }
 
 export function CustomContentPanel({
+  canSaveContent = true,
+  createTemporaryContent,
   onAddToPlaylist,
   onDeleteSavedContent,
   onDeleteTemplate,
   onPresentNow,
   onSave,
   onSaveTemplate,
+  saveContentUnavailableMessage = 'Sign in to save announcements across devices.',
   savedContent = [],
   templates = [],
 }: CustomContentPanelProps) {
@@ -183,12 +189,20 @@ export function CustomContentPanel({
     setStatusMessage(null)
   }
 
-  function saveAsNewContent(): void {
+  async function saveAsNewContent(): Promise<void> {
     setFieldErrors({})
     setStatusMessage(null)
 
+    if (!canSaveContent) {
+      setStatusMessage({
+        tone: 'error',
+        text: saveContentUnavailableMessage,
+      })
+      return
+    }
+
     try {
-      const item = onSave(input)
+      const item = await onSave(input)
 
       setLoadedSavedContent(null)
       setStatusMessage({
@@ -206,30 +220,39 @@ export function CustomContentPanel({
     }
   }
 
-  function deleteLoadedSavedContent(): void {
+  async function deleteLoadedSavedContent(): Promise<void> {
     if (!loadedSavedContent || !onDeleteSavedContent) {
       return
     }
 
     const deletedTitle = loadedSavedContent.title
 
-    onDeleteSavedContent(loadedSavedContent.id)
-    setLoadedSavedContent(null)
-    setStatusMessage({
-      tone: 'info',
-      text: `${deletedTitle} deleted. The draft is still open.`,
-    })
+    try {
+      await onDeleteSavedContent(loadedSavedContent.id)
+      setLoadedSavedContent(null)
+      setStatusMessage({
+        tone: 'info',
+        text: `${deletedTitle} deleted. The draft is still open.`,
+      })
+    } catch {
+      setStatusMessage({
+        tone: 'error',
+        text: 'Could not delete this saved item.',
+      })
+    }
   }
 
-  function handleAction(action: SubmitAction): void {
+  async function handleAction(action: SubmitAction): Promise<void> {
     setFieldErrors({})
     setStatusMessage(null)
 
     try {
-      const item = onSave(
-        input,
-        loadedSavedContent ? { id: loadedSavedContent.id } : undefined,
-      )
+      const item = canSaveContent
+        ? await onSave(
+            input,
+            loadedSavedContent ? { id: loadedSavedContent.id } : undefined,
+          )
+        : createTemporaryContent(input)
 
       if (action === 'present') {
         onPresentNow(item, input.preferredOutputLook)
@@ -239,14 +262,12 @@ export function CustomContentPanel({
 
       setStatusMessage({
         tone: 'info',
-        text:
-          action === 'present'
-            ? loadedSavedContent
-              ? 'Updated and presented.'
-              : 'Presented.'
-            : loadedSavedContent
-              ? 'Updated and added to playlist.'
-              : 'Added to playlist.',
+        text: getActionStatusMessage({
+          action,
+          canSaveContent,
+          loadedSavedContent: Boolean(loadedSavedContent),
+          saveContentUnavailableMessage,
+        }),
       })
     } catch (error) {
       if (error instanceof CustomContentValidationError) {
@@ -257,7 +278,9 @@ export function CustomContentPanel({
 
       setStatusMessage({
         tone: 'error',
-        text: 'Could not save this item. Presenting is unaffected.',
+        text: canSaveContent
+          ? 'Could not save this item. Presenting is unaffected.'
+          : 'Could not prepare this item. Check the text fields.',
       })
     }
   }
@@ -267,7 +290,7 @@ export function CustomContentPanel({
       className="grid gap-2.5"
       onSubmit={(event) => {
         event.preventDefault()
-        handleAction('present')
+        void handleAction('present')
       }}
     >
       {templates.length > 0 ? (
@@ -431,7 +454,7 @@ export function CustomContentPanel({
               <RotateCcw aria-hidden="true" size={15} />
               Clear
             </Button>
-            <Button onClick={() => handleAction('add')} size="sm" type="button">
+            <Button onClick={() => void handleAction('add')} size="sm" type="button">
               <Plus aria-hidden="true" size={17} />
               Add to playlist
             </Button>
@@ -504,7 +527,7 @@ export function CustomContentPanel({
               Editing saved item: {loadedSavedContent.title}
             </p>
             <div className="flex flex-wrap justify-end gap-1.5">
-              <Button onClick={saveAsNewContent} size="sm" type="button">
+              <Button onClick={() => void saveAsNewContent()} size="sm" type="button">
                 <Save aria-hidden="true" size={15} />
                 Save copy
               </Button>
@@ -512,7 +535,7 @@ export function CustomContentPanel({
                 <Button
                   aria-label={`Delete ${loadedSavedContent.title}`}
                   intent="quiet"
-                  onClick={deleteLoadedSavedContent}
+                  onClick={() => void deleteLoadedSavedContent()}
                   size="icon"
                   title={`Delete ${loadedSavedContent.title}`}
                   type="button"
@@ -522,6 +545,11 @@ export function CustomContentPanel({
               ) : null}
             </div>
           </div>
+        ) : null}
+        {!canSaveContent ? (
+          <p className="rounded-compact border border-line bg-soft px-2 py-1.5 text-xs font-semibold text-muted">
+            {saveContentUnavailableMessage}
+          </p>
         ) : null}
         <textarea
           id="custom-content-primary-text"
@@ -630,6 +658,27 @@ function KindButton({
       {label}
     </button>
   )
+}
+
+function getActionStatusMessage(input: {
+  action: SubmitAction
+  canSaveContent: boolean
+  loadedSavedContent: boolean
+  saveContentUnavailableMessage: string
+}): string {
+  if (!input.canSaveContent) {
+    return input.action === 'present'
+      ? `Presented without saving. ${input.saveContentUnavailableMessage}`
+      : `Added without saving. ${input.saveContentUnavailableMessage}`
+  }
+
+  if (input.action === 'present') {
+    return input.loadedSavedContent ? 'Updated and presented.' : 'Saved and presented.'
+  }
+
+  return input.loadedSavedContent
+    ? 'Updated and added to playlist.'
+    : 'Saved and added to playlist.'
 }
 
 function getCustomContentKindLabel(kind: CustomContentKind): string {

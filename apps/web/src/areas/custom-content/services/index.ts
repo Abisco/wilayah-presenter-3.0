@@ -34,3 +34,17 @@ export type {
   CustomContentTemplateLibrary,
   CustomContentTemplateSaveOptions,
 } from './custom-content-template-library'
+export {
+  createBrowserCloudCustomContentRepository,
+  createSupabaseCustomContentRepository,
+  customContentDraftToSavedAnnouncementRow,
+  mapCloudCustomContentConfigResult,
+  savedAnnouncementRowToCustomContentDraft,
+} from './supabase-custom-content-library'
+export type {
+  CloudCustomContentRepository,
+  CloudCustomContentSaveInput,
+  CloudCustomContentSetupResult,
+  SavedAnnouncementDatabaseRow,
+  SavedAnnouncementUpsertRow,
+} from './supabase-custom-content-library'

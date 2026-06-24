@@ -1,7 +1,13 @@
 export { CustomContentPanel } from './components'
 export type { CustomContentPanelProps } from './components'
-export { useLocalCustomContentLibrary, useLocalCustomContentTemplates } from './hooks'
+export {
+  CloudCustomContentSaveUnavailableError,
+  useCloudCustomContentLibrary,
+  useLocalCustomContentLibrary,
+  useLocalCustomContentTemplates,
+} from './hooks'
 export type {
+  UseCloudCustomContentLibraryResult,
   UseLocalCustomContentLibraryResult,
   UseLocalCustomContentTemplatesResult,
 } from './hooks'
@@ -14,16 +20,23 @@ export {
   createCustomContentTemplate,
   createLocalCustomContentLibrary,
   createLocalCustomContentTemplateLibrary,
+  createSupabaseCustomContentRepository,
   customContentLibraryStorageKey,
+  customContentDraftToSavedAnnouncementRow,
   customContentTemplateStorageKey,
+  mapCloudCustomContentConfigResult,
   readLocalCustomContentDrafts,
   readLocalCustomContentTemplates,
+  savedAnnouncementRowToCustomContentDraft,
   starterCustomContentTemplates,
   validateCustomContentDraftInput,
   writeLocalCustomContentDrafts,
   writeLocalCustomContentTemplates,
 } from './services'
 export type {
+  CloudCustomContentRepository,
+  CloudCustomContentSaveInput,
+  CloudCustomContentSetupResult,
   CustomContentDraft,
   CustomContentDraftFactoryOptions,
   CustomContentDraftFieldErrors,
@@ -36,4 +49,6 @@ export type {
   CustomContentTemplateInput,
   CustomContentTemplateLibrary,
   CustomContentTemplateSaveOptions,
+  SavedAnnouncementDatabaseRow,
+  SavedAnnouncementUpsertRow,
 } from './services'

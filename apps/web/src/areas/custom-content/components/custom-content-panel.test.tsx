@@ -25,6 +25,7 @@ describe('CustomContentPanel', () => {
   it('renders a compact custom text form', () => {
     const html = renderToStaticMarkup(
       <CustomContentPanel
+        createTemporaryContent={() => createPreviewCustomContentItem()}
         onAddToPlaylist={() => undefined}
         onPresentNow={() => undefined}
         onSave={() => createPreviewCustomContentItem()}
