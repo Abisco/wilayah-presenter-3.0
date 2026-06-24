@@ -3,6 +3,7 @@ export {
   createContentItemsFromDeckSetDraft,
   createDeckTagsFromInput,
   parseDeckSetDraft,
+  rebaseDeckSetDraftId,
   validateDeckSetDraft,
 } from './deck-builder'
 export {
@@ -25,6 +26,20 @@ export type {
 } from './deck-builder'
 export { deckValidationSamples } from './deck-samples'
 export type { DeckValidationSample } from './deck-samples'
+export {
+  createBrowserCloudDeckRepository,
+  createSupabaseDeckRepository,
+  deckSetDraftToSavedRecitationRow,
+  mapCloudDeckConfigResult,
+  savedRecitationRowToDeckSetDraft,
+} from './supabase-deck-library'
+export type {
+  CloudDeckRepository,
+  CloudDeckSaveInput,
+  CloudDeckSetupResult,
+  SavedRecitationSetDatabaseRow,
+  SavedRecitationSetUpsertRow,
+} from './supabase-deck-library'
 export type {
   LocalDeckLibrary,
   LocalDeckLibrarySaveOptions,

@@ -15,6 +15,10 @@ describe('DeckBuilderPanel', () => {
     }).draft
     const html = renderToStaticMarkup(
       <DeckBuilderPanel
+        createTemporaryDeckResult={(draft) => ({
+          draft,
+          items: [createPreviewItem()],
+        })}
         onAddSetToPlaylist={() => undefined}
         onPresentSetNow={() => undefined}
         onSaveDeck={(draft) => ({ draft, items: [createPreviewItem()] })}
