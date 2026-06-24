@@ -55,7 +55,7 @@ import type {
   CustomContentTemplateInput,
   CustomContentTemplateSaveOptions,
 } from '../custom-content'
-import { DeckBuilderPanel, useLocalDeckLibrary } from '../deck-builder'
+import { DeckBuilderPanel, useCloudDeckLibrary } from '../deck-builder'
 import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
 import {
   FeedbackDialog,
@@ -157,7 +157,7 @@ export function PresenterApp() {
   const cloudAuth = useCloudAuth()
   const customContentLibrary = useCloudCustomContentLibrary(cloudAuth.state)
   const customContentTemplates = useLocalCustomContentTemplates()
-  const deckLibrary = useLocalDeckLibrary()
+  const deckLibrary = useCloudDeckLibrary(cloudAuth.state)
   const localContentItems = useMemo(
     () => [...customContentLibrary.items, ...deckLibrary.items],
     [customContentLibrary.items, deckLibrary.items],
@@ -374,8 +374,11 @@ export function PresenterApp() {
     focusOperatorArea('playlist')
   }
 
-  function saveDeck(draft: DeckSetDraft): DeckBuilderSaveResult {
-    return deckLibrary.saveDeck(draft)
+  function saveDeck(
+    draft: DeckSetDraft,
+    options?: { rawText?: string },
+  ): DeckBuilderSaveResult | Promise<DeckBuilderSaveResult> {
+    return deckLibrary.saveDeck(draft, options)
   }
 
   function presentDeckSetNow(
@@ -754,7 +757,10 @@ export function PresenterApp() {
                 onSaveCustomContent={customContentLibrary.saveContent}
                 onSaveCustomTemplate={customContentTemplates.saveTemplate}
                 onPresentDeckSetNow={presentDeckSetNow}
+                canSaveDeck={deckLibrary.canSave}
+                createTemporaryDeckResult={deckLibrary.createTemporaryDeckResult}
                 onSaveDeck={saveDeck}
+                saveDeckMessage={deckLibrary.message}
                 presenter={presenter}
                 queue={presenter.state.queue}
                 savedCustomContent={customContentLibrary.drafts}
@@ -1192,7 +1198,9 @@ function OperatorToolsPanel({
   activeTemplate,
   automaticTemplate,
   canSaveCustomContent,
+  canSaveDeck,
   createTemporaryCustomContent,
+  createTemporaryDeckResult,
   customContentTemplates,
   customContentSaveMessage,
   mode,
@@ -1204,6 +1212,7 @@ function OperatorToolsPanel({
   onRemove,
   onSaveCustomContent,
   onSaveDeck,
+  saveDeckMessage,
   onSaveCustomTemplate,
   onSectionChange,
   onSelect,
@@ -1218,7 +1227,9 @@ function OperatorToolsPanel({
   activeTemplate: ResolvedDisplayTemplate | null
   automaticTemplate: ResolvedDisplayTemplate | null
   canSaveCustomContent: boolean
+  canSaveDeck: boolean
   createTemporaryCustomContent: (input: CustomContentDraftInput) => ContentItem
+  createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
   customContentTemplates: readonly CustomContentTemplate[]
   customContentSaveMessage: string
   mode: 'playlist' | 'source-browse'
@@ -1242,7 +1253,11 @@ function OperatorToolsPanel({
     input: CustomContentDraftInput,
     options?: CustomContentLibrarySaveOptions,
   ) => ContentItem | Promise<ContentItem>
-  onSaveDeck: (draft: DeckSetDraft) => DeckBuilderSaveResult
+  onSaveDeck: (
+    draft: DeckSetDraft,
+    options?: { rawText?: string },
+  ) => DeckBuilderSaveResult | Promise<DeckBuilderSaveResult>
+  saveDeckMessage: string
   onSaveCustomTemplate: (
     input: CustomContentTemplateInput,
     options?: CustomContentTemplateSaveOptions,
@@ -1388,9 +1403,12 @@ function OperatorToolsPanel({
             title="Recitations"
           >
             <DeckBuilderPanel
+              canSaveDeck={canSaveDeck}
+              createTemporaryDeckResult={createTemporaryDeckResult}
               onAddSetToPlaylist={onAddDeckSetToPlaylist}
               onPresentSetNow={onPresentDeckSetNow}
               onSaveDeck={onSaveDeck}
+              saveDeckUnavailableMessage={saveDeckMessage}
               savedDecks={savedDecks}
             />
           </ToolSection>

@@ -13,12 +13,23 @@ describe('DeckBuilderPanel', () => {
       id: 'sample:fatimiyyah-noha',
       now: new Date('2026-06-21T00:00:00.000Z'),
     }).draft
+    const syncedSavedDeck = {
+      ...savedDeck,
+      sync: {
+        status: 'synced',
+        syncedAt: '2026-06-21T00:00:00.000Z',
+      },
+    } as const
     const html = renderToStaticMarkup(
       <DeckBuilderPanel
+        createTemporaryDeckResult={(draft) => ({
+          draft,
+          items: [createPreviewItem()],
+        })}
         onAddSetToPlaylist={() => undefined}
         onPresentSetNow={() => undefined}
         onSaveDeck={(draft) => ({ draft, items: [createPreviewItem()] })}
-        savedDecks={[savedDeck]}
+        savedDecks={[syncedSavedDeck]}
       />,
     )
 
@@ -33,6 +44,7 @@ describe('DeckBuilderPanel', () => {
     expect(html).toContain('Add all')
     expect(html).toContain('Present')
     expect(html).toContain('Saved sets (1)')
+    expect(html).toContain('Synced')
     expect(html).toContain('max-h-40 overflow-y-auto')
   })
 })

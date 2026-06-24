@@ -1,10 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
-import {
-  createWilayahSupabaseClientOptions,
-  readSupabaseClientConfig,
-} from '@wilayah/data'
-import type { SupabaseConfigResult } from '@wilayah/data'
+import type { SupabaseConfigResult } from '@wilayah/data/supabase'
 
+import { getBrowserSupabaseClient } from '../../../lib/supabase-client'
 import type {
   CustomContentDraft,
   CustomContentDraftInput,
@@ -121,19 +117,19 @@ const savedAnnouncementColumns = [
 export function createBrowserCloudCustomContentRepository(
   env: ImportMetaEnv,
 ): CloudCustomContentSetupResult {
-  const config = readSupabaseClientConfig(env)
+  const setup = getBrowserSupabaseClient(env)
 
-  if (!config.ok) {
+  if (!setup.ok) {
     return {
       ok: false,
-      errors: config.errors,
+      errors: setup.errors,
     }
   }
 
   return {
     ok: true,
     repository: createSupabaseCustomContentRepository(
-      createSupabaseSavedAnnouncementClient(config.config),
+      setup.client as unknown as SupabaseSavedAnnouncementClient,
     ),
   }
 }
@@ -207,6 +203,10 @@ export function savedAnnouncementRowToCustomContentDraft(
     transliterationLanguage: row.transliteration_language,
     preferredOutputLook:
       row.preferred_output_look as CustomContentDraftInput['preferredOutputLook'],
+    sync: {
+      status: 'synced',
+      syncedAt: row.updated_at,
+    },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -238,15 +238,4 @@ function readRows(data: unknown): readonly SavedAnnouncementDatabaseRow[] {
 
 function readRow(data: unknown): SavedAnnouncementDatabaseRow {
   return data as SavedAnnouncementDatabaseRow
-}
-
-function createSupabaseSavedAnnouncementClient(config: {
-  url: string
-  publishableKey: string
-}): SupabaseSavedAnnouncementClient {
-  return createClient(
-    config.url,
-    config.publishableKey,
-    createWilayahSupabaseClientOptions(),
-  ) as unknown as SupabaseSavedAnnouncementClient
 }

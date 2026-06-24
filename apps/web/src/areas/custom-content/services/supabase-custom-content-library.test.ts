@@ -31,6 +31,10 @@ describe('supabase custom content library mapping', () => {
       title: 'Parking notice',
       primaryText: 'Vehicle ABC towing now.',
       preferredOutputLook: 'alert-banner',
+      sync: {
+        status: 'synced',
+        syncedAt: '2026-06-22T20:01:00.000Z',
+      },
       createdAt: '2026-06-22T20:00:00.000Z',
       updatedAt: '2026-06-22T20:01:00.000Z',
     })
