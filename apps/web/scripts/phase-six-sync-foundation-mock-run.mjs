@@ -25,6 +25,8 @@ async function main() {
     'run',
     'packages/data/src/cloud/cloud-repositories.test.ts',
     'apps/web/src/lib/cloud-sync-status.test.ts',
+    'apps/web/src/areas/feedback/services/feedback-service.test.ts',
+    'apps/web/src/areas/feedback/services/supabase-feedback-provider.test.ts',
     'apps/web/src/areas/custom-content/services/supabase-custom-content-library.test.ts',
     'apps/web/src/areas/deck-builder/services/supabase-deck-library.test.ts',
     'apps/web/src/areas/custom-content/components/custom-content-panel.test.tsx',
@@ -38,9 +40,7 @@ async function main() {
     'apps/web/src/areas/presenter/presenter-output.test.tsx',
   ])
 
-  await runStep('Phase 5.2 backend smoke still passes', [
-    'mock-run:phase5.2:backend',
-  ])
+  await runStep('Phase 5.2 backend smoke still passes', ['mock-run:phase5.2:backend'])
 
   await writeReport()
   console.log(`Phase 6 sync foundation mock run passed (${stepResults.length} checks).`)

@@ -3,6 +3,7 @@ export type { FeedbackDialogProps } from './components'
 export {
   FeedbackValidationError,
   collectFeedbackAppContext,
+  createFallbackFeedbackProvider,
   createFeedbackReport,
   createFeedbackService,
   createLocalFeedbackProvider,
@@ -23,3 +24,9 @@ export type {
   FeedbackSubmissionReceipt,
   FeedbackValidationResult,
 } from './services'
+export {
+  createBrowserCloudFeedbackProvider,
+  createSupabaseFeedbackProvider,
+  feedbackReportToInsertRow,
+} from './services'
+export type { CloudFeedbackSetupResult, FeedbackReportInsertRow } from './services'

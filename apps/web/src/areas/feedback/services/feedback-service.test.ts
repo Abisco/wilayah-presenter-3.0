@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryStorage } from '../../../lib/browser-storage'
 import {
   collectFeedbackAppContext,
+  createFallbackFeedbackProvider,
   createFeedbackReport,
   createFeedbackService,
   createLocalFeedbackProvider,
@@ -87,6 +88,29 @@ describe('feedback service', () => {
     expect(storage.getItem(feedbackLocalStorageKey)).toContain(
       'The next button did not advance Ziyarat Ashura.',
     )
+  })
+
+  it('falls back to local storage when cloud feedback delivery fails', async () => {
+    const storage = createMemoryStorage()
+    const service = createFeedbackService(
+      createFallbackFeedbackProvider({
+        fallback: createLocalFeedbackProvider(storage),
+        primary: {
+          submit() {
+            return Promise.reject(new Error('Network unavailable.'))
+          },
+        },
+      }),
+    )
+
+    const result = await service.submit(validInput, context)
+
+    expect(result.receipt).toMatchObject({
+      delivery: 'local',
+      reportId: result.report.id,
+      note: 'Saved locally because cloud feedback delivery is unavailable. Presenting is unaffected.',
+    })
+    expect(readLocalFeedbackReports(storage)).toEqual([result.report])
   })
 
   it('ignores malformed local feedback records', () => {

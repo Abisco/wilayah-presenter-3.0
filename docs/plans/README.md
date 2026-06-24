@@ -12,8 +12,8 @@ Every phase must have a checked-in plan before implementation starts.
   corpus internals before hadith/dua/deck expansion.
 - `phase-2-implementation-report.md`: completion summary for the static
   no-database Phase 2 corpus foundation stack.
-- `phase-2-5-feedback-intake.md`: local feedback intake has shipped; remote
-  provider setup remains deferred.
+- `phase-2-5-feedback-intake.md`: local feedback intake shipped first; Phase 6
+  adds write-only Supabase feedback submission with local fallback.
 - `phase-3-custom-text-hadith-dua.md`: local-first custom text, templates,
   hadith, dua, ziyarat, search polish, and closeout validation have shipped.
 - `phase-3-implementation-report.md`: implementation summary and validation
@@ -36,8 +36,8 @@ Every phase must have a checked-in plan before implementation starts.
   email magic link auth, read-only corpus mirror, and personal saved
   announcements/recitation sets before full workspace sharing.
 - `phase-6-backend-persistence-sync-foundation.md`: planned backend persistence,
-  online corpus, local cache/offline fallback, and sync-status foundation after
-  the Phase 5.2 Supabase validation slice.
+  online corpus, local cache/offline fallback, feedback backend intake, and
+  sync-status foundation after the Phase 5.2 Supabase validation slice.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.

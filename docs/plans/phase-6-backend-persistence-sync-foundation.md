@@ -28,6 +28,8 @@ desktop/Tauri offline work possible without rewriting the presenter UI.
   It does not start with a service worker, full app-shell offline mode, or a
   desktop-specific storage API.
 - Signed-out guests can continue to browse and present temporary content.
+- Signed-out guests can submit feedback to a write-only backend queue, but the
+  private feedback queue is not readable from browser clients.
 - Signed-in personal libraries remain the cloud-save target. Mosque workspaces,
   approvals, invitations, and public publishing remain deferred.
 - Existing local development data still does not require migration unless a
@@ -169,6 +171,19 @@ Phase 6 may broaden signed-in personal saves to:
 Playlists and display templates should only enter this phase after
 announcements and recitations remain stable under backend smoke tests.
 
+### Feedback Intake
+
+Phase 6 may finish the deferred remote feedback destination from Phase 2.5 by:
+
+- inserting bug reports and product feedback into `feedback_reports`
+- allowing signed-out and signed-in submissions from the browser with the
+  publishable key only
+- keeping the queue write-only for browser clients
+- falling back to local storage when cloud submission is unavailable
+
+Feedback payloads should remain small and privacy-conscious. Do not attach live
+religious/presentation text, screenshots, or provider secrets automatically.
+
 ### Offline Cache
 
 The first cache should store app-owned records only:
@@ -252,9 +267,20 @@ tokens outside Supabase's own browser auth storage.
   fallback. Browser screenshots should include any new visible sync/offline
   status.
 
+### U9. Feedback Backend Intake
+
+- **Goal:** Send in-app bug reports and product feedback to the backend when
+  configured, with local fallback and write-only browser access.
+- **Dependencies:** Phase 5.2 Supabase setup.
+- **Verification:** feedback provider tests, backend smoke for write-only
+  signed-out submission, and browser smoke that confirms submit failure does
+  not affect presenting.
+
 ## Success Criteria
 
 - Backend corpus reads are preferred when configured and healthy.
+- Feedback/bug reports submit to a private backend queue when configured and
+  fall back locally if cloud delivery fails.
 - Local/static fallback still works when backend reads fail.
 - Corpus cache freshness is driven by manifest/version metadata.
 - Cache code is behind repository/adapters, not React components.

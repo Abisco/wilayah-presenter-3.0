@@ -5,6 +5,7 @@ Phase 5.2 uses Supabase for a thin backend validation slice:
 - public, read-only corpus mirror
 - personal saved announcements
 - personal saved recitation sets
+- write-only beta feedback reports
 
 The database is intentionally resettable during this early beta spike. Do not
 store production-only user data here until the project has a documented backup,
@@ -58,6 +59,8 @@ the shell or `apps/web/.env.local`. It checks:
   rows.
 - Ashura text search returns public corpus results.
 - signed-out users cannot save announcements or recitation sets.
+- signed-out users can submit write-only feedback but cannot read the feedback
+  queue.
 
 To include authenticated save/load/delete checks, sign into the app, copy a
 temporary access token for that user, and run:
@@ -76,5 +79,7 @@ The script writes its report to
   `approved_public`.
 - `saved_announcements` and `saved_recitation_sets` are readable and writable
   only by the authenticated owner.
+- `feedback_reports` is insert-only from the browser for signed-out guests and
+  signed-in users. Browser clients cannot read the private feedback queue.
 - Browser apps must use the publishable key only. Never commit service-role
   keys, database passwords, JWT secrets, or direct database URLs.
