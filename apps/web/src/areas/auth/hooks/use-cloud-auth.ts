@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import type { CloudAuthRepository, CloudAuthSession } from '@wilayah/data'
+import type { CloudAuthRepository, CloudAuthSession } from '@wilayah/data/browser'
 
 import { createBrowserCloudAuthRepository, getCloudAuthRedirectUrl } from '../services'
 

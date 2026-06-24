@@ -7,7 +7,7 @@ describe('getAppRoute', () => {
     expect(getAppRoute('/')).toBe('operator')
     expect(getAppRoute('/output')).toBe('output')
     expect(getAppRoute('/output/')).toBe('output')
-    expect(getAppRoute('/auth/callback')).toBe('operator')
+    expect(getAppRoute('/auth/callback')).toBe('auth-callback')
     expect(getAppRoute('/presenter')).toBe('operator')
     expect(getAppRoute('/something-else')).toBe('operator')
   })
