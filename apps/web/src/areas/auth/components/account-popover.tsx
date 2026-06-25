@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 
 import { Button } from '@wilayah/ui/components'
-import { LogOut, Mail, UserCircle, X } from 'lucide-react'
+import { Building2, LogOut, Mail, UserCircle, X } from 'lucide-react'
 
 import type { UseCloudAuthResult } from '../hooks'
 
@@ -65,6 +65,10 @@ export function AccountPopover({ auth, onClose }: AccountPopoverProps) {
             </p>
             <p className="mt-1 text-xs text-muted">Personal cloud saves enabled.</p>
           </div>
+          <Button onClick={() => window.location.assign('/workspaces')}>
+            <Building2 aria-hidden="true" size={16} />
+            Workspaces
+          </Button>
           <Button onClick={auth.signOut}>
             <LogOut aria-hidden="true" size={16} />
             Sign out

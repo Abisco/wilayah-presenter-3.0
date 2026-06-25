@@ -196,7 +196,8 @@ for review.
 - replacing all native dropdowns
 - adding direct manipulation slide editing
 - adding PPTX/image export
-- building a remote phone controller transport
+- building a remote phone/follow transport, now routed to the Phase 7.5
+  follow-room plan
 
 ## Validation
 

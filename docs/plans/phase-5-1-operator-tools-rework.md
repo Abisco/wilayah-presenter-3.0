@@ -169,7 +169,7 @@ main religious-content workflow.
 - backend persistence, auth, and cloud libraries
 - direct manipulation slide layout editor
 - PPTX or image export
-- remote phone-to-output pairing
+- remote phone-to-output pairing, now routed to the Phase 7.5 follow-room plan
 - platform-admin template editor
 
 ### Outside This Product's Identity

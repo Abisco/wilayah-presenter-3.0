@@ -1,6 +1,7 @@
 import { AuthCallbackPage } from './areas/auth'
 import { MaintainerConsolePage } from './areas/maintainer'
 import { PresenterApp, PresenterOutput } from './areas/presenter'
+import { ProgramPrepPage, WorkspaceShellPage } from './areas/workspaces'
 import { getAppRoute } from './lib/route'
 
 function App() {
@@ -16,6 +17,14 @@ function App() {
 
   if (route === 'maintainer') {
     return <MaintainerConsolePage />
+  }
+
+  if (route === 'workspaces') {
+    return <WorkspaceShellPage />
+  }
+
+  if (route === 'programs') {
+    return <ProgramPrepPage />
   }
 
   return <PresenterApp />
