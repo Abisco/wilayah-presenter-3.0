@@ -1,8 +1,8 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin implementation stack open
+Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin foundations merged; Phase 7.5 remote follow rooms in progress
 Owner scope: personal open-source project
-Last updated: 2026-06-24
+Last updated: 2026-06-25
 
 ## Product Thesis
 
@@ -783,11 +783,11 @@ Goal: support real mosque collaboration.
 
 Phase plan: `docs/plans/phase-7-accounts-workspaces-sharing.md`.
 
-Current status: draft stacked implementation open. The stack covers domain
-contracts, Supabase workspace/admin/Program schema, repository boundaries,
-workspace shell, Program preparation, guarded platform-admin console
-foundations, and the Phase 7 closeout gate. It does not enable public
-publishing or destructive admin mutations.
+Current status: merged foundation. Phase 7 added domain contracts, Supabase
+workspace/admin/Program schema, repository boundaries, workspace shell, Program
+preparation, guarded platform-admin console foundations, and the Phase 7
+closeout gate. It does not enable public publishing or destructive admin
+mutations.
 
 Must ship:
 
