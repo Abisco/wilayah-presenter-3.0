@@ -1,6 +1,6 @@
 # Phase 7: Accounts, Workspaces, Sharing
 
-Status: planned
+Status: implementation stack open
 Owner scope: personal open-source project
 Last updated: 2026-06-24
 
@@ -244,6 +244,33 @@ Required checks before Phase 7 is considered complete:
 - Supabase linked-dev migration smoke
 - desktop and narrow browser smoke for visible UI atoms
 - `/output` route smoke for every UI-affecting admin/workspace PR
+
+## Implementation Stack
+
+Phase 7 was implemented as a draft stacked PR series:
+
+- U1: Phase 7 plan.
+- U2: Workspace, Program, and audit domain contracts.
+- U3: Supabase workspace/admin/Program/audit migration and RLS helpers.
+- U4: Workspace, Program, invitation, access-request, and audit repositories.
+- U5: Signed-in workspace shell and selected-workspace preference.
+- U6: Program preparation route for Programs, sections, and existing content
+  references.
+- U7: Guarded platform-admin console foundation for workspace requests,
+  feedback reports, corpus inspection, and audit events.
+- U8: Repeatable `pnpm mock-run:phase7` closeout gate and documentation.
+
+The stack remains unmerged until the user explicitly asks for more merges.
+
+## U8 Closeout Gate
+
+`pnpm mock-run:phase7` validates:
+
+- Phase 7 domain contracts.
+- Workspace, Program, admin-feedback, and corpus repository mappers.
+- Workspace, Program, admin, and route render contracts.
+- Linked Supabase migration dry-run status.
+- Phase 6 and Phase 5.2 backend smoke compatibility.
 
 ## Open Questions For Review
 
