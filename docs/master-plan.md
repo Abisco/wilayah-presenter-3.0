@@ -1,8 +1,8 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 1 complete; Phase 2 complete; Phase 2.5/3 local flows implemented; Phase 4/5 local UI work in progress; Phase 5.2 backend sync planned
+Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin implementation stack open
 Owner scope: personal open-source project
-Last updated: 2026-06-22
+Last updated: 2026-06-24
 
 ## Product Thesis
 
@@ -783,6 +783,12 @@ Goal: support real mosque collaboration.
 
 Phase plan: `docs/plans/phase-7-accounts-workspaces-sharing.md`.
 
+Current status: draft stacked implementation open. The stack covers domain
+contracts, Supabase workspace/admin/Program schema, repository boundaries,
+workspace shell, Program preparation, guarded platform-admin console
+foundations, and the Phase 7 closeout gate. It does not enable public
+publishing or destructive admin mutations.
+
 Must ship:
 
 - Supabase auth
@@ -814,6 +820,38 @@ Success criteria:
 - platform super admins can find and correct bad public/corpus data without
   database-console access
 - platform super admin changes are attributable and reversible where possible
+
+### Phase 7.5: Remote Follow Rooms
+
+Goal: let an operator create a short-lived audience follow room so attendees can
+join from phones or another computer, follow the live presentation, optionally
+scrub through audience-visible nearby/prepared items when the operator allows
+it, and return to live.
+
+Phase plan: `docs/plans/phase-7-5-remote-follow-rooms.md`.
+
+Must ship:
+
+- operator `Present` action group with local output and start follow room
+- room code and QR/link flow
+- `/follow` join page
+- mobile-first audience follow view
+- operator-controlled audience navigation mode for live-only vs browse-allowed
+  rooms
+- audience-visible room snapshots rather than raw operator state
+- bounded preview/follow strip for source, playlist, and Program contexts
+- `Go live` behavior after a follower scrubs away in browse-allowed rooms
+- Supabase RLS and realtime adapter boundaries
+- multi-client smoke proving operator-to-follower updates
+
+Success criteria:
+
+- local `/output` remains stable and independent
+- room-code readers cannot access private workspace/admin data
+- followers can track live changes without controlling the operator
+- live-only rooms do not expose upcoming items or detach controls
+- the follow surface reuses presenter navigation concepts without turning into
+  public publishing or a second operator
 
 ### Phase 8: Desktop And Offline
 

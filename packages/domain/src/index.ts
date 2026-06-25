@@ -307,6 +307,9 @@ export function hasWorkspaceEditorGrant(
   )
 }
 
+export * from './audit-events'
 export * from './corpus'
+export * from './programs'
 export * from './presentation-template-presets'
 export * from './presentation-templates'
+export * from './workspaces'
