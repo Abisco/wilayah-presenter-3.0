@@ -59,3 +59,41 @@ button,
 input {
   font: inherit;
 }
+
+@keyframes presenter-preview-stage-change {
+  from {
+    opacity: 0.72;
+    transform: translateY(4px) scale(0.995);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes presenter-preview-tile-change {
+  from {
+    box-shadow: 0 0 0 0 rgb(199 145 47 / 0);
+    transform: translateY(2px);
+  }
+
+  55% {
+    box-shadow: 0 0 0 3px rgb(199 145 47 / 0.24);
+  }
+
+  to {
+    box-shadow: 0 1px 2px 0 rgb(16 20 24 / 0.08);
+    transform: translateY(0);
+  }
+}
+
+.presenter-preview-stage {
+  animation: presenter-preview-stage-change 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presenter-preview-stage {
+    animation: none;
+  }
+}
