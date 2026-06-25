@@ -33,6 +33,11 @@ export {
   getPreviousSourceBrowseContentId,
 } from './source-browse-navigation'
 export type { SourceBrowseContentLibrary } from './source-browse-navigation'
+export { buildPresenterPreviewStrip } from './presenter-preview-strip'
+export type {
+  PresenterPreviewStrip,
+  PresenterPreviewStripItem,
+} from './presenter-preview-strip'
 export {
   applyPresenterHotkeyAction,
   getPresenterHotkeyAction,

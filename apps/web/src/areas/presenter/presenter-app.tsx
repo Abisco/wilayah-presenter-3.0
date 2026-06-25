@@ -1,5 +1,12 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  WheelEvent,
+} from 'react'
 
 import {
   builtInBackgroundAssets,
@@ -76,8 +83,13 @@ import {
   rankPresenterSearchResults,
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
-import type { PresenterSearchFilter, PresenterSearchResult } from './services'
+import type {
+  PresenterPreviewStripItem,
+  PresenterSearchFilter,
+  PresenterSearchResult,
+} from './services'
 import {
+  buildPresenterPreviewStrip,
   defaultPresenterDisplaySettings,
   getDeckChorusTarget,
   isDeckChorusContent,
@@ -87,7 +99,6 @@ import {
 
 type OperatorTheme = 'light' | 'dark'
 type ToolSectionId = 'playlist' | 'display' | 'recitations' | 'announcements'
-type OperatorFocusTarget = 'context' | ToolSectionId
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
 const searchFilterOptions: ReadonlyArray<{
@@ -153,6 +164,11 @@ const searchResultInteraction: {
 } = {
   closePopoverAfterAddToPlaylist: true,
 }
+const previewStripPageSize = 12
+const initialPreviewStripWindow = {
+  afterCount: 10,
+  beforeCount: 8,
+}
 
 export function PresenterApp() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
@@ -190,13 +206,13 @@ export function PresenterApp() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
-  const [contextSectionOpen, setContextSectionOpen] = useState(false)
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
   const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('playlist')
   const [accountOpen, setAccountOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [chorusReturnContentId, setChorusReturnContentId] = useState<string | null>(null)
+  const [previewStripWindow, setPreviewStripWindow] = useState(initialPreviewStripWindow)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -243,6 +259,16 @@ export function PresenterApp() {
 
     return contentLibrary.items.find((item) => item.id === chorusReturnContentId) ?? null
   }, [chorusReturnContentId, contentLibrary.items, presenter.activeContent])
+  const previewStrip = useMemo(
+    () =>
+      buildPresenterPreviewStrip({
+        afterCount: previewStripWindow.afterCount,
+        beforeCount: previewStripWindow.beforeCount,
+        contentLibrary,
+        state: presenter.state,
+      }),
+    [contentLibrary, presenter.state, previewStripWindow],
+  )
 
   usePresenterHotkeys(presenter, {
     onSearchShortcut: (initialValue) => {
@@ -347,7 +373,9 @@ export function PresenterApp() {
   }
 
   function setPresentationMode(mode: 'playlist' | 'source-browse'): void {
-    focusOperatorArea(mode === 'playlist' ? 'playlist' : 'context')
+    if (mode === 'playlist') {
+      focusOperatorArea('playlist')
+    }
 
     if (mode === 'playlist' && presenter.state.queue.length === 0) {
       return
@@ -356,12 +384,30 @@ export function PresenterApp() {
     presenter.setMode(mode)
   }
 
-  function focusOperatorArea(target: OperatorFocusTarget): void {
-    if (target === 'context') {
-      setContextSectionOpen(true)
+  function selectPreviewStripItem(item: PresenterPreviewStripItem): void {
+    if (item.type === 'playlist') {
+      presenter.selectEntry(item.queueIndex)
       return
     }
 
+    presenter.presentContentNow(item.content)
+  }
+
+  function loadEarlierPreviewStripPage(): void {
+    setPreviewStripWindow((window) => ({
+      ...window,
+      beforeCount: window.beforeCount + previewStripPageSize,
+    }))
+  }
+
+  function loadLaterPreviewStripPage(): void {
+    setPreviewStripWindow((window) => ({
+      ...window,
+      afterCount: window.afterCount + previewStripPageSize,
+    }))
+  }
+
+  function focusOperatorArea(target: ToolSectionId): void {
     setActiveToolSection(target)
     setToolsSectionOpen(true)
   }
@@ -372,7 +418,6 @@ export function PresenterApp() {
   ): void {
     presenter.setOutputLook(preferredOutputLook)
     presenter.presentContentNow(item)
-    focusOperatorArea('context')
   }
 
   function addCustomContentToPlaylist(
@@ -398,7 +443,6 @@ export function PresenterApp() {
   ): void {
     presenter.setOutputLook(preferredOutputLook)
     presenter.presentContentNow(item)
-    focusOperatorArea('context')
   }
 
   function addDeckSetToPlaylist(
@@ -420,7 +464,6 @@ export function PresenterApp() {
 
     setChorusReturnContentId(presenter.activeContent.id)
     presenter.presentContentNow(chorusTargetContent)
-    focusOperatorArea('context')
   }
 
   function returnFromDeckChorus(): void {
@@ -430,7 +473,6 @@ export function PresenterApp() {
 
     presenter.presentContentNow(chorusReturnContent)
     setChorusReturnContentId(null)
-    focusOperatorArea('context')
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -715,30 +757,6 @@ export function PresenterApp() {
             </CollapsibleOperatorSection>
 
             <CollapsibleOperatorSection
-              ariaLabel="live flow"
-              className="flex min-h-0 flex-col overflow-hidden p-3"
-              desktopHeader={false}
-              eyebrow="Live flow"
-              onToggle={() => setContextSectionOpen((open) => !open)}
-              open={contextSectionOpen}
-              title="Previous / live / next"
-            >
-              <div className="mt-3 lg:mt-0">
-                <ContextPanel
-                  chorusContent={chorusTargetContent}
-                  liveContent={presenter.activeContent}
-                  nextContent={presenter.nextContent}
-                  onNext={presenter.next}
-                  onPrevious={presenter.previous}
-                  onReturnFromChorus={returnFromDeckChorus}
-                  onShowChorus={showDeckChorus}
-                  previousContent={presenter.previousContent}
-                  returnContent={chorusReturnContent}
-                />
-              </div>
-            </CollapsibleOperatorSection>
-
-            <CollapsibleOperatorSection
               ariaLabel="operator tools"
               className="flex min-h-0 flex-col overflow-hidden p-3"
               desktopHeader={false}
@@ -784,36 +802,25 @@ export function PresenterApp() {
             className="order-1 flex min-h-0 min-w-0 flex-col self-start overflow-y-auto p-3 md:p-5 lg:order-2"
             aria-label="live output preview"
           >
-            <div className="flex shrink-0 items-start justify-between gap-2">
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p className="mb-1 text-xs font-bold uppercase text-muted">Preview</p>
                 <h2 className="truncate text-base font-bold text-ink sm:text-lg">
                   {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
                 </h2>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => presenter.previous()}
-                  size="icon"
-                  aria-label="Previous"
-                  title="Show previous item"
-                >
-                  <ArrowLeft aria-hidden="true" size={18} />
-                </Button>
-                <Button
-                  intent="primary"
-                  onClick={() => presenter.next()}
-                  aria-label="Next"
-                  size="sm"
-                  title="Show next item"
-                >
-                  Next
-                  <ArrowRight aria-hidden="true" size={18} />
-                </Button>
-              </div>
+              <PreviewNavigationControls
+                nextContent={presenter.nextContent}
+                onNext={presenter.next}
+                onPrevious={presenter.previous}
+                previousContent={presenter.previousContent}
+              />
             </div>
 
-            <div className="mt-3 shrink-0">
+            <div
+              className="presenter-preview-stage mt-3 shrink-0"
+              key={presenter.activeContent?.id ?? 'ready'}
+            >
               {activeFrame ? (
                 <OutputPreviewFrame
                   className="w-full"
@@ -868,6 +875,19 @@ export function PresenterApp() {
                   Translation
                 </Button>
               </div>
+              <PreviewRailActions
+                chorusContent={chorusTargetContent}
+                onReturnFromChorus={returnFromDeckChorus}
+                onShowChorus={showDeckChorus}
+                returnContent={chorusReturnContent}
+              />
+              <PresenterPreviewStrip
+                mode={presenter.state.mode}
+                onItemSelect={selectPreviewStripItem}
+                onLoadEarlier={loadEarlierPreviewStripPage}
+                onLoadLater={loadLaterPreviewStripPage}
+                strip={previewStrip}
+              />
             </div>
           </Panel>
         </section>
@@ -1092,83 +1112,104 @@ function CollapsibleOperatorSection({
   )
 }
 
-function ContextCard({
-  actionIcon,
-  active = false,
-  item,
-  label,
-  onActivate,
+function PreviewNavigationControls({
+  nextContent,
+  onNext,
+  onPrevious,
+  previousContent,
 }: {
-  actionIcon?: ReactNode
-  active?: boolean
-  item: ContentItem | null
-  label: string
-  onActivate?: () => void
+  nextContent: ContentItem | null
+  onNext: () => void
+  onPrevious: () => void
+  previousContent: ContentItem | null
 }) {
-  const interactive = Boolean(item && onActivate)
-  const className = [
-    'grid items-center gap-2 rounded-compact border p-2 text-left transition-colors',
-    actionIcon ? 'grid-cols-[62px_minmax(0,1fr)_auto]' : 'grid-cols-[62px_minmax(0,1fr)]',
-    active
-      ? 'border-ink bg-ink text-surface'
-      : interactive
-        ? 'border-line bg-surface hover:border-saffron hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron'
-        : 'border-line bg-surface',
-    interactive ? 'cursor-pointer' : '',
-  ].join(' ')
-
-  const content = (
-    <>
-      <p
-        className={[
-          'text-[10px] font-semibold uppercase tracking-[0.12em]',
-          active ? 'text-surface/60' : 'text-muted',
-        ].join(' ')}
-      >
-        {label}
-      </p>
-      <div className="min-w-0">
-        <p className="truncate text-[13px] font-bold">{item?.title ?? 'None'}</p>
-        {item ? (
-          <p
-            className={[
-              'truncate text-xs',
-              active ? 'text-surface/70' : 'text-muted',
-            ].join(' ')}
-          >
-            {getContentSummary(item)}
-          </p>
-        ) : null}
-      </div>
-      {actionIcon ? (
-        <span
-          className={[
-            'grid size-7 place-items-center rounded-full border',
-            interactive
-              ? 'border-line bg-soft text-ink'
-              : 'border-line bg-surface text-muted',
-          ].join(' ')}
-        >
-          {actionIcon}
-        </span>
-      ) : null}
-    </>
+  return (
+    <div className="flex w-full min-w-0 shrink-0 items-stretch gap-1.5 sm:w-auto">
+      <PreviewStepButton
+        direction="previous"
+        item={previousContent}
+        onClick={onPrevious}
+      />
+      <PreviewStepButton direction="next" item={nextContent} onClick={onNext} primary />
+    </div>
   )
+}
 
-  if (interactive) {
-    return (
-      <button
-        aria-label={`Go to ${label.toLowerCase()}: ${item?.title ?? ''}`}
-        className={className}
-        onClick={onActivate}
-        type="button"
-      >
-        {content}
-      </button>
-    )
+function PreviewStepButton({
+  direction,
+  item,
+  onClick,
+  primary = false,
+}: {
+  direction: 'previous' | 'next'
+  item: ContentItem | null
+  onClick: () => void
+  primary?: boolean
+}) {
+  const label = direction === 'previous' ? 'Previous' : 'Next'
+  const itemTitle = item
+    ? getShortContentTitle(item)
+    : direction === 'previous'
+      ? 'Start'
+      : 'End'
+
+  return (
+    <Button
+      aria-label={item ? `${label}: ${item.title}` : `${label}: no item`}
+      className="h-10 flex-1 justify-start gap-1 px-1.5 py-1 sm:w-36 sm:flex-none sm:px-2"
+      disabled={!item}
+      intent={primary ? 'primary' : 'secondary'}
+      onClick={onClick}
+      title={item ? `${label}: ${item.title}` : `No ${label.toLowerCase()} item`}
+      type="button"
+    >
+      {direction === 'previous' ? (
+        <ArrowLeft aria-hidden="true" className="shrink-0" size={15} />
+      ) : null}
+      <span className="min-w-0 flex-1 text-left leading-tight">
+        <span className="block text-[9px] font-bold uppercase opacity-65">{label}</span>
+        <span className="block truncate text-[10px] font-bold sm:text-[11px]">
+          {itemTitle}
+        </span>
+      </span>
+      {direction === 'next' ? (
+        <ArrowRight aria-hidden="true" className="shrink-0" size={15} />
+      ) : null}
+    </Button>
+  )
+}
+
+function PreviewRailActions({
+  chorusContent,
+  onReturnFromChorus,
+  onShowChorus,
+  returnContent,
+}: {
+  chorusContent: ContentItem | null
+  onReturnFromChorus: () => void
+  onShowChorus: () => void
+  returnContent: ContentItem | null
+}) {
+  if (!returnContent && !chorusContent) {
+    return null
   }
 
-  return <div className={className}>{content}</div>
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+      {returnContent ? (
+        <Button onClick={onReturnFromChorus} size="sm" type="button">
+          <ArrowLeft aria-hidden="true" size={15} />
+          Back to {getShortContentTitle(returnContent)}
+        </Button>
+      ) : null}
+      {chorusContent ? (
+        <Button onClick={onShowChorus} size="sm" type="button">
+          <ListMusic aria-hidden="true" size={15} />
+          Chorus
+        </Button>
+      ) : null}
+    </div>
+  )
 }
 
 const toolSectionOptions: ReadonlyArray<{
@@ -1480,58 +1521,230 @@ function ToolSection({
   )
 }
 
-function ContextPanel({
-  chorusContent,
-  liveContent,
-  nextContent,
-  onNext,
-  onPrevious,
-  onReturnFromChorus,
-  onShowChorus,
-  previousContent,
-  returnContent,
+interface PresenterPreviewStripDragState {
+  isDragging: boolean
+  pointerId: number | null
+  startScrollLeft: number
+  startX: number
+  startY: number
+  suppressClick: boolean
+}
+
+function PresenterPreviewStrip({
+  mode,
+  onItemSelect,
+  onLoadEarlier,
+  onLoadLater,
+  strip,
 }: {
-  chorusContent: ContentItem | null
-  liveContent: ContentItem | null
-  nextContent: ContentItem | null
-  onNext: () => void
-  onPrevious: () => void
-  onReturnFromChorus: () => void
-  onShowChorus: () => void
-  previousContent: ContentItem | null
-  returnContent: ContentItem | null
+  mode: 'playlist' | 'source-browse'
+  onItemSelect: (item: PresenterPreviewStripItem) => void
+  onLoadEarlier: () => void
+  onLoadLater: () => void
+  strip: {
+    hasEarlier: boolean
+    hasLater: boolean
+    items: readonly PresenterPreviewStripItem[]
+  }
 }) {
+  const stripRef = useRef<HTMLDivElement | null>(null)
+  const currentItemRef = useRef<HTMLButtonElement | null>(null)
+  const lastCenteredItemIdRef = useRef<string | null>(null)
+  const dragStateRef = useRef<PresenterPreviewStripDragState>({
+    isDragging: false,
+    pointerId: null,
+    startScrollLeft: 0,
+    startX: 0,
+    startY: 0,
+    suppressClick: false,
+  })
+  const ariaLabel =
+    mode === 'playlist' ? 'Playlist preview strip' : 'Browse preview strip'
+  const currentItemId = strip.items.find((item) => item.current)?.id ?? null
+
+  useEffect(() => {
+    if (!currentItemId || lastCenteredItemIdRef.current === currentItemId) {
+      return
+    }
+
+    lastCenteredItemIdRef.current = currentItemId
+    currentItemRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    })
+  }, [currentItemId])
+
+  if (!strip.items.length) {
+    return null
+  }
+
+  function handleStripWheel(event: WheelEvent<HTMLDivElement>): void {
+    const horizontalDelta =
+      Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey
+        ? event.deltaX || event.deltaY
+        : 0
+
+    if (horizontalDelta === 0) {
+      return
+    }
+
+    const stripElement = event.currentTarget
+    const previousScrollLeft = stripElement.scrollLeft
+    stripElement.scrollLeft += horizontalDelta
+
+    if (stripElement.scrollLeft !== previousScrollLeft) {
+      event.preventDefault()
+    }
+  }
+
+  function handleStripPointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
+    if (event.button !== 0) {
+      return
+    }
+
+    dragStateRef.current = {
+      isDragging: false,
+      pointerId: event.pointerId,
+      startScrollLeft: event.currentTarget.scrollLeft,
+      startX: event.clientX,
+      startY: event.clientY,
+      suppressClick: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function handleStripPointerMove(event: ReactPointerEvent<HTMLDivElement>): void {
+    const dragState = dragStateRef.current
+
+    if (dragState.pointerId !== event.pointerId) {
+      return
+    }
+
+    const deltaX = event.clientX - dragState.startX
+    const deltaY = event.clientY - dragState.startY
+
+    if (!dragState.isDragging) {
+      if (Math.abs(deltaX) < 6 || Math.abs(deltaX) < Math.abs(deltaY)) {
+        return
+      }
+
+      dragState.isDragging = true
+      dragState.suppressClick = true
+    }
+
+    event.currentTarget.scrollLeft = dragState.startScrollLeft - deltaX
+    event.preventDefault()
+  }
+
+  function handleStripPointerEnd(event: ReactPointerEvent<HTMLDivElement>): void {
+    const dragState = dragStateRef.current
+
+    if (dragState.pointerId !== event.pointerId) {
+      return
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+
+    dragState.pointerId = null
+    dragState.isDragging = false
+    window.setTimeout(() => {
+      dragState.suppressClick = false
+    }, 0)
+  }
+
+  function handleStripItemClick(
+    event: MouseEvent<HTMLButtonElement>,
+    item: PresenterPreviewStripItem,
+  ): void {
+    if (dragStateRef.current.suppressClick) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+
+    onItemSelect(item)
+  }
+
   return (
-    <div className="grid gap-1.5">
-      {returnContent || chorusContent ? (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-compact border border-line bg-soft p-1.5">
-          {returnContent ? (
-            <Button onClick={onReturnFromChorus} size="sm" type="button">
-              <ArrowLeft aria-hidden="true" size={15} />
-              Back to {getShortContentTitle(returnContent)}
-            </Button>
-          ) : null}
-          {chorusContent ? (
-            <Button onClick={onShowChorus} size="sm" type="button">
-              <ListMusic aria-hidden="true" size={15} />
-              Chorus
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      <ContextCard
-        actionIcon={<ArrowLeft aria-hidden="true" size={16} />}
-        label="Previous"
-        item={previousContent}
-        onActivate={onPrevious}
-      />
-      <ContextCard active label="Live now" item={liveContent} />
-      <ContextCard
-        actionIcon={<ArrowRight aria-hidden="true" size={16} />}
-        label="Next"
-        item={nextContent}
-        onActivate={onNext}
-      />
+    <div className="mt-2 min-w-0 border-t border-line pt-2">
+      <div
+        aria-label={ariaLabel}
+        className="flex min-w-0 touch-pan-x select-none items-stretch gap-2 overflow-x-auto overscroll-x-contain scroll-smooth pb-1"
+        data-presenter-preview-strip="true"
+        onPointerCancel={handleStripPointerEnd}
+        onPointerDown={handleStripPointerDown}
+        onPointerMove={handleStripPointerMove}
+        onPointerUp={handleStripPointerEnd}
+        onWheel={handleStripWheel}
+        ref={stripRef}
+      >
+        {strip.hasEarlier ? (
+          <Button
+            aria-label="Load earlier preview items"
+            className="h-[76px] shrink-0 self-stretch"
+            onClick={onLoadEarlier}
+            size="icon"
+            title="Load earlier items"
+            type="button"
+          >
+            <ArrowLeft aria-hidden="true" size={17} />
+          </Button>
+        ) : null}
+        {strip.items.map((item) => (
+          <button
+            aria-current={item.current ? 'true' : undefined}
+            aria-label={`Show ${item.title}`}
+            className={[
+              'h-[76px] w-40 shrink-0 cursor-pointer rounded-compact border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron sm:w-44',
+              item.current
+                ? 'border-ink bg-ink text-surface shadow-sm motion-safe:animate-[presenter-preview-tile-change_260ms_ease-out]'
+                : 'border-line bg-surface text-ink hover:border-saffron hover:bg-soft',
+            ].join(' ')}
+            data-presenter-preview-strip-current={item.current ? 'true' : undefined}
+            draggable={false}
+            key={item.id}
+            onClick={(event) => handleStripItemClick(event, item)}
+            ref={item.current ? currentItemRef : undefined}
+            title={`${item.sourceLabel}: ${item.title}`}
+            type="button"
+          >
+            <span
+              className={[
+                'block truncate text-[10px] font-bold uppercase',
+                item.current ? 'text-surface/65' : 'text-muted',
+              ].join(' ')}
+            >
+              {item.sourceLabel}
+            </span>
+            <span className="mt-1 block truncate text-[13px] font-bold">
+              {item.title}
+            </span>
+            <span
+              className={[
+                'mt-0.5 block truncate text-[11px] font-semibold',
+                item.current ? 'text-surface/70' : 'text-muted',
+              ].join(' ')}
+            >
+              {item.summary || item.sourceLabel}
+            </span>
+          </button>
+        ))}
+        {strip.hasLater ? (
+          <Button
+            aria-label="Load later preview items"
+            className="h-[76px] shrink-0 self-stretch"
+            onClick={onLoadLater}
+            size="icon"
+            title="Load later items"
+            type="button"
+          >
+            <ArrowRight aria-hidden="true" size={17} />
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }
