@@ -12,6 +12,26 @@ export type {
   CloudRecordSyncMetadata,
   CloudRecordSyncStatus,
 } from '../cloud/cloud-repositories'
+export type {
+  CloudAuditEventListInput,
+  CloudAuditEventRepository,
+  CloudProgramCreateInput,
+  CloudProgramRepository,
+  CloudProgramSectionEntrySaveInput,
+  CloudProgramSectionSaveInput,
+  CloudWorkspaceAccessRequest,
+  CloudWorkspaceAccessRequestInput,
+  CloudWorkspaceAccessRequestListInput,
+  CloudWorkspaceAccessRequestStatus,
+  CloudWorkspaceAccessRequestUpdateInput,
+  CloudWorkspaceAccessSnapshot,
+  CloudWorkspaceCreateInput,
+  CloudWorkspaceInvitation,
+  CloudWorkspaceInvitationInput,
+  CloudWorkspaceInvitationStatus,
+  CloudWorkspaceMembershipSaveInput,
+  CloudWorkspaceRepository,
+} from '../cloud/workspace-repositories'
 export {
   cloudPlaylistTargetKinds,
   cloudRecordSyncStatuses,
@@ -85,10 +105,7 @@ export {
   createZiyaratAshuraFixture,
   createZiyaratAshuraFixtures,
 } from '../corpus/fixtures/ziyarat-ashura-fixture'
-export {
-  createQuranFullDataSet,
-  quranFullTranslations,
-} from '../quran/quran-full-data'
+export { createQuranFullDataSet, quranFullTranslations } from '../quran/quran-full-data'
 export type { QuranFullDataSet } from '../quran/quran-full-data'
 export {
   qaraiTranslationResource,
