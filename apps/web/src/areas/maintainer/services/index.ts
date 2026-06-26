@@ -34,6 +34,7 @@ export type {
 } from './background-image-editor'
 export {
   backgroundImageMimeToExtension,
+  createBrowserBackgroundAssetUploadRepository,
   createBackgroundAssetObjectKey,
   createBackgroundAssetPublicUrl,
   createExportOnlyBackgroundAssetUploadRepository,

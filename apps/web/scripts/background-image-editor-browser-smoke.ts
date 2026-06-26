@@ -9,6 +9,16 @@ const repoRoot = path.resolve(new URL('../../..', import.meta.url).pathname)
 const outputDir = path.join(repoRoot, 'tmp/screenshots/background-image-editor-smoke')
 const sessionName = `background-image-editor-smoke-${process.pid}`
 const preferredPort = Number(process.env.WILAYAH_BACKGROUND_EDITOR_SMOKE_PORT ?? 5173)
+const smokeAccessToken =
+  process.env.WILAYAH_BACKGROUND_EDITOR_SMOKE_ACCESS_TOKEN?.trim() ?? ''
+const smokeMode = smokeAccessToken ? 'r2' : 'export-only'
+const smokeUploadTokenStorageKey = 'wilayah-presenter:background-upload-smoke-token'
+
+interface DevServerHandle {
+  child: ChildProcessWithoutNullStreams
+  kind: 'pages' | 'vite'
+  logPath: string
+}
 
 async function main() {
   await fsp.rm(outputDir, { force: true, recursive: true })
@@ -18,17 +28,33 @@ async function main() {
   await fsp.writeFile(fixturePath, createFixtureSvg(), 'utf8')
 
   const port = await findFreePort(preferredPort)
-  const server = startDevServer(port)
+  const server =
+    smokeMode === 'r2'
+      ? await startPagesFunctionsDevServer(port)
+      : startViteDevServer(port)
   const smokeUrl = `http://127.0.0.1:${port}/__smoke/background-image-editor`
 
   try {
     await waitForHttp(smokeUrl, server, 30_000)
     await runBrowser(['set', 'viewport', '1440', '1100'])
     await runBrowser(['open', smokeUrl])
+
+    if (smokeAccessToken) {
+      await browserEval(`
+        sessionStorage.setItem('${smokeUploadTokenStorageKey}', '${smokeAccessToken}');
+        return true;
+      `)
+      await runBrowser(['reload'])
+    }
+
     await waitForBrowserCondition('smoke page to render', async () => {
       const state = await readBrowserState()
 
-      return Boolean(state.hasEditor && state.hasFileInput)
+      return Boolean(
+        state.hasEditor &&
+          state.hasFileInput &&
+          state.smokeState?.mode === smokeMode,
+      )
     })
 
     await runBrowser([
@@ -68,21 +94,22 @@ async function main() {
 
     await runBrowser(['screenshot', '--full', path.join(outputDir, 'desktop-loaded.png')])
     await runBrowser(['click', '[data-testid="background-image-editor-prepare-button"]'])
-    await waitForBrowserCondition('processed variants to export', async () => {
+    await waitForBrowserCondition('processed variants to finish', async () => {
       const state = await readBrowserState()
 
       return (
-        state.editorStatus ===
-          'Processed variants exported. R2 persistence is pending.' &&
-        state.smokeState?.form.processedUploadStatus === 'export_only'
+        state.editorStatus === expectedProcessedStatusMessage() &&
+        state.smokeState?.form.processedUploadStatus === expectedProcessedUploadStatus()
       )
     })
-    await assertExportOnlyState()
+    await assertProcessedState()
 
     await runBrowser(['set', 'viewport', '390', '1100'])
     await runBrowser(['screenshot', '--full', path.join(outputDir, 'mobile-exported.png')])
 
-    console.log(`Background image editor browser smoke passed on ${smokeUrl}`)
+    console.log(
+      `Background image editor ${smokeMode} browser smoke passed on ${smokeUrl}`,
+    )
     console.log(`Screenshots: ${outputDir}`)
   } finally {
     await runBrowser(['close']).catch(() => {})
@@ -174,7 +201,7 @@ async function assertVerseOverlayVisible() {
   }
 }
 
-async function assertExportOnlyState() {
+async function assertProcessedState() {
   const state = await readBrowserState()
   const form = state.smokeState?.form
 
@@ -182,12 +209,18 @@ async function assertExportOnlyState() {
     throw new Error('Smoke state was not exposed on window.')
   }
 
-  if (form.processedUploadStatus !== 'export_only') {
-    throw new Error(`Expected export_only status, got ${form.processedUploadStatus}.`)
+  if (form.processedUploadStatus !== expectedProcessedUploadStatus()) {
+    throw new Error(
+      `Expected ${expectedProcessedUploadStatus()} status, got ${form.processedUploadStatus}.`,
+    )
   }
 
-  if (state.smokeState?.isReadyToSave !== false) {
-    throw new Error('Export-only processed assets must not be ready to save.')
+  if (state.smokeState?.isReadyToSave !== (smokeMode === 'r2')) {
+    throw new Error(
+      smokeMode === 'r2'
+        ? 'Uploaded processed assets should be ready to save.'
+        : 'Export-only processed assets must not be ready to save.',
+    )
   }
 
   if (form.processedUploadVariants.length !== 2) {
@@ -213,6 +246,52 @@ async function assertExportOnlyState() {
       throw new Error(`Variant ${variant.variant} did not produce a blob.`)
     }
   }
+
+  if (smokeMode === 'r2') {
+    await assertPublicAssetRoute()
+  }
+}
+
+async function assertPublicAssetRoute() {
+  const result = await browserEval<{
+    ok: boolean
+    size: number
+    status: number
+    type: string
+  }>(`
+    const src = window.__backgroundImageEditorSmokeState?.form.src;
+    if (!src) {
+      throw new Error('Uploaded background source is missing.');
+    }
+
+    const response = await fetch(src);
+    const blob = await response.blob();
+
+    return {
+      ok: response.ok,
+      size: blob.size,
+      status: response.status,
+      type: response.headers.get('Content-Type') ?? blob.type,
+    };
+  `)
+
+  if (!result.ok || result.status !== 200) {
+    throw new Error(`Uploaded background public route returned ${result.status}.`)
+  }
+
+  if (result.size <= 0 || !result.type.startsWith('image/')) {
+    throw new Error('Uploaded background public route did not return an image.')
+  }
+}
+
+function expectedProcessedStatusMessage(): string {
+  return smokeMode === 'r2'
+    ? 'Processed variants uploaded.'
+    : 'Processed variants exported. R2 persistence is pending.'
+}
+
+function expectedProcessedUploadStatus(): 'export_only' | 'uploaded' {
+  return smokeMode === 'r2' ? 'uploaded' : 'export_only'
 }
 
 async function dragDesktopPreview() {
@@ -337,7 +416,78 @@ ${script}
   return (typeof parsed === 'string' ? JSON.parse(parsed) : parsed) as T
 }
 
-function startDevServer(port: number) {
+async function startPagesFunctionsDevServer(port: number): Promise<DevServerHandle> {
+  const webEnv = await readWebEnvironment()
+
+  if (!webEnv.VITE_SUPABASE_URL || !webEnv.VITE_SUPABASE_PUBLISHABLE_KEY) {
+    throw new Error(
+      'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before running the R2 browser smoke.',
+    )
+  }
+
+  await runCommand(
+    'corepack',
+    ['pnpm', '--filter', '@wilayah/web', 'build'],
+    {
+      cwd: repoRoot,
+      env: {
+        ...process.env,
+        VITE_ENABLE_SMOKE_ROUTES: '1',
+        VITE_SUPABASE_PUBLISHABLE_KEY: webEnv.VITE_SUPABASE_PUBLISHABLE_KEY,
+        VITE_SUPABASE_URL: webEnv.VITE_SUPABASE_URL,
+      },
+    },
+  )
+
+  const logPath = path.join(outputDir, `wrangler-pages-${port}.log`)
+  const logStream = createWriteStream(logPath, { flags: 'a' })
+  const child = spawn(
+    'corepack',
+    [
+      'pnpm',
+      'dlx',
+      'wrangler',
+      'pages',
+      'dev',
+      'apps/web/dist',
+      '--ip',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--compatibility-date',
+      '2026-06-20',
+      '--r2',
+      'BACKGROUND_ASSETS',
+      '--binding',
+      `VITE_SUPABASE_URL=${webEnv.VITE_SUPABASE_URL}`,
+      '--binding',
+      `VITE_SUPABASE_PUBLISHABLE_KEY=${webEnv.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      '--show-interactive-dev-session=false',
+    ],
+    {
+      cwd: repoRoot,
+      env: {
+        ...process.env,
+        BROWSER: 'none',
+      },
+    },
+  )
+
+  child.stdout.pipe(logStream)
+  child.stderr.pipe(logStream)
+
+  child.on('exit', () => {
+    logStream.end()
+  })
+
+  return {
+    child,
+    kind: 'pages',
+    logPath,
+  }
+}
+
+function startViteDevServer(port: number): DevServerHandle {
   const logPath = path.join(outputDir, `vite-${port}.log`)
   const logStream = createWriteStream(logPath, { flags: 'a' })
   const child = spawn(
@@ -361,14 +511,12 @@ function startDevServer(port: number) {
 
   return {
     child,
+    kind: 'vite',
     logPath,
   }
 }
 
-async function stopDevServer(server: {
-  child: ChildProcessWithoutNullStreams
-  logPath: string
-}) {
+async function stopDevServer(server: DevServerHandle) {
   if (server.child.exitCode !== null) {
     return
   }
@@ -381,7 +529,7 @@ async function stopDevServer(server: {
 
 async function waitForHttp(
   url: string,
-  server: { child: ChildProcessWithoutNullStreams; logPath: string },
+  server: DevServerHandle,
   timeoutMs: number,
 ) {
   const startedAt = Date.now()
@@ -389,7 +537,7 @@ async function waitForHttp(
   while (Date.now() - startedAt < timeoutMs) {
     if (server.child.exitCode !== null) {
       throw new Error(
-        `Vite dev server exited early. Log:\n${await readFileIfExists(server.logPath)}`,
+        `${server.kind} dev server exited early. Log:\n${await readFileIfExists(server.logPath)}`,
       )
     }
 
@@ -406,7 +554,9 @@ async function waitForHttp(
     await delay(500)
   }
 
-  throw new Error(`Vite dev server did not start. Log:\n${await readFileIfExists(server.logPath)}`)
+  throw new Error(
+    `${server.kind} dev server did not start. Log:\n${await readFileIfExists(server.logPath)}`,
+  )
 }
 
 async function runBrowser(
@@ -424,13 +574,19 @@ async function runBrowser(
 async function runCommand(
   command: string,
   args: readonly string[],
-  options: { cwd: string; input?: string; silent?: boolean },
+  options: {
+    cwd: string
+    env?: NodeJS.ProcessEnv
+    input?: string
+    silent?: boolean
+  },
 ): Promise<string> {
   const printableCommand = `${command} ${args.join(' ')}`
 
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
+      env: options.env,
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     let stdout = ''
@@ -462,6 +618,58 @@ async function runCommand(
 
     child.stdin.end(options.input ?? '')
   })
+}
+
+async function readWebEnvironment(): Promise<{
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string
+  VITE_SUPABASE_URL?: string
+}> {
+  const env = {
+    VITE_SUPABASE_PUBLISHABLE_KEY:
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(),
+    VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL?.trim(),
+  }
+  const envPaths = [
+    path.join(repoRoot, 'apps/web/.env'),
+    path.join(repoRoot, 'apps/web/.env.local'),
+    path.join(repoRoot, '.env'),
+    path.join(repoRoot, '.env.local'),
+  ]
+
+  for (const envPath of envPaths) {
+    const parsed = parseEnvFile(await readFileIfExists(envPath))
+
+    env.VITE_SUPABASE_URL ||= parsed.VITE_SUPABASE_URL
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||=
+      parsed.VITE_SUPABASE_PUBLISHABLE_KEY
+  }
+
+  return env
+}
+
+function parseEnvFile(contents: string): Record<string, string> {
+  const values: Record<string, string> = {}
+
+  for (const line of contents.split('\n')) {
+    const trimmedLine = line.trim()
+
+    if (!trimmedLine || trimmedLine.startsWith('#')) {
+      continue
+    }
+
+    const separatorIndex = trimmedLine.indexOf('=')
+
+    if (separatorIndex <= 0) {
+      continue
+    }
+
+    const key = trimmedLine.slice(0, separatorIndex).trim()
+    const rawValue = trimmedLine.slice(separatorIndex + 1).trim()
+
+    values[key] = rawValue.replace(/^['"]|['"]$/g, '')
+  }
+
+  return values
 }
 
 async function findFreePort(startPort: number): Promise<number> {
@@ -551,6 +759,7 @@ interface BrowserSmokeState {
       src: string
     }
     isReadyToSave: boolean
+    mode: 'export-only' | 'r2'
   } | null
 }
 

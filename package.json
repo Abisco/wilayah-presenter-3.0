@@ -13,7 +13,7 @@
     "dev": "pnpm --filter @wilayah/web dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx}\" \"*.config.{js,ts}\"",
+    "lint": "eslint \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx}\" \"functions/**/*.ts\" \"*.config.{js,ts}\"",
     "mock-run:phase1": "node apps/web/scripts/phase-one-mock-run.mjs",
     "mock-run:phase3": "node apps/web/scripts/phase-three-mock-run.mjs",
     "mock-run:phase5.2:backend": "node apps/web/scripts/phase-five-two-backend-smoke-run.mjs",

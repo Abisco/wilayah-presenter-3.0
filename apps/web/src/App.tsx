@@ -7,7 +7,7 @@ import { getAppRoute } from './lib/route'
 
 function App() {
   if (
-    import.meta.env.DEV &&
+    (import.meta.env.DEV || import.meta.env.VITE_ENABLE_SMOKE_ROUTES === '1') &&
     window.location.pathname.replace(/\/+$/, '') === '/__smoke/background-image-editor'
   ) {
     return <BackgroundImageEditorSmokePage />

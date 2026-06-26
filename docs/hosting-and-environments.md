@@ -21,6 +21,25 @@ Reasons:
 Cloudflare developer platform pricing should be checked before setup:
 https://www.cloudflare.com/plans/developer-platform/
 
+### Pages Functions And R2
+
+The Pages project root is the repository root, with build output at
+`apps/web/dist`. Root-level `functions/` files are deployed as Pages Functions.
+
+Processed background uploads use:
+
+- `functions/api/background-assets/upload.ts` for authenticated admin uploads
+- `functions/background-assets/[[path]].ts` for same-origin public reads
+- R2 binding `BACKGROUND_ASSETS`
+- bucket `wilayah-presenter-background-assets-beta`
+
+Both preview and production Pages environments need the R2 binding. The upload
+Function also needs the existing public Supabase environment values so it can
+verify the signed-in platform admin before writing:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
 ## Provider Accounts
 
 Keep early provider accounts under the user's personal account:

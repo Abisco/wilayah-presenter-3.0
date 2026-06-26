@@ -23,7 +23,7 @@ import {
 export interface BackgroundImageEditorProps {
   form: BackgroundAssetIntakeFormState
   onFormChange: (form: BackgroundAssetIntakeFormState) => void
-  uploadRepository?: BackgroundAssetUploadRepository
+  uploadRepository?: BackgroundAssetUploadRepository | undefined
 }
 
 interface SelectedBackgroundImage {

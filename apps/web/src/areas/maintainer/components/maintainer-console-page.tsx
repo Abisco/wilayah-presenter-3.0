@@ -33,6 +33,7 @@ import { createBrowserCloudWorkspaceRepositories } from '../../workspaces'
 import {
   createBrowserAdminFeedbackRepository,
   createBrowserBackgroundAssetRepository,
+  createBrowserBackgroundAssetUploadRepository,
   createBrowserContentIntakeRepository,
   type AdminFeedbackReport,
   createBrowserMaintainerCorpusRepository,
@@ -64,6 +65,7 @@ import {
   type BackgroundAssetRuleFormState,
   type BackgroundAssetRuleTargetType,
 } from '../services/background-asset-rules'
+import type { BackgroundAssetUploadRepository } from '../services/background-asset-upload-repository'
 import { BackgroundImageEditor } from './background-image-editor'
 
 export interface MaintainerConsoleFilters {
@@ -215,6 +217,7 @@ export interface MaintainerConsoleViewProps {
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
+  backgroundAssetUploadRepository?: BackgroundAssetUploadRepository | undefined
   contentIntakeState: ContentIntakeConsoleState
   filters: MaintainerConsoleFilters
   localFeedbackReports: readonly FeedbackReport[]
@@ -274,6 +277,15 @@ export function MaintainerConsolePage() {
   const contentIntakeSetup = useMemo(
     () => createBrowserContentIntakeRepository(import.meta.env),
     [],
+  )
+  const backgroundAssetUploadRepository = useMemo(
+    () =>
+      auth.state.status === 'signed-in'
+        ? createBrowserBackgroundAssetUploadRepository({
+            accessToken: auth.state.session.accessToken,
+          })
+        : undefined,
+    [auth.state],
   )
   const storage = useMemo(() => getBrowserStorage(), [])
   const [filters, setFilters] = useState<MaintainerConsoleFilters>(initialFilters)
@@ -778,6 +790,7 @@ export function MaintainerConsolePage() {
       backgroundAssetReviewSubmissionState={backgroundAssetReviewSubmissionState}
       backgroundAssetSubmissionState={backgroundAssetSubmissionState}
       backgroundAssetState={backgroundAssetState}
+      backgroundAssetUploadRepository={backgroundAssetUploadRepository}
       contentIntakeState={contentIntakeState}
       filters={filters}
       localFeedbackReports={localFeedbackReports}
@@ -816,6 +829,7 @@ export function MaintainerConsoleView({
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
+  backgroundAssetUploadRepository,
   contentIntakeState,
   filters,
   localFeedbackReports,
@@ -954,6 +968,7 @@ export function MaintainerConsoleView({
                 backgroundAssetRuleSubmissionState={backgroundAssetRuleSubmissionState}
                 backgroundAssetSubmissionState={backgroundAssetSubmissionState}
                 backgroundAssetState={backgroundAssetState}
+                backgroundAssetUploadRepository={backgroundAssetUploadRepository}
                 onBackgroundAssetFormChange={onBackgroundAssetFormChange}
                 onBackgroundAssetRuleFormChange={onBackgroundAssetRuleFormChange}
                 onBackgroundAssetRuleSubmit={onBackgroundAssetRuleSubmit}
@@ -1252,6 +1267,7 @@ function BackgroundAssetSection({
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
+  backgroundAssetUploadRepository,
   onBackgroundAssetFormChange,
   onBackgroundAssetRuleFormChange,
   onBackgroundAssetRuleSubmit,
@@ -1266,6 +1282,7 @@ function BackgroundAssetSection({
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
+  backgroundAssetUploadRepository?: BackgroundAssetUploadRepository | undefined
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
   onBackgroundAssetRuleFormChange: (form: BackgroundAssetRuleFormState) => void
   onBackgroundAssetRuleSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -1309,6 +1326,7 @@ function BackgroundAssetSection({
         onChange={onBackgroundAssetFormChange}
         onSubmit={onBackgroundAssetSubmit}
         submissionState={backgroundAssetSubmissionState}
+        uploadRepository={backgroundAssetUploadRepository}
       />
     </Panel>
   )
@@ -1708,11 +1726,13 @@ function BackgroundAssetIntakeForm({
   onChange,
   onSubmit,
   submissionState,
+  uploadRepository,
 }: {
   form: BackgroundAssetIntakeFormState
   onChange: (form: BackgroundAssetIntakeFormState) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   submissionState: BackgroundAssetSubmissionState
+  uploadRepository?: BackgroundAssetUploadRepository | undefined
 }) {
   const canSubmit =
     isBackgroundAssetIntakeFormReady(form) && submissionState.status !== 'submitting'
@@ -1731,7 +1751,11 @@ function BackgroundAssetIntakeForm({
       </summary>
 
       <form className="mt-3 grid gap-3" onSubmit={onSubmit}>
-        <BackgroundImageEditor form={form} onFormChange={onChange} />
+        <BackgroundImageEditor
+          form={form}
+          onFormChange={onChange}
+          uploadRepository={uploadRepository}
+        />
 
         {hasExportOnlyVariants ? (
           <p className="rounded-compact border border-saffron/40 bg-saffron/10 p-3 text-sm font-semibold text-muted">

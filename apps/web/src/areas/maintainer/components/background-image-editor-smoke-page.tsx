@@ -5,11 +5,18 @@ import {
   isBackgroundAssetIntakeFormReady,
   type BackgroundAssetIntakeFormState,
 } from '../services/background-asset-intake'
+import {
+  createBrowserBackgroundAssetUploadRepository,
+  type BackgroundAssetUploadRepository,
+} from '../services/background-asset-upload-repository'
 import { BackgroundImageEditor } from './background-image-editor'
+
+const smokeUploadTokenStorageKey = 'wilayah-presenter:background-upload-smoke-token'
 
 interface BackgroundImageEditorSmokeState {
   form: BackgroundAssetIntakeFormState
   isReadyToSave: boolean
+  mode: 'export-only' | 'r2'
   statusText: string
 }
 
@@ -20,6 +27,7 @@ declare global {
 }
 
 export function BackgroundImageEditorSmokePage() {
+  const uploadRepository = useMemo(() => createSmokeUploadRepository(), [])
   const [form, setForm] = useState<BackgroundAssetIntakeFormState>(() => ({
     ...createEmptyBackgroundAssetIntakeFormState(),
     license: 'Internal smoke fixture',
@@ -32,9 +40,10 @@ export function BackgroundImageEditorSmokePage() {
     () => ({
       form,
       isReadyToSave,
+      mode: uploadRepository ? 'r2' : 'export-only',
       statusText: form.processedUploadStatus,
     }),
-    [form, isReadyToSave],
+    [form, isReadyToSave, uploadRepository],
   )
 
   useEffect(() => {
@@ -51,11 +60,19 @@ export function BackgroundImageEditorSmokePage() {
           </p>
         </section>
 
-        <BackgroundImageEditor form={form} onFormChange={setForm} />
+        <BackgroundImageEditor
+          form={form}
+          onFormChange={setForm}
+          uploadRepository={uploadRepository}
+        />
 
         <section className="grid gap-2 rounded-compact border border-line bg-soft p-3">
           <h2 className="text-sm font-bold">Smoke state</h2>
-          <dl className="grid gap-1 text-sm font-semibold text-muted sm:grid-cols-3">
+          <dl className="grid gap-1 text-sm font-semibold text-muted sm:grid-cols-4">
+            <div>
+              <dt className="text-xs uppercase">Mode</dt>
+              <dd data-testid="background-image-smoke-mode">{smokeState.mode}</dd>
+            </div>
             <div>
               <dt className="text-xs uppercase">Upload</dt>
               <dd data-testid="background-image-smoke-upload-status">
@@ -85,4 +102,18 @@ export function BackgroundImageEditorSmokePage() {
       </div>
     </main>
   )
+}
+
+function createSmokeUploadRepository(): BackgroundAssetUploadRepository | undefined {
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+
+  const accessToken = window.sessionStorage.getItem(smokeUploadTokenStorageKey)
+
+  return accessToken
+    ? createBrowserBackgroundAssetUploadRepository({
+        accessToken,
+      })
+    : undefined
 }

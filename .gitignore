@@ -11,6 +11,7 @@ tmp
 supabase/.temp
 .turbo
 .vite
+.wrangler
 .playwright-mcp
 *.tsbuildinfo
 apps/web/node_modules
