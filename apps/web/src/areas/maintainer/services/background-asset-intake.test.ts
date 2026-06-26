@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createBackgroundAssetIntakeAuditEvent,
+  createBackgroundAssetReviewAuditEvent,
   createBackgroundAssetRecordFromIntakeForm,
   createEmptyBackgroundAssetIntakeFormState,
+  createReviewedBackgroundAssetRecord,
   isBackgroundAssetIntakeFormReady,
 } from './background-asset-intake'
 
@@ -109,6 +111,111 @@ describe('background asset intake', () => {
         moderationState: 'review_pending',
       },
       createdAt: '2026-06-26T03:00:01.000Z',
+    })
+  })
+
+  it('requires review notes before changing background asset moderation', () => {
+    const asset = createBackgroundAssetRecordFromIntakeForm({
+      actorUserId: 'admin_user',
+      form: {
+        ...createEmptyBackgroundAssetIntakeFormState(),
+        license: 'Used with permission',
+        sourceLabel: 'Community media library',
+        src: 'https://assets.example.com/majlis-pattern.jpg',
+        title: 'Majlis Pattern',
+      },
+      nowIso: '2026-06-26T03:00:00.000Z',
+    })
+
+    expect(() =>
+      createReviewedBackgroundAssetRecord({
+        actorUserId: 'reviewer_user',
+        asset,
+        decision: 'approved_public',
+        nowIso: '2026-06-26T03:05:00.000Z',
+        reviewNote: ' ',
+      }),
+    ).toThrow('A review note is required before changing asset moderation.')
+  })
+
+  it('only allows review-pending background assets to be reviewed', () => {
+    const asset = createBackgroundAssetRecordFromIntakeForm({
+      actorUserId: 'admin_user',
+      form: {
+        ...createEmptyBackgroundAssetIntakeFormState(),
+        license: 'Used with permission',
+        sourceLabel: 'Community media library',
+        src: 'https://assets.example.com/majlis-pattern.jpg',
+        title: 'Majlis Pattern',
+      },
+      nowIso: '2026-06-26T03:00:00.000Z',
+    })
+
+    expect(() =>
+      createReviewedBackgroundAssetRecord({
+        actorUserId: 'reviewer_user',
+        asset: {
+          ...asset,
+          moderationState: 'approved_public',
+        },
+        decision: 'rejected',
+        nowIso: '2026-06-26T03:05:00.000Z',
+        reviewNote: 'Second-pass rejection should not be allowed.',
+      }),
+    ).toThrow('Only review-pending background assets can be reviewed.')
+  })
+
+  it('creates reviewed asset rows and moderation audit events', () => {
+    const asset = createBackgroundAssetRecordFromIntakeForm({
+      actorUserId: 'admin_user',
+      form: {
+        ...createEmptyBackgroundAssetIntakeFormState(),
+        license: 'Used with permission',
+        sourceLabel: 'Community media library',
+        src: 'https://assets.example.com/majlis-pattern.jpg',
+        title: 'Majlis Pattern',
+      },
+      nowIso: '2026-06-26T03:00:00.000Z',
+    })
+    const reviewed = createReviewedBackgroundAssetRecord({
+      actorUserId: 'reviewer_user',
+      asset,
+      decision: 'approved_public',
+      nowIso: '2026-06-26T03:05:00.000Z',
+      reviewNote: 'Readable against lower-third output.',
+    })
+
+    expect(reviewed).toMatchObject({
+      id: 'background:uploaded:majlis-pattern:20260626030000',
+      moderationState: 'approved_public',
+      reviewedByUserId: 'reviewer_user',
+      reviewNote: 'Readable against lower-third output.',
+      updatedAt: '2026-06-26T03:05:00.000Z',
+    })
+    expect(
+      createBackgroundAssetReviewAuditEvent({
+        actorUserId: 'reviewer_user',
+        before: asset,
+        after: reviewed,
+        nowIso: '2026-06-26T03:05:01.000Z',
+      }),
+    ).toMatchObject({
+      actorUserId: 'reviewer_user',
+      kind: 'moderation_state_changed',
+      target: {
+        type: 'admin_record',
+        id: 'background:uploaded:majlis-pattern:20260626030000',
+      },
+      reason: 'Readable against lower-third output.',
+      before: {
+        recordType: 'background_asset',
+        moderationState: 'review_pending',
+      },
+      after: {
+        recordType: 'background_asset',
+        moderationState: 'approved_public',
+        reviewedByUserId: 'reviewer_user',
+      },
     })
   })
 })

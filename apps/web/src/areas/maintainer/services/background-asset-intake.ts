@@ -2,6 +2,7 @@ import type { CloudBackgroundAssetRecord } from '@wilayah/data/browser'
 import type {
   BackgroundAssetStorageKind,
   ContentTag,
+  ModerationState,
   OutputLookKind,
   RecommendedOverlayKind,
 } from '@wilayah/domain'
@@ -36,6 +37,11 @@ export const backgroundAssetIntakeStorageOptions = [
   'hosted-static-asset',
   'admin-upload',
 ] as const
+
+export type BackgroundAssetReviewDecision = Extract<
+  ModerationState,
+  'approved_public' | 'rejected'
+>
 
 export function createEmptyBackgroundAssetIntakeFormState(): BackgroundAssetIntakeFormState {
   return {
@@ -122,6 +128,63 @@ export function createBackgroundAssetIntakeAuditEvent(input: {
       moderationState: input.asset.moderationState,
       storage: input.asset.storage,
       source: input.asset.source,
+    },
+    createdAt: input.nowIso,
+  })
+}
+
+export function createReviewedBackgroundAssetRecord(input: {
+  actorUserId: string
+  asset: CloudBackgroundAssetRecord
+  decision: BackgroundAssetReviewDecision
+  nowIso: string
+  reviewNote: string
+}): CloudBackgroundAssetRecord {
+  const reviewNote = input.reviewNote.trim()
+
+  if (!reviewNote) {
+    throw new Error('A review note is required before changing asset moderation.')
+  }
+
+  if (input.asset.moderationState !== 'review_pending') {
+    throw new Error('Only review-pending background assets can be reviewed.')
+  }
+
+  return {
+    ...input.asset,
+    moderationState: input.decision,
+    reviewedByUserId: input.actorUserId,
+    reviewNote,
+    updatedAt: input.nowIso,
+  }
+}
+
+export function createBackgroundAssetReviewAuditEvent(input: {
+  actorUserId: string
+  before: CloudBackgroundAssetRecord
+  after: CloudBackgroundAssetRecord
+  nowIso: string
+}) {
+  return createAuditEvent({
+    actorUserId: input.actorUserId,
+    kind: 'moderation_state_changed',
+    target: {
+      type: 'admin_record',
+      id: input.after.id,
+    },
+    reason: input.after.reviewNote ?? 'Reviewed background asset metadata.',
+    before: {
+      recordType: 'background_asset',
+      id: input.before.id,
+      title: input.before.title,
+      moderationState: input.before.moderationState ?? 'review_pending',
+    },
+    after: {
+      recordType: 'background_asset',
+      id: input.after.id,
+      title: input.after.title,
+      moderationState: input.after.moderationState,
+      reviewedByUserId: input.after.reviewedByUserId,
     },
     createdAt: input.nowIso,
   })

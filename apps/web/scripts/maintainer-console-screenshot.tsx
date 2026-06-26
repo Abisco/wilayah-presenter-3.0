@@ -185,6 +185,12 @@ function createProps(): MaintainerConsoleViewProps {
       ],
     },
     backgroundAssetForm: createEmptyBackgroundAssetIntakeFormState(),
+    backgroundAssetReviewNotes: {
+      'background-asset-dua-soft-pattern': 'Readable with dark overlay.',
+    },
+    backgroundAssetReviewSubmissionState: {
+      status: 'idle',
+    },
     backgroundAssetSubmissionState: {
       status: 'idle',
     },
@@ -283,6 +289,8 @@ function createProps(): MaintainerConsoleViewProps {
       },
     ],
     onBackgroundAssetFormChange() {},
+    onBackgroundAssetReview() {},
+    onBackgroundAssetReviewNoteChange() {},
     onBackgroundAssetSubmit() {},
     onFiltersChange() {},
     onRefresh() {},
