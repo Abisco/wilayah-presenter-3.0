@@ -243,13 +243,15 @@ export function getBoundedTextFit(
 
   const visibleLines = getVisibleLines(frame.blocks, display)
   const profile = layoutTextFitProfiles[frame.look.kind]
-  const density = getVisibleTextDensity(visibleLines)
   const hasSourceLanguage = visibleLines.arabic.length > 0
   const hasReadableLanguage =
     visibleLines.announcements.length +
       visibleLines.primary.length +
       visibleLines.translations.length >
     0
+  const density =
+    getVisibleTextDensity(visibleLines) +
+    getLanguageLayerGapDensity(display, hasSourceLanguage, hasReadableLanguage)
   const languageMode =
     hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
   const preferredScale = getPreferredLayoutScale(density, profile)
@@ -322,6 +324,26 @@ function getVisibleTextDensity(lines: VisibleOutputLines): number {
     lines.instructions.length
 
   return textDensity + Math.max(0, lineCount - 2) * 72
+}
+
+function getLanguageLayerGapDensity(
+  display: PresenterDisplaySettings,
+  hasSourceLanguage: boolean,
+  hasReadableLanguage: boolean,
+): number {
+  if (!hasSourceLanguage || !hasReadableLanguage) {
+    return 0
+  }
+
+  if (display.languageLayerGap === 'wide') {
+    return 44
+  }
+
+  if (display.languageLayerGap === 'very-wide') {
+    return 88
+  }
+
+  return 0
 }
 
 function getPreferredLayoutScale(

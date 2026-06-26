@@ -37,6 +37,7 @@ describe('presenter session persistence', () => {
           metadataTextColor: '#cccccc',
           textPlacementScope: 'both',
           textPlacementZone: 'camera-safe-lower-right',
+          languageLayerGap: 'very-wide',
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
@@ -83,6 +84,7 @@ describe('presenter session persistence', () => {
           translationTextColor: '#f6e7bc',
           textPlacementScope: 'not-real',
           textPlacementZone: 'not-real',
+          languageLayerGap: 'not-real',
         },
       },
     })
@@ -98,6 +100,7 @@ describe('presenter session persistence', () => {
     expect(state.display.translationTextColor).toBe('#f6e7bc')
     expect(state.display.textPlacementScope).toBe('translation')
     expect(state.display.textPlacementZone).toBe('auto')
+    expect(state.display.languageLayerGap).toBe('normal')
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
 

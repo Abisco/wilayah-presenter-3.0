@@ -282,6 +282,7 @@ describe('presenter session state', () => {
       metadataTextColor: '#cccccc',
       textPlacementScope: 'both',
       textPlacementZone: 'camera-safe-lower-right',
+      languageLayerGap: 'very-wide',
     })
 
     expect(state.display).toMatchObject({
@@ -294,6 +295,7 @@ describe('presenter session state', () => {
       metadataTextColor: '#cccccc',
       textPlacementScope: 'both',
       textPlacementZone: 'camera-safe-lower-right',
+      languageLayerGap: 'very-wide',
       minimumAutoResizeFontSize: 12,
       showArabic: true,
       showTranslation: true,

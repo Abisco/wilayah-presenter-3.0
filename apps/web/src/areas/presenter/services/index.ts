@@ -99,6 +99,7 @@ export type {
   PresenterSearchResult,
 } from './presenter-search'
 export type {
+  LanguageLayerGap,
   PresenterTextPlacementZone,
   PresenterDisplaySettings,
   PresenterMode,
