@@ -15,6 +15,7 @@ import {
   sourceKinds,
 } from '@wilayah/domain'
 import { Button, Panel } from '@wilayah/ui/components'
+import { cn } from '@wilayah/ui/lib/cn'
 import {
   Database,
   Image,
@@ -22,6 +23,8 @@ import {
   PackageSearch,
   RefreshCw,
   Search,
+  SlidersHorizontal,
+  Sparkles,
   Upload,
 } from 'lucide-react'
 
@@ -56,13 +59,17 @@ import {
   isPersistableBackgroundAssetSrc,
 } from '../services/background-asset-intake'
 import {
+  applyBackgroundAssetRuleSuggestion,
   backgroundAssetRuleTargetTypeOptions,
   createBackgroundAssetRuleAuditEvent,
   createBackgroundAssetRuleRecordFromForm,
   createEmptyBackgroundAssetRuleFormState,
+  filterApprovedBackgroundAssetsForRuleSearch,
   formatBackgroundAssetRuleTarget,
+  getBackgroundAssetRuleSuggestionsForAsset,
   isBackgroundAssetRuleFormReady,
   type BackgroundAssetRuleFormState,
+  type BackgroundAssetRuleSuggestion,
   type BackgroundAssetRuleTargetType,
 } from '../services/background-asset-rules'
 import type { BackgroundAssetUploadRepository } from '../services/background-asset-upload-repository'
@@ -1721,6 +1728,53 @@ function getBackgroundAssetIntakeReadinessMessage(
   return 'Title, image URL, source label, license, and one output look are required.'
 }
 
+const backgroundAssetRenderingPresetOptions = [
+  {
+    description: 'Dark overlay for full-screen presentation.',
+    id: 'full-screen-safe',
+    label: 'Full screen safe',
+    patch: {
+      allowedOutputLooks: ['full'],
+      minContrastRatio: '4.5',
+      recommendedOverlay: 'dark',
+      recommendedOverlayOpacity: '0.45',
+    },
+  },
+  {
+    description: 'Stronger panel treatment for full and lower-third output.',
+    id: 'lower-third-safe',
+    label: 'Lower-third safe',
+    patch: {
+      allowedOutputLooks: ['full', 'lower-third'],
+      minContrastRatio: '4.5',
+      recommendedOverlay: 'solid-panel',
+      recommendedOverlayOpacity: '0.62',
+    },
+  },
+  {
+    description: 'Light treatment for alerts and simple notices.',
+    id: 'light-announcement',
+    label: 'Light announcement',
+    patch: {
+      allowedOutputLooks: ['full'],
+      minContrastRatio: '4.5',
+      recommendedOverlay: 'light',
+      recommendedOverlayOpacity: '0.3',
+    },
+  },
+] as const satisfies readonly {
+  description: string
+  id: string
+  label: string
+  patch: Pick<
+    BackgroundAssetIntakeFormState,
+    | 'allowedOutputLooks'
+    | 'minContrastRatio'
+    | 'recommendedOverlay'
+    | 'recommendedOverlayOpacity'
+  >
+}[]
+
 function BackgroundAssetIntakeForm({
   form,
   onChange,
@@ -1764,116 +1818,39 @@ function BackgroundAssetIntakeForm({
           </p>
         ) : null}
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 rounded-compact border border-line bg-soft p-3">
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold">Title</span>
+              <input
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                onChange={(event) => onChange({ ...form, title: event.target.value })}
+                placeholder="Ashura dome"
+                title="A short name admins can recognize in the review queue."
+                value={form.title}
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold">Image URL</span>
+              <input
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                onChange={(event) =>
+                  onChange({
+                    ...form,
+                    processedUploadStatus: 'none',
+                    processedUploadVariants: [],
+                    src: event.target.value,
+                  })
+                }
+                placeholder="https://..."
+                title="Public image URL to preview and store as background metadata."
+                type="url"
+                value={form.src}
+              />
+            </label>
+          </div>
           <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Title</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) => onChange({ ...form, title: event.target.value })}
-              placeholder="Ashura dome"
-              title="A short name admins can recognize in the review queue."
-              value={form.title}
-            />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Image URL</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) =>
-                onChange({
-                  ...form,
-                  processedUploadStatus: 'none',
-                  processedUploadVariants: [],
-                  src: event.target.value,
-                })
-              }
-              placeholder="https://..."
-              title="Public image URL to preview and store as background metadata."
-              type="url"
-              value={form.src}
-            />
-          </label>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Source label</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) => onChange({ ...form, sourceLabel: event.target.value })}
-              placeholder="Local photographer"
-              title="Who or what supplied this image."
-              value={form.sourceLabel}
-            />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">License</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) => onChange({ ...form, license: event.target.value })}
-              placeholder="Used with permission"
-              title="The license or permission basis for this image."
-              value={form.license}
-            />
-          </label>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Source URL</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) => onChange({ ...form, sourceUrl: event.target.value })}
-              placeholder="https://..."
-              title="Optional URL for provenance or license review."
-              type="url"
-              value={form.sourceUrl}
-            />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Credit</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) => onChange({ ...form, credit: event.target.value })}
-              placeholder="Photo by..."
-              title="Optional public credit text."
-              value={form.credit}
-            />
-          </label>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-3">
-          <FilterSelect
-            label="Storage"
-            onChange={(storage) =>
-              onChange({
-                ...form,
-                storage: storage as BackgroundAssetIntakeFormState['storage'],
-                ...(storage === form.storage
-                  ? {}
-                  : {
-                      processedUploadStatus: 'none',
-                      processedUploadVariants: [],
-                    }),
-              })
-            }
-            options={backgroundAssetIntakeStorageOptions}
-            value={form.storage}
-          />
-          <FilterSelect
-            label="Overlay"
-            onChange={(recommendedOverlay) =>
-              onChange({
-                ...form,
-                recommendedOverlay:
-                  recommendedOverlay as BackgroundAssetIntakeFormState['recommendedOverlay'],
-              })
-            }
-            options={backgroundAssetIntakeOverlayOptions}
-            value={form.recommendedOverlay}
-          />
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Tags</span>
+            <span className="text-sm font-semibold">Search tags</span>
             <input
               className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
               onChange={(event) => onChange({ ...form, tags: event.target.value })}
@@ -1884,62 +1861,190 @@ function BackgroundAssetIntakeForm({
           </label>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Minimum contrast</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              inputMode="decimal"
-              onChange={(event) =>
-                onChange({ ...form, minContrastRatio: event.target.value })
-              }
-              placeholder="4.5"
-              title="Minimum text contrast ratio expected over this background."
-              value={form.minContrastRatio}
-            />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Overlay opacity</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              inputMode="decimal"
-              onChange={(event) =>
-                onChange({ ...form, recommendedOverlayOpacity: event.target.value })
-              }
-              placeholder="0.45"
-              title="Suggested overlay opacity from 0 to 1."
-              value={form.recommendedOverlayOpacity}
-            />
-          </label>
+        <div className="grid gap-3 rounded-compact border border-line bg-surface p-3">
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold">Source label</span>
+              <input
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                onChange={(event) =>
+                  onChange({ ...form, sourceLabel: event.target.value })
+                }
+                placeholder="Local photographer"
+                title="Who or what supplied this image."
+                value={form.sourceLabel}
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold">License</span>
+              <input
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                onChange={(event) => onChange({ ...form, license: event.target.value })}
+                placeholder="Used with permission"
+                title="The license or permission basis for this image."
+                value={form.license}
+              />
+            </label>
+          </div>
+
+          <details className="rounded-compact border border-line bg-soft p-3">
+            <summary className="cursor-pointer text-sm font-bold marker:text-muted">
+              Optional source details
+            </summary>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <label className="grid gap-1.5">
+                <span className="text-sm font-semibold">Source URL</span>
+                <input
+                  className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                  onChange={(event) =>
+                    onChange({ ...form, sourceUrl: event.target.value })
+                  }
+                  placeholder="https://..."
+                  title="Optional URL for provenance or license review."
+                  type="url"
+                  value={form.sourceUrl}
+                />
+              </label>
+              <label className="grid gap-1.5">
+                <span className="text-sm font-semibold">Credit</span>
+                <input
+                  className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                  onChange={(event) => onChange({ ...form, credit: event.target.value })}
+                  placeholder="Photo by..."
+                  title="Optional public credit text."
+                  value={form.credit}
+                />
+              </label>
+            </div>
+          </details>
         </div>
 
-        <fieldset className="grid gap-2">
-          <legend className="text-sm font-semibold">Allowed looks</legend>
-          <div className="flex flex-wrap gap-3">
-            {backgroundAssetIntakeOutputLookOptions.map((look) => (
-              <label
-                className="flex items-center gap-2 text-sm font-semibold text-muted"
-                key={look}
+        <div className="grid gap-2 rounded-compact border border-line bg-soft p-3">
+          <div className="flex items-center gap-2">
+            <Sparkles aria-hidden="true" size={16} />
+            <h4 className="text-sm font-bold">Rendering defaults</h4>
+          </div>
+          <div className="grid gap-2 md:grid-cols-3">
+            {backgroundAssetRenderingPresetOptions.map((preset) => (
+              <button
+                className={cn(
+                  'grid min-h-20 gap-1 rounded-compact border bg-surface p-3 text-left text-sm transition hover:border-saffron/60 hover:bg-saffron/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-saffron',
+                  backgroundAssetRenderingPresetMatchesForm(form, preset.patch)
+                    ? 'border-saffron bg-saffron/10'
+                    : 'border-line',
+                )}
+                key={preset.id}
+                onClick={() => onChange({ ...form, ...preset.patch })}
+                type="button"
               >
-                <input
-                  checked={form.allowedOutputLooks.includes(look)}
-                  className="size-4 accent-saffron"
-                  onChange={() =>
-                    onChange({
-                      ...form,
-                      allowedOutputLooks: toggleBackgroundAssetOutputLook(
-                        form.allowedOutputLooks,
-                        look,
-                      ),
-                    })
-                  }
-                  type="checkbox"
-                />
-                {formatMaintainerOptionLabel(look)}
-              </label>
+                <span className="font-bold">{preset.label}</span>
+                <span className="text-xs text-muted">{preset.description}</span>
+              </button>
             ))}
           </div>
-        </fieldset>
+
+          <details className="rounded-compact border border-line bg-surface p-3">
+            <summary className="cursor-pointer text-sm font-bold marker:text-muted">
+              <span className="inline-flex items-center gap-2">
+                <SlidersHorizontal aria-hidden="true" size={16} />
+                Advanced rendering settings
+              </span>
+            </summary>
+            <div className="mt-3 grid gap-3">
+              <div className="grid gap-3 md:grid-cols-2">
+                <FilterSelect
+                  label="Storage"
+                  onChange={(storage) =>
+                    onChange({
+                      ...form,
+                      storage: storage as BackgroundAssetIntakeFormState['storage'],
+                      ...(storage === form.storage
+                        ? {}
+                        : {
+                            processedUploadStatus: 'none',
+                            processedUploadVariants: [],
+                          }),
+                    })
+                  }
+                  options={backgroundAssetIntakeStorageOptions}
+                  value={form.storage}
+                />
+                <FilterSelect
+                  label="Overlay"
+                  onChange={(recommendedOverlay) =>
+                    onChange({
+                      ...form,
+                      recommendedOverlay:
+                        recommendedOverlay as BackgroundAssetIntakeFormState['recommendedOverlay'],
+                    })
+                  }
+                  options={backgroundAssetIntakeOverlayOptions}
+                  value={form.recommendedOverlay}
+                />
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="grid gap-1.5">
+                  <span className="text-sm font-semibold">Minimum contrast</span>
+                  <input
+                    className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                    inputMode="decimal"
+                    onChange={(event) =>
+                      onChange({ ...form, minContrastRatio: event.target.value })
+                    }
+                    placeholder="4.5"
+                    title="Minimum text contrast ratio expected over this background."
+                    value={form.minContrastRatio}
+                  />
+                </label>
+                <label className="grid gap-1.5">
+                  <span className="text-sm font-semibold">Overlay opacity</span>
+                  <input
+                    className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                    inputMode="decimal"
+                    onChange={(event) =>
+                      onChange({
+                        ...form,
+                        recommendedOverlayOpacity: event.target.value,
+                      })
+                    }
+                    placeholder="0.45"
+                    title="Suggested overlay opacity from 0 to 1."
+                    value={form.recommendedOverlayOpacity}
+                  />
+                </label>
+              </div>
+
+              <fieldset className="grid gap-2">
+                <legend className="text-sm font-semibold">Allowed looks</legend>
+                <div className="flex flex-wrap gap-3">
+                  {backgroundAssetIntakeOutputLookOptions.map((look) => (
+                    <label
+                      className="flex items-center gap-2 text-sm font-semibold text-muted"
+                      key={look}
+                    >
+                      <input
+                        checked={form.allowedOutputLooks.includes(look)}
+                        className="size-4 accent-saffron"
+                        onChange={() =>
+                          onChange({
+                            ...form,
+                            allowedOutputLooks: toggleBackgroundAssetOutputLook(
+                              form.allowedOutputLooks,
+                              look,
+                            ),
+                          })
+                        }
+                        type="checkbox"
+                      />
+                      {formatMaintainerOptionLabel(look)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          </details>
+        </div>
 
         <label className="grid gap-1.5">
           <span className="text-sm font-semibold">Review note</span>
@@ -1978,6 +2083,25 @@ function BackgroundAssetIntakeForm({
   )
 }
 
+function backgroundAssetRenderingPresetMatchesForm(
+  form: BackgroundAssetIntakeFormState,
+  patch: Pick<
+    BackgroundAssetIntakeFormState,
+    | 'allowedOutputLooks'
+    | 'minContrastRatio'
+    | 'recommendedOverlay'
+    | 'recommendedOverlayOpacity'
+  >,
+): boolean {
+  return (
+    form.minContrastRatio === patch.minContrastRatio &&
+    form.recommendedOverlay === patch.recommendedOverlay &&
+    form.recommendedOverlayOpacity === patch.recommendedOverlayOpacity &&
+    form.allowedOutputLooks.length === patch.allowedOutputLooks.length &&
+    patch.allowedOutputLooks.every((look) => form.allowedOutputLooks.includes(look))
+  )
+}
+
 function BackgroundAssetRuleForm({
   assets,
   form,
@@ -1991,8 +2115,28 @@ function BackgroundAssetRuleForm({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   submissionState: BackgroundAssetRuleSubmissionState
 }) {
-  const approvedAssets = assets.filter(
-    (asset) => asset.moderationState === 'approved_public',
+  const [assetSearchTerm, setAssetSearchTerm] = useState('')
+  const approvedAssets = useMemo(
+    () => filterApprovedBackgroundAssetsForRuleSearch({ assets, term: '' }),
+    [assets],
+  )
+  const searchedAssets = useMemo(
+    () =>
+      filterApprovedBackgroundAssetsForRuleSearch({
+        assets,
+        term: assetSearchTerm,
+      }),
+    [assets, assetSearchTerm],
+  )
+  const selectedAsset =
+    approvedAssets.find((asset) => asset.id === form.assetId) ?? null
+  const assetOptions =
+    selectedAsset && !searchedAssets.some((asset) => asset.id === selectedAsset.id)
+      ? [selectedAsset, ...searchedAssets]
+      : searchedAssets
+  const suggestions = getBackgroundAssetRuleSuggestionsForAsset(selectedAsset)
+  const selectedSuggestion = suggestions.find((suggestion) =>
+    backgroundAssetRuleSuggestionMatchesForm(suggestion, form),
   )
   const targetValueOptions = getBackgroundAssetRuleTargetValueOptions(form.targetType)
   const needsTargetValue = form.targetType !== 'global'
@@ -2000,6 +2144,30 @@ function BackgroundAssetRuleForm({
     approvedAssets.length > 0 &&
     isBackgroundAssetRuleFormReady(form) &&
     submissionState.status !== 'submitting'
+
+  function handleAssetChange(assetId: string): void {
+    const nextAsset = approvedAssets.find((asset) => asset.id === assetId) ?? null
+    const [defaultSuggestion] = getBackgroundAssetRuleSuggestionsForAsset(nextAsset)
+
+    onChange(
+      defaultSuggestion
+        ? applyBackgroundAssetRuleSuggestion(
+            {
+              ...form,
+              assetId,
+            },
+            defaultSuggestion,
+          )
+        : {
+            ...form,
+            assetId,
+          },
+    )
+  }
+
+  function handleSuggestionApply(suggestion: BackgroundAssetRuleSuggestion): void {
+    onChange(applyBackgroundAssetRuleSuggestion(form, suggestion))
+  }
 
   return (
     <details
@@ -2020,82 +2188,169 @@ function BackgroundAssetRuleForm({
       </summary>
 
       <form className="mt-3 grid gap-3" onSubmit={onSubmit}>
-        <div className="grid gap-3 md:grid-cols-2">
-          <FormSelect
-            label="Asset"
-            onChange={(assetId) => onChange({ ...form, assetId })}
-            options={approvedAssets.map((asset) => ({
-              label: asset.title,
-              value: asset.id,
-            }))}
-            placeholder="Choose approved asset"
-            value={form.assetId}
-          />
-          <FormSelect
-            label="Apply when"
-            onChange={(targetType) =>
-              onChange({
-                ...form,
-                targetType: targetType as BackgroundAssetRuleTargetType,
-                targetValue: '',
-              })
-            }
-            options={backgroundAssetRuleTargetTypeOptions.map((targetType) => ({
-              label: formatMaintainerOptionLabel(targetType),
-              value: targetType,
-            }))}
-            placeholder="Choose rule scope"
-            value={form.targetType}
-          />
+        <div className="grid gap-3 rounded-compact border border-line bg-soft p-3">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)]">
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold">Search approved assets</span>
+              <span className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                  size={16}
+                />
+                <input
+                  className="h-11 w-full rounded-compact border border-line bg-surface px-3 pl-9 text-base"
+                  onChange={(event) => setAssetSearchTerm(event.target.value)}
+                  placeholder="ashura, quran, dome"
+                  title="Filter approved backgrounds by title, source, or tag."
+                  value={assetSearchTerm}
+                />
+              </span>
+            </label>
+            <FormSelect
+              label="Approved asset"
+              onChange={handleAssetChange}
+              options={assetOptions.map((asset) => ({
+                label: asset.title,
+                value: asset.id,
+              }))}
+              placeholder={
+                approvedAssets.length > 0
+                  ? 'Choose approved asset'
+                  : 'No approved assets yet'
+              }
+              value={form.assetId}
+            />
+          </div>
+
+          <p className="text-xs font-semibold text-muted">
+            {searchedAssets.length} of {approvedAssets.length} approved assets match.
+          </p>
+
+          {selectedAsset ? (
+            <SelectedBackgroundAssetSummary asset={selectedAsset} />
+          ) : (
+            <p className="rounded-compact border border-line bg-surface p-3 text-sm text-muted">
+              Choose an approved asset to see suggested recommendation rules.
+            </p>
+          )}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          {needsTargetValue && targetValueOptions ? (
-            <FormSelect
-              label="Matching value"
-              onChange={(targetValue) => onChange({ ...form, targetValue })}
-              options={targetValueOptions.map((targetValue) => ({
-                label: formatMaintainerOptionLabel(targetValue),
-                value: targetValue,
-              }))}
-              placeholder="Choose matching value"
-              value={form.targetValue}
-            />
-          ) : needsTargetValue ? (
-            <label className="grid gap-1.5">
-              <span className="text-sm font-semibold">Matching value</span>
-              <input
-                className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-                onChange={(event) =>
-                  onChange({ ...form, targetValue: event.target.value })
+        {selectedAsset ? (
+          <div className="grid gap-2 rounded-compact border border-line bg-surface p-3">
+            <div className="flex items-center gap-2">
+              <Sparkles aria-hidden="true" size={16} />
+              <h4 className="text-sm font-bold">Suggested mappings</h4>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+              {suggestions.map((suggestion) => (
+                <button
+                  className={cn(
+                    'grid min-h-28 gap-1 rounded-compact border bg-soft p-3 text-left text-sm transition hover:border-saffron/60 hover:bg-saffron/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-saffron',
+                    backgroundAssetRuleSuggestionMatchesForm(suggestion, form)
+                      ? 'border-saffron bg-saffron/10'
+                      : 'border-line',
+                  )}
+                  key={suggestion.id}
+                  onClick={() => handleSuggestionApply(suggestion)}
+                  type="button"
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="font-bold">{suggestion.label}</span>
+                    <span className="rounded-compact border border-line bg-surface px-1.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-muted">
+                      {formatMaintainerOptionLabel(suggestion.confidence)}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold text-muted">
+                    {formatMaintainerOptionLabel(suggestion.targetType)}
+                  </span>
+                  <span className="text-xs text-muted">{suggestion.description}</span>
+                </button>
+              ))}
+            </div>
+            {selectedSuggestion ? (
+              <p className="rounded-compact border border-green/30 bg-green/10 p-2 text-xs font-semibold text-green">
+                Current mapping: {selectedSuggestion.label} - priority{' '}
+                {form.priority || '0'}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <details className="rounded-compact border border-line bg-surface p-3">
+          <summary className="cursor-pointer text-sm font-bold marker:text-muted">
+            <span className="inline-flex items-center gap-2">
+              <SlidersHorizontal aria-hidden="true" size={16} />
+              Fine-tune manually
+            </span>
+          </summary>
+          <div className="mt-3 grid gap-3">
+            <div className="grid gap-3 md:grid-cols-2">
+              <FormSelect
+                label="Apply when"
+                onChange={(targetType) =>
+                  onChange({
+                    ...form,
+                    targetType: targetType as BackgroundAssetRuleTargetType,
+                    targetValue: '',
+                  })
                 }
-                placeholder={
-                  form.targetType === 'work'
-                    ? 'ziyarat:ashura'
-                    : 'template-tag:karbala-ashura'
-                }
-                title="Use the work ID or tag ID this rule should match."
+                options={backgroundAssetRuleTargetTypeOptions.map((targetType) => ({
+                  label: formatMaintainerOptionLabel(targetType),
+                  value: targetType,
+                }))}
+                placeholder="Choose rule scope"
+                value={form.targetType}
+              />
+              <label className="grid gap-1.5">
+                <span className="text-sm font-semibold">Priority</span>
+                <input
+                  className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                  inputMode="numeric"
+                  onChange={(event) =>
+                    onChange({ ...form, priority: event.target.value })
+                  }
+                  placeholder="10"
+                  title="Higher priority wins when more than one rule matches."
+                  value={form.priority}
+                />
+              </label>
+            </div>
+
+            {needsTargetValue && targetValueOptions ? (
+              <FormSelect
+                label="Matching value"
+                onChange={(targetValue) => onChange({ ...form, targetValue })}
+                options={targetValueOptions.map((targetValue) => ({
+                  label: formatMaintainerOptionLabel(targetValue),
+                  value: targetValue,
+                }))}
+                placeholder="Choose matching value"
                 value={form.targetValue}
               />
-            </label>
-          ) : (
-            <div aria-hidden="true" />
-          )}
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Priority</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              inputMode="numeric"
-              onChange={(event) => onChange({ ...form, priority: event.target.value })}
-              placeholder="10"
-              title="Higher priority wins when more than one rule matches."
-              value={form.priority}
-            />
-          </label>
-        </div>
+            ) : needsTargetValue ? (
+              <label className="grid gap-1.5">
+                <span className="text-sm font-semibold">Matching value</span>
+                <input
+                  className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                  onChange={(event) =>
+                    onChange({ ...form, targetValue: event.target.value })
+                  }
+                  placeholder={
+                    form.targetType === 'work'
+                      ? 'ziyarat:ashura'
+                      : 'template-tag:karbala-ashura'
+                  }
+                  title="Use the work ID or tag ID this rule should match."
+                  value={form.targetValue}
+                />
+              </label>
+            ) : null}
+          </div>
+        </details>
 
         <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Reason</span>
+          <span className="text-sm font-semibold">Admin note</span>
           <textarea
             className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-base"
             onChange={(event) => onChange({ ...form, reason: event.target.value })}
@@ -2136,6 +2391,63 @@ function BackgroundAssetRuleForm({
         </div>
       </form>
     </details>
+  )
+}
+
+function SelectedBackgroundAssetSummary({
+  asset,
+}: {
+  asset: CloudBackgroundAssetRecord
+}) {
+  return (
+    <div className="grid gap-3 rounded-compact border border-line bg-surface p-3 md:grid-cols-[10rem_minmax(0,1fr)]">
+      <div
+        aria-label={`${asset.title} preview`}
+        className="aspect-video rounded-compact border border-line bg-soft bg-cover bg-center"
+        role="img"
+        style={{ backgroundImage: `url(${JSON.stringify(asset.src)})` }}
+      />
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-bold">{asset.title}</h4>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              {asset.source.label}
+            </p>
+          </div>
+          <span className="rounded-compact border border-line bg-soft px-2 py-1 text-xs font-semibold text-muted">
+            {formatMaintainerOptionLabel(asset.recommendedOverlay)}
+          </span>
+        </div>
+        {asset.tags.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {asset.tags.slice(0, 6).map((tag) => (
+              <span
+                className="rounded-compact bg-soft px-2 py-1 text-xs font-semibold"
+                key={tag.id}
+              >
+                {tag.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {asset.allowedOutputLooks?.length ? (
+          <p className="mt-2 text-xs text-muted">
+            Looks: {asset.allowedOutputLooks.map(formatMaintainerOptionLabel).join(', ')}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function backgroundAssetRuleSuggestionMatchesForm(
+  suggestion: BackgroundAssetRuleSuggestion,
+  form: BackgroundAssetRuleFormState,
+): boolean {
+  return (
+    suggestion.targetType === form.targetType &&
+    suggestion.targetValue === form.targetValue
   )
 }
 

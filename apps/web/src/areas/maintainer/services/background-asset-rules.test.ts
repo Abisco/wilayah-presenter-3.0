@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import type { CloudBackgroundAssetRecord } from '@wilayah/data/browser'
 import {
+  applyBackgroundAssetRuleSuggestion,
   createBackgroundAssetRuleAuditEvent,
   createBackgroundAssetRuleRecordFromForm,
   createEmptyBackgroundAssetRuleFormState,
+  filterApprovedBackgroundAssetsForRuleSearch,
   formatBackgroundAssetRuleTarget,
+  getBackgroundAssetRuleSuggestionsForAsset,
   isBackgroundAssetRuleFormReady,
 } from './background-asset-rules'
 
@@ -131,4 +135,109 @@ describe('background asset recommendation rules', () => {
       createdAt: '2026-06-26T04:00:01.000Z',
     })
   })
+
+  it('searches only approved assets using title, source, and tag metadata', () => {
+    expect(
+      filterApprovedBackgroundAssetsForRuleSearch({
+        assets: [
+          createAsset({
+            id: 'background:uploaded:ashura-dome',
+            moderationState: 'approved_public',
+            sourceLabel: 'Community media library',
+            tags: [{ id: 'template-tag:karbala-ashura', label: 'Karbala Ashura' }],
+            title: 'Ashura Dome',
+          }),
+          createAsset({
+            id: 'background:uploaded:pending-quran',
+            moderationState: 'review_pending',
+            tags: [{ id: 'template-tag:quran', label: 'Quran' }],
+            title: 'Quran Pattern',
+          }),
+        ],
+        term: 'community ashura',
+      }).map((asset) => asset.id),
+    ).toEqual(['background:uploaded:ashura-dome'])
+  })
+
+  it('suggests high-confidence mappings from recognizable asset metadata', () => {
+    const suggestions = getBackgroundAssetRuleSuggestionsForAsset(
+      createAsset({
+        tags: [{ id: 'template-tag:karbala-ashura', label: 'Karbala Ashura' }],
+        title: 'Ashura Dome',
+      }),
+    )
+
+    expect(suggestions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          confidence: 'high',
+          label: 'Ziyarat Ashura',
+          priority: '30',
+          targetType: 'work',
+          targetValue: 'ziyarat:ashura',
+        }),
+        expect.objectContaining({
+          label: 'Karbala / Ashura',
+          targetType: 'tag',
+          targetValue: 'template-tag:karbala-ashura',
+        }),
+      ]),
+    )
+  })
+
+  it('applies a suggested mapping to the rule form', () => {
+    const form = {
+      ...createEmptyBackgroundAssetRuleFormState(),
+      assetId: 'background:uploaded:ashura-dome',
+    }
+    const suggestion = getBackgroundAssetRuleSuggestionsForAsset(
+      createAsset({
+        title: 'Ashura Dome',
+      }),
+    )[0]
+
+    expect(suggestion).toBeDefined()
+    if (!suggestion) {
+      throw new Error('Expected Ashura asset to produce a rule suggestion.')
+    }
+
+    expect(applyBackgroundAssetRuleSuggestion(form, suggestion)).toMatchObject({
+      assetId: 'background:uploaded:ashura-dome',
+      priority: '30',
+      reason: 'Recommend Ashura Dome for Ziyarat Ashura programs.',
+      targetType: 'work',
+      targetValue: 'ziyarat:ashura',
+    })
+  })
 })
+
+function createAsset(
+  input: {
+    id?: string
+    moderationState?: CloudBackgroundAssetRecord['moderationState']
+    sourceLabel?: string
+    tags?: readonly { id: string; label: string }[]
+    title?: string
+  } = {},
+): CloudBackgroundAssetRecord {
+  return {
+    id: input.id ?? 'background:uploaded:ashura-dome',
+    title: input.title ?? 'Ashura Dome',
+    kind: 'artwork',
+    storage: 'hosted-static-asset',
+    src: 'https://assets.example.com/ashura-dome.jpg',
+    tags:
+      input.tags?.map((tag) => ({
+        ...tag,
+        category: 'topic',
+      })) ?? [],
+    source: {
+      label: input.sourceLabel ?? 'Local photographer',
+      license: 'Used with permission',
+    },
+    recommendedOverlay: 'dark',
+    moderationState: input.moderationState ?? 'approved_public',
+    createdAt: '2026-06-26T03:00:00.000Z',
+    updatedAt: '2026-06-26T03:00:00.000Z',
+  }
+}
