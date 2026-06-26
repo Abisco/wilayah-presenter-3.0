@@ -21,7 +21,8 @@ export interface PresenterDisplaySettings {
   arabicTextColor: string | null
   translationTextColor: string | null
   metadataTextColor: string | null
-  readableTextPlacement: ReadableTextPlacement
+  textPlacementScope: TextPlacementScope
+  textPlacementZone: PresenterTextPlacementZone
   textFitMode: TextFitMode
   autoResize: boolean
   minimumAutoResizeFontSize: number
@@ -64,19 +65,25 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   arabicTextColor: null,
   translationTextColor: null,
   metadataTextColor: null,
-  readableTextPlacement: 'auto',
+  textPlacementScope: 'translation',
+  textPlacementZone: 'auto',
   textFitMode: 'bounded-autofit',
   autoResize: true,
   minimumAutoResizeFontSize: 12,
 }
 
-export const readableTextPlacementKinds = [
+export const textPlacementScopeKinds = ['translation', 'source', 'both'] as const
+
+export type TextPlacementScope = (typeof textPlacementScopeKinds)[number]
+
+export const presenterTextPlacementZoneKinds = [
   'auto',
   'camera-safe-lower-right',
   'camera-safe-lower-left',
 ] as const satisfies readonly TextLayerPlacementZone[]
 
-export type ReadableTextPlacement = (typeof readableTextPlacementKinds)[number]
+export type PresenterTextPlacementZone =
+  (typeof presenterTextPlacementZoneKinds)[number]
 
 export const emptyPresenterSessionState: PresenterSessionState = {
   mode: 'source-browse',
@@ -325,10 +332,16 @@ export function isOutputLookKind(value: string): value is OutputLookKind {
   return outputLookKinds.includes(value as OutputLookKind)
 }
 
-export function isReadableTextPlacement(
+export function isTextPlacementScope(value: string): value is TextPlacementScope {
+  return textPlacementScopeKinds.includes(value as TextPlacementScope)
+}
+
+export function isPresenterTextPlacementZone(
   value: string,
-): value is ReadableTextPlacement {
-  return readableTextPlacementKinds.includes(value as ReadableTextPlacement)
+): value is PresenterTextPlacementZone {
+  return presenterTextPlacementZoneKinds.includes(
+    value as PresenterTextPlacementZone,
+  )
 }
 
 function getDefaultActiveIndex(queue: readonly PresenterQueueEntry[]): number {

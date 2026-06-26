@@ -3,7 +3,8 @@ import {
   defaultPresenterDisplaySettings,
   isContentKind,
   isOutputLookKind,
-  isReadableTextPlacement,
+  isPresenterTextPlacementZone,
+  isTextPlacementScope,
 } from './presenter-state'
 import type {
   PresenterDisplaySettings,
@@ -133,7 +134,9 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const outputLook = readString(value.outputLook)
   const templateFamilyId = readString(value.templateFamilyId)
   const textFitMode = readString(value.textFitMode)
-  const readableTextPlacement = readString(value.readableTextPlacement)
+  const textPlacementScope = readString(value.textPlacementScope)
+  const textPlacementZone =
+    readString(value.textPlacementZone) ?? readString(value.readableTextPlacement)
 
   return {
     outputLook:
@@ -159,10 +162,14 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     arabicTextColor: readHexColor(value.arabicTextColor),
     translationTextColor: readHexColor(value.translationTextColor),
     metadataTextColor: readHexColor(value.metadataTextColor),
-    readableTextPlacement:
-      readableTextPlacement && isReadableTextPlacement(readableTextPlacement)
-        ? readableTextPlacement
-        : defaultPresenterDisplaySettings.readableTextPlacement,
+    textPlacementScope:
+      textPlacementScope && isTextPlacementScope(textPlacementScope)
+        ? textPlacementScope
+        : defaultPresenterDisplaySettings.textPlacementScope,
+    textPlacementZone:
+      textPlacementZone && isPresenterTextPlacementZone(textPlacementZone)
+        ? textPlacementZone
+        : defaultPresenterDisplaySettings.textPlacementZone,
     textFitMode:
       textFitMode === 'fixed' || textFitMode === 'bounded-autofit'
         ? textFitMode

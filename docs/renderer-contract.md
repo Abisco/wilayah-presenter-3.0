@@ -61,6 +61,8 @@ Lower third is a core layout and must stay first-class.
 
 Layer alignment and camera/PiP-safe text placement are not new output looks.
 They are per-layer placement concerns inside a selected output look.
+Compatibility output looks may remain renderable even when the main operator
+layout picker only shows the distinct layout families.
 
 ## Text Fitting
 

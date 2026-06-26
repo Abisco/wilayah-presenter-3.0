@@ -12,7 +12,6 @@ import {
   builtInBackgroundAssets,
   builtInDisplayTemplateCatalog,
   builtInThemePresets,
-  outputLookKinds,
 } from '@wilayah/domain'
 import type {
   ContentItem,
@@ -85,9 +84,10 @@ import {
 } from './services/presenter-content-search'
 import type {
   PresenterPreviewStripItem,
-  ReadableTextPlacement,
+  PresenterTextPlacementZone,
   PresenterSearchFilter,
   PresenterSearchResult,
+  TextPlacementScope,
 } from './services'
 import {
   buildPresenterPreviewStrip,
@@ -155,13 +155,63 @@ const layoutCopy = {
   },
 } as const
 
-const readableTextPlacementOptions: ReadonlyArray<{
-  label: string
-  value: ReadableTextPlacement
+const displayLayoutKinds = [
+  'full',
+  'lower-third',
+  'transparent-key',
+  'alert-banner',
+] as const satisfies readonly OutputLookKind[]
+
+const textPlacementScopeOptions: ReadonlyArray<{
+  ariaLabel: string
+  meta: string
+  title: string
+  value: TextPlacementScope
 }> = [
-  { label: 'Auto', value: 'auto' },
-  { label: 'Keep lower right clear', value: 'camera-safe-lower-right' },
-  { label: 'Keep lower left clear', value: 'camera-safe-lower-left' },
+  {
+    ariaLabel: 'Apply text placement to English text',
+    meta: 'Text',
+    title: 'English',
+    value: 'translation',
+  },
+  {
+    ariaLabel: 'Apply text placement to Arabic text',
+    meta: 'Source',
+    title: 'Arabic',
+    value: 'source',
+  },
+  {
+    ariaLabel: 'Apply text placement to Arabic and English text',
+    meta: 'All',
+    title: 'Both',
+    value: 'both',
+  },
+]
+
+const textPlacementZoneOptions: ReadonlyArray<{
+  ariaLabel: string
+  meta: string
+  title: string
+  value: PresenterTextPlacementZone
+}> = [
+  {
+    ariaLabel: 'Use automatic text placement',
+    meta: 'Normal',
+    title: 'Auto',
+    value: 'auto',
+  },
+  {
+    ariaLabel: 'Keep the lower right corner clear',
+    meta: 'PiP',
+    title: 'Lower right',
+    value: 'camera-safe-lower-right',
+  },
+  {
+    ariaLabel: 'Keep the lower left corner clear',
+    meta: 'PiP',
+    title: 'Lower left',
+    value: 'camera-safe-lower-left',
+  },
 ]
 
 const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, theme]))
@@ -2102,9 +2152,10 @@ function DisplaySettingsPanel({
       <section>
         <h2 className="text-sm font-bold">Layout</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {outputLookKinds.map((kind) => (
-            <LayoutOptionButton
+          {displayLayoutKinds.map((kind) => (
+            <DisplayOptionButton
               active={kind === display.outputLook}
+              ariaLabel={`Use ${layoutCopy[kind].title} layout`}
               key={kind}
               meta={
                 defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'
@@ -2114,26 +2165,46 @@ function DisplaySettingsPanel({
             />
           ))}
         </div>
-        <label className="mt-3 grid gap-1.5 text-sm font-bold">
-          <span className="text-xs uppercase tracking-[0.1em] text-muted">
-            Readable text
-          </span>
-          <select
-            className="h-10 rounded-compact border border-line bg-surface px-3 text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-            onChange={(event) =>
-              presenter.setDisplay({
-                readableTextPlacement: event.target.value as ReadableTextPlacement,
-              })
-            }
-            value={display.readableTextPlacement}
-          >
-            {readableTextPlacementOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mt-3 grid gap-3">
+          <div className="grid gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              Apply placement to
+            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {textPlacementScopeOptions.map((option) => (
+                <DisplayOptionButton
+                  active={option.value === display.textPlacementScope}
+                  ariaLabel={option.ariaLabel}
+                  key={option.value}
+                  meta={option.meta}
+                  onClick={() =>
+                    presenter.setDisplay({ textPlacementScope: option.value })
+                  }
+                  title={option.title}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              Keep clear
+            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {textPlacementZoneOptions.map((option) => (
+                <DisplayOptionButton
+                  active={option.value === display.textPlacementZone}
+                  ariaLabel={option.ariaLabel}
+                  key={option.value}
+                  meta={option.meta}
+                  onClick={() =>
+                    presenter.setDisplay({ textPlacementZone: option.value })
+                  }
+                  title={option.title}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="rounded-panel border border-line bg-surface p-3">
@@ -2202,20 +2273,22 @@ function DisplaySettingsPanel({
   )
 }
 
-function LayoutOptionButton({
+function DisplayOptionButton({
   active,
+  ariaLabel,
   meta,
   onClick,
   title,
 }: {
   active: boolean
+  ariaLabel: string
   meta: string
   onClick: () => void
   title: string
 }) {
   return (
     <button
-      aria-label={`Use ${title} layout`}
+      aria-label={ariaLabel}
       aria-pressed={active}
       className={[
         'flex h-10 cursor-pointer items-center justify-between gap-3 rounded-compact border px-3 text-left text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',

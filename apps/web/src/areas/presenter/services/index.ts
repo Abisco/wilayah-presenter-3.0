@@ -99,10 +99,11 @@ export type {
   PresenterSearchResult,
 } from './presenter-search'
 export type {
+  PresenterTextPlacementZone,
   PresenterDisplaySettings,
   PresenterMode,
   PresenterQueueEntry,
-  ReadableTextPlacement,
   PresenterSessionState,
   PresenterSourceNavigation,
+  TextPlacementScope,
 } from './presenter-state'

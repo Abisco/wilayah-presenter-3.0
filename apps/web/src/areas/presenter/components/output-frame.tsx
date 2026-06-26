@@ -12,7 +12,7 @@ import {
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type { PresenterDisplaySettings } from '../services'
+import type { PresenterDisplaySettings, TextPlacementScope } from '../services'
 import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
 
@@ -448,7 +448,7 @@ function resolveLayerPlacement(
   layer: TemplateLayer,
 ): { align: TextLayerAlignment; zone: TextLayerPlacementZone } {
   const layerStyle = template?.variant.layerStyles[layer]
-  const displayOverride = getDisplayReadableLayerPlacement(display, layer)
+  const displayOverride = getDisplayLayerPlacement(display, layer)
   const zone = displayOverride?.zone ?? layerStyle?.placementZone ?? 'auto'
   const align =
     displayOverride?.align ??
@@ -458,26 +458,39 @@ function resolveLayerPlacement(
   return { align, zone }
 }
 
-function getDisplayReadableLayerPlacement(
+function getDisplayLayerPlacement(
   display: PresenterDisplaySettings,
   layer: TemplateLayer,
 ): { align: TextLayerAlignment; zone: TextLayerPlacementZone } | null {
-  if (!isReadablePlacementLayer(layer)) {
+  if (
+    display.textPlacementZone === 'auto' ||
+    !isLayerInTextPlacementScope(layer, display.textPlacementScope)
+  ) {
     return null
   }
 
-  if (display.readableTextPlacement === 'camera-safe-lower-right') {
-    return { align: 'left', zone: 'camera-safe-lower-right' }
+  return {
+    align: getDefaultAlignmentForPlacementZone(display.textPlacementZone),
+    zone: display.textPlacementZone,
   }
-
-  if (display.readableTextPlacement === 'camera-safe-lower-left') {
-    return { align: 'right', zone: 'camera-safe-lower-left' }
-  }
-
-  return null
 }
 
-function isReadablePlacementLayer(layer: TemplateLayer): boolean {
+function isLayerInTextPlacementScope(
+  layer: TemplateLayer,
+  scope: TextPlacementScope,
+): boolean {
+  if (scope === 'source') {
+    return layer === 'source'
+  }
+
+  if (scope === 'translation') {
+    return isTranslationPlacementLayer(layer)
+  }
+
+  return layer === 'source' || isTranslationPlacementLayer(layer)
+}
+
+function isTranslationPlacementLayer(layer: TemplateLayer): boolean {
   return (
     layer === 'primary' ||
     layer === 'translation' ||

@@ -237,7 +237,8 @@ be able to override the template for the current session.
 Alignment and camera/PiP-safe positioning should not multiply output looks. Keep
 `full`, `lower-third`, and keyable output as broad canvas or broadcast modes;
 move layer-specific left/right decisions into template layer styles or
-session-level display overrides.
+session-level display overrides. Compatibility variants can remain renderable
+without being promoted as primary operator layout choices.
 
 Layout changes should resolve to a compatible variant in the selected family or
 fall back to a known-safe built-in variant. The renderer must not blindly
