@@ -5,6 +5,7 @@ export {
   createFeedbackReport,
   createFeedbackService,
   createLocalFeedbackProvider,
+  createNotifyingFeedbackProvider,
   feedbackLocalStorageKey,
   readLocalFeedbackReports,
   validateFeedbackReportInput,
@@ -13,6 +14,7 @@ export type {
   FeedbackAppContext,
   FeedbackAppSurface,
   FeedbackFieldErrors,
+  FeedbackNotificationProvider,
   FeedbackProvider,
   FeedbackReport,
   FeedbackReportInput,
@@ -22,6 +24,14 @@ export type {
   FeedbackSubmissionReceipt,
   FeedbackValidationResult,
 } from './feedback-service'
+export {
+  createBrowserFeedbackNotificationProvider,
+  createHttpFeedbackNotificationProvider,
+} from './feedback-notification-provider'
+export type {
+  FeedbackNotificationRequest,
+  FeedbackNotificationSetupResult,
+} from './feedback-notification-provider'
 export {
   createBrowserCloudFeedbackProvider,
   createSupabaseFeedbackProvider,

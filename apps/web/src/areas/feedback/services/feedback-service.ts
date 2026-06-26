@@ -64,6 +64,10 @@ export interface FeedbackProvider {
   submit(report: FeedbackReport): Promise<FeedbackSubmissionReceipt>
 }
 
+export interface FeedbackNotificationProvider {
+  notify(report: FeedbackReport, receipt: FeedbackSubmissionReceipt): Promise<void>
+}
+
 export interface FeedbackService {
   submit(
     input: FeedbackReportInput,
@@ -120,6 +124,28 @@ export function createFallbackFeedbackProvider({
           note: 'Saved locally because cloud feedback delivery is unavailable. Presenting is unaffected.',
         }
       }
+    },
+  }
+}
+
+export function createNotifyingFeedbackProvider({
+  notifications,
+  provider,
+}: {
+  notifications: FeedbackNotificationProvider
+  provider: FeedbackProvider
+}): FeedbackProvider {
+  return {
+    async submit(report) {
+      const receipt = await provider.submit(report)
+
+      try {
+        await notifications.notify(report, receipt)
+      } catch {
+        // Feedback persistence is the durable path. Email is a best-effort alert.
+      }
+
+      return receipt
     },
   }
 }

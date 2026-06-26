@@ -7,6 +7,7 @@ import {
   createFeedbackReport,
   createFeedbackService,
   createLocalFeedbackProvider,
+  createNotifyingFeedbackProvider,
   feedbackLocalStorageKey,
   readLocalFeedbackReports,
   validateFeedbackReportInput,
@@ -109,6 +110,50 @@ describe('feedback service', () => {
       delivery: 'local',
       reportId: result.report.id,
       note: 'Saved locally because cloud feedback delivery is unavailable. Presenting is unaffected.',
+    })
+    expect(readLocalFeedbackReports(storage)).toEqual([result.report])
+  })
+
+  it('notifies after feedback is persisted', async () => {
+    const storage = createMemoryStorage()
+    const notifiedReports: string[] = []
+    const service = createFeedbackService(
+      createNotifyingFeedbackProvider({
+        notifications: {
+          notify(report, receipt) {
+            notifiedReports.push(`${receipt.delivery}:${report.id}`)
+
+            return Promise.resolve()
+          },
+        },
+        provider: createLocalFeedbackProvider(storage),
+      }),
+    )
+
+    const result = await service.submit(validInput, context)
+
+    expect(readLocalFeedbackReports(storage)).toEqual([result.report])
+    expect(notifiedReports).toEqual([`local:${result.report.id}`])
+  })
+
+  it('keeps the feedback receipt when notification delivery fails', async () => {
+    const storage = createMemoryStorage()
+    const service = createFeedbackService(
+      createNotifyingFeedbackProvider({
+        notifications: {
+          notify() {
+            return Promise.reject(new Error('Email provider unavailable.'))
+          },
+        },
+        provider: createLocalFeedbackProvider(storage),
+      }),
+    )
+
+    const result = await service.submit(validInput, context)
+
+    expect(result.receipt).toMatchObject({
+      delivery: 'local',
+      reportId: result.report.id,
     })
     expect(readLocalFeedbackReports(storage)).toEqual([result.report])
   })

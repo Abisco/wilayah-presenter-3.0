@@ -7,6 +7,7 @@ export {
   createFeedbackReport,
   createFeedbackService,
   createLocalFeedbackProvider,
+  createNotifyingFeedbackProvider,
   feedbackLocalStorageKey,
   readLocalFeedbackReports,
   validateFeedbackReportInput,
@@ -15,6 +16,7 @@ export type {
   FeedbackAppContext,
   FeedbackAppSurface,
   FeedbackFieldErrors,
+  FeedbackNotificationProvider,
   FeedbackProvider,
   FeedbackReport,
   FeedbackReportInput,
@@ -25,8 +27,15 @@ export type {
   FeedbackValidationResult,
 } from './services'
 export {
+  createBrowserFeedbackNotificationProvider,
   createBrowserCloudFeedbackProvider,
+  createHttpFeedbackNotificationProvider,
   createSupabaseFeedbackProvider,
   feedbackReportToInsertRow,
 } from './services'
-export type { CloudFeedbackSetupResult, FeedbackReportInsertRow } from './services'
+export type {
+  CloudFeedbackSetupResult,
+  FeedbackNotificationRequest,
+  FeedbackNotificationSetupResult,
+  FeedbackReportInsertRow,
+} from './services'

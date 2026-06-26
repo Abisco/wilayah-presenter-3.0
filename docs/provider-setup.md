@@ -2,6 +2,21 @@
 
 This doc tracks providers we expect to use and what the user must create.
 
+## Provider Ownership Map
+
+| Provider   | Status                         | Owns                                                                                                                 | Does Not Own                                                                  |
+| ---------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Netlify    | Current for DNS and legacy app | DNS records for `wilayahpresenter.com`; old Wilayah Presenter 2.0 app until v3 fully replaces it                     | Wilayah Presenter 3.0 runtime secrets or serverless functions                 |
+| Supabase   | Current                        | Postgres database, Auth, RLS, auth email SMTP configuration                                                          | DNS, web hosting, Resend API keys, Cloudflare R2 objects                      |
+| Cloudflare | Current                        | Wilayah Presenter 3.0 Pages hosting, Pages Functions, R2 background asset storage, app runtime environment variables | DNS records while Netlify remains authoritative; Supabase database/Auth state |
+| Resend     | Current                        | Email sending domain, Supabase Auth SMTP delivery, app notification email delivery                                   | Database, DNS hosting, app runtime                                            |
+| PostHog    | Planned                        | Privacy-conscious analytics and future feature flags                                                                 | Error reporting, auth, database storage                                       |
+| Sentry     | Planned                        | Error reporting and release health                                                                                   | Product analytics, auth, database storage                                     |
+
+Netlify is still authoritative for DNS. Cloudflare runs the current app.
+Supabase owns identity and database state. Resend sends email, but its API key
+belongs only in server-side runtime variables.
+
 ## Phase 0
 
 No paid provider setup required unless the user wants beta deployment
@@ -18,9 +33,8 @@ Use for:
 
 - auth
 - database
-- storage
+- database row storage
 - row-level security
-- edge functions
 
 Setup needed before Phase 5.2:
 
@@ -42,6 +56,24 @@ Pricing reference: https://supabase.com/pricing
 Do not share or commit the database password, direct database URI, secret key,
 service role key, or JWT secret. Browser code should use only the Supabase
 project URL and publishable key.
+
+## Cloudflare Pages
+
+Use for:
+
+- Wilayah Presenter 3.0 hosting
+- Pages Functions for same-origin API routes
+- preview and production deployments
+- app runtime environment variables and server-only secrets
+
+Configured beta project:
+
+```text
+wilayah-presenter-3-0
+```
+
+Cloudflare Pages owns runtime variables for the current app. Keep DNS records in
+Netlify while Netlify remains the authoritative DNS provider.
 
 ## Cloudflare R2
 
@@ -117,12 +149,50 @@ uses Supabase's redirect target rather than hard-coding the Site URL. See the
 official Supabase Redirect URLs guide:
 https://supabase.com/docs/guides/auth/redirect-urls
 
+## Resend
+
+Use for:
+
+- Supabase Auth magic-link SMTP delivery
+- private maintainer notifications for feedback and bug reports
+- future workspace request, approval, invitation, and review notifications
+
+Configured sending domain:
+
+```text
+mail.wilayahpresenter.com
+```
+
+Supabase Auth SMTP should use the Resend SMTP credentials from the Supabase
+dashboard. Do not commit the SMTP password or Resend API key.
+
+For feedback notification emails, configure these Cloudflare Pages environment
+variables:
+
+```text
+RESEND_API_KEY=<server-only Resend API key>
+FEEDBACK_NOTIFICATION_TO=<maintainer email, comma-separated if needed>
+FEEDBACK_NOTIFICATION_FROM=Wilayah Presenter <noreply@mail.wilayahpresenter.com>
+```
+
+Configure this browser-visible environment variable for the web app:
+
+```text
+VITE_FEEDBACK_NOTIFICATION_ENDPOINT=/api/feedback-notification
+```
+
+`RESEND_API_KEY` must never use the `VITE_` prefix. Vite exposes `VITE_*` values
+to browser code, so only the same-origin function URL belongs there.
+
+The feedback email path is best-effort. Feedback is first written to the private
+Supabase feedback queue or browser-local fallback; notification failure must not
+block the operator or live output.
+
 ## PostHog
 
 Use for:
 
 - product analytics
-- error visibility later if desired
 - feature flags later if needed
 - session replay only if privacy policy and consent are clear
 
@@ -132,6 +202,23 @@ Phase 0 decision:
 - no default autocapture until we decide consent and retention
 
 Pricing reference: https://posthog.com/pricing
+
+## Sentry
+
+Use for:
+
+- production error reporting
+- release health
+- source-map backed stack traces when build setup is ready
+
+Planned setup:
+
+- create a personal/open-source Sentry project
+- decide environment names for local, preview, beta, and production
+- add browser DSN through Cloudflare Pages environment variables
+- keep event payloads free of religious text content and private workspace data
+
+Pricing reference: https://sentry.io/pricing/
 
 ## Feedback Intake
 
