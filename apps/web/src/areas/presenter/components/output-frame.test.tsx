@@ -262,7 +262,8 @@ describe('OutputFrame', () => {
         frame={frame}
         display={{
           ...defaultPresenterDisplaySettings,
-          readableTextPlacement: 'camera-safe-lower-right',
+          textPlacementScope: 'translation',
+          textPlacementZone: 'camera-safe-lower-right',
         }}
       />,
     )
@@ -273,6 +274,32 @@ describe('OutputFrame', () => {
     expect(html).toContain('data-layer-placement="camera-safe-lower-right"')
     expect(html).toContain(
       'data-layer-align="auto" data-layer-placement="auto"><span>وَقُل',
+    )
+  })
+
+  it('can apply display text placement to Arabic and translation together', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          textPlacementScope: 'both',
+          textPlacementZone: 'camera-safe-lower-left',
+        }}
+      />,
+    )
+
+    expect(html).toContain('وَقُل رَّبِّ')
+    expect(html).toContain('worthy entrance')
+    expect(html).toContain(
+      'data-layer-align="right" data-layer-placement="camera-safe-lower-left"><span>وَقُل',
+    )
+    expect(html).toContain(
+      'data-layer-align="right" data-layer-placement="camera-safe-lower-left"><span>And say',
     )
   })
 

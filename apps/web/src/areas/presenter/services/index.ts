@@ -137,12 +137,13 @@ export type {
 } from './follow-room-presenter-adapter'
 export type { CreateFollowRoomQrCodeSvgDataUrlInput } from './follow-room-qr-code'
 export type {
+  PresenterTextPlacementZone,
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterFollowRoomInviteDisplayMode,
   PresenterMode,
   PresenterQueueEntry,
-  ReadableTextPlacement,
   PresenterSessionState,
   PresenterSourceNavigation,
+  TextPlacementScope,
 } from './presenter-state'
