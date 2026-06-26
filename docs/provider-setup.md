@@ -155,7 +155,8 @@ Use for:
 
 - Supabase Auth magic-link SMTP delivery
 - private maintainer notifications for feedback and bug reports
-- future workspace request, approval, invitation, and review notifications
+- workspace invitation notifications
+- future workspace request, approval, and review notifications
 
 Configured sending domain:
 
@@ -166,27 +167,30 @@ mail.wilayahpresenter.com
 Supabase Auth SMTP should use the Resend SMTP credentials from the Supabase
 dashboard. Do not commit the SMTP password or Resend API key.
 
-For feedback notification emails, configure these Cloudflare Pages environment
-variables:
+For feedback and workspace invitation emails, configure these Cloudflare Pages
+environment variables:
 
 ```text
 RESEND_API_KEY=<server-only Resend API key>
 FEEDBACK_NOTIFICATION_TO=<maintainer email, comma-separated if needed>
 FEEDBACK_NOTIFICATION_FROM=Wilayah Presenter <noreply@mail.wilayahpresenter.com>
+WORKSPACE_INVITATION_FROM=Wilayah Presenter <noreply@mail.wilayahpresenter.com>
 ```
 
 Configure this browser-visible environment variable for the web app:
 
 ```text
 VITE_FEEDBACK_NOTIFICATION_ENDPOINT=/api/feedback-notification
+VITE_WORKSPACE_INVITATION_NOTIFICATION_ENDPOINT=/api/workspace-invitations/notification
 ```
 
 `RESEND_API_KEY` must never use the `VITE_` prefix. Vite exposes `VITE_*` values
 to browser code, so only the same-origin function URL belongs there.
 
-The feedback email path is best-effort. Feedback is first written to the private
-Supabase feedback queue or browser-local fallback; notification failure must not
-block the operator or live output.
+The feedback and workspace invitation email paths are best-effort. Feedback is
+first written to the private Supabase feedback queue or browser-local fallback;
+workspace invitations are first written as pending Supabase rows. Notification
+failure must not block the operator or live output.
 
 ## PostHog
 

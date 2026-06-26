@@ -3,7 +3,11 @@ import { MaintainerConsolePage } from './areas/maintainer'
 import { BackgroundImageEditorSmokePage } from './areas/maintainer/components/background-image-editor-smoke-page'
 import { PresenterApp, PresenterOutput } from './areas/presenter'
 import type { BackgroundAssetCatalogState } from './areas/presenter/hooks'
-import { ProgramPrepPage, WorkspaceShellPage } from './areas/workspaces'
+import {
+  ProgramPrepPage,
+  WorkspaceInvitationAcceptPage,
+  WorkspaceShellPage,
+} from './areas/workspaces'
 import { getAppRoute } from './lib/route'
 
 const smokeRoutesEnabled =
@@ -96,6 +100,10 @@ function App() {
 
   if (route === 'workspaces') {
     return <WorkspaceShellPage />
+  }
+
+  if (route === 'workspace-invite') {
+    return <WorkspaceInvitationAcceptPage />
   }
 
   if (route === 'programs') {

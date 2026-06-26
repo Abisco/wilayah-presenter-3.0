@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   canSnapshotManageWorkspaceMembers,
+  createWorkspaceInvitationAcceptUrl,
   createWorkspaceInvitationExpiresAt,
   formatWorkspaceRole,
   isWorkspaceInvitationFormReady,
@@ -74,5 +75,11 @@ describe('workspace team helpers', () => {
     expect(createWorkspaceInvitationExpiresAt(new Date('2026-06-26T12:00:00Z'))).toBe(
       '2026-07-10T12:00:00.000Z',
     )
+    expect(
+      createWorkspaceInvitationAcceptUrl({
+        origin: 'https://wilayahpresenter.com',
+        token: 'wp_invite_abc',
+      }),
+    ).toBe('https://wilayahpresenter.com/workspaces/invite?token=wp_invite_abc')
   })
 })

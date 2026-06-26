@@ -1,3 +1,11 @@
+export {
+  WorkspaceInvitationAcceptPage,
+  WorkspaceInvitationAcceptView,
+} from './workspace-invitation-accept-page'
+export type {
+  WorkspaceInvitationAcceptState,
+  WorkspaceInvitationAcceptViewProps,
+} from './workspace-invitation-accept-page'
 export { ProgramPrepPage, ProgramPrepView } from './program-prep-page'
 export type {
   ProgramCreateFormState,

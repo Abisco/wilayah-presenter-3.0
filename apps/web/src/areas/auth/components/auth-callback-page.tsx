@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { Button } from '@wilayah/ui/components'
 
-import { completeBrowserCloudAuthCallback } from '../services'
+import {
+  completeBrowserCloudAuthCallback,
+  getCloudAuthCallbackNextPath,
+} from '../services'
 
 type CallbackState =
   | {
@@ -46,8 +49,10 @@ export function AuthCallbackPage() {
           message: result.message,
         })
 
+        const nextPath = getCloudAuthCallbackNextPath(window.location.href) ?? '/'
+
         window.setTimeout(() => {
-          window.location.replace('/')
+          window.location.replace(nextPath)
         }, 350)
       },
       (error: unknown) => {
@@ -99,7 +104,5 @@ function getTitle(status: CallbackState['status']): string {
 }
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Cloud sign-in could not be completed.'
+  return error instanceof Error ? error.message : 'Cloud sign-in could not be completed.'
 }

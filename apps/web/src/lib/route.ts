@@ -4,6 +4,7 @@ export type AppRoute =
   | 'operator'
   | 'output'
   | 'programs'
+  | 'workspace-invite'
   | 'workspaces'
 
 export function getAppRoute(pathname: string): AppRoute {
@@ -23,6 +24,10 @@ export function getAppRoute(pathname: string): AppRoute {
 
   if (normalizedPath === '/workspaces') {
     return 'workspaces'
+  }
+
+  if (normalizedPath === '/workspaces/invite') {
+    return 'workspace-invite'
   }
 
   if (normalizedPath === '/programs') {

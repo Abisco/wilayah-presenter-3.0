@@ -7,8 +7,20 @@ export {
 } from './program-prep'
 export type { ProgramEntryContentRefInput, ProgramEntrySourceType } from './program-prep'
 export {
+  createBrowserWorkspaceInvitationNotificationProvider,
+  createHttpWorkspaceInvitationNotificationProvider,
+  workspaceInvitationNotificationInputToRequest,
+} from './workspace-invitation-notification-provider'
+export type {
+  WorkspaceInvitationNotificationInput,
+  WorkspaceInvitationNotificationProvider,
+  WorkspaceInvitationNotificationRequest,
+  WorkspaceInvitationNotificationSetupResult,
+} from './workspace-invitation-notification-provider'
+export {
   canSnapshotManageWorkspaceMembers,
   createWorkspaceInvitationExpiresAt,
+  createWorkspaceInvitationAcceptUrl,
   createWorkspaceInvitationFormState,
   createWorkspaceInvitationToken,
   formatWorkspaceRole,
@@ -42,6 +54,7 @@ export {
   workspaceAccessRequestRowToRequest,
   workspaceAccessRequestUpdateInputToRow,
   workspaceCreateInputToInsertRow,
+  workspaceInvitationAcceptInputToRpcArgs,
   workspaceInvitationInputToInsertRow,
   workspaceInvitationRowToInvitation,
   workspaceMembershipInputToUpsertRow,

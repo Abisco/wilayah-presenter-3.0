@@ -43,3 +43,13 @@ export function parseCloudAuthCallbackUrl(href: string): CloudAuthCallbackDetail
 export function hasCloudAuthCallbackDetails(href: string): boolean {
   return parseCloudAuthCallbackUrl(href).type !== 'missing'
 }
+
+export function getCloudAuthCallbackNextPath(href: string): string | null {
+  const next = new URL(href).searchParams.get('next')
+
+  if (!next || !next.startsWith('/') || next.startsWith('//')) {
+    return null
+  }
+
+  return next
+}

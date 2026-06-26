@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import type { WorkspaceInvitationAcceptViewProps } from '../src/areas/workspaces/components/workspace-invitation-accept-page'
 import type { WorkspaceShellViewProps } from '../src/areas/workspaces/components/workspace-shell-page'
 
 const repoRoot = path.resolve(new URL('../../..', import.meta.url).pathname)
@@ -23,34 +24,60 @@ async function main() {
   }
 
   const css = await readBuiltCss()
+  const { WorkspaceInvitationAcceptView } =
+    await import('../src/areas/workspaces/components/workspace-invitation-accept-page')
   const { WorkspaceShellView } =
     await import('../src/areas/workspaces/components/workspace-shell-page')
-  const htmlPath = path.join(outputDir, 'workspace-shell-team-preview.html')
-
-  await fsp.writeFile(
-    htmlPath,
-    createHtmlDocument({
+  const previews = [
+    {
+      htmlPath: path.join(outputDir, 'workspace-shell-team-preview.html'),
       body: renderToStaticMarkup(<WorkspaceShellView {...createProps()} />),
-      css,
-    }),
-    'utf8',
+      screenshots: [
+        { name: 'desktop-team.png', viewport: { height: 1200, width: 1440 } },
+        { name: 'mobile-team.png', viewport: { height: 1400, width: 390 } },
+      ],
+    },
+    {
+      htmlPath: path.join(outputDir, 'workspace-invite-accepted-preview.html'),
+      body: renderToStaticMarkup(
+        <WorkspaceInvitationAcceptView {...createInviteAcceptProps()} />,
+      ),
+      screenshots: [
+        {
+          name: 'desktop-invite-accepted.png',
+          viewport: { height: 900, width: 1440 },
+        },
+        { name: 'mobile-invite-accepted.png', viewport: { height: 900, width: 390 } },
+      ],
+    },
+  ] as const
+
+  await Promise.all(
+    previews.map((preview) =>
+      fsp.writeFile(
+        preview.htmlPath,
+        createHtmlDocument({
+          body: preview.body,
+          css,
+        }),
+        'utf8',
+      ),
+    ),
   )
 
   const browser = await chromium.launch()
 
   try {
-    await captureScreenshot({
-      browser,
-      htmlPath,
-      name: 'desktop-team.png',
-      viewport: { height: 1200, width: 1440 },
-    })
-    await captureScreenshot({
-      browser,
-      htmlPath,
-      name: 'mobile-team.png',
-      viewport: { height: 1400, width: 390 },
-    })
+    for (const preview of previews) {
+      for (const screenshot of preview.screenshots) {
+        await captureScreenshot({
+          browser,
+          htmlPath: preview.htmlPath,
+          name: screenshot.name,
+          viewport: screenshot.viewport,
+        })
+      }
+    }
   } finally {
     await browser.close()
   }
@@ -140,7 +167,7 @@ function createProps(): WorkspaceShellViewProps {
     },
     invitationSubmissionState: {
       status: 'success',
-      message: 'Invite created. Email delivery is the next step.',
+      message: 'Invite created and emailed.',
     },
     onFormChange() {},
     onInvitationFormChange() {},
@@ -209,6 +236,27 @@ function createProps(): WorkspaceShellViewProps {
           workspaceId: 'workspace_1',
         },
       ],
+    },
+  }
+}
+
+function createInviteAcceptProps(): WorkspaceInvitationAcceptViewProps {
+  return {
+    authEmail: 'member@example.com',
+    authInputEmail: '',
+    authStatus: 'signed-in',
+    onAuthEmailChange() {},
+    onMagicLinkSubmit(event) {
+      event.preventDefault()
+    },
+    state: {
+      status: 'success',
+      membership: {
+        role: 'workspace_editor',
+        status: 'active',
+        userId: 'user_editor',
+        workspaceId: 'workspace_1',
+      },
     },
   }
 }

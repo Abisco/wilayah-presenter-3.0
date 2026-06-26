@@ -12,6 +12,8 @@ describe('getAppRoute', () => {
     expect(getAppRoute('/maintainer/')).toBe('maintainer')
     expect(getAppRoute('/workspaces')).toBe('workspaces')
     expect(getAppRoute('/workspaces/')).toBe('workspaces')
+    expect(getAppRoute('/workspaces/invite')).toBe('workspace-invite')
+    expect(getAppRoute('/workspaces/invite/')).toBe('workspace-invite')
     expect(getAppRoute('/programs')).toBe('programs')
     expect(getAppRoute('/programs/')).toBe('programs')
     expect(getAppRoute('/presenter')).toBe('operator')

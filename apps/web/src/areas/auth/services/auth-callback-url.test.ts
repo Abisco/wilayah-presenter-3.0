@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  getCloudAuthCallbackNextPath,
   hasCloudAuthCallbackDetails,
   parseCloudAuthCallbackUrl,
 } from './auth-callback-url'
@@ -47,5 +48,28 @@ describe('hasCloudAuthCallbackDetails', () => {
     expect(hasCloudAuthCallbackDetails('https://wilayah-presenter-3-0.pages.dev/')).toBe(
       false,
     )
+  })
+})
+
+describe('getCloudAuthCallbackNextPath', () => {
+  it('allows same-site path redirects', () => {
+    expect(
+      getCloudAuthCallbackNextPath(
+        'https://wilayahpresenter.com/auth/callback?next=%2Fworkspaces%2Finvite%3Ftoken%3Dabc',
+      ),
+    ).toBe('/workspaces/invite?token=abc')
+  })
+
+  it('rejects absolute or protocol-relative redirects', () => {
+    expect(
+      getCloudAuthCallbackNextPath(
+        'https://wilayahpresenter.com/auth/callback?next=https%3A%2F%2Fbad.example',
+      ),
+    ).toBeNull()
+    expect(
+      getCloudAuthCallbackNextPath(
+        'https://wilayahpresenter.com/auth/callback?next=%2F%2Fbad.example',
+      ),
+    ).toBeNull()
   })
 })

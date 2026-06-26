@@ -11,6 +11,7 @@ import type {
   CloudWorkspaceAccessRequestUpdateInput,
   CloudWorkspaceAccessSnapshot,
   CloudWorkspaceCreateInput,
+  CloudWorkspaceInvitationAcceptInput,
   CloudWorkspaceInvitation,
   CloudWorkspaceInvitationInput,
   CloudWorkspaceMembershipSaveInput,
@@ -102,7 +103,10 @@ interface SupabaseTable {
 interface SupabasePhase7Client {
   from(table: Phase7TableName): SupabaseTable
   rpc(
-    fn: 'approve_workspace_access_request' | 'reject_workspace_access_request',
+    fn:
+      | 'accept_workspace_invitation'
+      | 'approve_workspace_access_request'
+      | 'reject_workspace_access_request',
     args: Record<string, unknown>,
   ): SupabaseSingleQuery
 }
@@ -460,6 +464,17 @@ export function createSupabaseWorkspaceRepository(
 
       return workspaceInvitationRowToInvitation(row)
     },
+
+    async acceptInvitation(input) {
+      const row = await mutateOne<WorkspaceMembershipRow>(
+        client.rpc(
+          'accept_workspace_invitation',
+          workspaceInvitationAcceptInputToRpcArgs(input),
+        ),
+      )
+
+      return workspaceMembershipRowToMembership(row)
+    },
   }
 }
 
@@ -791,6 +806,14 @@ export function workspaceInvitationInputToInsertRow(
     invited_by_user_id: input.invitedByUserId,
     expires_at: input.expiresAt,
   })
+}
+
+export function workspaceInvitationAcceptInputToRpcArgs(
+  input: CloudWorkspaceInvitationAcceptInput,
+): Record<string, unknown> {
+  return {
+    p_token: input.token,
+  }
 }
 
 export function programInputToInsertRow(
