@@ -52,6 +52,8 @@ describe('CustomContentPanel', () => {
     expect(html).toContain('Alert')
     expect(html).toContain('Text')
     expect(html).toContain('Note')
+    expect(html).toContain('Mode')
+    expect(html).toContain('Timer')
     expect(html).toContain('More options')
     expect(html).toContain('Alert banner')
     expect(html).toContain('Save this draft as a quick start')
@@ -59,6 +61,7 @@ describe('CustomContentPanel', () => {
     expect(html).toContain('Synced')
     expect(html).toContain('max-h-28 overflow-y-auto')
     expect(html).toContain('Present')
+    expect(html).not.toContain('Supporting text')
   })
 })
 
