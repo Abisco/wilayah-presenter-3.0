@@ -43,6 +43,8 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-7-accounts-workspaces-sharing.md`: implementation stack open for
   accounts, mosque workspaces, Programs, sharing, platform-super-admin
   foundations, and audit events.
+- `phase-7-1-beta-content-asset-intake.md`: planned beta content import/review
+  and background-asset intake foundation before full remote follow rooms.
 - `phase-7-5-remote-follow-rooms.md`: planned short-lived audience follow rooms
   with room codes, read-only live snapshots, follower scrub/go-live behavior,
   and realtime adapter boundaries after Phase 7 workspace foundations.

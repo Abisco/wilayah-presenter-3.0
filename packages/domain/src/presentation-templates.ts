@@ -1,6 +1,7 @@
 import type {
   ContentKind,
   ContentTag,
+  ModerationState,
   OutputLookKind,
   SourceKind,
   TextFitMode,
@@ -22,7 +23,10 @@ export type PresentationTemplateLayerKind =
 
 export type BackgroundAssetKind = 'image' | 'pattern' | 'artwork' | 'texture'
 
-export type BackgroundAssetStorageKind = 'local-example' | 'hosted-static-asset'
+export type BackgroundAssetStorageKind =
+  | 'local-example'
+  | 'hosted-static-asset'
+  | 'admin-upload'
 
 export type RecommendedOverlayKind = 'dark' | 'light' | 'gradient' | 'solid-panel'
 
@@ -32,6 +36,14 @@ export interface BackgroundAssetSource {
   label: string
   url?: string
   license?: string
+  credit?: string
+  provenanceNote?: string
+}
+
+export interface BackgroundAssetReadabilityGuidance {
+  minContrastRatio?: number
+  preferredTextColor?: string
+  recommendedOverlayOpacity?: number
 }
 
 export interface BackgroundAsset {
@@ -43,6 +55,47 @@ export interface BackgroundAsset {
   tags: readonly ContentTag[]
   source: BackgroundAssetSource
   recommendedOverlay: RecommendedOverlayKind
+  allowedOutputLooks?: readonly OutputLookKind[]
+  moderationState?: ModerationState
+  readability?: BackgroundAssetReadabilityGuidance
+}
+
+export type BackgroundAssetRecommendationTarget =
+  | { type: 'work'; workId: string }
+  | { type: 'content_kind'; kind: ContentKind }
+  | { type: 'source_kind'; sourceKind: SourceKind }
+  | { type: 'tag'; tagId: string }
+  | { type: 'output_look'; outputLook: OutputLookKind }
+  | { type: 'global' }
+
+export type BackgroundAssetRecommendationSource =
+  BackgroundAssetRecommendationTarget['type']
+
+export interface BackgroundAssetRecommendationRule {
+  id: string
+  assetId: string
+  target: BackgroundAssetRecommendationTarget
+  priority?: number
+}
+
+export interface BackgroundAssetCatalog {
+  assets: readonly BackgroundAsset[]
+  recommendationRules: readonly BackgroundAssetRecommendationRule[]
+}
+
+export interface BackgroundAssetRecommendationContext {
+  contentKind: ContentKind
+  sourceKind: SourceKind
+  outputLook: OutputLookKind
+  tagIds?: readonly string[]
+  workId?: string
+}
+
+export interface RecommendedBackgroundAsset {
+  asset: BackgroundAsset
+  rule: BackgroundAssetRecommendationRule
+  score: number
+  source: BackgroundAssetRecommendationSource
 }
 
 export interface ThemePalette {
@@ -225,6 +278,55 @@ export function filterBackgroundAssetsByTags({
   return assets.filter((asset) => asset.tags.some((tag) => wanted.has(tag.id)))
 }
 
+export function recommendBackgroundAssets({
+  catalog,
+  context,
+  limit,
+}: {
+  catalog: BackgroundAssetCatalog
+  context: BackgroundAssetRecommendationContext
+  limit?: number
+}): readonly RecommendedBackgroundAsset[] {
+  const assetsById = new Map(catalog.assets.map((asset) => [asset.id, asset]))
+  const recommendations = new Map<string, RecommendedBackgroundAsset>()
+
+  for (const rule of catalog.recommendationRules) {
+    const asset = assetsById.get(rule.assetId)
+
+    if (
+      !asset ||
+      !backgroundAssetCanRenderForLook(asset, context.outputLook) ||
+      !backgroundAssetIsPubliclyUsable(asset) ||
+      !recommendationTargetMatches(rule.target, context)
+    ) {
+      continue
+    }
+
+    const score =
+      getBackgroundRecommendationTargetScore(rule.target) + (rule.priority ?? 0)
+    const current = recommendations.get(asset.id)
+
+    if (!current || score > current.score) {
+      recommendations.set(asset.id, {
+        asset,
+        rule,
+        score,
+        source: rule.target.type,
+      })
+    }
+  }
+
+  return [...recommendations.values()]
+    .sort((left, right) => {
+      return (
+        right.score - left.score ||
+        left.asset.title.localeCompare(right.asset.title) ||
+        left.asset.id.localeCompare(right.asset.id)
+      )
+    })
+    .slice(0, limit ?? Number.POSITIVE_INFINITY)
+}
+
 export function filterDisplayTemplateFamiliesByTags({
   families,
   tagIds,
@@ -316,5 +418,55 @@ function defaultTargetMatches(
       return right.type === 'workspace' && left.workspaceId === right.workspaceId
     case 'global':
       return true
+  }
+}
+
+function backgroundAssetCanRenderForLook(
+  asset: BackgroundAsset,
+  outputLook: OutputLookKind,
+): boolean {
+  return !asset.allowedOutputLooks || asset.allowedOutputLooks.includes(outputLook)
+}
+
+function backgroundAssetIsPubliclyUsable(asset: BackgroundAsset): boolean {
+  return !asset.moderationState || asset.moderationState === 'approved_public'
+}
+
+function recommendationTargetMatches(
+  target: BackgroundAssetRecommendationTarget,
+  context: BackgroundAssetRecommendationContext,
+): boolean {
+  switch (target.type) {
+    case 'work':
+      return context.workId === target.workId
+    case 'content_kind':
+      return context.contentKind === target.kind
+    case 'source_kind':
+      return context.sourceKind === target.sourceKind
+    case 'tag':
+      return context.tagIds?.includes(target.tagId) ?? false
+    case 'output_look':
+      return context.outputLook === target.outputLook
+    case 'global':
+      return true
+  }
+}
+
+function getBackgroundRecommendationTargetScore(
+  target: BackgroundAssetRecommendationTarget,
+): number {
+  switch (target.type) {
+    case 'work':
+      return 600
+    case 'tag':
+      return 500
+    case 'source_kind':
+      return 400
+    case 'content_kind':
+      return 300
+    case 'output_look':
+      return 200
+    case 'global':
+      return 100
   }
 }

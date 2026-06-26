@@ -308,6 +308,7 @@ export function hasWorkspaceEditorGrant(
 }
 
 export * from './audit-events'
+export * from './content-intake'
 export * from './corpus'
 export * from './follow-rooms'
 export * from './programs'
