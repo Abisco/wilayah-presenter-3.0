@@ -13,6 +13,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Timer,
   Trash2,
 } from 'lucide-react'
 
@@ -31,6 +32,7 @@ import type {
   CustomContentDraftInput,
   CustomContentKind,
   CustomContentLibrarySaveOptions,
+  CustomContentManualTimerDraft,
   CustomContentTemplate,
   CustomContentTemplateInput,
   CustomContentTemplateSaveOptions,
@@ -58,6 +60,12 @@ export interface CustomContentPanelProps {
 
 type SubmitAction = 'present' | 'add'
 type StatusMessage = { tone: 'info' | 'error'; text: string }
+type TimerDurationPart = 'hours' | 'minutes'
+
+interface TimerDurationParts {
+  hours: number
+  minutes: number
+}
 
 const initialInput: CustomContentDraftInput = {
   kind: 'announcement',
@@ -69,6 +77,11 @@ const initialInput: CustomContentDraftInput = {
   transliterationText: '',
   transliterationLanguage: 'en',
   preferredOutputLook: 'alert-banner',
+}
+const emptyManualTimerDraft: CustomContentManualTimerDraft = {
+  label: '',
+  durationSeconds: 0,
+  supportingText: '',
 }
 
 export function CustomContentPanel({
@@ -91,6 +104,9 @@ export function CustomContentPanel({
   const [loadedTemplate, setLoadedTemplate] = useState<CustomContentTemplate | null>(null)
   const [fieldErrors, setFieldErrors] = useState<CustomContentDraftFieldErrors>({})
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null)
+  const isTimerMode = input.kind === 'announcement' && input.mode === 'manual_timer'
+  const timerDraft = input.timer ?? emptyManualTimerDraft
+  const timerDurationParts = getTimerDurationParts(timerDraft.durationSeconds)
 
   function handleKindChange(kind: CustomContentKind): void {
     setLoadedSavedContent(null)
@@ -98,9 +114,62 @@ export function CustomContentPanel({
     setInput((value) => ({
       ...value,
       kind,
+      mode: kind === 'announcement' ? (value.mode ?? 'static_text') : 'static_text',
       preferredOutputLook:
         kind === 'announcement' ? 'alert-banner' : value.preferredOutputLook,
     }))
+  }
+
+  function handleAnnouncementModeChange(mode: 'static_text' | 'manual_timer'): void {
+    setLoadedSavedContent(null)
+    setLoadedTemplate(null)
+    setInput((value) => ({
+      ...value,
+      kind: 'announcement',
+      mode,
+      preferredOutputLook: 'alert-banner',
+      ...(mode === 'manual_timer' && !value.timer
+        ? { timer: emptyManualTimerDraft }
+        : {}),
+    }))
+  }
+
+  function updateTimerDraft(update: Partial<CustomContentManualTimerDraft>): void {
+    setInput((value) => ({
+      ...value,
+      kind: 'announcement',
+      mode: 'manual_timer',
+      timer: {
+        ...(value.timer ?? emptyManualTimerDraft),
+        ...update,
+      },
+    }))
+  }
+
+  function updateTimerDuration(part: TimerDurationPart, rawValue: string): void {
+    const parsedValue = Number.parseInt(rawValue, 10)
+    const maxValue = part === 'hours' ? 12 : 59
+    const nextValue = Number.isFinite(parsedValue)
+      ? Math.min(Math.max(parsedValue, 0), maxValue)
+      : 0
+
+    setInput((value) => {
+      const currentParts = getTimerDurationParts(value.timer?.durationSeconds ?? 0)
+      const nextParts = {
+        ...currentParts,
+        [part]: nextValue,
+      }
+
+      return {
+        ...value,
+        kind: 'announcement',
+        mode: 'manual_timer',
+        timer: {
+          ...(value.timer ?? emptyManualTimerDraft),
+          durationSeconds: getTimerDurationSeconds(nextParts),
+        },
+      }
+    })
   }
 
   function applyTemplate(template: CustomContentTemplate): void {
@@ -439,6 +508,33 @@ export function CustomContentPanel({
         </div>
       </div>
 
+      {input.kind === 'announcement' ? (
+        <div
+          aria-label="Announcement mode"
+          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Mode</p>
+          <div
+            aria-label="Announcement mode"
+            className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5"
+            role="group"
+          >
+            <KindButton
+              active={!isTimerMode}
+              icon={<MessageSquareText aria-hidden="true" size={14} />}
+              label="Text"
+              onClick={() => handleAnnouncementModeChange('static_text')}
+            />
+            <KindButton
+              active={isTimerMode}
+              icon={<Timer aria-hidden="true" size={14} />}
+              label="Timer"
+              onClick={() => handleAnnouncementModeChange('manual_timer')}
+            />
+          </div>
+        </div>
+      ) : null}
+
       <label
         className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2"
         title="Used as the saved template name."
@@ -463,9 +559,11 @@ export function CustomContentPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label
             className="text-sm font-semibold text-ink"
-            htmlFor="custom-content-primary-text"
+            htmlFor={
+              isTimerMode ? 'custom-content-timer-label' : 'custom-content-primary-text'
+            }
           >
-            Text
+            {isTimerMode ? 'Timer' : 'Text'}
           </label>
           <div className="flex flex-wrap justify-end gap-1.5">
             <Button onClick={clearDraft} size="sm" title="Clear draft" type="button">
@@ -482,6 +580,84 @@ export function CustomContentPanel({
             </Button>
           </div>
         </div>
+        {isTimerMode ? (
+          <div className="grid gap-2">
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold text-ink">Label</span>
+              <input
+                id="custom-content-timer-label"
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) => updateTimerDraft({ label: event.target.value })}
+                placeholder="Maghrib in:"
+                value={timerDraft.label}
+              />
+              {fieldErrors.timerLabel ? (
+                <span className="text-sm font-semibold text-red">
+                  {fieldErrors.timerLabel}
+                </span>
+              ) : null}
+            </label>
+            <div
+              aria-label="Timer duration"
+              className="grid grid-cols-2 gap-2"
+              role="group"
+            >
+              <TimerDurationInput
+                ariaLabel="Timer hours"
+                label="H"
+                onChange={(value) => updateTimerDuration('hours', value)}
+                value={timerDurationParts.hours}
+              />
+              <TimerDurationInput
+                ariaLabel="Timer minutes"
+                label="Min"
+                onChange={(value) => updateTimerDuration('minutes', value)}
+                value={timerDurationParts.minutes}
+              />
+            </div>
+            {fieldErrors.timerDurationSeconds ? (
+              <span className="text-sm font-semibold text-red">
+                {fieldErrors.timerDurationSeconds}
+              </span>
+            ) : null}
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold text-ink">Supporting text</span>
+              <textarea
+                className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                onChange={(event) =>
+                  updateTimerDraft({ supportingText: event.target.value })
+                }
+                placeholder="Please prepare for salah."
+                value={timerDraft.supportingText}
+              />
+              {fieldErrors.timerSupportingText ? (
+                <span className="text-sm font-semibold text-red">
+                  {fieldErrors.timerSupportingText}
+                </span>
+              ) : null}
+            </label>
+          </div>
+        ) : (
+          <>
+            <textarea
+              id="custom-content-primary-text"
+              className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+              onChange={(event) =>
+                setInput((value) => ({
+                  ...value,
+                  primaryText: event.target.value,
+                }))
+              }
+              placeholder="Mercedes CWWX 995 towing now"
+              value={input.primaryText}
+            />
+            {fieldErrors.primaryText ? (
+              <span className="text-sm font-semibold text-red">
+                {fieldErrors.primaryText}
+              </span>
+            ) : null}
+          </>
+        )}
         {onSaveTemplate ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-compact border border-line bg-soft px-2 py-1.5">
             <div className="min-w-0">
@@ -569,23 +745,6 @@ export function CustomContentPanel({
             {saveContentUnavailableMessage}
           </p>
         ) : null}
-        <textarea
-          id="custom-content-primary-text"
-          className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
-          onChange={(event) =>
-            setInput((value) => ({
-              ...value,
-              primaryText: event.target.value,
-            }))
-          }
-          placeholder="Mercedes CWWX 995 towing now"
-          value={input.primaryText}
-        />
-        {fieldErrors.primaryText ? (
-          <span className="text-sm font-semibold text-red">
-            {fieldErrors.primaryText}
-          </span>
-        ) : null}
       </div>
 
       {statusMessage ? (
@@ -649,6 +808,35 @@ export function CustomContentPanel({
   )
 }
 
+function TimerDurationInput({
+  ariaLabel,
+  label,
+  onChange,
+  value,
+}: {
+  ariaLabel: string
+  label: string
+  onChange: (value: string) => void
+  value: number
+}) {
+  return (
+    <label className="grid min-w-0 gap-1.5">
+      <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+        {label}
+      </span>
+      <input
+        aria-label={ariaLabel}
+        className="h-11 min-w-0 rounded-compact border border-line bg-surface px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+        inputMode="numeric"
+        min={0}
+        onChange={(event) => onChange(event.target.value)}
+        type="number"
+        value={value}
+      />
+    </label>
+  )
+}
+
 function KindButton({
   active,
   icon,
@@ -676,6 +864,23 @@ function KindButton({
       {label}
     </button>
   )
+}
+
+function getTimerDurationParts(durationSeconds: number): TimerDurationParts {
+  const normalizedSeconds =
+    Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? Math.floor(durationSeconds)
+      : 0
+  const normalizedMinutes = Math.ceil(normalizedSeconds / 60)
+
+  return {
+    hours: Math.floor(normalizedMinutes / 60),
+    minutes: normalizedMinutes % 60,
+  }
+}
+
+function getTimerDurationSeconds(parts: TimerDurationParts): number {
+  return parts.hours * 3600 + parts.minutes * 60
 }
 
 function getActionStatusMessage(input: {
