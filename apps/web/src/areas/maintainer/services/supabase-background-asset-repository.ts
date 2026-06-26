@@ -175,6 +175,22 @@ export function createSupabaseBackgroundAssetRepository(
       )
     },
 
+    async listRules(input = {}) {
+      let request = client
+        .from('background_asset_rules')
+        .select(backgroundAssetRuleColumns)
+        .order('updated_at', { ascending: false })
+        .limit(input.limit ?? 100)
+
+      if (input.assetId) {
+        request = request.eq('asset_id', input.assetId)
+      }
+
+      return selectRows<BackgroundAssetRuleRow>(request).then((rows) =>
+        rows.map(backgroundAssetRuleRowToRule),
+      )
+    },
+
     async saveAsset(asset) {
       const row = await mutateOne<BackgroundAssetRow>(
         client

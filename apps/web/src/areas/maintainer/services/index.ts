@@ -16,6 +16,18 @@ export {
 } from './supabase-background-asset-repository'
 export type { BackgroundAssetSetupResult } from './supabase-background-asset-repository'
 export {
+  backgroundAssetRuleTargetTypeOptions,
+  createBackgroundAssetRuleAuditEvent,
+  createBackgroundAssetRuleRecordFromForm,
+  createEmptyBackgroundAssetRuleFormState,
+  formatBackgroundAssetRuleTarget,
+  isBackgroundAssetRuleFormReady,
+} from './background-asset-rules'
+export type {
+  BackgroundAssetRuleFormState,
+  BackgroundAssetRuleTargetType,
+} from './background-asset-rules'
+export {
   contentImportItemRowToRecord,
   contentImportPackageRowToRecord,
   contentImportValidationIssueRowToRecord,

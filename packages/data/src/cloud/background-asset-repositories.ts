@@ -23,11 +23,19 @@ export interface CloudBackgroundAssetListInput {
   moderationState?: ModerationState | 'all'
 }
 
+export interface CloudBackgroundAssetRuleListInput {
+  assetId?: string
+  limit?: number
+}
+
 export interface CloudBackgroundAssetRepository {
   listApprovedCatalog(): Promise<BackgroundAssetCatalog>
   listAssets(
     input?: CloudBackgroundAssetListInput,
   ): Promise<readonly CloudBackgroundAssetRecord[]>
+  listRules(
+    input?: CloudBackgroundAssetRuleListInput,
+  ): Promise<readonly CloudBackgroundAssetRuleRecord[]>
   saveAsset(asset: CloudBackgroundAssetRecord): Promise<CloudBackgroundAssetRecord>
   saveRule(rule: CloudBackgroundAssetRuleRecord): Promise<CloudBackgroundAssetRuleRecord>
 }
