@@ -194,7 +194,7 @@ function createProps(): MaintainerConsoleViewProps {
           src: 'https://assets.example.com/ashura-dome.jpg',
           tags: [
             { id: 'tag-ashura', label: 'Ashura', category: 'occasion' },
-            { id: 'tag-karbala', label: 'Karbala', category: 'theme' },
+            { id: 'tag-karbala', label: 'Karbala', category: 'event' },
           ],
           source: {
             label: 'Local photographer',
@@ -214,8 +214,8 @@ function createProps(): MaintainerConsoleViewProps {
           storage: 'admin-upload',
           src: 'https://assets.example.com/dua-soft-pattern.jpg',
           tags: [
-            { id: 'tag-dua', label: 'Dua', category: 'content' },
-            { id: 'tag-calm', label: 'Calm', category: 'tone' },
+            { id: 'tag-dua', label: 'Dua', category: 'ritual' },
+            { id: 'tag-calm', label: 'Calm', category: 'emotion' },
           ],
           source: {
             label: 'Generated design study',
@@ -230,7 +230,8 @@ function createProps(): MaintainerConsoleViewProps {
       ],
     },
     contentIntakeState: {
-      reviewableKinds: ['dua', 'hadith', 'marsia', 'noha', 'qasida'],
+      status: 'ready',
+      reviewableKinds: ['dua', 'hadith', 'marshiya', 'noha', 'qasida'],
       requiredMetadata: [
         'source label',
         'source URL, source ID, or provenance note',
@@ -238,6 +239,24 @@ function createProps(): MaintainerConsoleViewProps {
         'translator when applicable',
         'review status',
         'target moderation state',
+      ],
+      packages: [
+        {
+          id: 'content-import-package:beta-ashura:v1',
+          title: 'Beta Ashura Review Pack',
+          sourceKind: 'duas_org',
+          sourceName: 'Duas.org',
+          sourceUrl: 'https://www.duas.org/ziyarat-imam-hussain-ashura.html',
+          importedAt: '2026-06-26T02:00:00.000Z',
+          contentKinds: ['ziyarat', 'hadith'],
+          reviewStatus: 'ready_for_review',
+          targetModerationState: 'review_pending',
+          itemCount: 149,
+          validationIssueCount: 0,
+          publishableItemCount: 0,
+          createdAt: '2026-06-26T02:00:00.000Z',
+          updatedAt: '2026-06-26T02:05:00.000Z',
+        },
       ],
     },
     filters: {

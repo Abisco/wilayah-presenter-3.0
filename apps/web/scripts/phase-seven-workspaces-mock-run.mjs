@@ -27,6 +27,7 @@ async function main() {
     'apps/web/src/areas/workspaces/services/program-prep.test.ts',
     'apps/web/src/areas/maintainer/services/supabase-admin-feedback-console.test.ts',
     'apps/web/src/areas/maintainer/services/supabase-maintainer-corpus-console.test.ts',
+    'apps/web/src/areas/maintainer/services/supabase-content-intake-repository.test.ts',
   ])
 
   await runStep('Phase 7 workspace, Program, and admin routes render', 'pnpm', [

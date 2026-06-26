@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 
 import type {
   CloudBackgroundAssetRecord,
+  CloudContentImportPackageRecord,
   CloudWorkspaceAccessRequest,
 } from '@wilayah/data/browser'
 import type { AuditEvent, PublicContentImportKind } from '@wilayah/domain'
@@ -18,6 +19,7 @@ import { createBrowserCloudWorkspaceRepositories } from '../../workspaces'
 import {
   createBrowserAdminFeedbackRepository,
   createBrowserBackgroundAssetRepository,
+  createBrowserContentIntakeRepository,
   type AdminFeedbackReport,
   createBrowserMaintainerCorpusRepository,
   type MaintainerCorpusItemPreview,
@@ -84,10 +86,24 @@ export type BackgroundAssetConsoleState =
       messages: readonly string[]
     }
 
-export interface ContentIntakeConsoleState {
+interface ContentIntakePolicyMetadata {
   reviewableKinds: readonly PublicContentImportKind[]
   requiredMetadata: readonly string[]
 }
+
+export type ContentIntakeConsoleState =
+  | (ContentIntakePolicyMetadata & {
+      status: 'loading'
+      message: string
+    })
+  | (ContentIntakePolicyMetadata & {
+      status: 'ready'
+      packages: readonly CloudContentImportPackageRecord[]
+    })
+  | (ContentIntakePolicyMetadata & {
+      status: 'error'
+      messages: readonly string[]
+    })
 
 export interface MaintainerConsoleViewProps {
   adminState: MaintainerAdminState
@@ -108,7 +124,7 @@ const initialFilters: MaintainerConsoleFilters = {
   workKind: 'all',
 }
 
-const contentIntakeState: ContentIntakeConsoleState = {
+const contentIntakeMetadata: ContentIntakePolicyMetadata = {
   reviewableKinds: publicContentImportKinds,
   requiredMetadata: [
     'source label',
@@ -138,6 +154,10 @@ export function MaintainerConsolePage() {
     () => createBrowserBackgroundAssetRepository(import.meta.env),
     [],
   )
+  const contentIntakeSetup = useMemo(
+    () => createBrowserContentIntakeRepository(import.meta.env),
+    [],
+  )
   const storage = useMemo(() => getBrowserStorage(), [])
   const [filters, setFilters] = useState<MaintainerConsoleFilters>(initialFilters)
   const [state, setState] = useState<MaintainerConsoleState>({
@@ -153,6 +173,13 @@ export function MaintainerConsolePage() {
       status: 'loading',
       message: 'Checking platform admin access...',
     })
+  const [contentIntakeState, setContentIntakeState] = useState<ContentIntakeConsoleState>(
+    {
+      ...contentIntakeMetadata,
+      status: 'loading',
+      message: 'Checking platform admin access...',
+    },
+  )
   const localFeedbackReports = useMemo(
     () => (storage ? readLocalFeedbackReports(storage) : []),
     [storage],
@@ -198,6 +225,11 @@ export function MaintainerConsolePage() {
         status: 'error',
         messages,
       })
+      setContentIntakeState({
+        ...contentIntakeMetadata,
+        status: 'error',
+        messages,
+      })
       return
     }
 
@@ -212,6 +244,11 @@ export function MaintainerConsolePage() {
     setBackgroundAssetState({
       status: 'loading',
       message: 'Loading background assets...',
+    })
+    setContentIntakeState({
+      ...contentIntakeMetadata,
+      status: 'loading',
+      message: 'Loading import packages...',
     })
 
     try {
@@ -229,6 +266,11 @@ export function MaintainerConsolePage() {
           messages: ['Platform admin access is required.'],
         })
         setBackgroundAssetState({
+          status: 'error',
+          messages: ['Platform admin access is required.'],
+        })
+        setContentIntakeState({
+          ...contentIntakeMetadata,
           status: 'error',
           messages: ['Platform admin access is required.'],
         })
@@ -259,7 +301,7 @@ export function MaintainerConsolePage() {
         workspaceRequests,
       })
 
-      await loadBackgroundAssetState()
+      await Promise.all([loadBackgroundAssetState(), loadContentIntakeState()])
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Unable to load maintainer diagnostics.'
@@ -273,6 +315,11 @@ export function MaintainerConsolePage() {
         messages: [message],
       })
       setBackgroundAssetState({
+        status: 'error',
+        messages: [message],
+      })
+      setContentIntakeState({
+        ...contentIntakeMetadata,
         status: 'error',
         messages: [message],
       })
@@ -303,6 +350,38 @@ export function MaintainerConsolePage() {
         status: 'error',
         messages: [
           error instanceof Error ? error.message : 'Unable to load background assets.',
+        ],
+      })
+    }
+  }
+
+  async function loadContentIntakeState(): Promise<void> {
+    if (!contentIntakeSetup.ok) {
+      setContentIntakeState({
+        ...contentIntakeMetadata,
+        status: 'error',
+        messages: contentIntakeSetup.errors,
+      })
+      return
+    }
+
+    try {
+      const packages = await contentIntakeSetup.repository.listPackages({
+        reviewStatus: 'all',
+        limit: 25,
+      })
+
+      setContentIntakeState({
+        ...contentIntakeMetadata,
+        status: 'ready',
+        packages,
+      })
+    } catch (error) {
+      setContentIntakeState({
+        ...contentIntakeMetadata,
+        status: 'error',
+        messages: [
+          error instanceof Error ? error.message : 'Unable to load import packages.',
         ],
       })
     }
@@ -532,9 +611,7 @@ function IntakePreviewSections({
           <PackageSearch aria-hidden="true" size={17} />
           <h2 className="text-lg font-bold">Content intake</h2>
         </div>
-        <p className="mt-2 text-sm text-muted">
-          Import packages will appear here after the review repository is connected.
-        </p>
+        <ContentIntakePreview state={contentIntakeState} />
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
@@ -572,6 +649,69 @@ function IntakePreviewSections({
         <BackgroundAssetPreview state={backgroundAssetState} />
       </Panel>
     </section>
+  )
+}
+
+function ContentIntakePreview({ state }: { state: ContentIntakeConsoleState }) {
+  if (state.status === 'loading') {
+    return <p className="mt-3 text-sm font-semibold text-muted">{state.message}</p>
+  }
+
+  if (state.status === 'error') {
+    return (
+      <div className="mt-3 rounded-compact border border-red/30 bg-red/10 p-3 text-sm text-red">
+        <p className="font-bold">Could not load import packages</p>
+        <ul className="mt-2 list-disc pl-5">
+          {state.messages.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  if (state.packages.length === 0) {
+    return <p className="mt-3 text-sm text-muted">No import packages yet.</p>
+  }
+
+  return (
+    <div className="mt-3 grid gap-2">
+      <div className="flex flex-wrap gap-2 text-xs font-semibold text-muted">
+        {summarizeContentImportPackageStates(state.packages).map((item) => (
+          <span
+            className="rounded-compact border border-line bg-surface px-2 py-1"
+            key={item}
+          >
+            {item}
+          </span>
+        ))}
+      </div>
+      {state.packages.slice(0, 5).map((item) => (
+        <article
+          className="rounded-compact border border-line bg-surface p-3"
+          key={item.id}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold">{item.title}</h3>
+            <span className="text-xs font-semibold text-muted">{item.reviewStatus}</span>
+          </div>
+          <p className="mt-1 text-xs font-semibold text-muted">
+            {item.sourceName} / {item.sourceKind}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {item.contentKinds.map((kind) => (
+              <span className="rounded-compact bg-soft px-2 py-1 text-xs" key={kind}>
+                {kind}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            Items: {item.itemCount} / Issues: {item.validationIssueCount} / Publishable:{' '}
+            {item.publishableItemCount}
+          </p>
+        </article>
+      ))}
+    </div>
   )
 }
 
@@ -884,6 +1024,20 @@ function summarizeBackgroundAssetStates(
   for (const asset of assets) {
     const key = asset.moderationState ?? 'review_pending'
     counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([state, count]) => `${state}: ${count}`)
+}
+
+function summarizeContentImportPackageStates(
+  packages: readonly CloudContentImportPackageRecord[],
+): readonly string[] {
+  const counts = new Map<string, number>()
+
+  for (const item of packages) {
+    counts.set(item.reviewStatus, (counts.get(item.reviewStatus) ?? 0) + 1)
   }
 
   return [...counts.entries()]

@@ -123,6 +123,22 @@ If Supabase MCP is authenticated in Codex, the same dev-only grant can also be
 created through MCP database access instead of a local service-role key. Keep
 that path limited to the resettable development project.
 
+## Content Intake Tables
+
+Decision: content import review state lives in `content_import_packages`,
+`content_import_items`, and `content_import_validation_issues`, with browser
+code reading through the maintainer repository boundary.
+
+Why: Phase 7.1 needs admins to inspect reviewed packages before any direct corpus
+mutation UI exists.
+
+Tradeoff: package rows duplicate summary counts from import reports so the
+console can stay fast and read-only.
+
+Consequence: future import or publishing scripts should update these review
+tables through an adapter, then publish corpus rows through a separate audited
+step.
+
 ## Maintainer Console Screenshots
 
 Install the pinned Playwright browser once:

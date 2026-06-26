@@ -15,6 +15,14 @@ export {
   createSupabaseBackgroundAssetRepository,
 } from './supabase-background-asset-repository'
 export type { BackgroundAssetSetupResult } from './supabase-background-asset-repository'
+export {
+  contentImportItemRowToRecord,
+  contentImportPackageRowToRecord,
+  contentImportValidationIssueRowToRecord,
+  createBrowserContentIntakeRepository,
+  createSupabaseContentIntakeRepository,
+} from './supabase-content-intake-repository'
+export type { ContentIntakeSetupResult } from './supabase-content-intake-repository'
 export type {
   AdminFeedbackEvent,
   AdminFeedbackEventInput,
