@@ -178,6 +178,13 @@ export type BackgroundAssetRuleSubmissionState =
       message: string
     }
 
+export type MaintainerConsoleTabId =
+  | 'corpus'
+  | 'platform'
+  | 'intake'
+  | 'backgrounds'
+  | 'feedback'
+
 interface ContentIntakePolicyMetadata {
   reviewableKinds: readonly PublicContentImportKind[]
   requiredMetadata: readonly string[]
@@ -222,6 +229,7 @@ export interface MaintainerConsoleViewProps {
   onRefresh: () => void
   onSubmit: () => void
   state: MaintainerConsoleState
+  initialTab?: MaintainerConsoleTabId
 }
 
 const initialFilters: MaintainerConsoleFilters = {
@@ -819,8 +827,12 @@ export function MaintainerConsoleView({
   onRefresh,
   onSubmit,
   state,
+  initialTab,
 }: MaintainerConsoleViewProps) {
   const overview = state.status === 'ready' ? state.overview : null
+  const [activeTab, setActiveTab] = useState<MaintainerConsoleTabId>(
+    initialTab ?? 'corpus',
+  )
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
@@ -892,121 +904,60 @@ export function MaintainerConsoleView({
 
         {adminState.status === 'ready' ? (
           <>
-            <Panel className="p-4">
-              <form
-                className="grid gap-3 lg:grid-cols-[1fr_180px_180px_180px_auto]"
-                onSubmit={handleSubmit}
-              >
-                <label className="grid gap-2">
-                  <span className="text-sm font-semibold">Search</span>
-                  <input
-                    className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-                    onChange={(event) =>
-                      onFiltersChange({ ...filters, term: event.target.value })
-                    }
-                    placeholder="Title, reference, source, or text"
-                    value={filters.term}
-                  />
-                </label>
-                <FilterSelect
-                  label="Work"
-                  onChange={(workKind) => onFiltersChange({ ...filters, workKind })}
-                  options={overview?.workKindCounts.map((count) => count.id) ?? []}
-                  value={filters.workKind}
-                />
-                <FilterSelect
-                  label="Source"
-                  onChange={(sourceKind) => onFiltersChange({ ...filters, sourceKind })}
-                  options={overview?.sourceKindCounts.map((count) => count.id) ?? []}
-                  value={filters.sourceKind}
-                />
-                <FilterSelect
-                  label="State"
-                  onChange={(moderationState) =>
-                    onFiltersChange({ ...filters, moderationState })
-                  }
-                  options={
-                    overview?.moderationStateCounts.map((count) => count.id) ?? [
-                      'approved_public',
-                    ]
-                  }
-                  value={filters.moderationState}
-                />
-                <div className="flex items-end">
-                  <Button intent="primary" type="submit">
-                    <Search aria-hidden="true" size={16} />
-                    Search
-                  </Button>
-                </div>
-              </form>
-            </Panel>
-
-            {state.status === 'error' ? (
-              <Panel className="border-red/30 bg-red/10 p-4 text-red">
-                <h2 className="font-bold">Could not load maintainer data</h2>
-                <ul className="mt-2 list-disc pl-5 text-sm">
-                  {state.messages.map((message) => (
-                    <li key={message}>{message}</li>
-                  ))}
-                </ul>
-              </Panel>
-            ) : null}
-
-            {state.status === 'loading' ? (
-              <Panel className="p-4 text-sm font-semibold text-muted">
-                {state.message}
-              </Panel>
-            ) : null}
-
-            {state.status === 'ready' ? <CorpusResultsTable items={state.items} /> : null}
-
-            <PlatformAdminSections adminState={adminState} />
-
-            <IntakePreviewSections
-              backgroundAssetForm={backgroundAssetForm}
-              backgroundAssetReviewNotes={backgroundAssetReviewNotes}
-              backgroundAssetReviewSubmissionState={
-                backgroundAssetReviewSubmissionState
-              }
-              backgroundAssetRuleForm={backgroundAssetRuleForm}
-              backgroundAssetRuleSubmissionState={backgroundAssetRuleSubmissionState}
-              backgroundAssetSubmissionState={backgroundAssetSubmissionState}
+            <MaintainerConsoleTabs
+              activeTab={activeTab}
+              adminState={adminState}
               backgroundAssetState={backgroundAssetState}
               contentIntakeState={contentIntakeState}
-              onBackgroundAssetFormChange={onBackgroundAssetFormChange}
-              onBackgroundAssetRuleFormChange={onBackgroundAssetRuleFormChange}
-              onBackgroundAssetRuleSubmit={onBackgroundAssetRuleSubmit}
-              onBackgroundAssetReview={onBackgroundAssetReview}
-              onBackgroundAssetReviewNoteChange={onBackgroundAssetReviewNoteChange}
-              onBackgroundAssetSubmit={onBackgroundAssetSubmit}
+              localFeedbackReports={localFeedbackReports}
+              onTabChange={setActiveTab}
+              state={state}
             />
 
-            <Panel className="p-4">
-              <div className="flex items-center gap-2">
-                <Database aria-hidden="true" size={17} />
-                <h2 className="text-lg font-bold">Local fallback feedback</h2>
-              </div>
-              {localFeedbackReports.length > 0 ? (
-                <div className="mt-3 grid gap-2">
-                  {localFeedbackReports.slice(0, 5).map((report) => (
-                    <article
-                      className="rounded-compact border border-line bg-surface p-3"
-                      key={report.id}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold">{report.kind}</h3>
-                        <span className="text-xs font-semibold text-muted">
-                          {report.createdAtIso}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm">{report.message}</p>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-3 text-sm text-muted">No local fallback reports.</p>
-              )}
-            </Panel>
+            {activeTab === 'corpus' ? (
+              <CorpusTab
+                filters={filters}
+                onFiltersChange={onFiltersChange}
+                onSubmit={handleSubmit}
+                overview={overview}
+                state={state}
+              />
+            ) : null}
+
+            {activeTab === 'platform' ? (
+              <PlatformAdminSections adminState={adminState} />
+            ) : null}
+
+            {activeTab === 'intake' ? (
+              <ContentIntakeSection contentIntakeState={contentIntakeState} />
+            ) : null}
+
+            {activeTab === 'backgrounds' ? (
+              <BackgroundAssetSection
+                backgroundAssetForm={backgroundAssetForm}
+                backgroundAssetReviewNotes={backgroundAssetReviewNotes}
+                backgroundAssetReviewSubmissionState={
+                  backgroundAssetReviewSubmissionState
+                }
+                backgroundAssetRuleForm={backgroundAssetRuleForm}
+                backgroundAssetRuleSubmissionState={backgroundAssetRuleSubmissionState}
+                backgroundAssetSubmissionState={backgroundAssetSubmissionState}
+                backgroundAssetState={backgroundAssetState}
+                onBackgroundAssetFormChange={onBackgroundAssetFormChange}
+                onBackgroundAssetRuleFormChange={onBackgroundAssetRuleFormChange}
+                onBackgroundAssetRuleSubmit={onBackgroundAssetRuleSubmit}
+                onBackgroundAssetReview={onBackgroundAssetReview}
+                onBackgroundAssetReviewNoteChange={onBackgroundAssetReviewNoteChange}
+                onBackgroundAssetSubmit={onBackgroundAssetSubmit}
+              />
+            ) : null}
+
+            {activeTab === 'feedback' ? (
+              <FeedbackSections
+                backendFeedbackReports={adminState.backendFeedbackReports}
+                localFeedbackReports={localFeedbackReports}
+              />
+            ) : null}
           </>
         ) : null}
       </div>
@@ -1014,7 +965,244 @@ export function MaintainerConsoleView({
   )
 }
 
-function IntakePreviewSections({
+function MaintainerConsoleTabs({
+  activeTab,
+  adminState,
+  backgroundAssetState,
+  contentIntakeState,
+  localFeedbackReports,
+  onTabChange,
+  state,
+}: {
+  activeTab: MaintainerConsoleTabId
+  adminState: Extract<MaintainerAdminState, { status: 'ready' }>
+  backgroundAssetState: BackgroundAssetConsoleState
+  contentIntakeState: ContentIntakeConsoleState
+  localFeedbackReports: readonly FeedbackReport[]
+  onTabChange: (tabId: MaintainerConsoleTabId) => void
+  state: MaintainerConsoleState
+}) {
+  const tabs: readonly {
+    id: MaintainerConsoleTabId
+    label: string
+    count?: number | string
+  }[] = [
+    {
+      id: 'corpus',
+      label: 'Corpus',
+      count: state.status === 'ready' ? state.items.length : '...',
+    },
+    {
+      id: 'platform',
+      label: 'Platform',
+      count: adminState.workspaceRequests.length + adminState.auditEvents.length,
+    },
+    {
+      id: 'intake',
+      label: 'Content Intake',
+      count:
+        contentIntakeState.status === 'ready'
+          ? contentIntakeState.packages.length
+          : '...',
+    },
+    {
+      id: 'backgrounds',
+      label: 'Backgrounds',
+      count:
+        backgroundAssetState.status === 'ready'
+          ? backgroundAssetState.assets.length
+          : '...',
+    },
+    {
+      id: 'feedback',
+      label: 'Feedback',
+      count: adminState.backendFeedbackReports.length + localFeedbackReports.length,
+    },
+  ]
+
+  return (
+    <Panel className="p-2">
+      <div
+        aria-label="Maintainer console sections"
+        className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+        role="tablist"
+      >
+        {tabs.map((tab) => (
+          <button
+            aria-controls={`maintainer-console-${tab.id}-panel`}
+            aria-selected={activeTab === tab.id}
+            className={[
+              'flex min-h-11 items-center justify-center gap-2 rounded-compact border px-3 py-2 text-sm font-bold transition-colors sm:justify-start',
+              activeTab === tab.id
+                ? 'border-ink bg-ink text-surface'
+                : 'border-transparent bg-surface text-muted hover:border-line hover:text-ink',
+            ].join(' ')}
+            id={`maintainer-console-${tab.id}-tab`}
+            key={tab.id}
+            onClick={() => onTabChange(tab.id)}
+            role="tab"
+            type="button"
+          >
+            <span>{tab.label}</span>
+            {tab.count !== undefined ? (
+              <span
+                className={[
+                  'rounded-full px-2 py-0.5 text-xs',
+                  activeTab === tab.id
+                    ? 'bg-surface/20 text-surface'
+                    : 'bg-soft text-muted',
+                ].join(' ')}
+              >
+                {tab.count}
+              </span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
+function CorpusTab({
+  filters,
+  onFiltersChange,
+  onSubmit,
+  overview,
+  state,
+}: {
+  filters: MaintainerConsoleFilters
+  onFiltersChange: (filters: MaintainerConsoleFilters) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  overview: MaintainerCorpusOverview | null
+  state: MaintainerConsoleState
+}) {
+  return (
+    <section
+      aria-labelledby="maintainer-console-corpus-tab"
+      className="grid gap-4"
+      id="maintainer-console-corpus-panel"
+      role="tabpanel"
+    >
+      <Panel className="p-4">
+        <form
+          className="grid gap-3 lg:grid-cols-[1fr_180px_180px_180px_auto]"
+          onSubmit={onSubmit}
+        >
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold">Search</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) =>
+                onFiltersChange({ ...filters, term: event.target.value })
+              }
+              placeholder="Title, reference, source, or text"
+              value={filters.term}
+            />
+          </label>
+          <FilterSelect
+            label="Work"
+            onChange={(workKind) => onFiltersChange({ ...filters, workKind })}
+            options={overview?.workKindCounts.map((count) => count.id) ?? []}
+            value={filters.workKind}
+          />
+          <FilterSelect
+            label="Source"
+            onChange={(sourceKind) => onFiltersChange({ ...filters, sourceKind })}
+            options={overview?.sourceKindCounts.map((count) => count.id) ?? []}
+            value={filters.sourceKind}
+          />
+          <FilterSelect
+            label="State"
+            onChange={(moderationState) =>
+              onFiltersChange({ ...filters, moderationState })
+            }
+            options={
+              overview?.moderationStateCounts.map((count) => count.id) ?? [
+                'approved_public',
+              ]
+            }
+            value={filters.moderationState}
+          />
+          <div className="flex items-end">
+            <Button intent="primary" type="submit">
+              <Search aria-hidden="true" size={16} />
+              Search
+            </Button>
+          </div>
+        </form>
+      </Panel>
+
+      {state.status === 'error' ? (
+        <Panel className="border-red/30 bg-red/10 p-4 text-red">
+          <h2 className="font-bold">Could not load maintainer data</h2>
+          <ul className="mt-2 list-disc pl-5 text-sm">
+            {state.messages.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {state.status === 'loading' ? (
+        <Panel className="p-4 text-sm font-semibold text-muted">
+          {state.message}
+        </Panel>
+      ) : null}
+
+      {state.status === 'ready' ? <CorpusResultsTable items={state.items} /> : null}
+    </section>
+  )
+}
+
+function ContentIntakeSection({
+  contentIntakeState,
+}: {
+  contentIntakeState: ContentIntakeConsoleState
+}) {
+  return (
+    <Panel
+      aria-labelledby="maintainer-console-intake-tab"
+      id="maintainer-console-intake-panel"
+      role="tabpanel"
+      className="p-4"
+    >
+      <div className="flex items-center gap-2">
+        <PackageSearch aria-hidden="true" size={17} />
+        <h2 className="text-lg font-bold">Content intake</h2>
+      </div>
+      <ContentIntakePreview state={contentIntakeState} />
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+            Reviewable kinds
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {contentIntakeState.reviewableKinds.map((kind) => (
+              <span
+                className="rounded-compact border border-line bg-surface px-2 py-1 text-xs font-semibold"
+                key={kind}
+              >
+                {kind}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+            Required metadata
+          </p>
+          <ul className="mt-2 grid gap-1 text-sm text-muted">
+            {contentIntakeState.requiredMetadata.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
+function BackgroundAssetSection({
   backgroundAssetForm,
   backgroundAssetRuleForm,
   backgroundAssetRuleSubmissionState,
@@ -1022,7 +1210,6 @@ function IntakePreviewSections({
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
-  contentIntakeState,
   onBackgroundAssetFormChange,
   onBackgroundAssetRuleFormChange,
   onBackgroundAssetRuleSubmit,
@@ -1037,7 +1224,6 @@ function IntakePreviewSections({
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
-  contentIntakeState: ContentIntakeConsoleState
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
   onBackgroundAssetRuleFormChange: (form: BackgroundAssetRuleFormState) => void
   onBackgroundAssetRuleSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -1049,69 +1235,110 @@ function IntakePreviewSections({
   onBackgroundAssetSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   return (
-    <section className="grid gap-4 lg:grid-cols-2">
+    <Panel
+      aria-labelledby="maintainer-console-backgrounds-tab"
+      id="maintainer-console-backgrounds-panel"
+      role="tabpanel"
+      className="p-4"
+    >
+      <div className="flex items-center gap-2">
+        <Image aria-hidden="true" size={17} />
+        <h2 className="text-lg font-bold">Background assets</h2>
+      </div>
+      <BackgroundAssetPreview
+        onReview={onBackgroundAssetReview}
+        onReviewNoteChange={onBackgroundAssetReviewNoteChange}
+        reviewNotes={backgroundAssetReviewNotes}
+        reviewSubmissionState={backgroundAssetReviewSubmissionState}
+        state={backgroundAssetState}
+      />
+      <BackgroundAssetRuleForm
+        assets={
+          backgroundAssetState.status === 'ready' ? backgroundAssetState.assets : []
+        }
+        form={backgroundAssetRuleForm}
+        onChange={onBackgroundAssetRuleFormChange}
+        onSubmit={onBackgroundAssetRuleSubmit}
+        submissionState={backgroundAssetRuleSubmissionState}
+      />
+      <BackgroundAssetIntakeForm
+        form={backgroundAssetForm}
+        onChange={onBackgroundAssetFormChange}
+        onSubmit={onBackgroundAssetSubmit}
+        submissionState={backgroundAssetSubmissionState}
+      />
+    </Panel>
+  )
+}
+
+function FeedbackSections({
+  backendFeedbackReports,
+  localFeedbackReports,
+}: {
+  backendFeedbackReports: readonly AdminFeedbackReport[]
+  localFeedbackReports: readonly FeedbackReport[]
+}) {
+  return (
+    <section
+      aria-labelledby="maintainer-console-feedback-tab"
+      className="grid gap-4 lg:grid-cols-2"
+      id="maintainer-console-feedback-panel"
+      role="tabpanel"
+    >
       <Panel className="p-4">
-        <div className="flex items-center gap-2">
-          <PackageSearch aria-hidden="true" size={17} />
-          <h2 className="text-lg font-bold">Content intake</h2>
-        </div>
-        <ContentIntakePreview state={contentIntakeState} />
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-              Reviewable kinds
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {contentIntakeState.reviewableKinds.map((kind) => (
-                <span
-                  className="rounded-compact border border-line bg-surface px-2 py-1 text-xs font-semibold"
-                  key={kind}
-                >
-                  {kind}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-              Required metadata
-            </p>
-            <ul className="mt-2 grid gap-1 text-sm text-muted">
-              {contentIntakeState.requiredMetadata.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
+        <h2 className="text-lg font-bold">Backend feedback</h2>
+        <div className="mt-3 grid gap-2">
+          {backendFeedbackReports.length > 0 ? (
+            backendFeedbackReports.map((report) => (
+              <article
+                className="rounded-compact border border-line bg-surface p-3 text-sm"
+                key={report.id}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-bold">{report.kind}</h3>
+                  <span className="text-xs font-semibold text-muted">
+                    {report.status}
+                  </span>
+                </div>
+                <p className="mt-2">{report.message}</p>
+                {report.contact ? (
+                  <p className="mt-2 text-xs font-semibold text-muted">
+                    {report.contact}
+                  </p>
+                ) : null}
+              </article>
+            ))
+          ) : (
+            <p className="text-sm text-muted">No backend feedback reports.</p>
+          )}
         </div>
       </Panel>
 
       <Panel className="p-4">
         <div className="flex items-center gap-2">
-          <Image aria-hidden="true" size={17} />
-          <h2 className="text-lg font-bold">Background assets</h2>
+          <Database aria-hidden="true" size={17} />
+          <h2 className="text-lg font-bold">Local fallback feedback</h2>
         </div>
-        <BackgroundAssetPreview
-          onReview={onBackgroundAssetReview}
-          onReviewNoteChange={onBackgroundAssetReviewNoteChange}
-          reviewNotes={backgroundAssetReviewNotes}
-          reviewSubmissionState={backgroundAssetReviewSubmissionState}
-          state={backgroundAssetState}
-        />
-        <BackgroundAssetRuleForm
-          assets={
-            backgroundAssetState.status === 'ready' ? backgroundAssetState.assets : []
-          }
-          form={backgroundAssetRuleForm}
-          onChange={onBackgroundAssetRuleFormChange}
-          onSubmit={onBackgroundAssetRuleSubmit}
-          submissionState={backgroundAssetRuleSubmissionState}
-        />
-        <BackgroundAssetIntakeForm
-          form={backgroundAssetForm}
-          onChange={onBackgroundAssetFormChange}
-          onSubmit={onBackgroundAssetSubmit}
-          submissionState={backgroundAssetSubmissionState}
-        />
+        {localFeedbackReports.length > 0 ? (
+          <div className="mt-3 grid gap-2">
+            {localFeedbackReports.slice(0, 5).map((report) => (
+              <article
+                className="rounded-compact border border-line bg-surface p-3"
+                key={report.id}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold">{report.kind}</h3>
+                  <span className="text-xs font-semibold text-muted">
+                    {report.createdAtIso}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm">{report.message}</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted">No local fallback reports.</p>
+        )}
       </Panel>
     </section>
   )
@@ -1744,7 +1971,12 @@ function PlatformAdminSections({
   adminState: Extract<MaintainerAdminState, { status: 'ready' }>
 }) {
   return (
-    <section className="grid gap-4 lg:grid-cols-3">
+    <section
+      aria-labelledby="maintainer-console-platform-tab"
+      className="grid gap-4 lg:grid-cols-2"
+      id="maintainer-console-platform-panel"
+      role="tabpanel"
+    >
       <Panel className="p-4">
         <h2 className="text-lg font-bold">Workspace requests</h2>
         <div className="mt-3 grid gap-2">
@@ -1770,35 +2002,6 @@ function PlatformAdminSections({
             ))
           ) : (
             <p className="text-sm text-muted">No workspace requests.</p>
-          )}
-        </div>
-      </Panel>
-
-      <Panel className="p-4">
-        <h2 className="text-lg font-bold">Backend feedback</h2>
-        <div className="mt-3 grid gap-2">
-          {adminState.backendFeedbackReports.length > 0 ? (
-            adminState.backendFeedbackReports.map((report) => (
-              <article
-                className="rounded-compact border border-line bg-surface p-3 text-sm"
-                key={report.id}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold">{report.kind}</h3>
-                  <span className="text-xs font-semibold text-muted">
-                    {report.status}
-                  </span>
-                </div>
-                <p className="mt-2">{report.message}</p>
-                {report.contact ? (
-                  <p className="mt-2 text-xs font-semibold text-muted">
-                    {report.contact}
-                  </p>
-                ) : null}
-              </article>
-            ))
-          ) : (
-            <p className="text-sm text-muted">No backend feedback reports.</p>
           )}
         </div>
       </Panel>
