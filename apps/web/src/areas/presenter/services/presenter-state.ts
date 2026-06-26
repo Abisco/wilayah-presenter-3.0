@@ -1,4 +1,4 @@
-import { contentKinds, outputLookKinds } from '@wilayah/domain'
+import { contentKinds, isReligiousContent, outputLookKinds } from '@wilayah/domain'
 import type {
   ContentItem,
   ContentKind,
@@ -31,6 +31,7 @@ export interface PresenterQueueEntry {
   contentId: string
   contentKind: ContentKind
   title: string
+  contentSnapshot?: ContentItem
   sourceLabel?: string
   outputLookOverride?: OutputLookKind
 }
@@ -49,6 +50,7 @@ export interface PresenterSessionState {
   display: PresenterDisplaySettings
   selectedContentId: string
   browseContentId: string
+  activeContentSnapshot?: ContentItem
 }
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
@@ -87,6 +89,15 @@ export function createPresenterSessionState(
       ? getDefaultActiveIndex(queue)
       : clampActiveIndex(input.activeIndex, queue)
 
+  const selectedContentId =
+    input.selectedContentId ??
+    input.browseContentId ??
+    emptyPresenterSessionState.selectedContentId
+  const browseContentId =
+    input.browseContentId ??
+    input.selectedContentId ??
+    emptyPresenterSessionState.browseContentId
+
   return {
     mode: input.mode ?? emptyPresenterSessionState.mode,
     queue,
@@ -95,14 +106,11 @@ export function createPresenterSessionState(
       ...defaultPresenterDisplaySettings,
       ...input.display,
     },
-    selectedContentId:
-      input.selectedContentId ??
-      input.browseContentId ??
-      emptyPresenterSessionState.selectedContentId,
-    browseContentId:
-      input.browseContentId ??
-      input.selectedContentId ??
-      emptyPresenterSessionState.browseContentId,
+    selectedContentId,
+    browseContentId,
+    ...(input.activeContentSnapshot?.id === selectedContentId
+      ? { activeContentSnapshot: input.activeContentSnapshot }
+      : {}),
   }
 }
 
@@ -115,6 +123,7 @@ export function createQueueEntryFromContent(
     contentId: content.id,
     contentKind: content.kind,
     title: content.title,
+    ...(!isReligiousContent(content.kind) ? { contentSnapshot: content } : {}),
     sourceLabel: content.source.label,
     ...(input.outputLookOverride ? { outputLookOverride: input.outputLookOverride } : {}),
   }

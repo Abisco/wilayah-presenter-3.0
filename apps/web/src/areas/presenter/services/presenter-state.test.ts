@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
+import { createTextSegment } from '@wilayah/domain'
+import type { ContentItem } from '@wilayah/domain'
 
 import {
   addQueueEntry,
@@ -35,6 +37,37 @@ describe('presenter session state', () => {
       contentKind: 'quran_verse',
       title: 'Al-Isra 17:80',
       sourceLabel: "Qur'an 17:80, Ali Quli Qara'i English translation",
+    })
+  })
+
+  it('stores manual content snapshots in queue entries for later presentation', () => {
+    const announcement: ContentItem = {
+      id: 'announcement:parking',
+      kind: 'announcement',
+      title: 'Parking notice',
+      segments: [
+        createTextSegment({
+          id: 'announcement:parking:primary',
+          role: 'primary',
+          text: 'Mercedes CWWX 995 towing now',
+          language: 'en',
+        }),
+      ],
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-26T18:00:00.000Z',
+      updatedAt: '2026-06-26T18:00:00.000Z',
+    }
+    const entry = createQueueEntryFromContent(announcement)
+
+    expect(entry.contentSnapshot).toMatchObject({
+      id: 'announcement:parking',
+      kind: 'announcement',
+      title: 'Parking notice',
     })
   })
 

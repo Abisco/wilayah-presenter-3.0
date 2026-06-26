@@ -85,6 +85,12 @@ export type {
   PresenterBackgroundAssetOption,
 } from './presenter-background-assets'
 export {
+  countdownCompleteLabel,
+  createLiveContentSnapshot,
+  getCountdownTimerDisplay,
+  getRemainingCountdownSeconds,
+} from './manual-timer-live-content'
+export {
   createBrowserCloudCorpusLibrary,
   createBrowserCloudCorpusRepository,
   createSupabaseCorpusRepository,

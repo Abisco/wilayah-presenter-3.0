@@ -2,7 +2,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
-import { createTextSegment, type BackgroundAsset, type ContentItem } from '@wilayah/domain'
+import {
+  activateManualCountdownTimer,
+  createManualCountdownTimerSpec,
+  createTextSegment,
+  type BackgroundAsset,
+  type ContentItem,
+} from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import {
@@ -221,6 +227,60 @@ describe('OutputFrame', () => {
     expect(html).toContain('data-layout="alert-banner"')
     expect(html).toContain('Mercedes CWWX 995 towing now')
     expect(html).toContain('grid min-h-[112px] w-full max-w-[1160px]')
+  })
+
+  it('renders active manual countdown timers and clamps zero to Starting Soon', () => {
+    const announcement: ContentItem = {
+      id: 'announcement:maghrib-timer',
+      kind: 'announcement',
+      title: 'Maghrib timer',
+      segments: [],
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-26T17:59:00.000Z',
+      updatedAt: '2026-06-26T17:59:00.000Z',
+      announcementTimer: activateManualCountdownTimer(
+        createManualCountdownTimerSpec({
+          label: 'Maghrib in:',
+          durationSeconds: 31 * 60,
+          language: 'en',
+          supportingText: 'Please prepare for salah.',
+        }),
+        {
+          startedAt: '2026-06-26T18:00:00.000Z',
+          endsAt: '2026-06-26T18:31:00.000Z',
+        },
+      ),
+    }
+    const frame = buildPresentationFrame({
+      content: announcement,
+      look: defaultOutputLooks['alert-banner'],
+    })
+
+    const runningHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        now={new Date('2026-06-26T18:00:00.000Z')}
+      />,
+    )
+    const completeHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        now={new Date('2026-06-26T18:31:00.000Z')}
+      />,
+    )
+
+    expect(runningHtml).toContain('Maghrib in:')
+    expect(runningHtml).toContain('31:00')
+    expect(runningHtml).toContain('Please prepare for salah.')
+    expect(runningHtml).toContain('data-countdown-display="true"')
+    expect(completeHtml).toContain('Starting Soon')
   })
 
   it('keeps fixed layout regions for full and lower-third looks', () => {

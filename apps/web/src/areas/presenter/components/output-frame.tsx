@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, useEffect, useState, type CSSProperties } from 'react'
 
 import {
   builtInBackgroundAssets,
@@ -12,6 +12,7 @@ import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { PresenterDisplaySettings } from '../services'
+import { getCountdownTimerDisplay } from '../services'
 import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
 
@@ -21,6 +22,7 @@ export interface OutputFrameProps {
   busyBackground?: boolean
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
+  now?: Date
   template?: ResolvedDisplayTemplate | undefined
 }
 
@@ -54,6 +56,7 @@ export function OutputFrame({
   busyBackground = false,
   className,
   backgroundAsset,
+  now,
   template,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
@@ -61,6 +64,10 @@ export function OutputFrame({
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
   const themeStyles = createThemeStyles(theme, display, backgroundAsset ?? null)
+  const renderNow = useCountdownNow({
+    enabled: visibleLines.countdowns.length > 0,
+    ...(now ? { now } : {}),
+  })
 
   return (
     <section
@@ -83,6 +90,7 @@ export function OutputFrame({
         <OutputLines
           lines={visibleLines}
           display={display}
+          now={renderNow}
           textFit={textFit}
           template={template}
         />
@@ -99,11 +107,13 @@ export function OutputFrame({
 function OutputLines({
   lines,
   display,
+  now,
   textFit,
   template,
 }: {
   lines: VisibleOutputLines
   display: PresenterDisplaySettings
+  now: Date
   textFit: ReturnType<typeof getBoundedTextFit>
   template?: ResolvedDisplayTemplate | undefined
 }) {
@@ -127,6 +137,61 @@ function OutputLines({
         >
           {line.text}
         </p>
+      ))}
+
+      {lines.countdowns.map((line) => (
+        <div
+          className="grid w-full min-w-0 gap-1 text-center"
+          dir={line.direction === 'auto' ? undefined : line.direction}
+          key={line.id}
+          lang={line.language}
+        >
+          <p
+            className="font-bold leading-tight"
+            style={createFontSizeStyle(
+              Math.max(display.translationFontSize + 8, 42),
+              textFit.announcement,
+              display.minimumAutoResizeFontSize,
+              template,
+              display,
+              'announcement',
+              line.style,
+            )}
+          >
+            {line.label}
+          </p>
+          <p
+            className="font-black leading-none tracking-normal tabular-nums"
+            data-countdown-display="true"
+            style={createFontSizeStyle(
+              Math.max(display.translationFontSize + 28, 58),
+              textFit.announcement,
+              display.minimumAutoResizeFontSize,
+              template,
+              display,
+              'announcement',
+              line.style,
+            )}
+          >
+            {getCountdownTimerDisplay(line, now)}
+          </p>
+          {line.supportingText ? (
+            <p
+              className="font-semibold leading-tight opacity-85"
+              style={createFontSizeStyle(
+                Math.max(display.translationFontSize, 26),
+                textFit.announcement,
+                display.minimumAutoResizeFontSize,
+                template,
+                display,
+                'announcement',
+                line.style,
+              )}
+            >
+              {line.supportingText}
+            </p>
+          ) : null}
+        </div>
       ))}
 
       {lines.arabic.map((line) => (
@@ -273,6 +338,24 @@ function OutputWorkIdentityFooter({
       ))}
     </div>
   )
+}
+
+function useCountdownNow(input: { enabled: boolean; now?: Date }): Date {
+  const [currentNow, setCurrentNow] = useState(() => input.now ?? new Date())
+
+  useEffect(() => {
+    if (!input.enabled || input.now) {
+      return undefined
+    }
+
+    const interval = window.setInterval(() => {
+      setCurrentNow(new Date())
+    }, 1000)
+
+    return () => window.clearInterval(interval)
+  }, [input.enabled, input.now])
+
+  return input.now ?? currentNow
 }
 
 function createFontSizeStyle(
