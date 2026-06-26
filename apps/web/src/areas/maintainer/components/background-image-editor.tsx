@@ -200,7 +200,10 @@ export function BackgroundImageEditor({
   const activeRecipe = recipes[activeVariant]
 
   return (
-    <div className="rounded-compact border border-line bg-soft p-3">
+    <div
+      className="rounded-compact border border-line bg-soft p-3"
+      data-testid="background-image-editor"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <ImagePlus aria-hidden="true" size={17} />
@@ -217,6 +220,7 @@ export function BackgroundImageEditor({
           <input
             accept="image/*"
             className="sr-only"
+            data-testid="background-image-editor-file-input"
             onChange={handleFileChange}
             type="file"
           />
@@ -253,6 +257,7 @@ export function BackgroundImageEditor({
               <input
                 checked={showVerseOverlay}
                 className="size-4 accent-saffron"
+                data-testid="background-image-editor-verse-toggle"
                 onChange={(event) => setShowVerseOverlay(event.target.checked)}
                 type="checkbox"
               />
@@ -261,10 +266,11 @@ export function BackgroundImageEditor({
           </div>
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid items-start gap-3 md:grid-cols-2">
               {backgroundImageEditVariants.map((variant) => (
                 <BackgroundImagePreviewCanvas
                   active={activeVariant === variant}
+                  dataTestId={`background-image-preview-${variant}`}
                   image={imageElement}
                   key={variant}
                   onActivate={() => setActiveVariant(variant)}
@@ -288,6 +294,7 @@ export function BackgroundImageEditor({
                 min={1}
                 onChange={(zoom) => updateRecipe(activeVariant, { zoom })}
                 step={0.01}
+                testId="background-image-editor-zoom-input"
                 value={activeRecipe.zoom}
               />
               <RangeControl
@@ -297,6 +304,7 @@ export function BackgroundImageEditor({
                 onChange={(blurRadius) => updateRecipe(activeVariant, { blurRadius })}
                 step={1}
                 suffix="px"
+                testId="background-image-editor-blur-input"
                 value={activeRecipe.blurRadius}
               />
               <p className="text-xs font-semibold text-muted">
@@ -310,6 +318,7 @@ export function BackgroundImageEditor({
                   void handlePrepareExport()
                 }}
                 size="sm"
+                data-testid="background-image-editor-prepare-button"
                 title="Prepare processed background variants through the upload adapter."
               >
                 <Download aria-hidden="true" size={16} />
@@ -321,7 +330,10 @@ export function BackgroundImageEditor({
       ) : null}
 
       {statusMessage ? (
-        <p className="mt-3 rounded-compact border border-line bg-surface p-2 text-xs font-semibold text-muted">
+        <p
+          className="mt-3 rounded-compact border border-line bg-surface p-2 text-xs font-semibold text-muted"
+          data-testid="background-image-editor-status"
+        >
           {statusMessage}
         </p>
       ) : null}
@@ -331,6 +343,7 @@ export function BackgroundImageEditor({
 
 function BackgroundImagePreviewCanvas({
   active,
+  dataTestId,
   image,
   onActivate,
   onDrag,
@@ -340,6 +353,7 @@ function BackgroundImagePreviewCanvas({
   variant,
 }: {
   active: boolean
+  dataTestId: string
   image: HTMLImageElement | null
   onActivate: () => void
   onDrag: (input: {
@@ -414,6 +428,11 @@ function BackgroundImagePreviewCanvas({
         'group grid gap-2 rounded-compact border bg-surface p-2 text-left transition-colors',
         active ? 'border-ink' : 'border-line hover:border-ink/50',
       )}
+      data-blur-radius={recipe.blurRadius}
+      data-focal-x={recipe.focalPoint.x.toFixed(4)}
+      data-focal-y={recipe.focalPoint.y.toFixed(4)}
+      data-testid={dataTestId}
+      data-zoom={recipe.zoom}
       onPointerCancel={handlePointerEnd}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -421,7 +440,7 @@ function BackgroundImagePreviewCanvas({
       type="button"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+        <span className="text-xs font-bold uppercase text-muted">
           {formatVariantLabel(variant)}
         </span>
         <span className="text-xs font-semibold text-muted">
@@ -434,6 +453,7 @@ function BackgroundImagePreviewCanvas({
       >
         <canvas
           className="h-full w-full"
+          data-testid={`${dataTestId}-canvas`}
           height={recipe.output.height}
           ref={canvasRef}
           width={recipe.output.width}
@@ -456,6 +476,7 @@ function SampleVerseOverlay({ variant }: { variant: BackgroundImageEditVariant }
         'absolute left-[8%] right-[8%] rounded-[6px] bg-ink/70 p-2 text-center text-surface shadow-sm',
         variant === 'mobile' ? 'bottom-[11%]' : 'bottom-[12%]',
       )}
+      data-testid={`background-image-editor-verse-overlay-${variant}`}
     >
       <p className={cn('font-bold leading-tight', variant === 'mobile' && 'text-sm')}>
         {sampleArabicVerse}
@@ -474,6 +495,7 @@ function RangeControl({
   onChange,
   step,
   suffix = '',
+  testId,
   value,
 }: {
   label: string
@@ -482,6 +504,7 @@ function RangeControl({
   onChange: (value: number) => void
   step: number
   suffix?: string
+  testId?: string
   value: number
 }) {
   return (
@@ -495,6 +518,7 @@ function RangeControl({
       </span>
       <input
         className="w-full accent-saffron"
+        data-testid={testId}
         max={max}
         min={min}
         onChange={(event) => onChange(Number(event.target.value))}

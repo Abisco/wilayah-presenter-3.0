@@ -6,6 +6,7 @@
   "packageManager": "pnpm@10.5.2",
   "scripts": {
     "build": "pnpm -r --if-present build",
+    "browser-smoke:background-editor": "tsx apps/web/scripts/background-image-editor-browser-smoke.ts",
     "desktop:build": "pnpm --filter @wilayah/desktop bundle",
     "desktop:dev": "pnpm --filter @wilayah/desktop dev",
     "desktop:info": "pnpm --filter @wilayah/desktop info",
