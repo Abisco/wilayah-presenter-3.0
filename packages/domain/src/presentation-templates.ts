@@ -32,6 +32,19 @@ export type RecommendedOverlayKind = 'dark' | 'light' | 'gradient' | 'solid-pane
 
 export type BackgroundStyleKind = 'solid' | 'gradient' | 'image' | 'transparent'
 
+export const textLayerAlignmentKinds = ['auto', 'left', 'center', 'right'] as const
+
+export type TextLayerAlignment = (typeof textLayerAlignmentKinds)[number]
+
+export const textLayerPlacementZones = [
+  'auto',
+  'full',
+  'camera-safe-lower-right',
+  'camera-safe-lower-left',
+] as const
+
+export type TextLayerPlacementZone = (typeof textLayerPlacementZones)[number]
+
 export interface BackgroundAssetSource {
   label: string
   url?: string
@@ -129,6 +142,8 @@ export interface TextLayerTemplateStyle {
   backgroundColor?: string
   fontScale?: number
   visible?: boolean
+  textAlign?: TextLayerAlignment
+  placementZone?: TextLayerPlacementZone
 }
 
 export type TemplateCitationMode = 'hidden' | 'compact' | 'full'

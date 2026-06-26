@@ -229,10 +229,15 @@ template choice; variants are layout-specific rendering recipes. A variant
 should be able to define layout, safe area, text fit, background treatment, and
 layer styles for primary/source text, translation, transliteration, chorus,
 instruction, and metadata. Layer styles should include text color, optional
-panel/background color, font scale, visibility, and line height. Content, deck
-sets, and playlist entries may reference a preferred template family or variant,
-but live operators must still be able to override the template for the current
-session.
+panel/background color, font scale, visibility, line height, alignment, and
+camera-safe placement zone. Content, deck sets, and playlist entries may
+reference a preferred template family or variant, but live operators must still
+be able to override the template for the current session.
+
+Alignment and camera/PiP-safe positioning should not multiply output looks. Keep
+`full`, `lower-third`, and keyable output as broad canvas or broadcast modes;
+move layer-specific left/right decisions into template layer styles or
+session-level display overrides.
 
 Layout changes should resolve to a compatible variant in the selected family or
 fall back to a known-safe built-in variant. The renderer must not blindly

@@ -124,6 +124,74 @@ describe('OutputFrame', () => {
     expect(html).toContain('color:#bde0fe')
   })
 
+  it('applies template layer placement without changing the output look', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'full',
+    })
+    const cameraSafeTemplate = {
+      ...template,
+      variant: {
+        ...template.variant,
+        layerStyles: {
+          ...template.variant.layerStyles,
+          source: {
+            ...template.variant.layerStyles.source,
+            textAlign: 'center' as const,
+          },
+          translation: {
+            ...template.variant.layerStyles.translation,
+            textAlign: 'left' as const,
+            placementZone: 'camera-safe-lower-right' as const,
+          },
+        },
+      },
+    }
+
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        template={cameraSafeTemplate}
+      />,
+    )
+
+    expect(html).toContain('data-layout="full"')
+    expect(html).toContain('data-layer-align="left"')
+    expect(html).toContain('data-layer-placement="camera-safe-lower-right"')
+    expect(html).toContain('justify-self:start')
+    expect(html).toContain('max-width:68%')
+    expect(html).toContain('text-align:left')
+  })
+
+  it('lets the readable text placement preset move translation without moving Arabic', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          readableTextPlacement: 'camera-safe-lower-right',
+        }}
+      />,
+    )
+
+    expect(html).toContain('وَقُل رَّبِّ')
+    expect(html).toContain('worthy entrance')
+    expect(html).toContain('data-layer-align="left"')
+    expect(html).toContain('data-layer-placement="camera-safe-lower-right"')
+    expect(html).toContain(
+      'data-layer-align="auto" data-layer-placement="auto"><span>وَقُل',
+    )
+  })
+
   it('passes resolved templates through the scaled preview renderer', () => {
     const frame = buildPresentationFrame({
       content,

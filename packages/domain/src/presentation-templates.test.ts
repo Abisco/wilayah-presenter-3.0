@@ -209,6 +209,58 @@ describe('presentation templates', () => {
     )
   })
 
+  it('allows text layers to carry alignment and camera-safe placement intent', () => {
+    const catalog: DisplayTemplateCatalog = {
+      families: [
+        {
+          id: 'template-family:camera-safe',
+          title: 'Camera Safe',
+          appliesTo: [{ type: 'global' }],
+          tags: [],
+          variants: [
+            {
+              id: 'template-family:camera-safe:full',
+              familyId: 'template-family:camera-safe',
+              outputLook: 'full',
+              textFitMode: 'bounded-autofit',
+              safeArea: 'broadcast',
+              citationMode: 'compact',
+              layerStyles: {
+                source: { textAlign: 'center' },
+                translation: {
+                  textAlign: 'left',
+                  placementZone: 'camera-safe-lower-right',
+                },
+              },
+            },
+          ],
+        },
+      ],
+      defaultRules: [
+        {
+          id: 'default-template:global',
+          target: { type: 'global' },
+          selection: { familyId: 'template-family:camera-safe' },
+        },
+      ],
+    }
+
+    const resolved = resolveDisplayTemplate({
+      catalog,
+      context: {
+        contentKind: 'quran_verse',
+        sourceKind: 'quran',
+        outputLook: 'full',
+      },
+    })
+
+    expect(resolved.variant.layerStyles.source?.textAlign).toBe('center')
+    expect(resolved.variant.layerStyles.translation).toMatchObject({
+      textAlign: 'left',
+      placementZone: 'camera-safe-lower-right',
+    })
+  })
+
   it('tracks local example assets with source metadata for later hosting swaps', () => {
     const asset = builtInBackgroundAssets.find(
       (candidate) => candidate.id === 'background:example:yasin-night',

@@ -3,6 +3,7 @@ import type {
   ContentItem,
   ContentKind,
   OutputLookKind,
+  TextLayerPlacementZone,
   TextFitMode,
 } from '@wilayah/domain'
 
@@ -20,6 +21,7 @@ export interface PresenterDisplaySettings {
   arabicTextColor: string | null
   translationTextColor: string | null
   metadataTextColor: string | null
+  readableTextPlacement: ReadableTextPlacement
   textFitMode: TextFitMode
   autoResize: boolean
   minimumAutoResizeFontSize: number
@@ -62,10 +64,19 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   arabicTextColor: null,
   translationTextColor: null,
   metadataTextColor: null,
+  readableTextPlacement: 'auto',
   textFitMode: 'bounded-autofit',
   autoResize: true,
   minimumAutoResizeFontSize: 12,
 }
+
+export const readableTextPlacementKinds = [
+  'auto',
+  'camera-safe-lower-right',
+  'camera-safe-lower-left',
+] as const satisfies readonly TextLayerPlacementZone[]
+
+export type ReadableTextPlacement = (typeof readableTextPlacementKinds)[number]
 
 export const emptyPresenterSessionState: PresenterSessionState = {
   mode: 'source-browse',
@@ -312,6 +323,12 @@ export function isContentKind(value: string): value is ContentKind {
 
 export function isOutputLookKind(value: string): value is OutputLookKind {
   return outputLookKinds.includes(value as OutputLookKind)
+}
+
+export function isReadableTextPlacement(
+  value: string,
+): value is ReadableTextPlacement {
+  return readableTextPlacementKinds.includes(value as ReadableTextPlacement)
 }
 
 function getDefaultActiveIndex(queue: readonly PresenterQueueEntry[]): number {

@@ -35,6 +35,7 @@ describe('presenter session persistence', () => {
           arabicTextColor: '#ffffff',
           translationTextColor: '#f6e7bc',
           metadataTextColor: '#cccccc',
+          readableTextPlacement: 'camera-safe-lower-right',
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
@@ -79,6 +80,7 @@ describe('presenter session persistence', () => {
           panelBackgroundOpacity: 300,
           arabicTextColor: '#bad',
           translationTextColor: '#f6e7bc',
+          readableTextPlacement: 'not-real',
         },
       },
     })
@@ -92,6 +94,7 @@ describe('presenter session persistence', () => {
     expect(state.display.panelBackgroundOpacity).toBe(100)
     expect(state.display.arabicTextColor).toBeNull()
     expect(state.display.translationTextColor).toBe('#f6e7bc')
+    expect(state.display.readableTextPlacement).toBe('auto')
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
 

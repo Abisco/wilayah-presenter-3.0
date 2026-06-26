@@ -102,6 +102,7 @@ export type {
   PresenterDisplaySettings,
   PresenterMode,
   PresenterQueueEntry,
+  ReadableTextPlacement,
   PresenterSessionState,
   PresenterSourceNavigation,
 } from './presenter-state'

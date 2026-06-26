@@ -3,6 +3,7 @@ import {
   defaultPresenterDisplaySettings,
   isContentKind,
   isOutputLookKind,
+  isReadableTextPlacement,
 } from './presenter-state'
 import type {
   PresenterDisplaySettings,
@@ -132,6 +133,7 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const outputLook = readString(value.outputLook)
   const templateFamilyId = readString(value.templateFamilyId)
   const textFitMode = readString(value.textFitMode)
+  const readableTextPlacement = readString(value.readableTextPlacement)
 
   return {
     outputLook:
@@ -157,6 +159,10 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     arabicTextColor: readHexColor(value.arabicTextColor),
     translationTextColor: readHexColor(value.translationTextColor),
     metadataTextColor: readHexColor(value.metadataTextColor),
+    readableTextPlacement:
+      readableTextPlacement && isReadableTextPlacement(readableTextPlacement)
+        ? readableTextPlacement
+        : defaultPresenterDisplaySettings.readableTextPlacement,
     textFitMode:
       textFitMode === 'fixed' || textFitMode === 'bounded-autofit'
         ? textFitMode

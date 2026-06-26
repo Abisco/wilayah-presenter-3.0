@@ -85,6 +85,7 @@ import {
 } from './services/presenter-content-search'
 import type {
   PresenterPreviewStripItem,
+  ReadableTextPlacement,
   PresenterSearchFilter,
   PresenterSearchResult,
 } from './services'
@@ -153,6 +154,15 @@ const layoutCopy = {
     description: 'Short parking and room announcements.',
   },
 } as const
+
+const readableTextPlacementOptions: ReadonlyArray<{
+  label: string
+  value: ReadableTextPlacement
+}> = [
+  { label: 'Auto', value: 'auto' },
+  { label: 'Keep lower right clear', value: 'camera-safe-lower-right' },
+  { label: 'Keep lower left clear', value: 'camera-safe-lower-left' },
+]
 
 const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, theme]))
 const builtInBackgroundAssetById = new Map(
@@ -2104,6 +2114,26 @@ function DisplaySettingsPanel({
             />
           ))}
         </div>
+        <label className="mt-3 grid gap-1.5 text-sm font-bold">
+          <span className="text-xs uppercase tracking-[0.1em] text-muted">
+            Readable text
+          </span>
+          <select
+            className="h-10 rounded-compact border border-line bg-surface px-3 text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
+            onChange={(event) =>
+              presenter.setDisplay({
+                readableTextPlacement: event.target.value as ReadableTextPlacement,
+              })
+            }
+            value={display.readableTextPlacement}
+          >
+            {readableTextPlacementOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
 
       <section className="rounded-panel border border-line bg-surface p-3">

@@ -5,6 +5,8 @@ import {
   builtInThemePresets,
   type OutputLookKind,
   type ResolvedDisplayTemplate,
+  type TextLayerAlignment,
+  type TextLayerPlacementZone,
   type TextStyle,
 } from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
@@ -13,6 +15,8 @@ import { cn } from '@wilayah/ui/lib/cn'
 import type { PresenterDisplaySettings } from '../services'
 import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
+
+type TemplateLayer = keyof ResolvedDisplayTemplate['variant']['layerStyles']
 
 export interface OutputFrameProps {
   frame: PresentationFrame
@@ -121,6 +125,7 @@ function OutputLines({
             'announcement',
             line.style,
           )}
+          {...createLayerPlacementAttributes(template, display, 'announcement')}
         >
           {line.text}
         </p>
@@ -141,6 +146,7 @@ function OutputLines({
             'source',
             line.style,
           )}
+          {...createLayerPlacementAttributes(template, display, 'source')}
         >
           <span>{line.text}</span>
           {line.referenceMarker ? (
@@ -166,6 +172,7 @@ function OutputLines({
             'primary',
             line.style,
           )}
+          {...createLayerPlacementAttributes(template, display, 'primary')}
         >
           {line.text}
         </p>
@@ -186,6 +193,7 @@ function OutputLines({
             'translation',
             line.style,
           )}
+          {...createLayerPlacementAttributes(template, display, 'translation')}
         >
           <span>{line.text}</span>
           {line.referenceLabel ? (
@@ -211,6 +219,7 @@ function OutputLines({
             'instruction',
             line.style,
           )}
+          {...createLayerPlacementAttributes(template, display, 'instruction')}
         >
           {line.text}
         </p>
@@ -229,6 +238,7 @@ function OutputLines({
             'metadata',
             line.style,
           )}
+          {...createLayerPlacementAttributes(template, display, 'metadata')}
         >
           {line.text}
         </p>
@@ -287,6 +297,7 @@ function createFontSizeStyle(
 
   return {
     ...createLayerStyle(template, display, layer, lineStyle),
+    ...createLayerPlacementStyle(template, display, layer),
     fontSize: `${Math.max(
       safeMinimumSize,
       Math.round(baseSize * textScale * fontScale),
@@ -305,6 +316,7 @@ function createScaledFontSizeStyle(
 
   return {
     ...(layer && display ? createLayerStyle(template, display, layer, lineStyle) : {}),
+    ...(layer && display ? createLayerPlacementStyle(template, display, layer) : {}),
     fontSize: `${Math.round(baseSize * fontScale)}px`,
   }
 }
@@ -402,6 +414,126 @@ function getDisplayLayerColorOverride(
   }
 
   return null
+}
+
+function createLayerPlacementStyle(
+  template: ResolvedDisplayTemplate | undefined,
+  display: PresenterDisplaySettings,
+  layer: TemplateLayer,
+): CSSProperties {
+  const placement = resolveLayerPlacement(template, display, layer)
+
+  return {
+    ...getPlacementZoneStyle(placement.zone),
+    ...getTextAlignmentStyle(placement.align),
+  }
+}
+
+function createLayerPlacementAttributes(
+  template: ResolvedDisplayTemplate | undefined,
+  display: PresenterDisplaySettings,
+  layer: TemplateLayer,
+): Record<string, string> {
+  const placement = resolveLayerPlacement(template, display, layer)
+
+  return {
+    'data-layer-align': placement.align,
+    'data-layer-placement': placement.zone,
+  }
+}
+
+function resolveLayerPlacement(
+  template: ResolvedDisplayTemplate | undefined,
+  display: PresenterDisplaySettings,
+  layer: TemplateLayer,
+): { align: TextLayerAlignment; zone: TextLayerPlacementZone } {
+  const layerStyle = template?.variant.layerStyles[layer]
+  const displayOverride = getDisplayReadableLayerPlacement(display, layer)
+  const zone = displayOverride?.zone ?? layerStyle?.placementZone ?? 'auto'
+  const align =
+    displayOverride?.align ??
+    layerStyle?.textAlign ??
+    getDefaultAlignmentForPlacementZone(zone)
+
+  return { align, zone }
+}
+
+function getDisplayReadableLayerPlacement(
+  display: PresenterDisplaySettings,
+  layer: TemplateLayer,
+): { align: TextLayerAlignment; zone: TextLayerPlacementZone } | null {
+  if (!isReadablePlacementLayer(layer)) {
+    return null
+  }
+
+  if (display.readableTextPlacement === 'camera-safe-lower-right') {
+    return { align: 'left', zone: 'camera-safe-lower-right' }
+  }
+
+  if (display.readableTextPlacement === 'camera-safe-lower-left') {
+    return { align: 'right', zone: 'camera-safe-lower-left' }
+  }
+
+  return null
+}
+
+function isReadablePlacementLayer(layer: TemplateLayer): boolean {
+  return (
+    layer === 'primary' ||
+    layer === 'translation' ||
+    layer === 'transliteration' ||
+    layer === 'chorus' ||
+    layer === 'announcement'
+  )
+}
+
+function getDefaultAlignmentForPlacementZone(
+  zone: TextLayerPlacementZone,
+): TextLayerAlignment {
+  if (zone === 'camera-safe-lower-right') {
+    return 'left'
+  }
+
+  if (zone === 'camera-safe-lower-left') {
+    return 'right'
+  }
+
+  return 'auto'
+}
+
+function getPlacementZoneStyle(zone: TextLayerPlacementZone): CSSProperties {
+  if (zone === 'camera-safe-lower-right') {
+    return {
+      justifySelf: 'start',
+      maxWidth: '68%',
+      width: '100%',
+    }
+  }
+
+  if (zone === 'camera-safe-lower-left') {
+    return {
+      justifySelf: 'end',
+      maxWidth: '68%',
+      width: '100%',
+    }
+  }
+
+  if (zone === 'full') {
+    return {
+      justifySelf: 'stretch',
+      width: '100%',
+    }
+  }
+
+  return {}
+}
+
+function getTextAlignmentStyle(align: TextLayerAlignment): CSSProperties {
+  if (align === 'auto') {
+    return {}
+  }
+
+  return { textAlign: align }
 }
 
 function createPanelBackgroundOverride(display: PresenterDisplaySettings): CSSProperties {
