@@ -200,6 +200,18 @@ describe('salaat countdown service', () => {
       ok: false,
       error: 'Could not load salaat timings.',
     })
+
+    await expect(
+      loadSalaatPrayerTimesDay({
+        date: '2026-06-26',
+        fetchImpl: () => Promise.reject(new Error('network unavailable')),
+        latitude: 43.8417281,
+        longitude: -79.4607315,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'Could not load salaat timings.',
+    })
   })
 
   it('stores and restores valid local salaat countdown coordinates only', () => {

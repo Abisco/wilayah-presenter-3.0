@@ -103,7 +103,13 @@ export async function loadSalaatPrayerTimesDay(input: {
     lng: String(coordinates.longitude),
   })
   const endpoint = input.endpoint ?? defaultPrayerTimesEndpoint
-  const response = await (input.fetchImpl ?? fetch)(`${endpoint}?${params.toString()}`)
+  let response: Response
+
+  try {
+    response = await (input.fetchImpl ?? fetch)(`${endpoint}?${params.toString()}`)
+  } catch {
+    return { ok: false, error: 'Could not load salaat timings.' }
+  }
 
   if (!response.ok) {
     return { ok: false, error: 'Could not load salaat timings.' }

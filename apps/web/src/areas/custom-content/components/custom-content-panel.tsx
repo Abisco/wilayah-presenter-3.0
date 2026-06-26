@@ -21,11 +21,24 @@ import {
   CustomContentTemplateValidationError,
   CustomContentValidationError,
   cloneCustomContentTemplateInput,
+  createSalaatCountdownOptions,
+  createSalaatTimerDraftFromOption,
+  loadSalaatPrayerTimesDay,
+  normalizeSalaatCountdownLocation,
+  readStoredSalaatCountdownLocation,
+  writeStoredSalaatCountdownLocation,
 } from '../services'
 import {
   getCloudSyncStatusClassName,
   getCloudSyncStatusLabel,
 } from '../../../lib/cloud-sync-status'
+import { getBrowserStorage } from '../../../lib/browser-storage'
+import {
+  SalaatCountdownControls,
+  type SalaatLocationField,
+  type SalaatLocationForm,
+} from './salaat-countdown-controls'
+import type { KeyValueStorage } from '../../../lib/browser-storage'
 import type {
   CustomContentDraft,
   CustomContentDraftFieldErrors,
@@ -36,11 +49,18 @@ import type {
   CustomContentTemplate,
   CustomContentTemplateInput,
   CustomContentTemplateSaveOptions,
+  SalaatCountdownLocation,
+  SalaatCountdownOption,
+  SalaatPrayerTimesDay,
+  SalaatPrayerTimesLoadResult,
 } from '../services'
 
 export interface CustomContentPanelProps {
   canSaveContent?: boolean
   createTemporaryContent: (input: CustomContentDraftInput) => ContentItem
+  getNow?: () => Date
+  initialInput?: CustomContentDraftInput
+  loadSalaatPrayerTimes?: typeof loadSalaatPrayerTimesDay
   onAddToPlaylist: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
   onDeleteSavedContent?: (id: string) => Promise<void> | void
   onDeleteTemplate?: (id: string) => void
@@ -53,7 +73,9 @@ export interface CustomContentPanelProps {
     input: CustomContentTemplateInput,
     options?: CustomContentTemplateSaveOptions,
   ) => CustomContentTemplate
+  requestCurrentPosition?: CurrentPositionRequester
   saveContentUnavailableMessage?: string
+  salaatLocationStorage?: KeyValueStorage | null
   savedContent?: readonly CustomContentDraft[]
   templates?: readonly CustomContentTemplate[]
 }
@@ -61,13 +83,18 @@ export interface CustomContentPanelProps {
 type SubmitAction = 'present' | 'add'
 type StatusMessage = { tone: 'info' | 'error'; text: string }
 type TimerDurationPart = 'hours' | 'minutes'
+type CurrentPositionRequester = (
+  successCallback: PositionCallback,
+  errorCallback?: PositionErrorCallback,
+  options?: PositionOptions,
+) => void
 
 interface TimerDurationParts {
   hours: number
   minutes: number
 }
 
-const initialInput: CustomContentDraftInput = {
+const defaultCustomContentInput: CustomContentDraftInput = {
   kind: 'announcement',
   title: '',
   primaryText: '',
@@ -83,27 +110,53 @@ const emptyManualTimerDraft: CustomContentManualTimerDraft = {
   durationSeconds: 0,
   supportingText: '',
 }
+const defaultSalaatCountdownLocation: SalaatCountdownLocation = {
+  label: 'Sample mosque',
+  latitude: 43.8417281,
+  longitude: -79.4607315,
+}
 
 export function CustomContentPanel({
   canSaveContent = true,
   createTemporaryContent,
+  getNow = () => new Date(),
+  initialInput = defaultCustomContentInput,
+  loadSalaatPrayerTimes = loadSalaatPrayerTimesDay,
   onAddToPlaylist,
   onDeleteSavedContent,
   onDeleteTemplate,
   onPresentNow,
   onSave,
   onSaveTemplate,
+  requestCurrentPosition,
   saveContentUnavailableMessage = 'Sign in to save announcements across devices.',
+  salaatLocationStorage,
   savedContent = [],
   templates = [],
 }: CustomContentPanelProps) {
-  const [input, setInput] = useState<CustomContentDraftInput>(initialInput)
+  const [input, setInput] = useState<CustomContentDraftInput>(() =>
+    cloneCustomContentTemplateInput(initialInput),
+  )
   const [loadedSavedContent, setLoadedSavedContent] = useState<CustomContentDraft | null>(
     null,
   )
   const [loadedTemplate, setLoadedTemplate] = useState<CustomContentTemplate | null>(null)
   const [fieldErrors, setFieldErrors] = useState<CustomContentDraftFieldErrors>({})
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null)
+  const [salaatLocationInput, setSalaatLocationInput] = useState<SalaatLocationForm>(() =>
+    createSalaatLocationForm(
+      readInitialSalaatLocation(salaatLocationStorage) ?? defaultSalaatCountdownLocation,
+    ),
+  )
+  const [salaatPrayerTimesDay, setSalaatPrayerTimesDay] =
+    useState<SalaatPrayerTimesDay | null>(null)
+  const [salaatOptions, setSalaatOptions] = useState<readonly SalaatCountdownOption[]>([])
+  const [salaatStatusMessage, setSalaatStatusMessage] = useState<StatusMessage | null>(
+    null,
+  )
+  const [salaatDerivedDraft, setSalaatDerivedDraft] = useState(false)
+  const [isLoadingSalaatTimings, setIsLoadingSalaatTimings] = useState(false)
+  const [isRequestingSalaatLocation, setIsRequestingSalaatLocation] = useState(false)
   const isTimerMode = input.kind === 'announcement' && input.mode === 'manual_timer'
   const timerDraft = input.timer ?? emptyManualTimerDraft
   const timerDurationParts = getTimerDurationParts(timerDraft.durationSeconds)
@@ -111,6 +164,7 @@ export function CustomContentPanel({
   function handleKindChange(kind: CustomContentKind): void {
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
+    setSalaatDerivedDraft(false)
     setInput((value) => ({
       ...value,
       kind,
@@ -123,6 +177,7 @@ export function CustomContentPanel({
   function handleAnnouncementModeChange(mode: 'static_text' | 'manual_timer'): void {
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
+    setSalaatDerivedDraft(false)
     setInput((value) => ({
       ...value,
       kind: 'announcement',
@@ -142,6 +197,7 @@ export function CustomContentPanel({
   }
 
   function updateTimerDraft(update: Partial<CustomContentManualTimerDraft>): void {
+    setSalaatDerivedDraft(false)
     setInput((value) => ({
       ...value,
       kind: 'announcement',
@@ -154,6 +210,7 @@ export function CustomContentPanel({
   }
 
   function updateTimerDuration(part: TimerDurationPart, rawValue: string): void {
+    setSalaatDerivedDraft(false)
     const parsedValue = Number.parseInt(rawValue, 10)
     const maxValue = part === 'hours' ? 12 : 59
     const nextValue = Number.isFinite(parsedValue)
@@ -179,12 +236,174 @@ export function CustomContentPanel({
     })
   }
 
+  function updateSalaatLocationInput(field: SalaatLocationField, value: string): void {
+    setSalaatLocationInput((currentValue) => ({
+      ...currentValue,
+      [field]: value,
+    }))
+    setSalaatStatusMessage(null)
+  }
+
+  async function loadSalaatTimings(
+    locationOverride?: SalaatCountdownLocation,
+  ): Promise<void> {
+    const location =
+      locationOverride ??
+      normalizeSalaatCountdownLocation({
+        label: salaatLocationInput.label,
+        latitude: salaatLocationInput.latitude,
+        longitude: salaatLocationInput.longitude,
+      })
+
+    if (!location) {
+      setSalaatOptions([])
+      setSalaatPrayerTimesDay(null)
+      setSalaatStatusMessage({
+        tone: 'error',
+        text: 'Enter a valid latitude and longitude.',
+      })
+      return
+    }
+
+    setIsLoadingSalaatTimings(true)
+    setSalaatStatusMessage(null)
+
+    let result: SalaatPrayerTimesLoadResult
+
+    try {
+      result = await loadSalaatPrayerTimes({
+        date: getLocalIsoDate(getNow()),
+        latitude: location.latitude,
+        longitude: location.longitude,
+      })
+    } catch {
+      result = { ok: false, error: 'Could not load salaat timings.' }
+    }
+
+    setIsLoadingSalaatTimings(false)
+
+    if (!result.ok) {
+      setSalaatOptions([])
+      setSalaatPrayerTimesDay(null)
+      setSalaatStatusMessage({ tone: 'error', text: result.error })
+      return
+    }
+
+    const options = createSalaatCountdownOptions(result.day, { now: getNow() })
+
+    setSalaatPrayerTimesDay(result.day)
+    setSalaatOptions(options)
+    setSalaatStatusMessage({
+      tone: 'info',
+      text: `${options.length} timings loaded for ${formatIsoDateForDisplay(
+        result.day.query.date,
+      )}.`,
+    })
+
+    const storage =
+      salaatLocationStorage === undefined ? getBrowserStorage() : salaatLocationStorage
+
+    if (storage) {
+      writeStoredSalaatCountdownLocation(storage, location)
+    }
+  }
+
+  function requestSalaatCurrentLocation(): void {
+    const positionRequester = requestCurrentPosition ?? getCurrentPositionRequester()
+
+    if (!positionRequester) {
+      setSalaatStatusMessage({
+        tone: 'error',
+        text: 'Current location is not available in this browser.',
+      })
+      return
+    }
+
+    setIsRequestingSalaatLocation(true)
+    setSalaatStatusMessage(null)
+
+    positionRequester(
+      (position) => {
+        const location: SalaatCountdownLocation = {
+          label: 'Current location',
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        }
+
+        setIsRequestingSalaatLocation(false)
+        setSalaatLocationInput(createSalaatLocationForm(location))
+        void loadSalaatTimings(location)
+      },
+      () => {
+        setIsRequestingSalaatLocation(false)
+        setSalaatStatusMessage({
+          tone: 'error',
+          text: 'Could not access current location.',
+        })
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 5 * 60 * 1000,
+        timeout: 10 * 1000,
+      },
+    )
+  }
+
+  function applySalaatCountdownOption(option: SalaatCountdownOption): void {
+    if (!salaatPrayerTimesDay) {
+      return
+    }
+
+    const refreshedOptions = createSalaatCountdownOptions(salaatPrayerTimesDay, {
+      now: getNow(),
+    })
+    const refreshedOption = refreshedOptions.find((value) => value.id === option.id)
+
+    if (!refreshedOption) {
+      setSalaatStatusMessage({
+        tone: 'error',
+        text: 'That salaat timing is no longer available.',
+      })
+      return
+    }
+
+    const draftResult = createSalaatTimerDraftFromOption(refreshedOption)
+
+    setSalaatOptions(refreshedOptions)
+
+    if (!draftResult.ok) {
+      setSalaatStatusMessage({ tone: 'error', text: draftResult.error })
+      return
+    }
+
+    setInput((value) => ({
+      ...value,
+      kind: 'announcement',
+      mode: 'manual_timer',
+      title: value.title || `${refreshedOption.label} countdown`,
+      primaryText: '',
+      translationText: '',
+      transliterationText: '',
+      preferredOutputLook: 'alert-banner',
+      timer: draftResult.timer,
+    }))
+    setLoadedSavedContent(null)
+    setLoadedTemplate(null)
+    setFieldErrors({})
+    setSalaatDerivedDraft(true)
+    setSalaatStatusMessage({
+      tone: 'info',
+      text: `${refreshedOption.label} countdown is ready to present.`,
+    })
+  }
+
   function applyTemplate(template: CustomContentTemplate): void {
     setInput(cloneCustomContentTemplateInput(template.input))
     setLoadedSavedContent(null)
     setLoadedTemplate(template)
     setFieldErrors({})
     setStatusMessage(null)
+    setSalaatDerivedDraft(false)
   }
 
   function applySavedContent(draft: CustomContentDraft): void {
@@ -205,6 +424,7 @@ export function CustomContentPanel({
     setLoadedTemplate(null)
     setFieldErrors({})
     setStatusMessage(null)
+    setSalaatDerivedDraft(false)
   }
 
   function saveTemplate(mode: 'new' | 'update'): void {
@@ -214,6 +434,14 @@ export function CustomContentPanel({
 
     setFieldErrors({})
     setStatusMessage(null)
+
+    if (salaatDerivedDraft) {
+      setStatusMessage({
+        tone: 'error',
+        text: "Salaat countdowns use today's timing and cannot be saved as quick starts.",
+      })
+      return
+    }
 
     try {
       const shouldUpdate = mode === 'update' && loadedTemplate && !loadedTemplate.builtIn
@@ -264,11 +492,12 @@ export function CustomContentPanel({
   }
 
   function clearDraft(): void {
-    setInput(initialInput)
+    setInput(cloneCustomContentTemplateInput(defaultCustomContentInput))
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
     setFieldErrors({})
     setStatusMessage(null)
+    setSalaatDerivedDraft(false)
   }
 
   async function saveAsNewContent(): Promise<void> {
@@ -279,6 +508,14 @@ export function CustomContentPanel({
       setStatusMessage({
         tone: 'error',
         text: saveContentUnavailableMessage,
+      })
+      return
+    }
+
+    if (salaatDerivedDraft) {
+      setStatusMessage({
+        tone: 'error',
+        text: "Salaat countdowns use today's timing and cannot be saved as reusable items.",
       })
       return
     }
@@ -329,7 +566,8 @@ export function CustomContentPanel({
     setStatusMessage(null)
 
     try {
-      const item = canSaveContent
+      const shouldSaveBeforeAction = canSaveContent && !salaatDerivedDraft
+      const item = shouldSaveBeforeAction
         ? await onSave(
             input,
             loadedSavedContent ? { id: loadedSavedContent.id } : undefined,
@@ -348,6 +586,7 @@ export function CustomContentPanel({
           action,
           canSaveContent,
           loadedSavedContent: Boolean(loadedSavedContent),
+          salaatDerivedDraft,
           saveContentUnavailableMessage,
         }),
       })
@@ -360,9 +599,10 @@ export function CustomContentPanel({
 
       setStatusMessage({
         tone: 'error',
-        text: canSaveContent
-          ? 'Could not save this item. Presenting is unaffected.'
-          : 'Could not prepare this item. Check the text fields.',
+        text:
+          canSaveContent && !salaatDerivedDraft
+            ? 'Could not save this item. Presenting is unaffected.'
+            : 'Could not prepare this item. Check the text fields.',
       })
     }
   }
@@ -643,6 +883,19 @@ export function CustomContentPanel({
                 </span>
               ) : null}
             </label>
+            <SalaatCountdownControls
+              isLoading={isLoadingSalaatTimings}
+              isRequestingLocation={isRequestingSalaatLocation}
+              locationInput={salaatLocationInput}
+              onApplyOption={applySalaatCountdownOption}
+              onLoadTimings={() => void loadSalaatTimings()}
+              onLocationInputChange={updateSalaatLocationInput}
+              onRequestCurrentLocation={requestSalaatCurrentLocation}
+              options={salaatOptions}
+              prayerTimesDay={salaatPrayerTimesDay}
+              salaatDerivedDraft={salaatDerivedDraft}
+              statusMessage={salaatStatusMessage}
+            />
           </div>
         ) : (
           <>
@@ -674,11 +927,13 @@ export function CustomContentPanel({
                   : 'Save this draft as a quick start'}
               </p>
               <p className="text-[11px] font-semibold text-muted">
-                {loadedTemplate?.builtIn
-                  ? 'Built-in and locked. Save a copy to customize.'
-                  : loadedTemplate
-                    ? 'Saved locally. You can update or delete it.'
-                    : 'Reusable announcements stay on this device for now.'}
+                {salaatDerivedDraft
+                  ? "Salaat countdowns use today's timing and are not saved as quick starts."
+                  : loadedTemplate?.builtIn
+                    ? 'Built-in and locked. Save a copy to customize.'
+                    : loadedTemplate
+                      ? 'Saved locally. You can update or delete it.'
+                      : 'Reusable announcements stay on this device for now.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -686,6 +941,7 @@ export function CustomContentPanel({
                 <Button
                   onClick={() => saveTemplate('update')}
                   size="sm"
+                  disabled={salaatDerivedDraft}
                   title="Update this saved quick start"
                   type="button"
                 >
@@ -694,6 +950,7 @@ export function CustomContentPanel({
                 </Button>
               ) : null}
               <Button
+                disabled={salaatDerivedDraft}
                 intent="quiet"
                 onClick={() => saveTemplate('new')}
                 size="sm"
@@ -728,7 +985,12 @@ export function CustomContentPanel({
               Editing saved item: {loadedSavedContent.title}
             </p>
             <div className="flex flex-wrap justify-end gap-1.5">
-              <Button onClick={() => void saveAsNewContent()} size="sm" type="button">
+              <Button
+                disabled={salaatDerivedDraft}
+                onClick={() => void saveAsNewContent()}
+                size="sm"
+                type="button"
+              >
                 <Save aria-hidden="true" size={15} />
                 Save copy
               </Button>
@@ -894,8 +1156,15 @@ function getActionStatusMessage(input: {
   action: SubmitAction
   canSaveContent: boolean
   loadedSavedContent: boolean
+  salaatDerivedDraft: boolean
   saveContentUnavailableMessage: string
 }): string {
+  if (input.salaatDerivedDraft) {
+    return input.action === 'present'
+      ? "Presented without saving. Salaat countdowns use today's timing."
+      : "Added without saving. Salaat countdowns use today's timing."
+  }
+
   if (!input.canSaveContent) {
     return input.action === 'present'
       ? `Presented without saving. ${input.saveContentUnavailableMessage}`
@@ -921,4 +1190,44 @@ function getCustomContentKindLabel(kind: CustomContentKind): string {
   }
 
   return 'Text'
+}
+
+function readInitialSalaatLocation(
+  storageOverride: KeyValueStorage | null | undefined,
+): SalaatCountdownLocation | null {
+  const storage = storageOverride === undefined ? getBrowserStorage() : storageOverride
+
+  return storage ? readStoredSalaatCountdownLocation(storage) : null
+}
+
+function createSalaatLocationForm(location: SalaatCountdownLocation): SalaatLocationForm {
+  return {
+    label: location.label ?? '',
+    latitude: String(location.latitude),
+    longitude: String(location.longitude),
+  }
+}
+
+function getCurrentPositionRequester(): CurrentPositionRequester | null {
+  if (typeof navigator === 'undefined') {
+    return null
+  }
+
+  const geolocation = (navigator as { geolocation?: Geolocation }).geolocation
+
+  return geolocation ? geolocation.getCurrentPosition.bind(geolocation) : null
+}
+
+function getLocalIsoDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function formatIsoDateForDisplay(date: string): string {
+  const [, month = '', day = ''] = date.split('-')
+
+  return month && day ? `${month}/${day}` : date
 }

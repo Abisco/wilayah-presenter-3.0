@@ -62,6 +62,38 @@ describe('CustomContentPanel', () => {
     expect(html).toContain('max-h-28 overflow-y-auto')
     expect(html).toContain('Present')
     expect(html).not.toContain('Supporting text')
+    expect(html).not.toContain('Countdown to Salaat')
+  })
+
+  it('renders salaat timing controls inside manual timer mode', () => {
+    const html = renderToStaticMarkup(
+      <CustomContentPanel
+        createTemporaryContent={() => createPreviewCustomContentItem()}
+        initialInput={{
+          ...input,
+          mode: 'manual_timer',
+          primaryText: '',
+          timer: {
+            durationSeconds: 600,
+            label: 'Maghreb in:',
+            supportingText: 'Please prepare for salah.',
+          },
+        }}
+        onAddToPlaylist={() => undefined}
+        onPresentNow={() => undefined}
+        onSave={() => createPreviewCustomContentItem()}
+        onSaveTemplate={() => starterCustomContentTemplates[0]!}
+        salaatLocationStorage={null}
+      />,
+    )
+
+    expect(html).toContain('Supporting text')
+    expect(html).toContain('Countdown to Salaat')
+    expect(html).toContain('Sample mosque')
+    expect(html).toContain('43.8417281')
+    expect(html).toContain('-79.4607315')
+    expect(html).toContain('Use current location')
+    expect(html).toContain('Load timings')
   })
 })
 
