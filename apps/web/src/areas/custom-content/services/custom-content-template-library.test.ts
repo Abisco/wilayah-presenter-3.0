@@ -43,6 +43,25 @@ describe('custom content template library', () => {
     expect(templateInput.primaryText).toBe('Vehicle ABC 123 towing now.')
   })
 
+  it('clones manual timer template inputs without sharing nested timer state', () => {
+    const timerInput: CustomContentDraftInput = {
+      ...templateInput,
+      mode: 'manual_timer',
+      title: 'Break timer',
+      primaryText: '',
+      timer: {
+        label: 'Break ends in:',
+        durationSeconds: 600,
+        supportingText: 'Please return to the hall.',
+      },
+    }
+    const clonedInput = cloneCustomContentTemplateInput(timerInput)
+
+    clonedInput.timer!.label = 'Program resumes in:'
+
+    expect(timerInput.timer?.label).toBe('Break ends in:')
+  })
+
   it('saves local templates after built-in templates and restores them', () => {
     const storage = createMemoryStorage()
     const library = createLocalCustomContentTemplateLibrary(storage)
@@ -128,5 +147,31 @@ describe('custom content template library', () => {
     expect(
       readLocalCustomContentTemplates(storage).map((template) => template.id),
     ).toEqual(['template:good'])
+  })
+
+  it('restores legacy schema 1 templates as schema 2 static text', () => {
+    const storage = createMemoryStorage({
+      [customContentTemplateStorageKey]: JSON.stringify([
+        {
+          id: 'template:legacy',
+          schemaVersion: 1,
+          title: 'Legacy template',
+          input: templateInput,
+          createdAt: '2026-06-21T00:00:00.000Z',
+          updatedAt: '2026-06-21T00:00:00.000Z',
+        },
+      ]),
+    })
+
+    expect(readLocalCustomContentTemplates(storage)).toMatchObject([
+      {
+        id: 'template:legacy',
+        schemaVersion: 2,
+        input: {
+          mode: 'static_text',
+          primaryText: 'Vehicle ABC 123 towing now.',
+        },
+      },
+    ])
   })
 })

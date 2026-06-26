@@ -114,6 +114,7 @@ export function CustomContentPanel({
   function applySavedContent(draft: CustomContentDraft): void {
     setInput({
       kind: draft.kind,
+      mode: draft.mode,
       title: draft.title,
       primaryText: draft.primaryText,
       primaryLanguage: draft.primaryLanguage,
@@ -122,6 +123,7 @@ export function CustomContentPanel({
       transliterationText: draft.transliterationText,
       transliterationLanguage: draft.transliterationLanguage,
       preferredOutputLook: draft.preferredOutputLook,
+      ...(draft.timer ? { timer: { ...draft.timer } } : {}),
     })
     setLoadedSavedContent(draft)
     setLoadedTemplate(null)
@@ -141,7 +143,7 @@ export function CustomContentPanel({
       const shouldUpdate = mode === 'update' && loadedTemplate && !loadedTemplate.builtIn
       const template = onSaveTemplate(
         {
-          title: input.title || input.primaryText.slice(0, 48),
+          title: input.title || input.timer?.label || input.primaryText.slice(0, 48),
           input,
         },
         shouldUpdate ? { id: loadedTemplate.id } : undefined,
