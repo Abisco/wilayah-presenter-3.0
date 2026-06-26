@@ -23,6 +23,7 @@
     "admin:grant-platform": "node apps/web/scripts/grant-platform-admin.mjs",
     "playwright:install": "playwright install chromium",
     "screenshot:maintainer": "tsx apps/web/scripts/maintainer-console-screenshot.tsx",
+    "screenshot:workspace": "tsx apps/web/scripts/workspace-shell-screenshot.tsx",
     "supabase:seed:phase5.2": "pnpm --filter @wilayah/data generate:cloud-corpus-seed",
     "supabase:seed:dua-ziyarat": "pnpm --filter @wilayah/data generate:reviewed-dua-ziyarat-corpus-seed",
     "test": "vitest run",

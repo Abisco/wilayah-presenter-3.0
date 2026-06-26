@@ -4,8 +4,9 @@ import type { FormEvent } from 'react'
 import type {
   CloudWorkspaceAccessRequest,
   CloudWorkspaceAccessSnapshot,
+  CloudWorkspaceInvitation,
 } from '@wilayah/data/browser'
-import type { WorkspaceSummary } from '@wilayah/domain'
+import type { WorkspaceMembership, WorkspaceSummary } from '@wilayah/domain'
 import { Badge, Button, Panel } from '@wilayah/ui/components'
 import {
   ArrowLeft,
@@ -15,14 +16,25 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  UsersRound,
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 import { useCloudAuth } from '../../auth'
 import {
+  canSnapshotManageWorkspaceMembers,
   createBrowserCloudWorkspaceRepositories,
+  createWorkspaceInvitationExpiresAt,
+  createWorkspaceInvitationFormState,
+  createWorkspaceInvitationToken,
+  formatWorkspaceRole,
+  getWorkspaceMembershipsForWorkspace,
+  isWorkspaceInvitationFormReady,
+  normalizeWorkspaceInvitationEmail,
   selectWorkspaceId,
+  type WorkspaceInvitationFormState,
+  workspaceInvitationRoleOptions,
   workspaceSelectionStorageKey,
 } from '../services'
 
@@ -43,16 +55,38 @@ export interface WorkspaceRequestFormState {
   requestedWorkspaceName: string
 }
 
+export type WorkspaceTeamState =
+  | { status: 'idle' }
+  | { status: 'loading'; workspaceId: string; message: string }
+  | {
+      status: 'ready'
+      workspaceId: string
+      invitations: readonly CloudWorkspaceInvitation[]
+      memberships: readonly WorkspaceMembership[]
+    }
+  | { status: 'error'; workspaceId: string; message: string }
+
+export type WorkspaceInvitationSubmissionState =
+  | { status: 'idle' }
+  | { status: 'submitting'; message: string }
+  | { status: 'success'; message: string }
+  | { status: 'error'; message: string }
+
 export interface WorkspaceShellViewProps {
   authEmail: string
   authStatus: 'loading' | 'signed-in' | 'signed-out' | 'unconfigured' | 'error'
   form: WorkspaceRequestFormState
+  invitationForm: WorkspaceInvitationFormState
+  invitationSubmissionState: WorkspaceInvitationSubmissionState
   onFormChange: (form: WorkspaceRequestFormState) => void
+  onInvitationFormChange: (form: WorkspaceInvitationFormState) => void
+  onInvitationSubmit: (event: FormEvent<HTMLFormElement>) => void
   onRefresh: () => void
   onRequestSubmit: (event: FormEvent<HTMLFormElement>) => void
   onSelectWorkspace: (workspaceId: string) => void
   selectedWorkspaceId: string
   state: WorkspaceShellState
+  teamState: WorkspaceTeamState
 }
 
 const emptyForm: WorkspaceRequestFormState = {
@@ -73,6 +107,12 @@ export function WorkspaceShellPage() {
     message: '',
   })
   const [form, setForm] = useState<WorkspaceRequestFormState>(emptyForm)
+  const [invitationForm, setInvitationForm] = useState<WorkspaceInvitationFormState>(() =>
+    createWorkspaceInvitationFormState(),
+  )
+  const [invitationSubmissionState, setInvitationSubmissionState] =
+    useState<WorkspaceInvitationSubmissionState>({ status: 'idle' })
+  const [teamState, setTeamState] = useState<WorkspaceTeamState>({ status: 'idle' })
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(
     () => storage?.getItem(workspaceSelectionStorageKey) ?? '',
   )
@@ -116,6 +156,15 @@ export function WorkspaceShellPage() {
       }
 
       setState({ status: 'ready', snapshot })
+
+      if (
+        nextSelectedWorkspaceId &&
+        canSnapshotManageWorkspaceMembers(snapshot, nextSelectedWorkspaceId)
+      ) {
+        await loadWorkspaceTeam(nextSelectedWorkspaceId, repository)
+      } else {
+        setTeamState({ status: 'idle' })
+      }
     } catch (error) {
       setState({
         status: 'error',
@@ -123,6 +172,42 @@ export function WorkspaceShellPage() {
           error instanceof Error
             ? error.message
             : 'Unable to load mosque and group settings.',
+      })
+    }
+  }
+
+  async function loadWorkspaceTeam(
+    workspaceId: string,
+    repository = setup.ok ? setup.workspaceRepository : null,
+  ): Promise<void> {
+    if (!repository || !workspaceId) {
+      setTeamState({ status: 'idle' })
+      return
+    }
+
+    setTeamState({
+      status: 'loading',
+      workspaceId,
+      message: 'Loading team...',
+    })
+
+    try {
+      const [memberships, invitations] = await Promise.all([
+        repository.listMemberships(workspaceId),
+        repository.listInvitations(workspaceId),
+      ])
+
+      setTeamState({
+        status: 'ready',
+        invitations,
+        memberships,
+        workspaceId,
+      })
+    } catch (error) {
+      setTeamState({
+        status: 'error',
+        workspaceId,
+        message: error instanceof Error ? error.message : 'Unable to load team.',
       })
     }
   }
@@ -161,9 +246,64 @@ export function WorkspaceShellPage() {
     }
   }
 
+  async function handleInvitationSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
+    event.preventDefault()
+
+    if (
+      auth.state.status !== 'signed-in' ||
+      !setup.ok ||
+      !selectedWorkspaceId ||
+      !isWorkspaceInvitationFormReady(invitationForm)
+    ) {
+      return
+    }
+
+    setInvitationSubmissionState({
+      status: 'submitting',
+      message: 'Creating invite...',
+    })
+
+    try {
+      const { tokenHash } = await createWorkspaceInvitationToken()
+
+      await setup.workspaceRepository.createInvitation({
+        email: normalizeWorkspaceInvitationEmail(invitationForm.email),
+        expiresAt: createWorkspaceInvitationExpiresAt(),
+        invitedByUserId: auth.state.session.user.id,
+        role: invitationForm.role,
+        tokenHash,
+        workspaceId: selectedWorkspaceId,
+      })
+
+      setInvitationForm(createWorkspaceInvitationFormState())
+      setInvitationSubmissionState({
+        status: 'success',
+        message: 'Invite created. Email delivery is the next step.',
+      })
+      await loadWorkspaceTeam(selectedWorkspaceId, setup.workspaceRepository)
+    } catch (error) {
+      setInvitationSubmissionState({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Unable to create invite.',
+      })
+    }
+  }
+
   function handleSelectWorkspace(workspaceId: string): void {
     setSelectedWorkspaceId(workspaceId)
     writeSelectedWorkspaceId(storage, workspaceId)
+
+    if (
+      state.status === 'ready' &&
+      canSnapshotManageWorkspaceMembers(state.snapshot, workspaceId)
+    ) {
+      void loadWorkspaceTeam(workspaceId)
+      return
+    }
+
+    setTeamState({ status: 'idle' })
   }
 
   return (
@@ -173,7 +313,13 @@ export function WorkspaceShellPage() {
       }
       authStatus={mapAuthStatus(auth.state.status)}
       form={form}
+      invitationForm={invitationForm}
+      invitationSubmissionState={invitationSubmissionState}
       onFormChange={setForm}
+      onInvitationFormChange={setInvitationForm}
+      onInvitationSubmit={(event) => {
+        void handleInvitationSubmit(event)
+      }}
       onRefresh={() => {
         void loadWorkspaceAccess()
       }}
@@ -183,6 +329,7 @@ export function WorkspaceShellPage() {
       onSelectWorkspace={handleSelectWorkspace}
       selectedWorkspaceId={selectedWorkspaceId}
       state={renderedState}
+      teamState={teamState}
     />
   )
 }
@@ -191,12 +338,17 @@ export function WorkspaceShellView({
   authEmail,
   authStatus,
   form,
+  invitationForm,
+  invitationSubmissionState,
+  onInvitationFormChange,
+  onInvitationSubmit,
   onFormChange,
   onRefresh,
   onRequestSubmit,
   onSelectWorkspace,
   selectedWorkspaceId,
   state,
+  teamState,
 }: WorkspaceShellViewProps) {
   const readyState = state.status === 'ready' ? state : null
   const approvedWorkspaces =
@@ -204,6 +356,14 @@ export function WorkspaceShellView({
       (workspace) => workspace.approvalStatus === 'approved',
     ) ?? []
   const hasMaintainerAccess = readyState?.snapshot.platformAdmin ?? false
+  const selectedWorkspace =
+    readyState?.snapshot.workspaces.find(
+      (workspace) => workspace.id === selectedWorkspaceId,
+    ) ?? null
+  const canManageSelectedWorkspace =
+    readyState && selectedWorkspace
+      ? canSnapshotManageWorkspaceMembers(readyState.snapshot, selectedWorkspace.id)
+      : false
 
   return (
     <main className="min-h-screen bg-soft px-4 py-5 text-ink sm:px-6 lg:px-8">
@@ -326,6 +486,17 @@ export function WorkspaceShellView({
                 </Panel>
               )}
             </section>
+
+            {selectedWorkspace && canManageSelectedWorkspace ? (
+              <WorkspaceTeamPanel
+                form={invitationForm}
+                onFormChange={onInvitationFormChange}
+                onInviteSubmit={onInvitationSubmit}
+                submissionState={invitationSubmissionState}
+                teamState={teamState}
+                workspace={selectedWorkspace}
+              />
+            ) : null}
 
             <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
               <Panel className="p-4">
@@ -464,6 +635,171 @@ function WorkspaceCard({
   )
 }
 
+function WorkspaceTeamPanel({
+  form,
+  onFormChange,
+  onInviteSubmit,
+  submissionState,
+  teamState,
+  workspace,
+}: {
+  form: WorkspaceInvitationFormState
+  onFormChange: (form: WorkspaceInvitationFormState) => void
+  onInviteSubmit: (event: FormEvent<HTMLFormElement>) => void
+  submissionState: WorkspaceInvitationSubmissionState
+  teamState: WorkspaceTeamState
+  workspace: WorkspaceSummary
+}) {
+  const matchingTeamState =
+    teamState.status !== 'idle' && teamState.workspaceId === workspace.id
+      ? teamState
+      : { status: 'idle' as const }
+  const memberships =
+    matchingTeamState.status === 'ready'
+      ? getWorkspaceMembershipsForWorkspace(matchingTeamState.memberships, workspace.id)
+      : []
+  const pendingInvitations =
+    matchingTeamState.status === 'ready'
+      ? matchingTeamState.invitations.filter(
+          (invitation) => invitation.status === 'pending',
+        )
+      : []
+  const inviteDisabled =
+    submissionState.status === 'submitting' || !isWorkspaceInvitationFormReady(form)
+
+  return (
+    <Panel className="p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <UsersRound aria-hidden="true" size={18} />
+            <h2 className="text-lg font-bold">Team &amp; invites</h2>
+          </div>
+          <p className="mt-2 text-sm text-muted">
+            Manage who can help prepare Programs for {workspace.name}.
+          </p>
+        </div>
+        <Badge tone="success">Admin</Badge>
+      </div>
+
+      {matchingTeamState.status === 'loading' ? (
+        <p className="mt-3 rounded-compact border border-line bg-surface p-3 text-sm font-semibold text-muted">
+          {matchingTeamState.message}
+        </p>
+      ) : null}
+
+      {matchingTeamState.status === 'error' ? (
+        <p className="mt-3 rounded-compact border border-red/30 bg-red/10 p-3 text-sm font-semibold text-red">
+          {matchingTeamState.message}
+        </p>
+      ) : null}
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
+        <div className="grid gap-3">
+          <section>
+            <h3 className="text-sm font-bold">Current team</h3>
+            <div className="mt-2 overflow-hidden rounded-compact border border-line bg-surface">
+              {memberships.length > 0 ? (
+                memberships.map((membership) => (
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 last:border-b-0"
+                    key={`${membership.workspaceId}:${membership.userId}`}
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{membership.userId}</p>
+                      <p className="text-xs font-semibold text-muted">
+                        {formatWorkspaceMembershipStatus(membership.status)}
+                      </p>
+                    </div>
+                    <Badge tone={membership.status === 'active' ? 'success' : 'neutral'}>
+                      {formatWorkspaceRole(membership.role)}
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-sm text-muted">No team members loaded.</p>
+              )}
+            </div>
+          </section>
+
+          <section>
+            <h3 className="text-sm font-bold">Pending invites</h3>
+            <div className="mt-2 overflow-hidden rounded-compact border border-line bg-surface">
+              {pendingInvitations.length > 0 ? (
+                pendingInvitations.map((invitation) => (
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 last:border-b-0"
+                    key={invitation.id}
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{invitation.email}</p>
+                      <p className="text-xs font-semibold text-muted">
+                        Expires {formatDateLabel(invitation.expiresAt)}
+                      </p>
+                    </div>
+                    <Badge tone="neutral">{formatWorkspaceRole(invitation.role)}</Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-sm text-muted">No pending invites.</p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <form
+          className="grid content-start gap-3 rounded-compact border border-line bg-soft p-3"
+          onSubmit={onInviteSubmit}
+        >
+          <div>
+            <h3 className="text-sm font-bold">Create invite</h3>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              Invite records are saved now. Email delivery is coming next.
+            </p>
+          </div>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Email</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onFormChange({ ...form, email: event.target.value })}
+              type="email"
+              value={form.email}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Role</span>
+            <select
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) =>
+                onFormChange({
+                  ...form,
+                  role: event.target.value as WorkspaceInvitationFormState['role'],
+                })
+              }
+              value={form.role}
+            >
+              {workspaceInvitationRoleOptions.map((role) => (
+                <option key={role} value={role}>
+                  {formatWorkspaceRole(role)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button disabled={inviteDisabled} intent="primary" type="submit">
+            <Send aria-hidden="true" size={16} />
+            Create invite
+          </Button>
+          {submissionState.status !== 'idle' ? (
+            <p className="rounded-compact border border-line bg-surface p-2 text-xs font-semibold text-muted">
+              {submissionState.message}
+            </p>
+          ) : null}
+        </form>
+      </div>
+    </Panel>
+  )
+}
+
 function writeSelectedWorkspaceId(
   storage: KeyValueStorage | null,
   workspaceId: string,
@@ -551,4 +887,22 @@ function formatWorkspaceApprovalStatus(
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
+}
+
+function formatWorkspaceMembershipStatus(status: WorkspaceMembership['status']): string {
+  return status.charAt(0).toUpperCase() + status.slice(1)
+}
+
+function formatDateLabel(value: string): string {
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date)
 }

@@ -7,6 +7,21 @@ export {
 } from './program-prep'
 export type { ProgramEntryContentRefInput, ProgramEntrySourceType } from './program-prep'
 export {
+  canSnapshotManageWorkspaceMembers,
+  createWorkspaceInvitationExpiresAt,
+  createWorkspaceInvitationFormState,
+  createWorkspaceInvitationToken,
+  formatWorkspaceRole,
+  getWorkspaceMembershipsForWorkspace,
+  isWorkspaceInvitationFormReady,
+  normalizeWorkspaceInvitationEmail,
+  workspaceInvitationRoleOptions,
+} from './workspace-team'
+export type {
+  WorkspaceInvitationFormState,
+  WorkspaceInvitationToken,
+} from './workspace-team'
+export {
   auditEventRowToAuditEvent,
   auditEventToInsertRow,
   createBrowserCloudWorkspaceRepositories,
