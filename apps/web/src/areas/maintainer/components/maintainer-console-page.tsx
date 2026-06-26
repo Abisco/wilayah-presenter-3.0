@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
-import type { CloudWorkspaceAccessRequest } from '@wilayah/data/browser'
-import type { AuditEvent } from '@wilayah/domain'
+import type {
+  CloudBackgroundAssetRecord,
+  CloudWorkspaceAccessRequest,
+} from '@wilayah/data/browser'
+import type { AuditEvent, PublicContentImportKind } from '@wilayah/domain'
+import { publicContentImportKinds } from '@wilayah/domain'
 import { Button, Panel } from '@wilayah/ui/components'
-import { Database, RefreshCw, Search } from 'lucide-react'
+import { Database, Image, PackageSearch, RefreshCw, Search } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import { useCloudAuth } from '../../auth'
@@ -13,6 +17,7 @@ import type { FeedbackReport } from '../../feedback'
 import { createBrowserCloudWorkspaceRepositories } from '../../workspaces'
 import {
   createBrowserAdminFeedbackRepository,
+  createBrowserBackgroundAssetRepository,
   type AdminFeedbackReport,
   createBrowserMaintainerCorpusRepository,
   type MaintainerCorpusItemPreview,
@@ -65,8 +70,29 @@ export type MaintainerAdminState =
       messages: readonly string[]
     }
 
+export type BackgroundAssetConsoleState =
+  | {
+      status: 'loading'
+      message: string
+    }
+  | {
+      status: 'ready'
+      assets: readonly CloudBackgroundAssetRecord[]
+    }
+  | {
+      status: 'error'
+      messages: readonly string[]
+    }
+
+export interface ContentIntakeConsoleState {
+  reviewableKinds: readonly PublicContentImportKind[]
+  requiredMetadata: readonly string[]
+}
+
 export interface MaintainerConsoleViewProps {
   adminState: MaintainerAdminState
+  backgroundAssetState: BackgroundAssetConsoleState
+  contentIntakeState: ContentIntakeConsoleState
   filters: MaintainerConsoleFilters
   localFeedbackReports: readonly FeedbackReport[]
   onFiltersChange: (filters: MaintainerConsoleFilters) => void
@@ -80,6 +106,18 @@ const initialFilters: MaintainerConsoleFilters = {
   sourceKind: 'all',
   term: '',
   workKind: 'all',
+}
+
+const contentIntakeState: ContentIntakeConsoleState = {
+  reviewableKinds: publicContentImportKinds,
+  requiredMetadata: [
+    'source label',
+    'source URL, source ID, or provenance note',
+    'language codes',
+    'translator when applicable',
+    'review status',
+    'target moderation state',
+  ],
 }
 
 export function MaintainerConsolePage() {
@@ -96,6 +134,10 @@ export function MaintainerConsolePage() {
     () => createBrowserCloudWorkspaceRepositories(import.meta.env),
     [],
   )
+  const backgroundAssetSetup = useMemo(
+    () => createBrowserBackgroundAssetRepository(import.meta.env),
+    [],
+  )
   const storage = useMemo(() => getBrowserStorage(), [])
   const [filters, setFilters] = useState<MaintainerConsoleFilters>(initialFilters)
   const [state, setState] = useState<MaintainerConsoleState>({
@@ -106,6 +148,11 @@ export function MaintainerConsolePage() {
     status: 'loading',
     message: 'Checking platform admin access...',
   })
+  const [backgroundAssetState, setBackgroundAssetState] =
+    useState<BackgroundAssetConsoleState>({
+      status: 'loading',
+      message: 'Checking platform admin access...',
+    })
   const localFeedbackReports = useMemo(
     () => (storage ? readLocalFeedbackReports(storage) : []),
     [storage],
@@ -147,6 +194,10 @@ export function MaintainerConsolePage() {
         status: 'error',
         messages,
       })
+      setBackgroundAssetState({
+        status: 'error',
+        messages,
+      })
       return
     }
 
@@ -157,6 +208,10 @@ export function MaintainerConsolePage() {
     setAdminState({
       status: 'loading',
       message: 'Loading platform console...',
+    })
+    setBackgroundAssetState({
+      status: 'loading',
+      message: 'Loading background assets...',
     })
 
     try {
@@ -170,6 +225,10 @@ export function MaintainerConsolePage() {
           message: 'This account does not have a platform admin grant.',
         })
         setState({
+          status: 'error',
+          messages: ['Platform admin access is required.'],
+        })
+        setBackgroundAssetState({
           status: 'error',
           messages: ['Platform admin access is required.'],
         })
@@ -199,6 +258,8 @@ export function MaintainerConsolePage() {
         backendFeedbackReports,
         workspaceRequests,
       })
+
+      await loadBackgroundAssetState()
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Unable to load maintainer diagnostics.'
@@ -211,12 +272,47 @@ export function MaintainerConsolePage() {
         status: 'error',
         messages: [message],
       })
+      setBackgroundAssetState({
+        status: 'error',
+        messages: [message],
+      })
+    }
+  }
+
+  async function loadBackgroundAssetState(): Promise<void> {
+    if (!backgroundAssetSetup.ok) {
+      setBackgroundAssetState({
+        status: 'error',
+        messages: backgroundAssetSetup.errors,
+      })
+      return
+    }
+
+    try {
+      const assets = await backgroundAssetSetup.repository.listAssets({
+        moderationState: 'all',
+        limit: 25,
+      })
+
+      setBackgroundAssetState({
+        status: 'ready',
+        assets,
+      })
+    } catch (error) {
+      setBackgroundAssetState({
+        status: 'error',
+        messages: [
+          error instanceof Error ? error.message : 'Unable to load background assets.',
+        ],
+      })
     }
   }
 
   return (
     <MaintainerConsoleView
       adminState={renderedAdminState}
+      backgroundAssetState={backgroundAssetState}
+      contentIntakeState={contentIntakeState}
       filters={filters}
       localFeedbackReports={localFeedbackReports}
       onFiltersChange={setFilters}
@@ -233,6 +329,8 @@ export function MaintainerConsolePage() {
 
 export function MaintainerConsoleView({
   adminState,
+  backgroundAssetState,
+  contentIntakeState,
   filters,
   localFeedbackReports,
   onFiltersChange,
@@ -382,6 +480,11 @@ export function MaintainerConsoleView({
 
             <PlatformAdminSections adminState={adminState} />
 
+            <IntakePreviewSections
+              backgroundAssetState={backgroundAssetState}
+              contentIntakeState={contentIntakeState}
+            />
+
             <Panel className="p-4">
               <div className="flex items-center gap-2">
                 <Database aria-hidden="true" size={17} />
@@ -412,6 +515,127 @@ export function MaintainerConsoleView({
         ) : null}
       </div>
     </main>
+  )
+}
+
+function IntakePreviewSections({
+  backgroundAssetState,
+  contentIntakeState,
+}: {
+  backgroundAssetState: BackgroundAssetConsoleState
+  contentIntakeState: ContentIntakeConsoleState
+}) {
+  return (
+    <section className="grid gap-4 lg:grid-cols-2">
+      <Panel className="p-4">
+        <div className="flex items-center gap-2">
+          <PackageSearch aria-hidden="true" size={17} />
+          <h2 className="text-lg font-bold">Content intake</h2>
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          Import packages will appear here after the review repository is connected.
+        </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+              Reviewable kinds
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {contentIntakeState.reviewableKinds.map((kind) => (
+                <span
+                  className="rounded-compact border border-line bg-surface px-2 py-1 text-xs font-semibold"
+                  key={kind}
+                >
+                  {kind}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+              Required metadata
+            </p>
+            <ul className="mt-2 grid gap-1 text-sm text-muted">
+              {contentIntakeState.requiredMetadata.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel className="p-4">
+        <div className="flex items-center gap-2">
+          <Image aria-hidden="true" size={17} />
+          <h2 className="text-lg font-bold">Background assets</h2>
+        </div>
+        <BackgroundAssetPreview state={backgroundAssetState} />
+      </Panel>
+    </section>
+  )
+}
+
+function BackgroundAssetPreview({ state }: { state: BackgroundAssetConsoleState }) {
+  if (state.status === 'loading') {
+    return <p className="mt-3 text-sm font-semibold text-muted">{state.message}</p>
+  }
+
+  if (state.status === 'error') {
+    return (
+      <div className="mt-3 rounded-compact border border-red/30 bg-red/10 p-3 text-sm text-red">
+        <p className="font-bold">Could not load background assets</p>
+        <ul className="mt-2 list-disc pl-5">
+          {state.messages.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  if (state.assets.length === 0) {
+    return <p className="mt-3 text-sm text-muted">No background assets yet.</p>
+  }
+
+  return (
+    <div className="mt-3 grid gap-2">
+      <div className="flex flex-wrap gap-2 text-xs font-semibold text-muted">
+        {summarizeBackgroundAssetStates(state.assets).map((item) => (
+          <span
+            className="rounded-compact border border-line bg-surface px-2 py-1"
+            key={item}
+          >
+            {item}
+          </span>
+        ))}
+      </div>
+      {state.assets.slice(0, 5).map((asset) => (
+        <article
+          className="rounded-compact border border-line bg-surface p-3"
+          key={asset.id}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold">{asset.title}</h3>
+            <span className="text-xs font-semibold text-muted">
+              {asset.moderationState ?? 'review_pending'}
+            </span>
+          </div>
+          <p className="mt-1 text-xs font-semibold text-muted">{asset.storage}</p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {asset.tags.slice(0, 4).map((tag) => (
+              <span className="rounded-compact bg-soft px-2 py-1 text-xs" key={tag.id}>
+                {tag.label}
+              </span>
+            ))}
+          </div>
+          {asset.allowedOutputLooks?.length ? (
+            <p className="mt-2 text-xs text-muted">
+              Looks: {asset.allowedOutputLooks.join(', ')}
+            </p>
+          ) : null}
+        </article>
+      ))}
+    </div>
   )
 }
 
@@ -552,9 +776,56 @@ function CorpusResultsTable({
 }: {
   items: readonly MaintainerCorpusItemPreview[]
 }) {
+  if (items.length === 0) {
+    return (
+      <Panel className="p-4">
+        <p className="text-sm text-muted">No corpus rows matched.</p>
+      </Panel>
+    )
+  }
+
   return (
     <Panel className="overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="grid gap-3 p-3 md:hidden">
+        {items.map((item) => (
+          <article
+            className="rounded-compact border border-line bg-surface p-3"
+            key={item.id}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold">{item.workTitle}</h2>
+                <p className="mt-1 text-xs text-muted">{item.id}</p>
+              </div>
+              <span className="rounded-compact border border-line px-2 py-1 text-xs font-semibold text-muted">
+                {item.moderationState}
+              </span>
+            </div>
+            <dl className="mt-3 grid gap-2 text-sm">
+              <div className="grid grid-cols-[92px_1fr] gap-2">
+                <dt className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  Reference
+                </dt>
+                <dd>{item.referenceLabel}</dd>
+              </div>
+              <div className="grid grid-cols-[92px_1fr] gap-2">
+                <dt className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  Kind
+                </dt>
+                <dd>{item.workKind}</dd>
+              </div>
+              <div className="grid grid-cols-[92px_1fr] gap-2">
+                <dt className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  Source
+                </dt>
+                <dd>{item.sourceKind}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-sm">{item.textPreview}</p>
+          </article>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full border-collapse text-left text-sm">
           <thead className="border-b border-line bg-surface">
             <tr>
@@ -567,37 +838,29 @@ function CorpusResultsTable({
             </tr>
           </thead>
           <tbody>
-            {items.length > 0 ? (
-              items.map((item) => (
-                <tr className="border-b border-line align-top" key={item.id}>
-                  <TableCell>
-                    <p className="font-bold">{item.workTitle}</p>
-                    <p className="mt-1 text-xs text-muted">{item.id}</p>
-                  </TableCell>
-                  <TableCell>{item.referenceLabel}</TableCell>
-                  <TableCell>{item.workKind}</TableCell>
-                  <TableCell>{item.sourceKind}</TableCell>
-                  <TableCell>{item.moderationState}</TableCell>
-                  <TableCell>
-                    <p className="max-w-xl text-sm">{item.textPreview}</p>
-                    <details className="mt-2">
-                      <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.12em] text-muted">
-                        Payload
-                      </summary>
-                      <pre className="mt-2 max-h-64 overflow-auto rounded-compact bg-ink p-3 text-xs text-surface">
-                        {item.payloadPreview}
-                      </pre>
-                    </details>
-                  </TableCell>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td className="p-4 text-muted" colSpan={6}>
-                  No corpus rows matched.
-                </td>
+            {items.map((item) => (
+              <tr className="border-b border-line align-top" key={item.id}>
+                <TableCell>
+                  <p className="font-bold">{item.workTitle}</p>
+                  <p className="mt-1 text-xs text-muted">{item.id}</p>
+                </TableCell>
+                <TableCell>{item.referenceLabel}</TableCell>
+                <TableCell>{item.workKind}</TableCell>
+                <TableCell>{item.sourceKind}</TableCell>
+                <TableCell>{item.moderationState}</TableCell>
+                <TableCell>
+                  <p className="max-w-xl text-sm">{item.textPreview}</p>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                      Payload
+                    </summary>
+                    <pre className="mt-2 max-h-64 overflow-auto rounded-compact bg-ink p-3 text-xs text-surface">
+                      {item.payloadPreview}
+                    </pre>
+                  </details>
+                </TableCell>
               </tr>
-            )}
+            ))}
           </tbody>
         </table>
       </div>
@@ -611,6 +874,21 @@ function TableHeader({ children }: { children: ReactNode }) {
 
 function TableCell({ children }: { children: ReactNode }) {
   return <td className="px-3 py-3">{children}</td>
+}
+
+function summarizeBackgroundAssetStates(
+  assets: readonly CloudBackgroundAssetRecord[],
+): readonly string[] {
+  const counts = new Map<string, number>()
+
+  for (const asset of assets) {
+    const key = asset.moderationState ?? 'review_pending'
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([state, count]) => `${state}: ${count}`)
 }
 
 function filtersToSearchInput(
