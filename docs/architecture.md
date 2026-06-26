@@ -115,6 +115,11 @@ Application code still owns:
 - import validation
 - provider adapters
 
+Prayer-time lookup is provider-adapted through same-origin functions. The web
+app should request normalized prayer-time data from an application service, not
+from provider URLs. Provider keys stay server-side, and provider timing fields
+must be mapped before they reach operator UI components.
+
 Do not let generated Supabase types become the product domain. Map them through
 repositories.
 

@@ -192,6 +192,30 @@ first written to the private Supabase feedback queue or browser-local fallback;
 workspace invitations are first written as pending Supabase rows. Notification
 failure must not block the operator or live output.
 
+## Nojumi Prayer Times
+
+Use for:
+
+- beta salaat countdown lookup from latitude/longitude
+- operator-reviewed timer draft prefill
+
+The browser must call the same-origin `/api/prayer-times` function instead of
+calling Nojumi directly. The function owns the Nojumi request, maps provider
+fields into app-owned timing entries, and returns only the timings needed by the
+operator UI.
+
+Configure this server-only Cloudflare Pages environment variable:
+
+```text
+NOJUMI_PRAYER_TIMES_KEY=<Nojumi API key>
+```
+
+Do not use a `VITE_` prefix for the Nojumi key. Vite exposes `VITE_*` values to
+browser code.
+
+The first implementation should show only fields returned by Nojumi. Do not
+infer missing Asr, Isha, or iqama times from other timing fields.
+
 ## PostHog
 
 Use for:
