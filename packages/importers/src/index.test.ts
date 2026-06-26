@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createCorpusId } from '@wilayah/domain'
-import type { CorpusContentItem } from '@wilayah/domain'
+import type { CorpusContentItem, ModerationState, SourceKind } from '@wilayah/domain'
 import { createSampleContentItem } from '@wilayah/test-utils'
 
 import {
@@ -44,6 +44,9 @@ describe('import validation', () => {
       itemCount: 1,
       workCount: 1,
       passageCount: 1,
+      contentKindCounts: {
+        dua: 1,
+      },
       moderationCounts: {
         review_pending: 1,
       },
@@ -51,16 +54,20 @@ describe('import validation', () => {
         ar: 2,
         en: 2,
       },
+      publicImportIssueCount: 0,
+      publishableItemCount: 0,
       errors: [],
       warnings: [],
     })
     expect(formatCorpusImportReviewReport(report)).toContain(
       'Corpus import review: Duas.org (duas_org)',
     )
+    expect(formatCorpusImportReviewReport(report)).toContain('Content kinds: dua=1')
     expect(formatCorpusImportReviewReport(report)).toContain(
       'Moderation: review_pending=1',
     )
     expect(formatCorpusImportReviewReport(report)).toContain('Languages: ar=2, en=2')
+    expect(formatCorpusImportReviewReport(report)).toContain('Publishable items: 0')
     expect(formatCorpusImportReviewReport(report)).toContain('Errors: none')
   })
 
@@ -86,14 +93,71 @@ describe('import validation', () => {
         `${item.work.id} must include a source name`,
         `${item.work.id} must include a source citation label`,
         `${item.id} must include a work language or at least one line`,
+        `${item.id} Source label is required.`,
+        `${item.id} Source language is required.`,
       ]),
     )
+    expect(report.publicImportIssueCount).toBeGreaterThanOrEqual(3)
     expect(report.warnings).toEqual(
       expect.arrayContaining([
         `${item.work.id} source name does not match package source name`,
         `${item.work.id} review-required source should include a URL`,
       ]),
     )
+  })
+
+  it('reports duplicate passage and line identifiers in review output', () => {
+    const item = createSampleCorpusItem()
+    const report = createCorpusImportReviewReport({
+      sourceKind: 'duas_org',
+      sourceName: 'Duas.org',
+      importedAt: '2026-06-21T00:00:00.000Z',
+      items: [item, item],
+    })
+
+    expect(report.valid).toBe(false)
+    expect(report.duplicateIds).toEqual(
+      expect.arrayContaining([
+        item.id,
+        item.passage.lines[0]?.id,
+        item.passage.translations[0]?.id,
+      ]),
+    )
+    expect(formatCorpusImportReviewReport(report)).toContain(
+      `duplicate corpus id: ${item.id}`,
+    )
+  })
+
+  it('warns when translations do not carry translator metadata', () => {
+    const item = createSampleCorpusItem({ translationTranslator: null })
+    const report = createCorpusImportReviewReport({
+      sourceKind: 'duas_org',
+      sourceName: 'Duas.org',
+      importedAt: '2026-06-21T00:00:00.000Z',
+      items: [item],
+    })
+
+    expect(report.valid).toBe(true)
+    expect(report.warnings).toContain(
+      `${item.passage.translations[0]?.id} should include translator metadata`,
+    )
+  })
+
+  it('counts approved public package rows as publishable after review', () => {
+    const report = createCorpusImportReviewReport({
+      sourceKind: 'duas_org',
+      sourceName: 'Duas.org',
+      importedAt: '2026-06-21T00:00:00.000Z',
+      items: [
+        createSampleCorpusItem({
+          moderationState: 'approved_public',
+          sourceUsage: 'approved_public',
+        }),
+      ],
+    })
+
+    expect(report.valid).toBe(true)
+    expect(report.publishableItemCount).toBe(1)
   })
 })
 
@@ -103,8 +167,11 @@ function createSampleCorpusItem(
     citationLabel?: string
     language?: string | null
     lineLanguage?: string | null
+    moderationState?: ModerationState
+    sourceKind?: SourceKind
     sourceUrl?: string | null
     sourceUsage?: 'approved_local' | 'approved_public' | 'review_required'
+    translationTranslator?: string | null
   } = {},
 ): CorpusContentItem {
   const workId = createCorpusId('dua', 'duas-org', 'sample')
@@ -121,7 +188,7 @@ function createSampleCorpusItem(
       kind: 'dua',
       title: 'Sample Dua',
       source: {
-        sourceKind: 'duas_org',
+        sourceKind: input.sourceKind ?? 'duas_org',
         name: sourceName,
         citationLabel,
         importedAt: '2026-06-21T00:00:00.000Z',
@@ -133,7 +200,7 @@ function createSampleCorpusItem(
             : {}),
       },
       tags: [],
-      moderationState: 'review_pending',
+      moderationState: input.moderationState ?? 'review_pending',
       owner: { type: 'local' },
       ...(language ? { language } : {}),
     },
@@ -163,7 +230,15 @@ function createSampleCorpusItem(
             sourceKind: 'duas_org',
             name: 'Duas.org',
             citationLabel: 'Sample dua translation',
+            ...(input.translationTranslator === null
+              ? {}
+              : {
+                  translator: input.translationTranslator ?? 'Duas.org translation team',
+                }),
           },
+          ...(input.translationTranslator === null
+            ? {}
+            : { translator: input.translationTranslator ?? 'Duas.org translation team' }),
           lines: [
             {
               id: createCorpusId(passageId, 'translation', 'en', '1'),
