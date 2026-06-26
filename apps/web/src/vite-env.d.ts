@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_ENABLE_SMOKE_ROUTES?: string
+  readonly VITE_FEEDBACK_NOTIFICATION_ENDPOINT?: string
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string
   readonly VITE_SUPABASE_URL?: string
 }

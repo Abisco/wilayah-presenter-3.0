@@ -69,10 +69,12 @@ import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
 import {
   FeedbackDialog,
   collectFeedbackAppContext,
+  createBrowserFeedbackNotificationProvider,
   createBrowserCloudFeedbackProvider,
   createFallbackFeedbackProvider,
   createFeedbackService,
   createLocalFeedbackProvider,
+  createNotifyingFeedbackProvider,
 } from '../feedback'
 import { OutputPreviewFrame } from './components'
 import {
@@ -246,14 +248,21 @@ export function PresenterApp({
   const feedbackService = useMemo(() => {
     const localFeedbackProvider = createLocalFeedbackProvider(storage)
     const cloudFeedback = createBrowserCloudFeedbackProvider(import.meta.env)
+    const notificationSetup = createBrowserFeedbackNotificationProvider(import.meta.env)
+    const feedbackProvider = cloudFeedback.ok
+      ? createFallbackFeedbackProvider({
+          fallback: localFeedbackProvider,
+          primary: cloudFeedback.provider,
+        })
+      : localFeedbackProvider
 
     return createFeedbackService(
-      cloudFeedback.ok
-        ? createFallbackFeedbackProvider({
-            fallback: localFeedbackProvider,
-            primary: cloudFeedback.provider,
+      notificationSetup.ok
+        ? createNotifyingFeedbackProvider({
+            notifications: notificationSetup.provider,
+            provider: feedbackProvider,
           })
-        : localFeedbackProvider,
+        : feedbackProvider,
     )
   }, [storage])
   const activeFrame = presenter.activeContent
