@@ -3,13 +3,27 @@ import type { FormEvent, ReactNode } from 'react'
 
 import type {
   CloudBackgroundAssetRecord,
+  CloudBackgroundAssetRuleRecord,
   CloudContentImportPackageRecord,
   CloudWorkspaceAccessRequest,
 } from '@wilayah/data/browser'
 import type { AuditEvent, OutputLookKind, PublicContentImportKind } from '@wilayah/domain'
-import { publicContentImportKinds } from '@wilayah/domain'
+import {
+  contentKinds,
+  outputLookKinds,
+  publicContentImportKinds,
+  sourceKinds,
+} from '@wilayah/domain'
 import { Button, Panel } from '@wilayah/ui/components'
-import { Database, Image, PackageSearch, RefreshCw, Search, Upload } from 'lucide-react'
+import {
+  Database,
+  Image,
+  ListChecks,
+  PackageSearch,
+  RefreshCw,
+  Search,
+  Upload,
+} from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import { useCloudAuth } from '../../auth'
@@ -39,6 +53,16 @@ import {
   type BackgroundAssetIntakeFormState,
   isBackgroundAssetIntakeFormReady,
 } from '../services/background-asset-intake'
+import {
+  backgroundAssetRuleTargetTypeOptions,
+  createBackgroundAssetRuleAuditEvent,
+  createBackgroundAssetRuleRecordFromForm,
+  createEmptyBackgroundAssetRuleFormState,
+  formatBackgroundAssetRuleTarget,
+  isBackgroundAssetRuleFormReady,
+  type BackgroundAssetRuleFormState,
+  type BackgroundAssetRuleTargetType,
+} from '../services/background-asset-rules'
 
 export interface MaintainerConsoleFilters {
   moderationState: string
@@ -93,6 +117,7 @@ export type BackgroundAssetConsoleState =
   | {
       status: 'ready'
       assets: readonly CloudBackgroundAssetRecord[]
+      rules: readonly CloudBackgroundAssetRuleRecord[]
     }
   | {
       status: 'error'
@@ -136,6 +161,23 @@ export type BackgroundAssetReviewSubmissionState =
       message: string
     }
 
+export type BackgroundAssetRuleSubmissionState =
+  | {
+      status: 'idle'
+    }
+  | {
+      status: 'submitting'
+      message: string
+    }
+  | {
+      status: 'success'
+      message: string
+    }
+  | {
+      status: 'error'
+      message: string
+    }
+
 interface ContentIntakePolicyMetadata {
   reviewableKinds: readonly PublicContentImportKind[]
   requiredMetadata: readonly string[]
@@ -158,6 +200,8 @@ export type ContentIntakeConsoleState =
 export interface MaintainerConsoleViewProps {
   adminState: MaintainerAdminState
   backgroundAssetForm: BackgroundAssetIntakeFormState
+  backgroundAssetRuleForm: BackgroundAssetRuleFormState
+  backgroundAssetRuleSubmissionState: BackgroundAssetRuleSubmissionState
   backgroundAssetReviewNotes: Readonly<Record<string, string>>
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
@@ -166,6 +210,8 @@ export interface MaintainerConsoleViewProps {
   filters: MaintainerConsoleFilters
   localFeedbackReports: readonly FeedbackReport[]
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
+  onBackgroundAssetRuleFormChange: (form: BackgroundAssetRuleFormState) => void
+  onBackgroundAssetRuleSubmit: (event: FormEvent<HTMLFormElement>) => void
   onBackgroundAssetReview: (
     asset: CloudBackgroundAssetRecord,
     decision: BackgroundAssetReviewDecision,
@@ -245,8 +291,16 @@ export function MaintainerConsolePage() {
     useState<BackgroundAssetIntakeFormState>(() =>
       createEmptyBackgroundAssetIntakeFormState(),
     )
+  const [backgroundAssetRuleForm, setBackgroundAssetRuleForm] =
+    useState<BackgroundAssetRuleFormState>(() =>
+      createEmptyBackgroundAssetRuleFormState(),
+    )
   const [backgroundAssetSubmissionState, setBackgroundAssetSubmissionState] =
     useState<BackgroundAssetSubmissionState>({
+      status: 'idle',
+    })
+  const [backgroundAssetRuleSubmissionState, setBackgroundAssetRuleSubmissionState] =
+    useState<BackgroundAssetRuleSubmissionState>({
       status: 'idle',
     })
   const [backgroundAssetReviewNotes, setBackgroundAssetReviewNotes] = useState<
@@ -412,14 +466,20 @@ export function MaintainerConsolePage() {
     }
 
     try {
-      const assets = await backgroundAssetSetup.repository.listAssets({
-        moderationState: 'all',
-        limit: 25,
-      })
+      const [assets, rules] = await Promise.all([
+        backgroundAssetSetup.repository.listAssets({
+          moderationState: 'all',
+          limit: 25,
+        }),
+        backgroundAssetSetup.repository.listRules({
+          limit: 25,
+        }),
+      ])
 
       setBackgroundAssetState({
         status: 'ready',
         assets,
+        rules,
       })
     } catch (error) {
       setBackgroundAssetState({
@@ -533,6 +593,92 @@ export function MaintainerConsolePage() {
     }
   }
 
+  async function handleBackgroundAssetRuleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
+    event.preventDefault()
+
+    if (auth.state.status !== 'signed-in') {
+      setBackgroundAssetRuleSubmissionState({
+        status: 'error',
+        message: 'Sign in before saving background recommendation rules.',
+      })
+      return
+    }
+
+    if (!backgroundAssetSetup.ok || !workspaceSetup.ok) {
+      setBackgroundAssetRuleSubmissionState({
+        status: 'error',
+        message: 'Background recommendation storage is unavailable.',
+      })
+      return
+    }
+
+    if (!isBackgroundAssetRuleFormReady(backgroundAssetRuleForm)) {
+      setBackgroundAssetRuleSubmissionState({
+        status: 'error',
+        message: 'Choose an asset, target, and numeric priority before saving.',
+      })
+      return
+    }
+
+    const selectedAsset =
+      backgroundAssetState.status === 'ready'
+        ? backgroundAssetState.assets.find(
+            (asset) => asset.id === backgroundAssetRuleForm.assetId,
+          )
+        : null
+
+    if (selectedAsset?.moderationState !== 'approved_public') {
+      setBackgroundAssetRuleSubmissionState({
+        status: 'error',
+        message: 'Recommendation rules can only target approved background assets.',
+      })
+      return
+    }
+
+    setBackgroundAssetRuleSubmissionState({
+      status: 'submitting',
+      message: 'Saving background recommendation rule...',
+    })
+
+    try {
+      const rule = await backgroundAssetSetup.repository.saveRule(
+        createBackgroundAssetRuleRecordFromForm({
+          existingRules:
+            backgroundAssetState.status === 'ready' ? backgroundAssetState.rules : [],
+          form: backgroundAssetRuleForm,
+          nowIso: new Date().toISOString(),
+        }),
+      )
+
+      await workspaceSetup.auditEventRepository.recordEvent(
+        createBackgroundAssetRuleAuditEvent({
+          actorUserId: auth.state.session.user.id,
+          assetTitle: selectedAsset.title,
+          nowIso: new Date().toISOString(),
+          reason: backgroundAssetRuleForm.reason,
+          rule,
+        }),
+      )
+
+      setBackgroundAssetRuleForm(createEmptyBackgroundAssetRuleFormState())
+      setBackgroundAssetRuleSubmissionState({
+        status: 'success',
+        message: 'Background recommendation rule saved.',
+      })
+      await loadConsole(filters)
+    } catch (error) {
+      setBackgroundAssetRuleSubmissionState({
+        status: 'error',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to save background recommendation rule.',
+      })
+    }
+  }
+
   async function handleBackgroundAssetReview(
     asset: CloudBackgroundAssetRecord,
     decision: BackgroundAssetReviewDecision,
@@ -616,6 +762,8 @@ export function MaintainerConsolePage() {
     <MaintainerConsoleView
       adminState={renderedAdminState}
       backgroundAssetForm={backgroundAssetForm}
+      backgroundAssetRuleForm={backgroundAssetRuleForm}
+      backgroundAssetRuleSubmissionState={backgroundAssetRuleSubmissionState}
       backgroundAssetReviewNotes={backgroundAssetReviewNotes}
       backgroundAssetReviewSubmissionState={backgroundAssetReviewSubmissionState}
       backgroundAssetSubmissionState={backgroundAssetSubmissionState}
@@ -624,6 +772,10 @@ export function MaintainerConsolePage() {
       filters={filters}
       localFeedbackReports={localFeedbackReports}
       onBackgroundAssetFormChange={setBackgroundAssetForm}
+      onBackgroundAssetRuleFormChange={setBackgroundAssetRuleForm}
+      onBackgroundAssetRuleSubmit={(event) => {
+        void handleBackgroundAssetRuleSubmit(event)
+      }}
       onBackgroundAssetReview={(asset, decision) => {
         void handleBackgroundAssetReview(asset, decision)
       }}
@@ -648,6 +800,8 @@ export function MaintainerConsolePage() {
 export function MaintainerConsoleView({
   adminState,
   backgroundAssetForm,
+  backgroundAssetRuleForm,
+  backgroundAssetRuleSubmissionState,
   backgroundAssetReviewNotes,
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
@@ -656,6 +810,8 @@ export function MaintainerConsoleView({
   filters,
   localFeedbackReports,
   onBackgroundAssetFormChange,
+  onBackgroundAssetRuleFormChange,
+  onBackgroundAssetRuleSubmit,
   onBackgroundAssetReview,
   onBackgroundAssetReviewNoteChange,
   onBackgroundAssetSubmit,
@@ -812,10 +968,14 @@ export function MaintainerConsoleView({
               backgroundAssetReviewSubmissionState={
                 backgroundAssetReviewSubmissionState
               }
+              backgroundAssetRuleForm={backgroundAssetRuleForm}
+              backgroundAssetRuleSubmissionState={backgroundAssetRuleSubmissionState}
               backgroundAssetSubmissionState={backgroundAssetSubmissionState}
               backgroundAssetState={backgroundAssetState}
               contentIntakeState={contentIntakeState}
               onBackgroundAssetFormChange={onBackgroundAssetFormChange}
+              onBackgroundAssetRuleFormChange={onBackgroundAssetRuleFormChange}
+              onBackgroundAssetRuleSubmit={onBackgroundAssetRuleSubmit}
               onBackgroundAssetReview={onBackgroundAssetReview}
               onBackgroundAssetReviewNoteChange={onBackgroundAssetReviewNoteChange}
               onBackgroundAssetSubmit={onBackgroundAssetSubmit}
@@ -856,23 +1016,31 @@ export function MaintainerConsoleView({
 
 function IntakePreviewSections({
   backgroundAssetForm,
+  backgroundAssetRuleForm,
+  backgroundAssetRuleSubmissionState,
   backgroundAssetReviewNotes,
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
   contentIntakeState,
   onBackgroundAssetFormChange,
+  onBackgroundAssetRuleFormChange,
+  onBackgroundAssetRuleSubmit,
   onBackgroundAssetReview,
   onBackgroundAssetReviewNoteChange,
   onBackgroundAssetSubmit,
 }: {
   backgroundAssetForm: BackgroundAssetIntakeFormState
+  backgroundAssetRuleForm: BackgroundAssetRuleFormState
+  backgroundAssetRuleSubmissionState: BackgroundAssetRuleSubmissionState
   backgroundAssetReviewNotes: Readonly<Record<string, string>>
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
   contentIntakeState: ContentIntakeConsoleState
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
+  onBackgroundAssetRuleFormChange: (form: BackgroundAssetRuleFormState) => void
+  onBackgroundAssetRuleSubmit: (event: FormEvent<HTMLFormElement>) => void
   onBackgroundAssetReview: (
     asset: CloudBackgroundAssetRecord,
     decision: BackgroundAssetReviewDecision,
@@ -928,6 +1096,15 @@ function IntakePreviewSections({
           reviewNotes={backgroundAssetReviewNotes}
           reviewSubmissionState={backgroundAssetReviewSubmissionState}
           state={backgroundAssetState}
+        />
+        <BackgroundAssetRuleForm
+          assets={
+            backgroundAssetState.status === 'ready' ? backgroundAssetState.assets : []
+          }
+          form={backgroundAssetRuleForm}
+          onChange={onBackgroundAssetRuleFormChange}
+          onSubmit={onBackgroundAssetRuleSubmit}
+          submissionState={backgroundAssetRuleSubmissionState}
         />
         <BackgroundAssetIntakeForm
           form={backgroundAssetForm}
@@ -1087,6 +1264,10 @@ function BackgroundAssetPreview({
           ) : null}
         </article>
       ))}
+      <BackgroundAssetRecommendationRulesPreview
+        assets={state.assets}
+        rules={state.rules}
+      />
       {reviewSubmissionState.status === 'success' ||
       reviewSubmissionState.status === 'error' ? (
         <p
@@ -1100,6 +1281,49 @@ function BackgroundAssetPreview({
           {reviewSubmissionState.message}
         </p>
       ) : null}
+    </div>
+  )
+}
+
+function BackgroundAssetRecommendationRulesPreview({
+  assets,
+  rules,
+}: {
+  assets: readonly CloudBackgroundAssetRecord[]
+  rules: readonly CloudBackgroundAssetRuleRecord[]
+}) {
+  const assetTitleById = new Map(assets.map((asset) => [asset.id, asset.title]))
+
+  return (
+    <div className="mt-2 grid gap-2 border-t border-line pt-3">
+      <div className="flex items-center gap-2">
+        <ListChecks aria-hidden="true" size={16} />
+        <h3 className="text-sm font-bold">Recommendation rules</h3>
+      </div>
+      {rules.length > 0 ? (
+        <div className="grid gap-2">
+          {rules.slice(0, 5).map((rule) => (
+            <article
+              className="rounded-compact border border-line bg-soft p-3 text-sm"
+              key={rule.id}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-bold">
+                  {assetTitleById.get(rule.assetId) ?? rule.assetId}
+                </h4>
+                <span className="text-xs font-semibold text-muted">
+                  Priority {rule.priority ?? 0}
+                </span>
+              </div>
+              <p className="mt-1 text-xs font-semibold text-muted">
+                {formatBackgroundAssetRuleTarget(rule.target)}
+              </p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">No recommendation rules yet.</p>
+      )}
     </div>
   )
 }
@@ -1374,6 +1598,146 @@ function BackgroundAssetIntakeForm({
   )
 }
 
+function BackgroundAssetRuleForm({
+  assets,
+  form,
+  onChange,
+  onSubmit,
+  submissionState,
+}: {
+  assets: readonly CloudBackgroundAssetRecord[]
+  form: BackgroundAssetRuleFormState
+  onChange: (form: BackgroundAssetRuleFormState) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  submissionState: BackgroundAssetRuleSubmissionState
+}) {
+  const approvedAssets = assets.filter(
+    (asset) => asset.moderationState === 'approved_public',
+  )
+  const targetValueOptions = getBackgroundAssetRuleTargetValueOptions(form.targetType)
+  const needsTargetValue = form.targetType !== 'global'
+  const canSubmit =
+    approvedAssets.length > 0 &&
+    isBackgroundAssetRuleFormReady(form) &&
+    submissionState.status !== 'submitting'
+
+  return (
+    <form className="mt-4 grid gap-3 border-t border-line pt-4" onSubmit={onSubmit}>
+      <div className="flex items-center gap-2">
+        <ListChecks aria-hidden="true" size={16} />
+        <h3 className="text-sm font-bold">Add recommendation rule</h3>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <FormSelect
+          label="Asset"
+          onChange={(assetId) => onChange({ ...form, assetId })}
+          options={approvedAssets.map((asset) => ({
+            label: asset.title,
+            value: asset.id,
+          }))}
+          placeholder="Choose approved asset"
+          value={form.assetId}
+        />
+        <FormSelect
+          label="Target"
+          onChange={(targetType) =>
+            onChange({
+              ...form,
+              targetType: targetType as BackgroundAssetRuleTargetType,
+              targetValue: '',
+            })
+          }
+          options={backgroundAssetRuleTargetTypeOptions.map((targetType) => ({
+            label: formatMaintainerOptionLabel(targetType),
+            value: targetType,
+          }))}
+          value={form.targetType}
+        />
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {needsTargetValue && targetValueOptions ? (
+          <FormSelect
+            label="Target value"
+            onChange={(targetValue) => onChange({ ...form, targetValue })}
+            options={targetValueOptions.map((targetValue) => ({
+              label: formatMaintainerOptionLabel(targetValue),
+              value: targetValue,
+            }))}
+            placeholder="Choose target value"
+            value={form.targetValue}
+          />
+        ) : needsTargetValue ? (
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Target value</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) =>
+                onChange({ ...form, targetValue: event.target.value })
+              }
+              placeholder={
+                form.targetType === 'work'
+                  ? 'ziyarat:ashura'
+                  : 'template-tag:karbala-ashura'
+              }
+              value={form.targetValue}
+            />
+          </label>
+        ) : (
+          <div aria-hidden="true" />
+        )}
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Priority</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            inputMode="numeric"
+            onChange={(event) => onChange({ ...form, priority: event.target.value })}
+            value={form.priority}
+          />
+        </label>
+      </div>
+
+      <label className="grid gap-1.5">
+        <span className="text-sm font-semibold">Audit note</span>
+        <textarea
+          className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-base"
+          onChange={(event) => onChange({ ...form, reason: event.target.value })}
+          value={form.reason}
+        />
+      </label>
+
+      {submissionState.status !== 'idle' ? (
+        <p
+          className={[
+            'rounded-compact border p-3 text-sm font-semibold',
+            submissionState.status === 'success'
+              ? 'border-green/30 bg-green/10 text-green'
+              : submissionState.status === 'error'
+                ? 'border-red/30 bg-red/10 text-red'
+                : 'border-line bg-soft text-muted',
+          ].join(' ')}
+        >
+          {submissionState.message}
+        </p>
+      ) : null}
+
+      {approvedAssets.length === 0 ? (
+        <p className="rounded-compact border border-line bg-soft p-3 text-sm text-muted">
+          Approve an asset before saving recommendation rules.
+        </p>
+      ) : null}
+
+      <div className="flex justify-end">
+        <Button disabled={!canSubmit} intent="primary" type="submit">
+          <ListChecks aria-hidden="true" size={16} />
+          {submissionState.status === 'submitting' ? 'Saving' : 'Save rule'}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 function PlatformAdminSections({
   adminState,
 }: {
@@ -1506,6 +1870,55 @@ function FilterSelect({
   )
 }
 
+function FormSelect({
+  label,
+  onChange,
+  options,
+  placeholder,
+  value,
+}: {
+  label: string
+  onChange: (value: string) => void
+  options: readonly { label: string; value: string }[]
+  placeholder?: string
+  value: string
+}) {
+  return (
+    <label className="grid gap-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      <select
+        className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      >
+        {placeholder ? <option value="">{placeholder}</option> : null}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function getBackgroundAssetRuleTargetValueOptions(
+  targetType: BackgroundAssetRuleTargetType,
+): readonly string[] | null {
+  switch (targetType) {
+    case 'content_kind':
+      return contentKinds
+    case 'output_look':
+      return outputLookKinds
+    case 'source_kind':
+      return sourceKinds
+    case 'global':
+    case 'tag':
+    case 'work':
+      return null
+  }
+}
+
 function toggleBackgroundAssetOutputLook(
   current: readonly OutputLookKind[],
   look: OutputLookKind,
@@ -1517,7 +1930,7 @@ function toggleBackgroundAssetOutputLook(
 
 function formatMaintainerOptionLabel(value: string): string {
   return value
-    .split('-')
+    .split(/[-_]/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
 }

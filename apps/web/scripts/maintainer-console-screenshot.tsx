@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { MaintainerConsoleViewProps } from '../src/areas/maintainer/components/maintainer-console-page'
 import { createEmptyBackgroundAssetIntakeFormState } from '../src/areas/maintainer/services/background-asset-intake'
+import { createEmptyBackgroundAssetRuleFormState } from '../src/areas/maintainer/services/background-asset-rules'
 
 const repoRoot = path.resolve(new URL('../../..', import.meta.url).pathname)
 const webRoot = path.join(repoRoot, 'apps/web')
@@ -185,6 +186,17 @@ function createProps(): MaintainerConsoleViewProps {
       ],
     },
     backgroundAssetForm: createEmptyBackgroundAssetIntakeFormState(),
+    backgroundAssetRuleForm: {
+      ...createEmptyBackgroundAssetRuleFormState(),
+      assetId: 'background-asset-ashura-dome',
+      priority: '10',
+      reason: 'Prefer reviewed Ashura artwork for ziyarat programs.',
+      targetType: 'work',
+      targetValue: 'ziyarat:ashura',
+    },
+    backgroundAssetRuleSubmissionState: {
+      status: 'idle',
+    },
     backgroundAssetReviewNotes: {
       'background-asset-dua-soft-pattern': 'Readable with dark overlay.',
     },
@@ -239,6 +251,24 @@ function createProps(): MaintainerConsoleViewProps {
           updatedAt: '2026-06-25T21:10:00.000Z',
         },
       ],
+      rules: [
+        {
+          id: 'background-rule:work:ziyarat-ashura:background-asset-ashura-dome',
+          assetId: 'background-asset-ashura-dome',
+          target: { type: 'work', workId: 'ziyarat:ashura' },
+          priority: 10,
+          createdAt: '2026-06-25T21:12:00.000Z',
+          updatedAt: '2026-06-25T21:12:00.000Z',
+        },
+        {
+          id: 'background-rule:tag:karbala:background-asset-ashura-dome',
+          assetId: 'background-asset-ashura-dome',
+          target: { type: 'tag', tagId: 'tag-karbala' },
+          priority: 4,
+          createdAt: '2026-06-25T21:13:00.000Z',
+          updatedAt: '2026-06-25T21:13:00.000Z',
+        },
+      ],
     },
     contentIntakeState: {
       status: 'ready',
@@ -289,6 +319,8 @@ function createProps(): MaintainerConsoleViewProps {
       },
     ],
     onBackgroundAssetFormChange() {},
+    onBackgroundAssetRuleFormChange() {},
+    onBackgroundAssetRuleSubmit() {},
     onBackgroundAssetReview() {},
     onBackgroundAssetReviewNoteChange() {},
     onBackgroundAssetSubmit() {},

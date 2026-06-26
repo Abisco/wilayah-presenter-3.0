@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MaintainerConsoleView } from './maintainer-console-page'
 import type { MaintainerConsoleViewProps } from './maintainer-console-page'
 import { createEmptyBackgroundAssetIntakeFormState } from '../services/background-asset-intake'
+import { createEmptyBackgroundAssetRuleFormState } from '../services/background-asset-rules'
 
 describe('MaintainerConsoleView', () => {
   it('renders corpus diagnostics and local feedback without output chrome', () => {
@@ -49,6 +50,11 @@ describe('MaintainerConsoleView', () => {
     expect(html).toContain('Add asset metadata')
     expect(html).toContain('Image URL')
     expect(html).toContain('Save for review')
+    expect(html).toContain('Recommendation rules')
+    expect(html).toContain('Content kind: ziyarat')
+    expect(html).toContain('Add recommendation rule')
+    expect(html).toContain('Choose approved asset')
+    expect(html).toContain('Save rule')
     expect(html).toContain('Review note')
     expect(html).toContain('Approve')
     expect(html).toContain('Reject')
@@ -121,6 +127,16 @@ function createProps(): MaintainerConsoleViewProps {
       ],
     },
     backgroundAssetForm: createEmptyBackgroundAssetIntakeFormState(),
+    backgroundAssetRuleForm: {
+      ...createEmptyBackgroundAssetRuleFormState(),
+      assetId: 'background:uploaded:ashura-dome',
+      targetType: 'content_kind',
+      targetValue: 'ziyarat',
+      reason: 'Use reviewed Ashura artwork for ziyarat screens.',
+    },
+    backgroundAssetRuleSubmissionState: {
+      status: 'idle',
+    },
     backgroundAssetReviewNotes: {
       'background:uploaded:dua-soft-pattern': 'Readable with dark overlay.',
     },
@@ -180,6 +196,16 @@ function createProps(): MaintainerConsoleViewProps {
           updatedAt: '2026-06-24T19:00:00.000Z',
         },
       ],
+      rules: [
+        {
+          id: 'background-rule:kind:ziyarat:background-uploaded-ashura-dome',
+          assetId: 'background:uploaded:ashura-dome',
+          target: { type: 'content_kind', kind: 'ziyarat' },
+          priority: 10,
+          createdAt: '2026-06-24T19:00:00.000Z',
+          updatedAt: '2026-06-24T19:00:00.000Z',
+        },
+      ],
     },
     contentIntakeState: {
       status: 'ready',
@@ -223,6 +249,10 @@ function createProps(): MaintainerConsoleViewProps {
       },
     ],
     onBackgroundAssetFormChange() {},
+    onBackgroundAssetRuleFormChange() {},
+    onBackgroundAssetRuleSubmit(event) {
+      event.preventDefault()
+    },
     onBackgroundAssetReview() {},
     onBackgroundAssetReviewNoteChange() {},
     onBackgroundAssetSubmit(event) {
