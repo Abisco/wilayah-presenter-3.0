@@ -213,6 +213,28 @@ Do not store unedited originals, object URLs, or data URLs in
   boundary tests, admin browser smoke, desktop/narrow screenshots, and output
   readability smoke for selected assets.
 
+### U7. Operator Background Asset Selection
+
+- **Goal:** Let operators select an approved background asset from the presenter
+  display tools after a platform admin has uploaded, reviewed, and approved the
+  asset metadata.
+- **Parent:** U6.
+- **Provider boundary:** the presenter reads approved `background_assets`
+  metadata through an explicit catalog repository. R2 object listings are not the
+  operator catalog; R2 remains the processed asset blob store and
+  `background_assets.src` remains the public same-origin image URL.
+- **First PR scope:** load the approved asset catalog, show a compact background
+  picker in the Display panel, persist the selected asset id in presenter
+  session display settings, and render that selected asset in previews and the
+  output window. Built-in styles remain available, and clearing the manual
+  selection returns to the selected/automatic template background.
+- **Follow-up scope:** apply recommendation rules automatically from the active
+  content context before falling back to manual selection or built-in template
+  defaults.
+- **Verification:** catalog adapter tests, presenter session persistence tests,
+  output-frame render tests, focused presenter component tests, and desktop/narrow
+  screenshots of the operator picker.
+
 ## Stack Shape
 
 ```text
@@ -223,6 +245,7 @@ main
         codex/phase-7-1-admin-intake-console
           codex/phase-7-1-beta-content-pack
             codex/phase-7-1-background-editor-processed-upload
+              codex/phase-7-1-operator-background-picker
 ```
 
 Each branch should stay reviewable and remain open unless the user explicitly
@@ -238,6 +261,8 @@ asks to merge it.
   allowed output looks, and recommendation rules.
 - Presenter/default-template behavior can suggest specific backgrounds before
   falling back to general ones.
+- Operators can manually choose an approved background asset without accessing
+  admin tooling or storage credentials.
 - Normal operators are not exposed to admin tooling.
 - Guest/local presenter behavior and static corpus fallback remain intact.
 
