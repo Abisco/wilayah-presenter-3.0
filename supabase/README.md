@@ -99,6 +99,51 @@ The script writes its report to
 `/tmp/wilayah-presenter-phase-7-workspaces/report.json` by default. Set
 `WILAYAH_PHASE_7_SMOKE_OUTPUT_DIR` to override the report location.
 
+## Platform Admin Test Account
+
+The maintainer console requires a row in `platform_admin_grants`. For local
+development, the repeatable bootstrap path is:
+
+```bash
+pnpm admin:grant-platform
+```
+
+The script reads `VITE_SUPABASE_URL` plus one target account identifier from the
+shell or ignored `apps/web/.env.local`:
+
+- `SUPABASE_PLATFORM_ADMIN_USER_ID`
+- `SUPABASE_PLATFORM_ADMIN_EMAIL`
+- `SUPABASE_SMOKE_EMAIL`
+
+It also needs `SUPABASE_SERVICE_ROLE_KEY` in the shell or ignored
+`apps/web/.env.local`. Do not prefix that key with `VITE_`; service-role
+credentials must never reach browser code.
+
+If Supabase MCP is authenticated in Codex, the same dev-only grant can also be
+created through MCP database access instead of a local service-role key. Keep
+that path limited to the resettable development project.
+
+## Maintainer Console Screenshots
+
+Install the pinned Playwright browser once:
+
+```bash
+pnpm playwright:install
+```
+
+Capture deterministic desktop and mobile screenshots for review evidence:
+
+```bash
+pnpm screenshot:maintainer
+```
+
+The script builds `@wilayah/web`, renders a fixture-backed maintainer console,
+and writes screenshots to:
+
+```text
+tmp/screenshots/maintainer-console/
+```
+
 ## Security Rules
 
 - `corpus_items` is public-read only when `moderation_state` is

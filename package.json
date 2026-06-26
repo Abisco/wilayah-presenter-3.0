@@ -19,6 +19,9 @@
     "mock-run:phase6": "node apps/web/scripts/phase-six-sync-foundation-mock-run.mjs",
     "mock-run:phase7": "node apps/web/scripts/phase-seven-workspaces-mock-run.mjs",
     "mock-run:mobile": "node apps/web/scripts/mobile-operator-mock-run.mjs",
+    "admin:grant-platform": "node apps/web/scripts/grant-platform-admin.mjs",
+    "playwright:install": "playwright install chromium",
+    "screenshot:maintainer": "tsx apps/web/scripts/maintainer-console-screenshot.tsx",
     "supabase:seed:phase5.2": "pnpm --filter @wilayah/data generate:cloud-corpus-seed",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -27,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.61.1",
     "@types/node": "^24.12.3",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",

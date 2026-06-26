@@ -43,6 +43,10 @@ describe('MaintainerConsoleView', () => {
     expect(html).toContain('Workspace requests')
     expect(html).toContain('Backend feedback')
     expect(html).toContain('Audit events')
+    expect(html).toContain('Content intake')
+    expect(html).toContain('Background assets')
+    expect(html).toContain('translator when applicable')
+    expect(html).toContain('Ashura Dome')
     expect(html).toContain('Downtown Center')
     expect(html).toContain('Output went blank')
     expect(html).toContain('Local fallback message')
@@ -106,6 +110,38 @@ function createProps(): MaintainerConsoleViewProps {
           createdAt: '2026-06-24T19:00:00.000Z',
         },
       ],
+    },
+    backgroundAssetState: {
+      status: 'ready',
+      assets: [
+        {
+          id: 'background:uploaded:ashura-dome',
+          title: 'Ashura Dome',
+          kind: 'image',
+          storage: 'admin-upload',
+          src: 'https://assets.example.com/ashura-dome.jpg',
+          tags: [
+            {
+              id: 'template-tag:karbala-ashura',
+              label: 'Karbala / Ashura',
+              category: 'event',
+            },
+          ],
+          source: {
+            label: 'Local photographer',
+            license: 'Used with permission',
+          },
+          recommendedOverlay: 'dark',
+          moderationState: 'approved_public',
+          allowedOutputLooks: ['full', 'lower-third'],
+          createdAt: '2026-06-24T19:00:00.000Z',
+          updatedAt: '2026-06-24T19:00:00.000Z',
+        },
+      ],
+    },
+    contentIntakeState: {
+      reviewableKinds: ['dua', 'hadith', 'noha'],
+      requiredMetadata: ['source label', 'translator when applicable'],
     },
     filters: {
       moderationState: 'approved_public',

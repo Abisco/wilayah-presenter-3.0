@@ -1,0 +1,306 @@
+import fsp from 'node:fs/promises'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { spawn } from 'node:child_process'
+
+import { chromium } from '@playwright/test'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import type { MaintainerConsoleViewProps } from '../src/areas/maintainer/components/maintainer-console-page'
+
+const repoRoot = path.resolve(new URL('../../..', import.meta.url).pathname)
+const webRoot = path.join(repoRoot, 'apps/web')
+const outputDir = path.join(repoRoot, 'tmp/screenshots/maintainer-console')
+;(globalThis as unknown as { React: typeof React }).React = React
+
+async function main() {
+  await fsp.rm(outputDir, { force: true, recursive: true })
+  await fsp.mkdir(outputDir, { recursive: true })
+
+  if (process.env.WILAYAH_SCREENSHOT_SKIP_BUILD !== '1') {
+    await runCommand('pnpm', ['--filter', '@wilayah/web', 'build'])
+  }
+
+  const css = await readBuiltCss()
+  const { MaintainerConsoleView } =
+    await import('../src/areas/maintainer/components/maintainer-console-page')
+  const htmlPath = path.join(outputDir, 'maintainer-console-preview.html')
+  const html = createHtmlDocument({
+    body: renderToStaticMarkup(<MaintainerConsoleView {...createProps()} />),
+    css,
+  })
+
+  await fsp.writeFile(htmlPath, html, 'utf8')
+
+  const browser = await chromium.launch()
+
+  try {
+    await captureScreenshot({
+      browser,
+      htmlPath,
+      name: 'desktop.png',
+      viewport: { width: 1440, height: 1200 },
+    })
+    await captureScreenshot({
+      browser,
+      htmlPath,
+      name: 'mobile.png',
+      viewport: { width: 390, height: 1200 },
+    })
+  } finally {
+    await browser.close()
+  }
+
+  console.log(`Wrote maintainer console screenshots to ${outputDir}`)
+}
+
+async function captureScreenshot({
+  browser,
+  htmlPath,
+  name,
+  viewport,
+}: {
+  browser: Awaited<ReturnType<typeof chromium.launch>>
+  htmlPath: string
+  name: string
+  viewport: { width: number; height: number }
+}) {
+  const page = await browser.newPage({ viewport })
+
+  try {
+    await page.goto(pathToFileURL(htmlPath).href)
+    await page.screenshot({
+      fullPage: true,
+      path: path.join(outputDir, name),
+    })
+  } finally {
+    await page.close()
+  }
+}
+
+async function readBuiltCss(): Promise<string> {
+  const assetsDir = path.join(webRoot, 'dist/assets')
+  const files = await fsp.readdir(assetsDir)
+  const cssFile = files.find((file) => file.endsWith('.css'))
+
+  if (!cssFile) {
+    throw new Error('No built CSS file found. Run pnpm --filter @wilayah/web build.')
+  }
+
+  return fsp.readFile(path.join(assetsDir, cssFile), 'utf8')
+}
+
+async function runCommand(command: string, args: readonly string[]) {
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd: repoRoot,
+      stdio: 'inherit',
+    })
+
+    child.on('error', reject)
+    child.on('exit', (code) => {
+      if (code === 0) {
+        resolve()
+        return
+      }
+
+      reject(new Error(`${command} ${args.join(' ')} exited with code ${code ?? 1}`))
+    })
+  })
+}
+
+function createHtmlDocument({ body, css }: { body: string; css: string }): string {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maintainer Console Screenshot</title>
+    <style>${css}</style>
+  </head>
+  <body>
+    <div id="root">${body}</div>
+  </body>
+</html>`
+}
+
+function createProps(): MaintainerConsoleViewProps {
+  const appContext = {
+    schemaVersion: 1,
+    appVersion: '0.0.0-test',
+    appSurface: 'operator',
+    route: '/maintainer',
+    path: '/maintainer',
+    userAgent: 'playwright',
+    language: 'en',
+    viewport: {
+      width: 1440,
+      height: 1200,
+    },
+    presentationMode: 'source-browse',
+    outputLook: 'full',
+    createdAtIso: '2026-06-25T21:00:00.000Z',
+  } as const
+
+  return {
+    adminState: {
+      status: 'ready',
+      workspaceRequests: [
+        {
+          id: 'workspace-request-1',
+          requesterUserId: 'auth-user-1',
+          requestedWorkspaceName: 'Downtown Center',
+          status: 'new',
+          contact: 'ops@example.com',
+          message: 'Need a shared workspace for Muharram prep and beta testing.',
+          createdAt: '2026-06-25T21:00:00.000Z',
+          updatedAt: '2026-06-25T21:00:00.000Z',
+        },
+      ],
+      backendFeedbackReports: [
+        {
+          id: 'feedback-1',
+          appContext,
+          clientReportId: 'feedback:mobile-arabic-search',
+          contact: '',
+          createdAt: '2026-06-25T21:03:00.000Z',
+          kind: 'bug',
+          message: 'Arabic search froze briefly on mobile keyboard input.',
+          reproductionSteps: 'Switch to Arabic keyboard, type in Find and present.',
+          status: 'new',
+          updatedAt: '2026-06-25T21:03:00.000Z',
+        },
+      ],
+      auditEvents: [
+        {
+          id: 'audit-1',
+          actorUserId: 'platform-admin',
+          kind: 'workspace_requested',
+          target: { type: 'workspace', id: 'downtown-center' },
+          reason: 'Access request created from beta console.',
+          createdAt: '2026-06-25T21:05:00.000Z',
+        },
+      ],
+    },
+    backgroundAssetState: {
+      status: 'ready',
+      assets: [
+        {
+          id: 'background-asset-ashura-dome',
+          title: 'Ashura Dome',
+          kind: 'image',
+          storage: 'admin-upload',
+          src: 'https://assets.example.com/ashura-dome.jpg',
+          tags: [
+            { id: 'tag-ashura', label: 'Ashura', category: 'occasion' },
+            { id: 'tag-karbala', label: 'Karbala', category: 'theme' },
+          ],
+          source: {
+            label: 'Local photographer',
+            license: 'Used with permission',
+            url: 'https://example.com/license',
+          },
+          recommendedOverlay: 'dark',
+          moderationState: 'approved_public',
+          allowedOutputLooks: ['full', 'lower-third'],
+          createdAt: '2026-06-25T21:00:00.000Z',
+          updatedAt: '2026-06-25T21:00:00.000Z',
+        },
+        {
+          id: 'background-asset-dua-soft-pattern',
+          title: 'Dua Soft Pattern',
+          kind: 'image',
+          storage: 'admin-upload',
+          src: 'https://assets.example.com/dua-soft-pattern.jpg',
+          tags: [
+            { id: 'tag-dua', label: 'Dua', category: 'content' },
+            { id: 'tag-calm', label: 'Calm', category: 'tone' },
+          ],
+          source: {
+            label: 'Generated design study',
+            license: 'Internal beta review',
+          },
+          recommendedOverlay: 'light',
+          moderationState: 'review_pending',
+          allowedOutputLooks: ['full'],
+          createdAt: '2026-06-25T21:10:00.000Z',
+          updatedAt: '2026-06-25T21:10:00.000Z',
+        },
+      ],
+    },
+    contentIntakeState: {
+      reviewableKinds: ['dua', 'hadith', 'marsia', 'noha', 'qasida'],
+      requiredMetadata: [
+        'source label',
+        'source URL, source ID, or provenance note',
+        'language codes',
+        'translator when applicable',
+        'review status',
+        'target moderation state',
+      ],
+    },
+    filters: {
+      moderationState: 'approved_public',
+      sourceKind: 'all',
+      term: 'Ashura',
+      workKind: 'all',
+    },
+    localFeedbackReports: [
+      {
+        schemaVersion: 1,
+        id: 'feedback-local',
+        kind: 'bug',
+        message: 'Local fallback message waiting to sync.',
+        contact: '',
+        reproductionSteps: '',
+        appContext,
+        createdAtIso: '2026-06-25T20:59:00.000Z',
+      },
+    ],
+    onFiltersChange() {},
+    onRefresh() {},
+    onSubmit() {},
+    state: {
+      status: 'ready',
+      overview: {
+        totalRows: 6385,
+        generatedAtIso: '2026-06-25T21:00:00.000Z',
+        moderationStateCounts: [
+          { id: 'approved_public', count: 6385 },
+          { id: 'review_pending', count: 0 },
+        ],
+        sourceKindCounts: [
+          { id: 'tanzil', count: 6236 },
+          { id: 'duas_org', count: 140 },
+          { id: 'manual_seed', count: 9 },
+        ],
+        workKindCounts: [
+          { id: 'quran', count: 6236 },
+          { id: 'ziyarat', count: 140 },
+          { id: 'hadith', count: 9 },
+        ],
+      },
+      items: [
+        {
+          id: 'ziyarat:ashura:line:133',
+          sourceKind: 'duas_org',
+          workKind: 'ziyarat',
+          workTitle: 'Ziyarat Ashura',
+          passageKind: 'ziyarat_line_group',
+          referenceLabel: 'Instruction 133',
+          sortKey: '133',
+          language: 'en',
+          moderationState: 'approved_public',
+          textPreview: 'You may then prostrate yourself and say what is prescribed.',
+          payloadPreview: '{ "work": "Ziyarat Ashura", "line": 133 }',
+        },
+      ],
+    },
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error)
+  process.exitCode = 1
+})
