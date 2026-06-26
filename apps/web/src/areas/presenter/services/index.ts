@@ -142,6 +142,7 @@ export type {
   PresenterFollowRoomInviteDisplayMode,
   PresenterMode,
   PresenterQueueEntry,
+  ReadableTextPlacement,
   PresenterSessionState,
   PresenterSourceNavigation,
 } from './presenter-state'
