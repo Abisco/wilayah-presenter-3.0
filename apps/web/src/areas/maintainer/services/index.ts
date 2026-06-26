@@ -6,6 +6,15 @@ export {
   createSupabaseAdminFeedbackRepository,
 } from './supabase-admin-feedback-console'
 export type { AdminFeedbackSetupResult } from './supabase-admin-feedback-console'
+export {
+  backgroundAssetRecordToUpsertRow,
+  backgroundAssetRowToRecord,
+  backgroundAssetRuleRowToRule,
+  backgroundAssetRuleToUpsertRow,
+  createBrowserBackgroundAssetRepository,
+  createSupabaseBackgroundAssetRepository,
+} from './supabase-background-asset-repository'
+export type { BackgroundAssetSetupResult } from './supabase-background-asset-repository'
 export type {
   AdminFeedbackEvent,
   AdminFeedbackEventInput,

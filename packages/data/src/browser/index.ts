@@ -1,4 +1,10 @@
 export type {
+  CloudBackgroundAssetListInput,
+  CloudBackgroundAssetRecord,
+  CloudBackgroundAssetRepository,
+  CloudBackgroundAssetRuleRecord,
+} from '../cloud/background-asset-repositories'
+export type {
   CloudAuthRepository,
   CloudAuthSession,
   CloudAuthSubscription,
