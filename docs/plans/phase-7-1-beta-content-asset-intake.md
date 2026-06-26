@@ -1,0 +1,200 @@
+# Phase 7.1: Beta Content And Background Asset Intake
+
+Status: planned
+Owner scope: personal open-source project
+Last updated: 2026-06-25
+
+## Goal
+
+Give the platform admin console a safe path toward richer beta content and
+background assets before building the full remote follow-room experience.
+
+This phase should make it practical to add reviewed duas, hadith, marsiya, noha,
+qasida, matam, and background assets for everyone to use, without turning the
+browser admin UI into an unaudited database editor.
+
+## Product Decisions
+
+- Phase 7.1 comes before full Phase 7.5 follow rooms because beta testers need a
+  richer public corpus and better visual defaults before audience-follow mode is
+  useful.
+- Follow-room contracts may remain in the codebase, but operator/follower UI and
+  realtime behavior wait until content/admin readiness is stronger.
+- Public religious content must enter through import, validation, review, and
+  publish states. Direct row editing is not the first admin mutation.
+- Background images are admin-managed assets with tags, source/license metadata,
+  readability metadata, and recommendation rules.
+- Background recommendation should mirror display-template defaults: explicit
+  work/content preferences win before general content-kind or global fallbacks.
+
+## Scope
+
+### Must Ship
+
+- Domain contracts for public content import packages, validation issues, review
+  status, source metadata, reviewer notes, and publish readiness.
+- Domain contracts for background asset upload metadata, source/license fields,
+  moderation/review status, readability guidance, and allowed output looks.
+- Background asset recommendation rules for:
+  - specific work defaults, such as Ziyarat Ashura
+  - content-kind defaults, such as Quran, dua/ziyarat, hadith, announcement, and
+    poetic/service content
+  - source-kind defaults
+  - reviewed tag/occasion matches
+  - global fallback
+- Supabase-compatible schema and repository boundaries for future admin-managed
+  import jobs and background assets.
+- Platform-admin console sections for inspecting import packages and background
+  assets before enabling mutation-heavy workflows.
+- Repeatable validation for import reports, recommendation resolution, RLS, and
+  browser admin smoke.
+
+### Must Not Ship
+
+- No user-submitted public publishing without platform review.
+- No service-role key in browser code.
+- No unaudited public corpus row editing.
+- No destructive deletes from admin UI.
+- No AI-generated religious text or automatic AI tagging.
+- No normal-user background uploads.
+- No full service-worker/Tauri offline dependency.
+- No full remote follow-room UI/realtime implementation.
+
+## Architecture Decisions
+
+### Import Review Before Public Publishing
+
+Decision: adding public religious content flows through import packages and
+review state transitions before rows become `approved_public`.
+
+- Why: religious material needs source trust, provenance, language/translator
+  metadata, validation, and review before all users see it.
+- Tradeoff: a platform admin cannot paste arbitrary text directly into the live
+  corpus as the first mutation.
+- Consequence: early admin work should preview package reports, approve or
+  reject packages, and publish through audited state transitions.
+
+### Background Assets Are Reviewed Content
+
+Decision: background images, artwork, patterns, and textures use reviewed asset
+metadata instead of a generic file bucket.
+
+- Why: output backgrounds affect readability and public presentation quality,
+  and assets need source/license attribution.
+- Tradeoff: upload UI takes longer than a raw storage form.
+- Consequence: each asset stores tags, source/license, storage location,
+  moderation state, allowed output looks, recommended overlay, and readability
+  guidance.
+
+### Recommendations Stay Data-Driven
+
+Decision: background recommendations use explicit data rules rather than
+hard-coded UI conditionals.
+
+- Why: the same rule family can drive presenter defaults, deck builder
+  suggestions, admin previews, and later follow-mode display.
+- Tradeoff: a small resolver/catalog contract is needed before the UI can feel
+  useful.
+- Consequence: rules should resolve in a predictable order and be testable
+  without rendering React components.
+
+## Data Model Direction
+
+Phase 7.1 should prepare backend-compatible records for:
+
+- `content_import_packages`
+- `content_import_items`
+- `content_import_validation_issues`
+- `background_assets`
+- `background_asset_rules`
+- `background_asset_review_events`
+- audit events for publish, archive, supersede, and metadata correction
+
+Initial storage should prefer a hosted static/object-storage URL behind an
+adapter. Supabase Storage is acceptable later, but the domain should not depend
+on browser components knowing which storage provider is used.
+
+## PR Atoms
+
+### U1. Phase 7.1 Plan And Domain Contracts
+
+- **Goal:** Check in this plan and add domain-level contracts for content import
+  review and background asset recommendation.
+- **Parent:** `main`.
+- **Verification:** domain unit tests and docs review.
+
+### U2. Import Package Validation
+
+- **Goal:** Add importer-side validation helpers and repeatable reports for
+  hadith, dua, ziyarat, noha, marsiya, matam, and qasida packages.
+- **Parent:** U1.
+- **Verification:** fixture import tests for required source metadata,
+  translator/language handling, duplicate IDs, and validation failure output.
+
+### U3. Background Asset Repository Boundary
+
+- **Goal:** Add Supabase-compatible background asset tables, mappers, and
+  read-only/admin repository boundaries.
+- **Parent:** U2.
+- **Verification:** mapper tests, RLS smoke, and no Supabase imports in React
+  components.
+
+### U4. Admin Intake Console Preview
+
+- **Goal:** Extend the platform admin console with read-only import package and
+  background asset inspection.
+- **Parent:** U3.
+- **Verification:** component tests plus desktop/narrow browser smoke.
+
+### U5. First Reviewed Beta Content Pack
+
+- **Goal:** Add a small reviewed pack of additional hadith/duas/ziyarat or
+  poetic/service content through the import path.
+- **Parent:** U4.
+- **Verification:** import report, backend seed/upsert smoke, presenter search
+  smoke, and admin inspection smoke.
+
+### U6. Background Asset Upload And Review
+
+- **Goal:** Add platform-admin-only upload metadata flow for reviewed background
+  assets.
+- **Parent:** U5.
+- **Verification:** upload adapter tests, audit-event tests, admin browser
+  smoke, and output readability smoke for selected assets.
+
+## Stack Shape
+
+```text
+main
+  codex/phase-7-1-content-asset-intake-plan
+    codex/phase-7-1-import-validation
+      codex/phase-7-1-background-asset-repository
+        codex/phase-7-1-admin-intake-console
+          codex/phase-7-1-beta-content-pack
+            codex/phase-7-1-background-upload-review
+```
+
+Each branch should stay reviewable and remain open unless the user explicitly
+asks to merge it.
+
+## Success Criteria
+
+- Platform admins can understand what content or asset is being reviewed before
+  it becomes public.
+- Religious content cannot become public without source metadata and review
+  status.
+- Background assets carry tags, source/license metadata, readability guidance,
+  allowed output looks, and recommendation rules.
+- Presenter/default-template behavior can suggest specific backgrounds before
+  falling back to general ones.
+- Normal operators are not exposed to admin tooling.
+- Guest/local presenter behavior and static corpus fallback remain intact.
+
+## Deferred
+
+- Community public submissions.
+- Bulk remote source crawling.
+- Full corpus row editor.
+- Destructive asset deletion.
+- AI import cleanup or auto-tagging.
+- Full remote follow-room implementation.

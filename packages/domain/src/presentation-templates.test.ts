@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  builtInBackgroundAssetCatalog,
   builtInBackgroundAssets,
   builtInDisplayTemplateCatalog,
   builtInTemplateTags,
   filterBackgroundAssetsByTags,
   filterDisplayTemplateFamiliesByTags,
+  recommendBackgroundAssets,
   resolveDisplayTemplate,
 } from './index'
-import type { DisplayTemplateCatalog } from './index'
+import type { BackgroundAssetCatalog, DisplayTemplateCatalog } from './index'
 
 describe('presentation templates', () => {
   it('resolves work-specific defaults before general Quran defaults', () => {
@@ -219,5 +221,110 @@ describe('presentation templates', () => {
         label: 'Generated placeholder asset',
       },
     })
+  })
+
+  it('recommends work-specific backgrounds before general Quran assets', () => {
+    const recommendations = recommendBackgroundAssets({
+      catalog: builtInBackgroundAssetCatalog,
+      context: {
+        contentKind: 'quran_verse',
+        sourceKind: 'quran',
+        workId: 'quran:36',
+        outputLook: 'full',
+      },
+    })
+
+    expect(recommendations[0]).toMatchObject({
+      asset: { id: 'background:example:yasin-night' },
+      source: 'work',
+    })
+    expect(recommendations.map((item) => item.asset.id)).toContain(
+      'background:example:quran-geometric',
+    )
+  })
+
+  it('uses reviewed tag matches before generic content-kind defaults', () => {
+    const recommendations = recommendBackgroundAssets({
+      catalog: builtInBackgroundAssetCatalog,
+      context: {
+        contentKind: 'ziyarat',
+        sourceKind: 'duas_org',
+        outputLook: 'lower-third',
+        tagIds: [builtInTemplateTags.karbalaAshura.id],
+      },
+    })
+
+    expect(recommendations[0]).toMatchObject({
+      asset: { id: 'background:example:ashura-dome' },
+      source: 'tag',
+    })
+  })
+
+  it('excludes non-public and output-incompatible background assets', () => {
+    const catalog: BackgroundAssetCatalog = {
+      assets: [
+        ...builtInBackgroundAssets,
+        {
+          id: 'background:uploaded:draft',
+          title: 'Draft Upload',
+          kind: 'image',
+          storage: 'admin-upload',
+          src: 'https://assets.example.com/draft.jpg',
+          tags: [builtInTemplateTags.quran],
+          source: {
+            label: 'Local photographer',
+            license: 'Used with permission',
+          },
+          recommendedOverlay: 'dark',
+          moderationState: 'review_pending',
+        },
+        {
+          id: 'background:uploaded:full-only',
+          title: 'Full Only Upload',
+          kind: 'image',
+          storage: 'admin-upload',
+          src: 'https://assets.example.com/full-only.jpg',
+          tags: [builtInTemplateTags.quran],
+          source: {
+            label: 'Local photographer',
+            license: 'Used with permission',
+          },
+          recommendedOverlay: 'dark',
+          moderationState: 'approved_public',
+          allowedOutputLooks: ['full'],
+        },
+      ],
+      recommendationRules: [
+        ...builtInBackgroundAssetCatalog.recommendationRules,
+        {
+          id: 'background-rule:test:draft',
+          target: { type: 'source_kind', sourceKind: 'quran' },
+          assetId: 'background:uploaded:draft',
+          priority: 100,
+        },
+        {
+          id: 'background-rule:test:full-only',
+          target: { type: 'source_kind', sourceKind: 'quran' },
+          assetId: 'background:uploaded:full-only',
+          priority: 90,
+        },
+      ],
+    }
+
+    const recommendations = recommendBackgroundAssets({
+      catalog,
+      context: {
+        contentKind: 'quran_verse',
+        sourceKind: 'quran',
+        outputLook: 'lower-third',
+      },
+    })
+
+    expect(recommendations.map((item) => item.asset.id)).not.toContain(
+      'background:uploaded:draft',
+    )
+    expect(recommendations.map((item) => item.asset.id)).not.toContain(
+      'background:uploaded:full-only',
+    )
   })
 })

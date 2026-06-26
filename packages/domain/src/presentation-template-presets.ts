@@ -1,5 +1,6 @@
 import type {
   BackgroundAsset,
+  BackgroundAssetCatalog,
   DisplayTemplateCatalog,
   DisplayTemplateFamily,
   DisplayTemplateVariant,
@@ -186,6 +187,57 @@ export const builtInThemePresets: readonly ThemePreset[] = [
     tags: [builtInTemplateTags.alert],
   },
 ]
+
+export const builtInBackgroundAssetCatalog: BackgroundAssetCatalog = {
+  assets: builtInBackgroundAssets,
+  recommendationRules: [
+    {
+      id: 'background-rule:work:quran-36',
+      target: { type: 'work', workId: 'quran:36' },
+      assetId: 'background:example:yasin-night',
+    },
+    {
+      id: 'background-rule:work:ziyarat-ashura',
+      target: { type: 'work', workId: 'ziyarat:ashura' },
+      assetId: 'background:example:ashura-dome',
+    },
+    {
+      id: 'background-rule:source:quran',
+      target: { type: 'source_kind', sourceKind: 'quran' },
+      assetId: 'background:example:quran-geometric',
+    },
+    {
+      id: 'background-rule:kind:dua',
+      target: { type: 'content_kind', kind: 'dua' },
+      assetId: 'background:example:dua-soft',
+    },
+    {
+      id: 'background-rule:kind:ziyarat',
+      target: { type: 'content_kind', kind: 'ziyarat' },
+      assetId: 'background:example:dua-soft',
+    },
+    {
+      id: 'background-rule:kind:announcement',
+      target: { type: 'content_kind', kind: 'announcement' },
+      assetId: 'background:example:alert-simple',
+    },
+    {
+      id: 'background-rule:tag:karbala-ashura',
+      target: { type: 'tag', tagId: builtInTemplateTags.karbalaAshura.id },
+      assetId: 'background:example:ashura-dome',
+    },
+    {
+      id: 'background-rule:tag:neutral-majlis',
+      target: { type: 'tag', tagId: builtInTemplateTags.neutralMajlis.id },
+      assetId: 'background:example:quran-geometric',
+    },
+    {
+      id: 'background-rule:global',
+      target: { type: 'global' },
+      assetId: 'background:example:quran-geometric',
+    },
+  ],
+}
 
 const outputLooks: readonly OutputLookKind[] = [
   'full',

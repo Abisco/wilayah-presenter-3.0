@@ -1,6 +1,6 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin foundations merged; Phase 7.5 remote follow rooms in progress
+Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin foundations merged; Phase 7.1 beta content and background asset intake planned; Phase 7.5 follow-room contracts seeded
 Owner scope: personal open-source project
 Last updated: 2026-06-25
 
@@ -820,6 +820,44 @@ Success criteria:
 - platform super admins can find and correct bad public/corpus data without
   database-console access
 - platform super admin changes are attributable and reversible where possible
+
+### Phase 7.1: Beta Content And Background Asset Intake
+
+Goal: make the admin console useful for beta content growth before building the
+full remote follow-room experience.
+
+Phase plan: `docs/plans/phase-7-1-beta-content-asset-intake.md`.
+
+Must ship:
+
+- public content import/review contracts for duas, hadith, ziyarat, noha,
+  marsiya, matam, and qasida content
+- validation reports with source, provenance, language, translator, duplicate,
+  and moderation metadata
+- admin-managed background asset metadata with source/license, tags,
+  readability guidance, allowed output looks, and review state
+- data-driven background recommendation rules for work-specific, content-kind,
+  source-kind, tag/occasion, and global defaults
+- Supabase-compatible repository and RLS boundaries for import packages and
+  background assets
+- admin console inspection before mutation-heavy publishing/upload workflows
+
+Must not ship:
+
+- community public submissions
+- unaudited public corpus row editing
+- service-role browser code
+- normal-user background uploads
+- AI-generated religious text or automatic tagging
+- full remote follow-room UI/realtime implementation
+
+Success criteria:
+
+- platform admins can review content and assets before they become public
+- religious content cannot publish without source metadata and review state
+- background suggestions can prefer specific work/occasion matches before
+  falling back to general assets
+- operator and output routes remain uncluttered by admin tooling
 
 ### Phase 7.5: Remote Follow Rooms
 
