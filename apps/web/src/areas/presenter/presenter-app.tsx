@@ -511,9 +511,9 @@ export function PresenterApp() {
       data-theme={operatorTheme}
     >
       <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 lg:h-full lg:min-h-0">
-        <header className="grid shrink-0 gap-2 pb-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <div className="min-w-[180px] max-w-full">
+        <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 pb-3 lg:flex lg:items-start lg:justify-between">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-wrap lg:items-center lg:gap-3">
+            <div className="col-start-1 row-start-1 min-w-0 max-w-full lg:min-w-[180px]">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
                 Wilayah Presenter
               </p>
@@ -521,8 +521,8 @@ export function PresenterApp() {
                 {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
               </h1>
             </div>
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="relative flex items-center gap-1 rounded-compact border border-line bg-surface p-1">
+            <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2">
+              <div className="relative flex items-center gap-1 rounded-compact border border-line bg-surface p-0.5 lg:p-1">
                 <Button
                   aria-expanded={accountOpen}
                   aria-label="Open account"
@@ -591,13 +591,9 @@ export function PresenterApp() {
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 justify-self-start lg:justify-self-end">
-            <ModeToggle
-              hasTemporaryContent={presenter.hasTemporaryContent}
-              mode={presenter.state.mode}
-              onModeChange={setPresentationMode}
-            />
+          <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2 lg:justify-self-end">
             <Button
+              className="col-start-2 row-start-1 self-start justify-self-end lg:order-2"
               intent="success"
               onClick={() => presenter.openOutputWindow()}
               title="Open the live output window"
@@ -605,6 +601,13 @@ export function PresenterApp() {
               <MonitorPlay aria-hidden="true" size={18} />
               Present
             </Button>
+            <div className="col-start-2 row-start-2 self-center justify-self-end lg:order-1">
+              <ModeToggle
+                hasTemporaryContent={presenter.hasTemporaryContent}
+                mode={presenter.state.mode}
+                onModeChange={setPresentationMode}
+              />
+            </div>
           </div>
         </header>
 
@@ -950,7 +953,7 @@ function ModeToggle({
           <button
             aria-pressed={active}
             className={[
-              'inline-flex h-6 cursor-pointer items-center gap-1 rounded-compact border px-1.5 text-xs font-semibold transition-colors',
+              'inline-flex h-8 cursor-pointer items-center gap-1 rounded-compact border px-1.5 text-xs font-semibold transition-colors lg:h-6',
               active
                 ? 'border-blue/45 bg-blue/15 text-ink'
                 : temporaryBrowseReturn
