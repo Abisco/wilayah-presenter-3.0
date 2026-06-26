@@ -50,7 +50,7 @@ describe('background asset recommendation rules', () => {
       createdAt: '2026-06-26T04:00:00.000Z',
       updatedAt: '2026-06-26T04:00:00.000Z',
     })
-    expect(formatBackgroundAssetRuleTarget(rule.target)).toBe('Content kind: ziyarat')
+    expect(formatBackgroundAssetRuleTarget(rule.target)).toBe('Content kind: Ziyarat')
   })
 
   it('preserves existing creation timestamps for deterministic rule upserts', () => {

@@ -7,7 +7,10 @@ import { chromium } from '@playwright/test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import type { MaintainerConsoleViewProps } from '../src/areas/maintainer/components/maintainer-console-page'
+import type {
+  MaintainerConsoleTabId,
+  MaintainerConsoleViewProps,
+} from '../src/areas/maintainer/components/maintainer-console-page'
 import { createEmptyBackgroundAssetIntakeFormState } from '../src/areas/maintainer/services/background-asset-intake'
 import { createEmptyBackgroundAssetRuleFormState } from '../src/areas/maintainer/services/background-asset-rules'
 
@@ -27,29 +30,88 @@ async function main() {
   const css = await readBuiltCss()
   const { MaintainerConsoleView } =
     await import('../src/areas/maintainer/components/maintainer-console-page')
-  const htmlPath = path.join(outputDir, 'maintainer-console-preview.html')
-  const html = createHtmlDocument({
-    body: renderToStaticMarkup(<MaintainerConsoleView {...createProps()} />),
-    css,
-  })
+  const previews: readonly {
+    htmlName: string
+    tab: MaintainerConsoleTabId
+    screenshots: readonly {
+      name: string
+      viewport: { width: number; height: number }
+    }[]
+  }[] = [
+    {
+      htmlName: 'maintainer-console-corpus-preview.html',
+      tab: 'corpus',
+      screenshots: [
+        { name: 'desktop.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
+      htmlName: 'maintainer-console-platform-preview.html',
+      tab: 'platform',
+      screenshots: [
+        { name: 'desktop-platform.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile-platform.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
+      htmlName: 'maintainer-console-intake-preview.html',
+      tab: 'intake',
+      screenshots: [
+        { name: 'desktop-intake.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile-intake.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
+      htmlName: 'maintainer-console-backgrounds-preview.html',
+      tab: 'backgrounds',
+      screenshots: [
+        {
+          name: 'desktop-backgrounds.png',
+          viewport: { width: 1440, height: 1200 },
+        },
+        { name: 'mobile-backgrounds.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
+      htmlName: 'maintainer-console-feedback-preview.html',
+      tab: 'feedback',
+      screenshots: [
+        { name: 'desktop-feedback.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile-feedback.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+  ]
 
-  await fsp.writeFile(htmlPath, html, 'utf8')
+  const htmlPaths = await Promise.all(
+    previews.map(async (preview) => {
+      const htmlPath = path.join(outputDir, preview.htmlName)
+      const html = createHtmlDocument({
+        body: renderToStaticMarkup(
+          <MaintainerConsoleView {...createProps(preview.tab)} />,
+        ),
+        css,
+      })
+
+      await fsp.writeFile(htmlPath, html, 'utf8')
+
+      return { ...preview, htmlPath }
+    }),
+  )
 
   const browser = await chromium.launch()
 
   try {
-    await captureScreenshot({
-      browser,
-      htmlPath,
-      name: 'desktop.png',
-      viewport: { width: 1440, height: 1200 },
-    })
-    await captureScreenshot({
-      browser,
-      htmlPath,
-      name: 'mobile.png',
-      viewport: { width: 390, height: 1200 },
-    })
+    for (const preview of htmlPaths) {
+      for (const screenshot of preview.screenshots) {
+        await captureScreenshot({
+          browser,
+          htmlPath: preview.htmlPath,
+          name: screenshot.name,
+          viewport: screenshot.viewport,
+        })
+      }
+    }
   } finally {
     await browser.close()
   }
@@ -127,7 +189,7 @@ function createHtmlDocument({ body, css }: { body: string; css: string }): strin
 </html>`
 }
 
-function createProps(): MaintainerConsoleViewProps {
+function createProps(initialTab: MaintainerConsoleTabId): MaintainerConsoleViewProps {
   const appContext = {
     schemaVersion: 1,
     appVersion: '0.0.0-test',
@@ -146,6 +208,7 @@ function createProps(): MaintainerConsoleViewProps {
   } as const
 
   return {
+    initialTab,
     adminState: {
       status: 'ready',
       workspaceRequests: [

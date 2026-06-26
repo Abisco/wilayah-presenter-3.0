@@ -2,5 +2,6 @@ export { MaintainerConsolePage, MaintainerConsoleView } from './maintainer-conso
 export type {
   MaintainerConsoleFilters,
   MaintainerConsoleState,
+  MaintainerConsoleTabId,
   MaintainerConsoleViewProps,
 } from './maintainer-console-page'

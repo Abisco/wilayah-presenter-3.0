@@ -31,6 +31,7 @@ Setup needed before Phase 5.2:
 - disable automatic exposure of new tables
 - enable automatic RLS for new tables
 - configure email magic link auth
+- configure Supabase Auth URL settings for the app origins
 - add Cloudflare Pages Preview and Production environment variables:
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_PUBLISHABLE_KEY`
@@ -41,6 +42,43 @@ Pricing reference: https://supabase.com/pricing
 Do not share or commit the database password, direct database URI, secret key,
 service role key, or JWT secret. Browser code should use only the Supabase
 project URL and publishable key.
+
+### Supabase Auth Redirect URLs
+
+The web app sends magic links with `emailRedirectTo` set to the current origin
+plus `/auth/callback`. Supabase only honors that value when it matches the
+project's Auth URL Configuration allow-list; otherwise it falls back to the
+configured Site URL.
+
+For the resettable development project, set the Site URL to the canonical dev
+deployment:
+
+```text
+https://wilayah-presenter-3-0.pages.dev
+```
+
+Add redirect URLs for every origin used to sign in:
+
+```text
+https://wilayah-presenter-3-0.pages.dev/auth/callback
+https://**.wilayah-presenter-3-0.pages.dev/auth/callback
+http://127.0.0.1:5173/auth/callback
+http://localhost:5173/auth/callback
+```
+
+Use exact callback URLs for production domains. Wildcards are useful for
+Cloudflare Pages previews and local development, but they should not replace the
+explicit production callback URL.
+
+If sign-in opens `http://localhost:3000/#access_token=...`, the Supabase Site URL
+or redirect allow-list is stale for this repo. The local Vite dev server runs on
+`127.0.0.1:5173` by default, so `localhost:3000` should only be kept if a server
+is intentionally running there.
+
+If the project uses a customized Supabase email template, make sure the template
+uses Supabase's redirect target rather than hard-coding the Site URL. See the
+official Supabase Redirect URLs guide:
+https://supabase.com/docs/guides/auth/redirect-urls
 
 ## PostHog
 
