@@ -7,8 +7,7 @@ import {
   sourceKinds,
 } from '@wilayah/domain'
 
-export type BackgroundAssetRuleTargetType =
-  BackgroundAssetRecommendationTarget['type']
+export type BackgroundAssetRuleTargetType = BackgroundAssetRecommendationTarget['type']
 
 export interface BackgroundAssetRuleFormState {
   assetId: string
@@ -42,8 +41,8 @@ export function isBackgroundAssetRuleFormReady(
 ): boolean {
   return Boolean(
     form.assetId.trim() &&
-      readRulePriority(form.priority) !== null &&
-      (form.targetType === 'global' || form.targetValue.trim()),
+    readRulePriority(form.priority) !== null &&
+    (form.targetType === 'global' || form.targetValue.trim()),
   )
 }
 
@@ -103,18 +102,25 @@ export function formatBackgroundAssetRuleTarget(
 ): string {
   switch (target.type) {
     case 'content_kind':
-      return `Content kind: ${target.kind}`
+      return `Content kind: ${formatRuleTargetLabel(target.kind)}`
     case 'global':
       return 'Global fallback'
     case 'output_look':
-      return `Output look: ${target.outputLook}`
+      return `Output look: ${formatRuleTargetLabel(target.outputLook)}`
     case 'source_kind':
-      return `Source kind: ${target.sourceKind}`
+      return `Source kind: ${formatRuleTargetLabel(target.sourceKind)}`
     case 'tag':
-      return `Tag: ${target.tagId}`
+      return `Tag ID: ${target.tagId}`
     case 'work':
-      return `Work: ${target.workId}`
+      return `Work ID: ${target.workId}`
   }
+}
+
+function formatRuleTargetLabel(value: string): string {
+  return value
+    .split(/[-_]/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
 }
 
 function createRuleTarget(

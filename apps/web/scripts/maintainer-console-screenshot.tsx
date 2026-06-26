@@ -47,6 +47,22 @@ async function main() {
       ],
     },
     {
+      htmlName: 'maintainer-console-platform-preview.html',
+      tab: 'platform',
+      screenshots: [
+        { name: 'desktop-platform.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile-platform.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
+      htmlName: 'maintainer-console-intake-preview.html',
+      tab: 'intake',
+      screenshots: [
+        { name: 'desktop-intake.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile-intake.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
       htmlName: 'maintainer-console-backgrounds-preview.html',
       tab: 'backgrounds',
       screenshots: [
@@ -55,6 +71,14 @@ async function main() {
           viewport: { width: 1440, height: 1200 },
         },
         { name: 'mobile-backgrounds.png', viewport: { width: 390, height: 1200 } },
+      ],
+    },
+    {
+      htmlName: 'maintainer-console-feedback-preview.html',
+      tab: 'feedback',
+      screenshots: [
+        { name: 'desktop-feedback.png', viewport: { width: 1440, height: 1200 } },
+        { name: 'mobile-feedback.png', viewport: { width: 390, height: 1200 } },
       ],
     },
   ]

@@ -555,7 +555,8 @@ export function MaintainerConsolePage() {
     if (!isBackgroundAssetIntakeFormReady(backgroundAssetForm)) {
       setBackgroundAssetSubmissionState({
         status: 'error',
-        message: 'Title, image URL, source label, license, and one output look are required.',
+        message:
+          'Title, image URL, source label, license, and one output look are required.',
       })
       return
     }
@@ -849,17 +850,20 @@ export function MaintainerConsoleView({
             </p>
             <h1 className="text-2xl font-bold">Platform console</h1>
           </div>
-          <Button onClick={onRefresh} size="sm">
+          <Button onClick={onRefresh} size="sm" title="Reload maintainer data">
             <RefreshCw aria-hidden="true" size={16} />
             Refresh
           </Button>
         </header>
 
         <section className="grid gap-3 md:grid-cols-4">
-          <MetricBlock label="Rows" value={overview?.totalRows ?? '...'} />
-          <MetricBlock label="Works" value={overview?.workKindCounts.length ?? '...'} />
+          <MetricBlock label="Corpus rows" value={overview?.totalRows ?? '...'} />
           <MetricBlock
-            label="Sources"
+            label="Work types"
+            value={overview?.workKindCounts.length ?? '...'}
+          />
+          <MetricBlock
+            label="Source types"
             value={overview?.sourceKindCounts.length ?? '...'}
           />
           <MetricBlock
@@ -876,6 +880,12 @@ export function MaintainerConsoleView({
             <p className="mt-2 text-sm text-muted">
               Use the account menu in the operator view to sign in first.
             </p>
+            <a
+              className="mt-4 inline-flex min-h-10 items-center rounded-compact border border-line bg-surface px-3 text-sm font-bold text-ink hover:border-ink"
+              href="/"
+            >
+              Open operator sign-in
+            </a>
           </Panel>
         ) : null}
 
@@ -986,16 +996,19 @@ function MaintainerConsoleTabs({
     id: MaintainerConsoleTabId
     label: string
     count?: number | string
+    description: string
   }[] = [
     {
       id: 'corpus',
       label: 'Corpus',
       count: state.status === 'ready' ? state.items.length : '...',
+      description: 'Search public corpus rows and inspect source coverage.',
     },
     {
       id: 'platform',
       label: 'Platform',
       count: adminState.workspaceRequests.length + adminState.auditEvents.length,
+      description: 'Review workspace requests and recent admin audit events.',
     },
     {
       id: 'intake',
@@ -1004,6 +1017,7 @@ function MaintainerConsoleTabs({
         contentIntakeState.status === 'ready'
           ? contentIntakeState.packages.length
           : '...',
+      description: 'Preview content packages before they become publishable corpus rows.',
     },
     {
       id: 'backgrounds',
@@ -1012,11 +1026,13 @@ function MaintainerConsoleTabs({
         backgroundAssetState.status === 'ready'
           ? backgroundAssetState.assets.length
           : '...',
+      description: 'Review background assets and map approved assets to content.',
     },
     {
       id: 'feedback',
       label: 'Feedback',
       count: adminState.backendFeedbackReports.length + localFeedbackReports.length,
+      description: 'Inspect cloud feedback and browser-local fallback reports.',
     },
   ]
 
@@ -1030,6 +1046,7 @@ function MaintainerConsoleTabs({
         {tabs.map((tab) => (
           <button
             aria-controls={`maintainer-console-${tab.id}-panel`}
+            aria-label={`${tab.label}: ${tab.description}`}
             aria-selected={activeTab === tab.id}
             className={[
               'flex min-h-11 items-center justify-center gap-2 rounded-compact border px-3 py-2 text-sm font-bold transition-colors sm:justify-start',
@@ -1041,6 +1058,7 @@ function MaintainerConsoleTabs({
             key={tab.id}
             onClick={() => onTabChange(tab.id)}
             role="tab"
+            title={tab.description}
             type="button"
           >
             <span>{tab.label}</span>
@@ -1060,6 +1078,26 @@ function MaintainerConsoleTabs({
         ))}
       </div>
     </Panel>
+  )
+}
+
+function SectionHeader({
+  description,
+  icon,
+  title,
+}: {
+  description: string
+  icon?: ReactNode
+  title: string
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        {icon}
+        <h2 className="text-lg font-bold">{title}</h2>
+      </div>
+      <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>
+    </div>
   )
 }
 
@@ -1084,8 +1122,12 @@ function CorpusTab({
       role="tabpanel"
     >
       <Panel className="p-4">
+        <SectionHeader
+          description="Find public corpus rows by title, reference, source, or preview text. Payload details stay collapsed until you need to inspect them."
+          title="Corpus search"
+        />
         <form
-          className="grid gap-3 lg:grid-cols-[1fr_180px_180px_180px_auto]"
+          className="mt-4 grid gap-3 lg:grid-cols-[1fr_180px_180px_180px_auto]"
           onSubmit={onSubmit}
         >
           <label className="grid gap-2">
@@ -1144,9 +1186,7 @@ function CorpusTab({
       ) : null}
 
       {state.status === 'loading' ? (
-        <Panel className="p-4 text-sm font-semibold text-muted">
-          {state.message}
-        </Panel>
+        <Panel className="p-4 text-sm font-semibold text-muted">{state.message}</Panel>
       ) : null}
 
       {state.status === 'ready' ? <CorpusResultsTable items={state.items} /> : null}
@@ -1166,10 +1206,11 @@ function ContentIntakeSection({
       role="tabpanel"
       className="p-4"
     >
-      <div className="flex items-center gap-2">
-        <PackageSearch aria-hidden="true" size={17} />
-        <h2 className="text-lg font-bold">Content intake</h2>
-      </div>
+      <SectionHeader
+        description="Preview beta import packages, validation state, and required metadata before publishing actions are wired in."
+        icon={<PackageSearch aria-hidden="true" size={17} />}
+        title="Content intake"
+      />
       <ContentIntakePreview state={contentIntakeState} />
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div>
@@ -1182,7 +1223,7 @@ function ContentIntakeSection({
                 className="rounded-compact border border-line bg-surface px-2 py-1 text-xs font-semibold"
                 key={kind}
               >
-                {kind}
+                {formatMaintainerOptionLabel(kind)}
               </span>
             ))}
           </div>
@@ -1193,7 +1234,7 @@ function ContentIntakeSection({
           </p>
           <ul className="mt-2 grid gap-1 text-sm text-muted">
             {contentIntakeState.requiredMetadata.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{formatMaintainerOptionLabel(item)}</li>
             ))}
           </ul>
         </div>
@@ -1241,10 +1282,11 @@ function BackgroundAssetSection({
       role="tabpanel"
       className="p-4"
     >
-      <div className="flex items-center gap-2">
-        <Image aria-hidden="true" size={17} />
-        <h2 className="text-lg font-bold">Background assets</h2>
-      </div>
+      <SectionHeader
+        description="Review pending artwork first. Recommendation and intake forms are secondary setup tasks, so they stay collapsed until needed."
+        icon={<Image aria-hidden="true" size={17} />}
+        title="Background assets"
+      />
       <BackgroundAssetPreview
         onReview={onBackgroundAssetReview}
         onReviewNoteChange={onBackgroundAssetReviewNoteChange}
@@ -1286,7 +1328,10 @@ function FeedbackSections({
       role="tabpanel"
     >
       <Panel className="p-4">
-        <h2 className="text-lg font-bold">Backend feedback</h2>
+        <SectionHeader
+          description="Synced reports stored in the cloud feedback table."
+          title="Backend feedback"
+        />
         <div className="mt-3 grid gap-2">
           {backendFeedbackReports.length > 0 ? (
             backendFeedbackReports.map((report) => (
@@ -1295,9 +1340,11 @@ function FeedbackSections({
                 key={report.id}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold">{report.kind}</h3>
+                  <h3 className="font-bold">
+                    {formatMaintainerOptionLabel(report.kind)}
+                  </h3>
                   <span className="text-xs font-semibold text-muted">
-                    {report.status}
+                    {formatMaintainerOptionLabel(report.status)}
                   </span>
                 </div>
                 <p className="mt-2">{report.message}</p>
@@ -1315,10 +1362,11 @@ function FeedbackSections({
       </Panel>
 
       <Panel className="p-4">
-        <div className="flex items-center gap-2">
-          <Database aria-hidden="true" size={17} />
-          <h2 className="text-lg font-bold">Local fallback feedback</h2>
-        </div>
+        <SectionHeader
+          description="Browser-local reports that were kept when cloud submission was unavailable."
+          icon={<Database aria-hidden="true" size={17} />}
+          title="Local fallback feedback"
+        />
         {localFeedbackReports.length > 0 ? (
           <div className="mt-3 grid gap-2">
             {localFeedbackReports.slice(0, 5).map((report) => (
@@ -1327,7 +1375,9 @@ function FeedbackSections({
                 key={report.id}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold">{report.kind}</h3>
+                  <h3 className="text-sm font-bold">
+                    {formatMaintainerOptionLabel(report.kind)}
+                  </h3>
                   <span className="text-xs font-semibold text-muted">
                     {report.createdAtIso}
                   </span>
@@ -1385,21 +1435,23 @@ function ContentIntakePreview({ state }: { state: ContentIntakeConsoleState }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold">{item.title}</h3>
-            <span className="text-xs font-semibold text-muted">{item.reviewStatus}</span>
+            <span className="text-xs font-semibold text-muted">
+              {formatMaintainerOptionLabel(item.reviewStatus)}
+            </span>
           </div>
           <p className="mt-1 text-xs font-semibold text-muted">
-            {item.sourceName} / {item.sourceKind}
+            {item.sourceName} ({formatMaintainerOptionLabel(item.sourceKind)})
           </p>
           <div className="mt-2 flex flex-wrap gap-1">
             {item.contentKinds.map((kind) => (
               <span className="rounded-compact bg-soft px-2 py-1 text-xs" key={kind}>
-                {kind}
+                {formatMaintainerOptionLabel(kind)}
               </span>
             ))}
           </div>
           <p className="mt-2 text-xs text-muted">
-            Items: {item.itemCount} / Issues: {item.validationIssueCount} / Publishable:{' '}
-            {item.publishableItemCount}
+            {item.itemCount} items - {item.validationIssueCount} validation issues -{' '}
+            {item.publishableItemCount} publishable
           </p>
         </article>
       ))}
@@ -1464,10 +1516,12 @@ function BackgroundAssetPreview({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold">{asset.title}</h3>
             <span className="text-xs font-semibold text-muted">
-              {asset.moderationState ?? 'review_pending'}
+              {formatMaintainerOptionLabel(asset.moderationState ?? 'review_pending')}
             </span>
           </div>
-          <p className="mt-1 text-xs font-semibold text-muted">{asset.storage}</p>
+          <p className="mt-1 text-xs font-semibold text-muted">
+            {formatMaintainerOptionLabel(asset.storage)}
+          </p>
           <div className="mt-2 flex flex-wrap gap-1">
             {asset.tags.slice(0, 4).map((tag) => (
               <span className="rounded-compact bg-soft px-2 py-1 text-xs" key={tag.id}>
@@ -1477,7 +1531,8 @@ function BackgroundAssetPreview({
           </div>
           {asset.allowedOutputLooks?.length ? (
             <p className="mt-2 text-xs text-muted">
-              Looks: {asset.allowedOutputLooks.join(', ')}
+              Looks:{' '}
+              {asset.allowedOutputLooks.map(formatMaintainerOptionLabel).join(', ')}
             </p>
           ) : null}
           {asset.moderationState === 'review_pending' ? (
@@ -1527,6 +1582,10 @@ function BackgroundAssetRecommendationRulesPreview({
         <ListChecks aria-hidden="true" size={16} />
         <h3 className="text-sm font-bold">Recommendation rules</h3>
       </div>
+      <p className="text-sm text-muted">
+        Rules decide which approved background is suggested for a content context. Higher
+        priority wins when more than one rule matches.
+      </p>
       {rules.length > 0 ? (
         <div className="grid gap-2">
           {rules.slice(0, 5).map((rule) => (
@@ -1588,6 +1647,8 @@ function BackgroundAssetReviewControls({
         <textarea
           className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-sm"
           onChange={(event) => onNoteChange(asset.id, event.target.value)}
+          placeholder="Why this asset should be approved or rejected."
+          title="Required before approving or rejecting this asset."
           value={note}
         />
       </label>
@@ -1596,6 +1657,7 @@ function BackgroundAssetReviewControls({
           disabled={!canReview}
           onClick={() => onReview(asset, 'rejected')}
           size="sm"
+          title="Reject this pending background asset."
         >
           Reject
         </Button>
@@ -1604,6 +1666,7 @@ function BackgroundAssetReviewControls({
           intent="primary"
           onClick={() => onReview(asset, 'approved_public')}
           size="sm"
+          title="Approve this pending background asset for recommendation rules."
         >
           {isSubmitting ? 'Saving' : 'Approve'}
         </Button>
@@ -1640,188 +1703,216 @@ function BackgroundAssetIntakeForm({
     isBackgroundAssetIntakeFormReady(form) && submissionState.status !== 'submitting'
 
   return (
-    <form className="mt-4 grid gap-3 border-t border-line pt-4" onSubmit={onSubmit}>
-      <div>
-        <h3 className="text-sm font-bold">Add asset metadata</h3>
-      </div>
+    <details className="mt-4 border-t border-line pt-4">
+      <summary
+        className="cursor-pointer rounded-compact px-1 py-2 text-sm font-bold marker:text-muted hover:bg-soft"
+        title="Open the metadata form for a new hosted background image."
+      >
+        Add asset metadata
+        <span className="ml-2 font-normal text-muted">
+          Stage a hosted image for review.
+        </span>
+      </summary>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Title</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, title: event.target.value })}
-            value={form.title}
-          />
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Image URL</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, src: event.target.value })}
-            type="url"
-            value={form.src}
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Source label</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, sourceLabel: event.target.value })}
-            value={form.sourceLabel}
-          />
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">License</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, license: event.target.value })}
-            value={form.license}
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Source URL</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, sourceUrl: event.target.value })}
-            type="url"
-            value={form.sourceUrl}
-          />
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Credit</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, credit: event.target.value })}
-            value={form.credit}
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-3">
-        <FilterSelect
-          label="Storage"
-          onChange={(storage) =>
-            onChange({
-              ...form,
-              storage: storage as BackgroundAssetIntakeFormState['storage'],
-            })
-          }
-          options={backgroundAssetIntakeStorageOptions}
-          value={form.storage}
-        />
-        <FilterSelect
-          label="Overlay"
-          onChange={(recommendedOverlay) =>
-            onChange({
-              ...form,
-              recommendedOverlay:
-                recommendedOverlay as BackgroundAssetIntakeFormState['recommendedOverlay'],
-            })
-          }
-          options={backgroundAssetIntakeOverlayOptions}
-          value={form.recommendedOverlay}
-        />
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Tags</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            onChange={(event) => onChange({ ...form, tags: event.target.value })}
-            value={form.tags}
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Minimum contrast</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            inputMode="decimal"
-            onChange={(event) =>
-              onChange({ ...form, minContrastRatio: event.target.value })
-            }
-            value={form.minContrastRatio}
-          />
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Overlay opacity</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            inputMode="decimal"
-            onChange={(event) =>
-              onChange({ ...form, recommendedOverlayOpacity: event.target.value })
-            }
-            value={form.recommendedOverlayOpacity}
-          />
-        </label>
-      </div>
-
-      <fieldset className="grid gap-2">
-        <legend className="text-sm font-semibold">Allowed looks</legend>
-        <div className="flex flex-wrap gap-3">
-          {backgroundAssetIntakeOutputLookOptions.map((look) => (
-            <label
-              className="flex items-center gap-2 text-sm font-semibold text-muted"
-              key={look}
-            >
-              <input
-                checked={form.allowedOutputLooks.includes(look)}
-                className="size-4 accent-saffron"
-                onChange={() =>
-                  onChange({
-                    ...form,
-                    allowedOutputLooks: toggleBackgroundAssetOutputLook(
-                      form.allowedOutputLooks,
-                      look,
-                    ),
-                  })
-                }
-                type="checkbox"
-              />
-              {formatMaintainerOptionLabel(look)}
-            </label>
-          ))}
+      <form className="mt-3 grid gap-3" onSubmit={onSubmit}>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Title</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, title: event.target.value })}
+              placeholder="Ashura dome"
+              title="A short name admins can recognize in the review queue."
+              value={form.title}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Image URL</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, src: event.target.value })}
+              placeholder="https://..."
+              title="Public image URL to preview and store as background metadata."
+              type="url"
+              value={form.src}
+            />
+          </label>
         </div>
-      </fieldset>
 
-      <label className="grid gap-1.5">
-        <span className="text-sm font-semibold">Review note</span>
-        <textarea
-          className="min-h-24 rounded-compact border border-line bg-surface px-3 py-2 text-base"
-          onChange={(event) => onChange({ ...form, reviewNote: event.target.value })}
-          value={form.reviewNote}
-        />
-      </label>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Source label</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, sourceLabel: event.target.value })}
+              placeholder="Local photographer"
+              title="Who or what supplied this image."
+              value={form.sourceLabel}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">License</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, license: event.target.value })}
+              placeholder="Used with permission"
+              title="The license or permission basis for this image."
+              value={form.license}
+            />
+          </label>
+        </div>
 
-      {submissionState.status !== 'idle' ? (
-        <p
-          className={[
-            'rounded-compact border p-3 text-sm font-semibold',
-            submissionState.status === 'success'
-              ? 'border-green/30 bg-green/10 text-green'
-              : submissionState.status === 'error'
-                ? 'border-red/30 bg-red/10 text-red'
-                : 'border-line bg-soft text-muted',
-          ].join(' ')}
-        >
-          {submissionState.message}
-        </p>
-      ) : null}
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Source URL</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, sourceUrl: event.target.value })}
+              placeholder="https://..."
+              title="Optional URL for provenance or license review."
+              type="url"
+              value={form.sourceUrl}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Credit</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, credit: event.target.value })}
+              placeholder="Photo by..."
+              title="Optional public credit text."
+              value={form.credit}
+            />
+          </label>
+        </div>
 
-      <div className="flex justify-end">
-        <Button disabled={!canSubmit} intent="primary" type="submit">
-          <Upload aria-hidden="true" size={16} />
-          {submissionState.status === 'submitting' ? 'Saving' : 'Save for review'}
-        </Button>
-      </div>
-    </form>
+        <div className="grid gap-3 md:grid-cols-3">
+          <FilterSelect
+            label="Storage"
+            onChange={(storage) =>
+              onChange({
+                ...form,
+                storage: storage as BackgroundAssetIntakeFormState['storage'],
+              })
+            }
+            options={backgroundAssetIntakeStorageOptions}
+            value={form.storage}
+          />
+          <FilterSelect
+            label="Overlay"
+            onChange={(recommendedOverlay) =>
+              onChange({
+                ...form,
+                recommendedOverlay:
+                  recommendedOverlay as BackgroundAssetIntakeFormState['recommendedOverlay'],
+              })
+            }
+            options={backgroundAssetIntakeOverlayOptions}
+            value={form.recommendedOverlay}
+          />
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Tags</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              onChange={(event) => onChange({ ...form, tags: event.target.value })}
+              placeholder="ashura, karbala"
+              title="Comma-separated labels for search and recommendation matching."
+              value={form.tags}
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Minimum contrast</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              inputMode="decimal"
+              onChange={(event) =>
+                onChange({ ...form, minContrastRatio: event.target.value })
+              }
+              placeholder="4.5"
+              title="Minimum text contrast ratio expected over this background."
+              value={form.minContrastRatio}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Overlay opacity</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              inputMode="decimal"
+              onChange={(event) =>
+                onChange({ ...form, recommendedOverlayOpacity: event.target.value })
+              }
+              placeholder="0.45"
+              title="Suggested overlay opacity from 0 to 1."
+              value={form.recommendedOverlayOpacity}
+            />
+          </label>
+        </div>
+
+        <fieldset className="grid gap-2">
+          <legend className="text-sm font-semibold">Allowed looks</legend>
+          <div className="flex flex-wrap gap-3">
+            {backgroundAssetIntakeOutputLookOptions.map((look) => (
+              <label
+                className="flex items-center gap-2 text-sm font-semibold text-muted"
+                key={look}
+              >
+                <input
+                  checked={form.allowedOutputLooks.includes(look)}
+                  className="size-4 accent-saffron"
+                  onChange={() =>
+                    onChange({
+                      ...form,
+                      allowedOutputLooks: toggleBackgroundAssetOutputLook(
+                        form.allowedOutputLooks,
+                        look,
+                      ),
+                    })
+                  }
+                  type="checkbox"
+                />
+                {formatMaintainerOptionLabel(look)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Review note</span>
+          <textarea
+            className="min-h-24 rounded-compact border border-line bg-surface px-3 py-2 text-base"
+            onChange={(event) => onChange({ ...form, reviewNote: event.target.value })}
+            placeholder="Why this asset is safe to review or approve."
+            title="Internal note carried into the audit event."
+            value={form.reviewNote}
+          />
+        </label>
+
+        {submissionState.status !== 'idle' ? (
+          <p
+            className={[
+              'rounded-compact border p-3 text-sm font-semibold',
+              submissionState.status === 'success'
+                ? 'border-green/30 bg-green/10 text-green'
+                : submissionState.status === 'error'
+                  ? 'border-red/30 bg-red/10 text-red'
+                  : 'border-line bg-soft text-muted',
+            ].join(' ')}
+          >
+            {submissionState.message}
+          </p>
+        ) : null}
+
+        <div className="flex justify-end">
+          <Button disabled={!canSubmit} intent="primary" type="submit">
+            <Upload aria-hidden="true" size={16} />
+            {submissionState.status === 'submitting' ? 'Saving' : 'Save for review'}
+          </Button>
+        </div>
+      </form>
+    </details>
   )
 }
 
@@ -1849,119 +1940,140 @@ function BackgroundAssetRuleForm({
     submissionState.status !== 'submitting'
 
   return (
-    <form className="mt-4 grid gap-3 border-t border-line pt-4" onSubmit={onSubmit}>
-      <div className="flex items-center gap-2">
-        <ListChecks aria-hidden="true" size={16} />
-        <h3 className="text-sm font-bold">Add recommendation rule</h3>
-      </div>
+    <details
+      className="mt-4 border-t border-line pt-4"
+      open={approvedAssets.length === 0}
+    >
+      <summary
+        className="cursor-pointer rounded-compact px-1 py-2 text-sm font-bold marker:text-muted hover:bg-soft"
+        title="Open the form for mapping an approved background to a content context."
+      >
+        <span className="inline-flex items-center gap-2">
+          <ListChecks aria-hidden="true" size={16} />
+          Add recommendation rule
+        </span>
+        <span className="ml-2 font-normal text-muted">
+          Choose when an approved asset should be suggested.
+        </span>
+      </summary>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <FormSelect
-          label="Asset"
-          onChange={(assetId) => onChange({ ...form, assetId })}
-          options={approvedAssets.map((asset) => ({
-            label: asset.title,
-            value: asset.id,
-          }))}
-          placeholder="Choose approved asset"
-          value={form.assetId}
-        />
-        <FormSelect
-          label="Target"
-          onChange={(targetType) =>
-            onChange({
-              ...form,
-              targetType: targetType as BackgroundAssetRuleTargetType,
-              targetValue: '',
-            })
-          }
-          options={backgroundAssetRuleTargetTypeOptions.map((targetType) => ({
-            label: formatMaintainerOptionLabel(targetType),
-            value: targetType,
-          }))}
-          value={form.targetType}
-        />
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {needsTargetValue && targetValueOptions ? (
+      <form className="mt-3 grid gap-3" onSubmit={onSubmit}>
+        <div className="grid gap-3 md:grid-cols-2">
           <FormSelect
-            label="Target value"
-            onChange={(targetValue) => onChange({ ...form, targetValue })}
-            options={targetValueOptions.map((targetValue) => ({
-              label: formatMaintainerOptionLabel(targetValue),
-              value: targetValue,
+            label="Asset"
+            onChange={(assetId) => onChange({ ...form, assetId })}
+            options={approvedAssets.map((asset) => ({
+              label: asset.title,
+              value: asset.id,
             }))}
-            placeholder="Choose target value"
-            value={form.targetValue}
+            placeholder="Choose approved asset"
+            value={form.assetId}
           />
-        ) : needsTargetValue ? (
-          <label className="grid gap-1.5">
-            <span className="text-sm font-semibold">Target value</span>
-            <input
-              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) =>
-                onChange({ ...form, targetValue: event.target.value })
-              }
-              placeholder={
-                form.targetType === 'work'
-                  ? 'ziyarat:ashura'
-                  : 'template-tag:karbala-ashura'
-              }
+          <FormSelect
+            label="Apply when"
+            onChange={(targetType) =>
+              onChange({
+                ...form,
+                targetType: targetType as BackgroundAssetRuleTargetType,
+                targetValue: '',
+              })
+            }
+            options={backgroundAssetRuleTargetTypeOptions.map((targetType) => ({
+              label: formatMaintainerOptionLabel(targetType),
+              value: targetType,
+            }))}
+            placeholder="Choose rule scope"
+            value={form.targetType}
+          />
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          {needsTargetValue && targetValueOptions ? (
+            <FormSelect
+              label="Matching value"
+              onChange={(targetValue) => onChange({ ...form, targetValue })}
+              options={targetValueOptions.map((targetValue) => ({
+                label: formatMaintainerOptionLabel(targetValue),
+                value: targetValue,
+              }))}
+              placeholder="Choose matching value"
               value={form.targetValue}
             />
+          ) : needsTargetValue ? (
+            <label className="grid gap-1.5">
+              <span className="text-sm font-semibold">Matching value</span>
+              <input
+                className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+                onChange={(event) =>
+                  onChange({ ...form, targetValue: event.target.value })
+                }
+                placeholder={
+                  form.targetType === 'work'
+                    ? 'ziyarat:ashura'
+                    : 'template-tag:karbala-ashura'
+                }
+                title="Use the work ID or tag ID this rule should match."
+                value={form.targetValue}
+              />
+            </label>
+          ) : (
+            <div aria-hidden="true" />
+          )}
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">Priority</span>
+            <input
+              className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+              inputMode="numeric"
+              onChange={(event) => onChange({ ...form, priority: event.target.value })}
+              placeholder="10"
+              title="Higher priority wins when more than one rule matches."
+              value={form.priority}
+            />
           </label>
-        ) : (
-          <div aria-hidden="true" />
-        )}
+        </div>
+
         <label className="grid gap-1.5">
-          <span className="text-sm font-semibold">Priority</span>
-          <input
-            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-            inputMode="numeric"
-            onChange={(event) => onChange({ ...form, priority: event.target.value })}
-            value={form.priority}
+          <span className="text-sm font-semibold">Reason</span>
+          <textarea
+            className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-base"
+            onChange={(event) => onChange({ ...form, reason: event.target.value })}
+            placeholder="Why this background should be recommended here."
+            title="Internal audit note for this rule change."
+            value={form.reason}
           />
         </label>
-      </div>
 
-      <label className="grid gap-1.5">
-        <span className="text-sm font-semibold">Audit note</span>
-        <textarea
-          className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-base"
-          onChange={(event) => onChange({ ...form, reason: event.target.value })}
-          value={form.reason}
-        />
-      </label>
+        {submissionState.status !== 'idle' ? (
+          <p
+            className={[
+              'rounded-compact border p-3 text-sm font-semibold',
+              submissionState.status === 'success'
+                ? 'border-green/30 bg-green/10 text-green'
+                : submissionState.status === 'error'
+                  ? 'border-red/30 bg-red/10 text-red'
+                  : 'border-line bg-soft text-muted',
+            ].join(' ')}
+          >
+            {submissionState.message}
+          </p>
+        ) : null}
 
-      {submissionState.status !== 'idle' ? (
-        <p
-          className={[
-            'rounded-compact border p-3 text-sm font-semibold',
-            submissionState.status === 'success'
-              ? 'border-green/30 bg-green/10 text-green'
-              : submissionState.status === 'error'
-                ? 'border-red/30 bg-red/10 text-red'
-                : 'border-line bg-soft text-muted',
-          ].join(' ')}
-        >
-          {submissionState.message}
-        </p>
-      ) : null}
+        {approvedAssets.length === 0 ? (
+          <p className="rounded-compact border border-line bg-soft p-3 text-sm text-muted">
+            Approve an asset before saving recommendation rules.
+          </p>
+        ) : null}
 
-      {approvedAssets.length === 0 ? (
-        <p className="rounded-compact border border-line bg-soft p-3 text-sm text-muted">
-          Approve an asset before saving recommendation rules.
-        </p>
-      ) : null}
-
-      <div className="flex justify-end">
-        <Button disabled={!canSubmit} intent="primary" type="submit">
-          <ListChecks aria-hidden="true" size={16} />
-          {submissionState.status === 'submitting' ? 'Saving' : 'Save rule'}
-        </Button>
-      </div>
-    </form>
+        <div className="flex justify-end">
+          <Button disabled={!canSubmit} intent="primary" type="submit">
+            <ListChecks aria-hidden="true" size={16} />
+            {submissionState.status === 'submitting'
+              ? 'Saving'
+              : 'Save recommendation rule'}
+          </Button>
+        </div>
+      </form>
+    </details>
   )
 }
 
@@ -1978,7 +2090,10 @@ function PlatformAdminSections({
       role="tabpanel"
     >
       <Panel className="p-4">
-        <h2 className="text-lg font-bold">Workspace requests</h2>
+        <SectionHeader
+          description="Requests from signed-in users who need a workspace created or approved."
+          title="Workspace requests"
+        />
         <div className="mt-3 grid gap-2">
           {adminState.workspaceRequests.length > 0 ? (
             adminState.workspaceRequests.map((request) => (
@@ -1989,7 +2104,7 @@ function PlatformAdminSections({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold">{request.requestedWorkspaceName}</h3>
                   <span className="text-xs font-semibold text-muted">
-                    {request.status}
+                    {formatMaintainerOptionLabel(request.status)}
                   </span>
                 </div>
                 {request.contact ? (
@@ -2007,7 +2122,10 @@ function PlatformAdminSections({
       </Panel>
 
       <Panel className="p-4">
-        <h2 className="text-lg font-bold">Audit events</h2>
+        <SectionHeader
+          description="Recent platform-admin actions written through the audit boundary."
+          title="Audit events"
+        />
         <div className="mt-3 grid gap-2">
           {adminState.auditEvents.length > 0 ? (
             adminState.auditEvents.map((event) => (
@@ -2016,9 +2134,9 @@ function PlatformAdminSections({
                 key={event.id}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold">{event.kind}</h3>
+                  <h3 className="font-bold">{formatMaintainerOptionLabel(event.kind)}</h3>
                   <span className="text-xs font-semibold text-muted">
-                    {event.target.type}
+                    {formatMaintainerOptionLabel(event.target.type)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-semibold text-muted">{event.target.id}</p>
@@ -2065,7 +2183,7 @@ function FilterSelect({
         <option value="all">All</option>
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {formatMaintainerOptionLabel(option)}
           </option>
         ))}
       </select>
@@ -2165,7 +2283,7 @@ function CorpusResultsTable({
                 <p className="mt-1 text-xs text-muted">{item.id}</p>
               </div>
               <span className="rounded-compact border border-line px-2 py-1 text-xs font-semibold text-muted">
-                {item.moderationState}
+                {formatMaintainerOptionLabel(item.moderationState)}
               </span>
             </div>
             <dl className="mt-3 grid gap-2 text-sm">
@@ -2179,13 +2297,13 @@ function CorpusResultsTable({
                 <dt className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
                   Kind
                 </dt>
-                <dd>{item.workKind}</dd>
+                <dd>{formatMaintainerOptionLabel(item.workKind)}</dd>
               </div>
               <div className="grid grid-cols-[92px_1fr] gap-2">
                 <dt className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
                   Source
                 </dt>
-                <dd>{item.sourceKind}</dd>
+                <dd>{formatMaintainerOptionLabel(item.sourceKind)}</dd>
               </div>
             </dl>
             <p className="mt-3 text-sm">{item.textPreview}</p>
@@ -2212,9 +2330,9 @@ function CorpusResultsTable({
                   <p className="mt-1 text-xs text-muted">{item.id}</p>
                 </TableCell>
                 <TableCell>{item.referenceLabel}</TableCell>
-                <TableCell>{item.workKind}</TableCell>
-                <TableCell>{item.sourceKind}</TableCell>
-                <TableCell>{item.moderationState}</TableCell>
+                <TableCell>{formatMaintainerOptionLabel(item.workKind)}</TableCell>
+                <TableCell>{formatMaintainerOptionLabel(item.sourceKind)}</TableCell>
+                <TableCell>{formatMaintainerOptionLabel(item.moderationState)}</TableCell>
                 <TableCell>
                   <p className="max-w-xl text-sm">{item.textPreview}</p>
                   <details className="mt-2">
@@ -2255,7 +2373,7 @@ function summarizeBackgroundAssetStates(
 
   return [...counts.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([state, count]) => `${state}: ${count}`)
+    .map(([state, count]) => `${formatMaintainerOptionLabel(state)}: ${count}`)
 }
 
 function summarizeContentImportPackageStates(
@@ -2269,7 +2387,7 @@ function summarizeContentImportPackageStates(
 
   return [...counts.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([state, count]) => `${state}: ${count}`)
+    .map(([state, count]) => `${formatMaintainerOptionLabel(state)}: ${count}`)
 }
 
 function filtersToSearchInput(
