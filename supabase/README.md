@@ -83,7 +83,10 @@ The script writes its report to
 The browser app requests magic-link redirects to `{current origin}/auth/callback`.
 Before testing sign-in on a new deployment origin, add that exact callback URL to
 Supabase Auth URL Configuration. For the current development project, the useful
-entries are documented in `docs/provider-setup.md`.
+entries are documented in `docs/provider-setup.md`, including the Cloudflare
+Pages origin, local Vite origins, `beta.wilayahpresenter.com`,
+`wilayahpresenter.com`, and the wildcard for future `*.wilayahpresenter.com`
+subdomains.
 
 If a magic link lands on `http://localhost:3000/#access_token=...`, Supabase is
 falling back to a stale Site URL or rejecting the requested redirect URL. Update

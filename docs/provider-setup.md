@@ -62,13 +62,19 @@ Add redirect URLs for every origin used to sign in:
 ```text
 https://wilayah-presenter-3-0.pages.dev/auth/callback
 https://**.wilayah-presenter-3-0.pages.dev/auth/callback
+https://wilayahpresenter.com/auth/callback
+https://beta.wilayahpresenter.com/auth/callback
+https://**.wilayahpresenter.com/auth/callback
 http://127.0.0.1:5173/auth/callback
 http://localhost:5173/auth/callback
 ```
 
 Use exact callback URLs for production domains. Wildcards are useful for
-Cloudflare Pages previews and local development, but they should not replace the
-explicit production callback URL.
+Cloudflare Pages previews, beta subdomains, and future subdomains, but they
+should not replace the explicit production callback URL. The wildcard
+`https://**.wilayahpresenter.com/auth/callback` covers subdomains such as
+`beta.wilayahpresenter.com`; it does not cover the apex domain, so keep
+`https://wilayahpresenter.com/auth/callback` listed separately.
 
 If sign-in opens `http://localhost:3000/#access_token=...`, the Supabase Site URL
 or redirect allow-list is stale for this repo. The local Vite dev server runs on
