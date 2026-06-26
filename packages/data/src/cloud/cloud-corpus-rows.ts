@@ -48,6 +48,7 @@ import {
   type CorpusApiTranslationResponse,
   type CorpusApiWorkResponse,
 } from '../corpus/corpus-api-contract'
+import { normalizeCorpusSearchText } from '../corpus/corpus-search'
 
 export interface CloudCorpusItemRow {
   id: string
@@ -165,11 +166,9 @@ export function createCloudCorpusSearchText(item: CorpusContentItem): string {
     ]),
   ]
 
-  return values
-    .filter((value): value is string => Boolean(value?.trim()))
-    .join('\n')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return normalizeCorpusSearchText(
+    values.filter((value): value is string => Boolean(value?.trim())).join('\n'),
+  )
 }
 
 function deserializeCorpusContentItem(

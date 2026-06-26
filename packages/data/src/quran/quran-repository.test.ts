@@ -69,6 +69,19 @@ describe('Quran repository', () => {
     ])
   })
 
+  it('searches Arabic text without requiring Quranic marks or hamza variants', async () => {
+    const repository = createInMemoryQuranRepository()
+
+    await expect(
+      repository.searchVerses({ term: 'رب ادخلني مدخل صدق' }),
+    ).resolves.toMatchObject([
+      {
+        matchedFields: ['arabic'],
+        verse: { reference: { verseKey: '17:80' } },
+      },
+    ])
+  })
+
   it('keeps translation data resource-based instead of hardcoding Qarai', async () => {
     const repository = createInMemoryQuranRepository()
     const verse = await repository.getVerse('17:80')

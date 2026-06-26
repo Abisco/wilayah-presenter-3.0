@@ -165,6 +165,7 @@ const searchResultInteraction: {
   closePopoverAfterAddToPlaylist: true,
 }
 const previewStripPageSize = 12
+const searchInputDebounceMs = 220
 const initialPreviewStripWindow = {
   afterCount: 10,
   beforeCount: 8,
@@ -324,26 +325,42 @@ export function PresenterApp() {
 
   useEffect(() => {
     let active = true
+    const normalizedTerm = searchTerm.trim()
 
-    contentLibrary.searchContent(searchTerm, { filter: searchFilter }).then(
-      (results) => {
-        if (!active) {
-          return
-        }
+    if (!normalizedTerm) {
+      return () => {
+        active = false
+      }
+    }
 
-        setSearchResults(results)
-        setFocusedSearchIndex((index) => Math.min(index, Math.max(results.length - 1, 0)))
-      },
-      () => {
-        if (active) {
-          setSearchResults([])
-          setFocusedSearchIndex(0)
-        }
-      },
-    )
+    const timeout = window.setTimeout(() => {
+      contentLibrary.searchContent(searchTerm, { filter: searchFilter }).then(
+        (results) => {
+          if (!active) {
+            return
+          }
+
+          setSearchResults((currentResults) =>
+            haveSameSearchResults(currentResults, results) ? currentResults : results,
+          )
+          setFocusedSearchIndex((index) =>
+            Math.min(index, Math.max(results.length - 1, 0)),
+          )
+        },
+        () => {
+          if (active) {
+            setSearchResults((currentResults) =>
+              currentResults.length === 0 ? currentResults : [],
+            )
+            setFocusedSearchIndex((index) => (index === 0 ? index : 0))
+          }
+        },
+      )
+    }, searchInputDebounceMs)
 
     return () => {
       active = false
+      window.clearTimeout(timeout)
     }
   }, [contentLibrary, searchFilter, searchTerm])
 
@@ -631,10 +648,17 @@ export function PresenterApp() {
                   label="Reference, title, or text"
                   leading={<Search aria-hidden="true" size={18} />}
                   onChange={(event) => {
-                    setSearchTerm(event.target.value)
+                    const nextTerm = event.target.value
+
+                    setSearchTerm(nextTerm)
                     setFocusedSearchIndex(0)
-                    setSearchOpen(Boolean(event.target.value.trim()))
+                    setSearchOpen(Boolean(nextTerm.trim()))
                     setSearchSectionOpen(true)
+                    if (!nextTerm.trim()) {
+                      setSearchResults((currentResults) =>
+                        currentResults.length === 0 ? currentResults : [],
+                      )
+                    }
                   }}
                   onFocus={() => setSearchOpen(Boolean(searchTerm.trim()))}
                   onKeyDown={handleSearchKeyDown}
@@ -649,6 +673,9 @@ export function PresenterApp() {
                           className="grid size-8 cursor-pointer place-items-center rounded-compact border border-transparent text-muted transition-colors hover:border-line hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
                           onClick={() => {
                             setSearchTerm('')
+                            setSearchResults((currentResults) =>
+                              currentResults.length === 0 ? currentResults : [],
+                            )
                             setSearchOpen(false)
                             setSearchFilterMenuOpen(false)
                             setFocusedSearchIndex(0)
@@ -972,6 +999,24 @@ function ModeToggle({
       })}
     </div>
   )
+}
+
+function haveSameSearchResults(
+  left: readonly PresenterSearchResult[],
+  right: readonly PresenterSearchResult[],
+): boolean {
+  if (left.length !== right.length) {
+    return false
+  }
+
+  return left.every((leftResult, index) => {
+    const rightResult = right[index]
+
+    return (
+      rightResult?.item.id === leftResult.item.id &&
+      rightResult.matchedFields.join('|') === leftResult.matchedFields.join('|')
+    )
+  })
 }
 
 function OperatorHelpPopover({ onClose }: { onClose: () => void }) {

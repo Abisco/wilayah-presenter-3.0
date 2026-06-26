@@ -153,11 +153,14 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
     }
   }, [])
 
-  return {
-    ...library,
-    status: quranState.status,
-    errorMessage: quranState.errorMessage,
-  }
+  return useMemo(
+    () => ({
+      ...library,
+      status: quranState.status,
+      errorMessage: quranState.errorMessage,
+    }),
+    [library, quranState.errorMessage, quranState.status],
+  )
 }
 
 interface CreatePhaseOneContentLibraryInput {
@@ -223,10 +226,7 @@ function haveSameContentItems(
   return leftItems.every((leftItem, index) => {
     const rightItem = rightItems[index]
 
-    return (
-      rightItem?.id === leftItem.id &&
-      rightItem.updatedAt === leftItem.updatedAt
-    )
+    return rightItem?.id === leftItem.id && rightItem.updatedAt === leftItem.updatedAt
   })
 }
 

@@ -56,6 +56,17 @@ describe('Quran corpus repository', () => {
         matchedFields: ['title'],
       },
     ])
+
+    await expect(
+      repository.search({ term: 'رب ادخلني مدخل صدق' }, guestCorpusAccess),
+    ).resolves.toMatchObject([
+      {
+        item: {
+          id: 'quran:17:80',
+        },
+        matchedFields: ['source_text'],
+      },
+    ])
   })
 
   it('returns Quran items with source and translation layers', async () => {
