@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { createTextSegment } from '@wilayah/domain'
+import {
+  activateManualCountdownTimer,
+  createManualCountdownTimerSpec,
+  createTextSegment,
+} from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
 
 import {
@@ -85,5 +89,79 @@ describe('presenter frame builder', () => {
       'primaryLine',
       'sourceCitation',
     ])
+  })
+
+  it('renders active manual timers as countdown render blocks', () => {
+    const content: ContentItem = {
+      id: 'announcement:maghrib-timer',
+      kind: 'announcement',
+      title: 'Maghrib timer',
+      segments: [],
+      announcementTimer: activateManualCountdownTimer(
+        createManualCountdownTimerSpec({
+          label: 'Maghrib in:',
+          durationSeconds: 1904,
+          supportingText: 'Please prepare for salah.',
+        }),
+        {
+          startedAt: '2026-06-26T23:00:00.000Z',
+          endsAt: '2026-06-26T23:31:44.000Z',
+        },
+      ),
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-26T23:00:00.000Z',
+      updatedAt: '2026-06-26T23:00:00.000Z',
+    }
+
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['alert-banner'],
+    })
+
+    expect(frame.blocks).toContainEqual({
+      type: 'countdownTimer',
+      id: 'announcement:maghrib-timer:timer',
+      label: 'Maghrib in:',
+      durationSeconds: 1904,
+      startedAt: '2026-06-26T23:00:00.000Z',
+      endsAt: '2026-06-26T23:31:44.000Z',
+      language: 'en',
+      direction: 'ltr',
+      supportingText: 'Please prepare for salah.',
+    })
+    expect(validateFrameForLiveOutput(frame)).toEqual([])
+  })
+
+  it('keeps inactive timer specs out of live countdown blocks', () => {
+    const content: ContentItem = {
+      id: 'announcement:timer-spec',
+      kind: 'announcement',
+      title: 'Timer draft',
+      segments: [],
+      announcementTimer: createManualCountdownTimerSpec({
+        label: 'Program resumes in:',
+        durationSeconds: 600,
+      }),
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-26T23:00:00.000Z',
+      updatedAt: '2026-06-26T23:00:00.000Z',
+    }
+
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    expect(frame.blocks.map((block) => block.type)).toEqual(['sourceCitation'])
   })
 })

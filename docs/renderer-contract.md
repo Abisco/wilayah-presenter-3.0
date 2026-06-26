@@ -18,6 +18,7 @@ A content item contains:
 - kind
 - title
 - segments
+- optional announcement timer metadata
 - source citation
 - tags
 - moderation state
@@ -40,11 +41,17 @@ Render blocks are output-ready units:
 - instruction
 - chorusLine
 - announcementText
+- countdownTimer
 - metadata
 - sourceCitation
 
-Future blocks may include background, image, audio cue, or speaker note, but live
-output must stay text-first.
+Countdown timer blocks are active timer output units. Saved timer drafts store a
+manual duration spec, while active timer blocks carry `startedAt`, `endsAt`, and
+duration so previews, output windows, and future follow-room snapshots can derive
+the same remaining time.
+
+Future blocks may include background, image, audio cue, or speaker note, but
+live output must stay text-first.
 
 ## Output Looks
 

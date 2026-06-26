@@ -131,6 +131,23 @@ export interface ContentTag {
   category: 'person' | 'event' | 'emotion' | 'occasion' | 'language' | 'ritual' | 'topic'
 }
 
+export interface ManualCountdownTimerSpec {
+  type: 'manual_countdown'
+  label: string
+  durationSeconds: number
+  language: string
+  direction: TextDirection
+  supportingText?: string
+  style?: TextStyle
+}
+
+export interface ActiveManualCountdownTimer extends ManualCountdownTimerSpec {
+  startedAt: string
+  endsAt: string
+}
+
+export type AnnouncementTimer = ManualCountdownTimerSpec | ActiveManualCountdownTimer
+
 export interface ContentItem {
   id: string
   kind: ContentKind
@@ -141,6 +158,7 @@ export interface ContentItem {
   moderationState: ModerationState
   createdAt: string
   updatedAt: string
+  announcementTimer?: AnnouncementTimer
   sequence?: ContentSequencePointer
 }
 
@@ -232,6 +250,18 @@ export type RenderBlock =
       style?: TextStyle
     }
   | {
+      type: 'countdownTimer'
+      id: string
+      label: string
+      durationSeconds: number
+      startedAt: string
+      endsAt: string
+      language: string
+      direction: TextDirection
+      supportingText?: string
+      style?: TextStyle
+    }
+  | {
       type: 'metadata'
       id: string
       text: string
@@ -285,6 +315,43 @@ export function createTextSegment(input: {
     direction: getDefaultDirection(input.language),
     ...(input.style ? { style: input.style } : {}),
   }
+}
+
+export function createManualCountdownTimerSpec(input: {
+  label: string
+  durationSeconds: number
+  language?: string
+  style?: TextStyle
+  supportingText?: string
+}): ManualCountdownTimerSpec {
+  const language = input.language ?? 'en'
+
+  return {
+    type: 'manual_countdown',
+    label: input.label,
+    durationSeconds: input.durationSeconds,
+    language,
+    direction: getDefaultDirection(language),
+    ...(input.supportingText ? { supportingText: input.supportingText } : {}),
+    ...(input.style ? { style: input.style } : {}),
+  }
+}
+
+export function activateManualCountdownTimer(
+  timer: ManualCountdownTimerSpec,
+  input: { endsAt: string; startedAt: string },
+): ActiveManualCountdownTimer {
+  return {
+    ...timer,
+    startedAt: input.startedAt,
+    endsAt: input.endsAt,
+  }
+}
+
+export function isActiveManualCountdownTimer(
+  timer: AnnouncementTimer | undefined,
+): timer is ActiveManualCountdownTimer {
+  return Boolean(timer && 'startedAt' in timer && 'endsAt' in timer)
 }
 
 export function isReligiousContent(kind: ContentKind): boolean {
