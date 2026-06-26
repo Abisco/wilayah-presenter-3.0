@@ -45,6 +45,8 @@ describe('MaintainerConsoleView', () => {
     expect(html).toContain('Audit events')
     expect(html).toContain('Content intake')
     expect(html).toContain('Background assets')
+    expect(html).toContain('Beta Ashura Review Pack')
+    expect(html).toContain('ready_for_review: 1')
     expect(html).toContain('translator when applicable')
     expect(html).toContain('Ashura Dome')
     expect(html).toContain('Downtown Center')
@@ -140,8 +142,27 @@ function createProps(): MaintainerConsoleViewProps {
       ],
     },
     contentIntakeState: {
+      status: 'ready',
       reviewableKinds: ['dua', 'hadith', 'noha'],
       requiredMetadata: ['source label', 'translator when applicable'],
+      packages: [
+        {
+          id: 'content-import-package:beta-ashura:v1',
+          title: 'Beta Ashura Review Pack',
+          sourceKind: 'duas_org',
+          sourceName: 'Duas.org',
+          sourceUrl: 'https://www.duas.org/ziyarat-imam-hussain-ashura.html',
+          importedAt: '2026-06-26T02:00:00.000Z',
+          contentKinds: ['ziyarat', 'hadith'],
+          reviewStatus: 'ready_for_review',
+          targetModerationState: 'review_pending',
+          itemCount: 149,
+          validationIssueCount: 0,
+          publishableItemCount: 0,
+          createdAt: '2026-06-26T02:00:00.000Z',
+          updatedAt: '2026-06-26T02:05:00.000Z',
+        },
+      ],
     },
     filters: {
       moderationState: 'approved_public',

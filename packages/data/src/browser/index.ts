@@ -5,6 +5,15 @@ export type {
   CloudBackgroundAssetRuleRecord,
 } from '../cloud/background-asset-repositories'
 export type {
+  CloudContentImportItemListInput,
+  CloudContentImportItemRecord,
+  CloudContentImportPackageListInput,
+  CloudContentImportPackageRecord,
+  CloudContentImportValidationIssueListInput,
+  CloudContentImportValidationIssueRecord,
+  CloudContentIntakeRepository,
+} from '../cloud/content-intake-repositories'
+export type {
   CloudAuthRepository,
   CloudAuthSession,
   CloudAuthSubscription,
