@@ -39,3 +39,7 @@ export function parseCloudAuthCallbackUrl(href: string): CloudAuthCallbackDetail
     type: 'missing',
   }
 }
+
+export function hasCloudAuthCallbackDetails(href: string): boolean {
+  return parseCloudAuthCallbackUrl(href).type !== 'missing'
+}

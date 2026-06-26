@@ -6,7 +6,10 @@ export {
   getCloudAuthRedirectUrl,
   mapSupabaseConfigResult,
 } from './supabase-auth-repository'
-export { parseCloudAuthCallbackUrl } from './auth-callback-url'
+export {
+  hasCloudAuthCallbackDetails,
+  parseCloudAuthCallbackUrl,
+} from './auth-callback-url'
 export type { CloudAuthCallbackDetails } from './auth-callback-url'
 export type {
   CloudAuthCallbackResult,

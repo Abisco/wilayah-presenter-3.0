@@ -8,6 +8,7 @@ export {
   createBrowserCloudAuthRepository,
   createSupabaseAuthRepository,
   getCloudAuthRedirectUrl,
+  hasCloudAuthCallbackDetails,
   mapSupabaseConfigResult,
 } from './services'
 export type { CloudAuthCallbackResult, CloudAuthSetupResult } from './services'

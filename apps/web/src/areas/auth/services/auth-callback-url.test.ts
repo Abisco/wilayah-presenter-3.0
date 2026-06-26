@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseCloudAuthCallbackUrl } from './auth-callback-url'
+import {
+  hasCloudAuthCallbackDetails,
+  parseCloudAuthCallbackUrl,
+} from './auth-callback-url'
 
 describe('parseCloudAuthCallbackUrl', () => {
   it('reads PKCE code callbacks', () => {
@@ -28,5 +31,21 @@ describe('parseCloudAuthCallbackUrl', () => {
     expect(parseCloudAuthCallbackUrl('http://127.0.0.1:5173/auth/callback')).toEqual({
       type: 'missing',
     })
+  })
+})
+
+describe('hasCloudAuthCallbackDetails', () => {
+  it('recognizes callbacks on the app root hash', () => {
+    expect(
+      hasCloudAuthCallbackDetails(
+        'https://wilayah-presenter-3-0.pages.dev/#access_token=access-1&refresh_token=refresh-1&type=magiclink',
+      ),
+    ).toBe(true)
+  })
+
+  it('ignores ordinary app URLs', () => {
+    expect(hasCloudAuthCallbackDetails('https://wilayah-presenter-3-0.pages.dev/')).toBe(
+      false,
+    )
   })
 })

@@ -78,6 +78,18 @@ The script writes its report to
 `/tmp/wilayah-presenter-phase-5-2-backend-smoke-run/report.json` by default. Set
 `WILAYAH_BACKEND_SMOKE_OUTPUT_DIR` to override the report location.
 
+## Auth Redirects
+
+The browser app requests magic-link redirects to `{current origin}/auth/callback`.
+Before testing sign-in on a new deployment origin, add that exact callback URL to
+Supabase Auth URL Configuration. For the current development project, the useful
+entries are documented in `docs/provider-setup.md`.
+
+If a magic link lands on `http://localhost:3000/#access_token=...`, Supabase is
+falling back to a stale Site URL or rejecting the requested redirect URL. Update
+the project Site URL and redirect allow-list before debugging browser session
+code.
+
 ## Phase 7 Workspace/Admin Smoke Run
 
 After the Phase 7 migration has been pushed to the linked development project,

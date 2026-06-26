@@ -1,4 +1,4 @@
-import { AuthCallbackPage } from './areas/auth'
+import { AuthCallbackPage, hasCloudAuthCallbackDetails } from './areas/auth'
 import { MaintainerConsolePage } from './areas/maintainer'
 import { PresenterApp, PresenterOutput } from './areas/presenter'
 import { ProgramPrepPage, WorkspaceShellPage } from './areas/workspaces'
@@ -11,7 +11,7 @@ function App() {
     return <PresenterOutput />
   }
 
-  if (route === 'auth-callback') {
+  if (route === 'auth-callback' || hasCloudAuthCallbackDetails(window.location.href)) {
     return <AuthCallbackPage />
   }
 
