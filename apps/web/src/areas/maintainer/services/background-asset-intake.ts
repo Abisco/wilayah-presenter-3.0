@@ -8,11 +8,17 @@ import type {
 } from '@wilayah/domain'
 import { createAuditEvent } from '@wilayah/domain'
 
+import type { UploadedBackgroundAssetVariant } from './background-asset-upload-repository'
+
+export type BackgroundAssetProcessedUploadStatus = 'none' | 'export_only' | 'uploaded'
+
 export interface BackgroundAssetIntakeFormState {
   allowedOutputLooks: readonly OutputLookKind[]
   credit: string
   license: string
   minContrastRatio: string
+  processedUploadStatus: BackgroundAssetProcessedUploadStatus
+  processedUploadVariants: readonly UploadedBackgroundAssetVariant[]
   recommendedOverlay: RecommendedOverlayKind
   recommendedOverlayOpacity: string
   reviewNote: string
@@ -49,6 +55,8 @@ export function createEmptyBackgroundAssetIntakeFormState(): BackgroundAssetInta
     credit: '',
     license: '',
     minContrastRatio: '',
+    processedUploadStatus: 'none',
+    processedUploadVariants: [],
     recommendedOverlay: 'dark',
     recommendedOverlayOpacity: '',
     reviewNote: '',
@@ -67,9 +75,21 @@ export function isBackgroundAssetIntakeFormReady(
   return (
     Boolean(form.title.trim()) &&
     Boolean(form.src.trim()) &&
+    isPersistableBackgroundAssetSrc(form.src) &&
+    isBackgroundAssetUploadPersisted(form) &&
     Boolean(form.sourceLabel.trim()) &&
     Boolean(form.license.trim()) &&
     form.allowedOutputLooks.length > 0
+  )
+}
+
+export function isPersistableBackgroundAssetSrc(src: string): boolean {
+  const trimmedSrc = src.trim().toLowerCase()
+
+  return (
+    Boolean(trimmedSrc) &&
+    !trimmedSrc.startsWith('data:') &&
+    !trimmedSrc.startsWith('blob:')
   )
 }
 
@@ -119,8 +139,7 @@ export function createBackgroundAssetIntakeAuditEvent(input: {
       type: 'admin_record',
       id: input.asset.id,
     },
-    reason:
-      input.reason?.trim() || 'Submitted background asset metadata for review.',
+    reason: input.reason?.trim() || 'Submitted background asset metadata for review.',
     after: {
       recordType: 'background_asset',
       id: input.asset.id,
@@ -212,6 +231,10 @@ function buildReadabilityGuidance(
     ...(minContrastRatio !== undefined ? { minContrastRatio } : {}),
     ...(recommendedOverlayOpacity !== undefined ? { recommendedOverlayOpacity } : {}),
   }
+}
+
+function isBackgroundAssetUploadPersisted(form: BackgroundAssetIntakeFormState): boolean {
+  return form.storage !== 'admin-upload' || form.processedUploadStatus === 'uploaded'
 }
 
 function parseOptionalNumber(value: string): number | undefined {
