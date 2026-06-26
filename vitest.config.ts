@@ -6,7 +6,8 @@ export default defineConfig({
     include: [
       'packages/**/*.test.ts',
       'apps/**/*.test.{ts,tsx}',
-      'functions/_shared/feedback-notification.test.ts',
+      'functions/_shared/**/*.test.ts',
+      'supabase/**/*.test.ts',
     ],
   },
 })

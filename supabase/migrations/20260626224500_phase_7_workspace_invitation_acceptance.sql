@@ -72,6 +72,22 @@ begin
       using errcode = '23514';
   end if;
 
+  select *
+  into v_membership
+  from public.workspace_memberships
+  where workspace_id = v_invitation.workspace_id
+    and user_id = v_actor_id
+  for update;
+
+  -- Invitation acceptance must not re-role an existing workspace member.
+  if found then
+    update public.workspace_invitations
+    set status = 'accepted'
+    where id = v_invitation.id;
+
+    return v_membership;
+  end if;
+
   insert into public.workspace_memberships (
     workspace_id,
     user_id,
@@ -86,16 +102,6 @@ begin
     'active',
     v_invitation.invited_by_user_id
   )
-  on conflict (workspace_id, user_id) do update
-    set role = case
-      when workspace_memberships.role = 'workspace_admin' then workspace_memberships.role
-      when workspace_memberships.role = 'workspace_editor'
-        and excluded.role = 'workspace_viewer' then workspace_memberships.role
-      else excluded.role
-    end,
-    status = 'active',
-    invited_by_user_id = excluded.invited_by_user_id,
-    updated_at = now()
   returning * into v_membership;
 
   update public.workspace_invitations
