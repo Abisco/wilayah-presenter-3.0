@@ -94,3 +94,15 @@ export {
   createSupabaseMaintainerCorpusRepository,
 } from './supabase-maintainer-corpus-console'
 export type { MaintainerCorpusSetupResult } from './supabase-maintainer-corpus-console'
+export {
+  createWorkspaceRequestReviewFormState,
+  createWorkspaceSlug,
+  getWorkspaceRequestReviewSubmissionMessage,
+  isWorkspaceRequestApprovalFormReady,
+  isWorkspaceSlug,
+} from './workspace-request-actions'
+export type {
+  WorkspaceRequestReviewDecision,
+  WorkspaceRequestReviewFormState,
+  WorkspaceRequestReviewSubmissionState,
+} from './workspace-request-actions'

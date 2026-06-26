@@ -390,6 +390,9 @@ function createProps(initialTab: MaintainerConsoleTabId): MaintainerConsoleViewP
     onFiltersChange() {},
     onRefresh() {},
     onSubmit() {},
+    onWorkspaceRequestApprove() {},
+    onWorkspaceRequestReject() {},
+    onWorkspaceRequestReviewFormChange() {},
     state: {
       status: 'ready',
       overview: {
@@ -425,6 +428,16 @@ function createProps(initialTab: MaintainerConsoleTabId): MaintainerConsoleViewP
           payloadPreview: '{ "work": "Ziyarat Ashura", "line": 133 }',
         },
       ],
+    },
+    workspaceRequestReviewForms: {
+      'workspace-request-1': {
+        locationLabel: 'Toronto',
+        reviewNote: 'Known beta partner.',
+        workspaceSlug: 'downtown-center',
+      },
+    },
+    workspaceRequestReviewSubmissionState: {
+      status: 'idle',
     },
   }
 }

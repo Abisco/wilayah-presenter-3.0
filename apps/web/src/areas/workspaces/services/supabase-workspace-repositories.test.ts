@@ -13,7 +13,9 @@ import {
   programSectionEntryRowToEntry,
   programSectionInputToUpsertRow,
   programSectionRowToSection,
+  workspaceAccessRequestApprovalInputToRpcArgs,
   workspaceAccessRequestInputToInsertRow,
+  workspaceAccessRequestRejectionInputToRpcArgs,
   workspaceAccessRequestRowToRequest,
   workspaceAccessRequestUpdateInputToRow,
   workspaceCreateInputToInsertRow,
@@ -132,6 +134,27 @@ describe('supabase workspace repository mappers', () => {
       review_note: '',
       status: 'approved',
       workspace_id: 'workspace_1',
+    })
+    expect(
+      workspaceAccessRequestApprovalInputToRpcArgs({
+        id: 'request_1',
+        locationLabel: 'Toronto',
+        reviewNote: 'Known beta mosque.',
+        workspaceSlug: 'downtown-center',
+      }),
+    ).toEqual({
+      p_location_label: 'Toronto',
+      p_request_id: 'request_1',
+      p_review_note: 'Known beta mosque.',
+      p_workspace_slug: 'downtown-center',
+    })
+    expect(
+      workspaceAccessRequestRejectionInputToRpcArgs({
+        id: 'request_1',
+      }),
+    ).toEqual({
+      p_request_id: 'request_1',
+      p_review_note: '',
     })
   })
 

@@ -66,6 +66,10 @@ describe('MaintainerConsoleView', () => {
     expect(html).toContain('Workspace requests')
     expect(html).toContain('Audit events')
     expect(html).toContain('Downtown Center')
+    expect(html).toContain('downtown-center')
+    expect(html).toContain('Approve request')
+    expect(html).toContain('Reject')
+    expect(html).toContain('first workspace admin')
     expect(html).toContain('workspace_1')
     expect(html).not.toContain('Backend feedback')
     expect(html).not.toContain('Output went blank')
@@ -314,9 +318,16 @@ function createProps(): MaintainerConsoleViewProps {
     onFiltersChange() {},
     onRefresh() {},
     onSubmit() {},
+    onWorkspaceRequestApprove() {},
+    onWorkspaceRequestReject() {},
+    onWorkspaceRequestReviewFormChange() {},
     state: {
       status: 'loading',
       message: 'Loading',
+    },
+    workspaceRequestReviewForms: {},
+    workspaceRequestReviewSubmissionState: {
+      status: 'idle',
     },
   }
 }
