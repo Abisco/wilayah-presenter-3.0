@@ -303,6 +303,57 @@ describe('OutputFrame', () => {
     )
   })
 
+  it.each([
+    ['small', 'clamp(-6px, -0.4vw, -3px)'],
+    ['wide', 'clamp(12px, 1.6vw, 26px)'],
+    ['very-wide', 'clamp(24px, 2.6vw, 44px)'],
+  ] as const)(
+    'adds %s language spacing between Arabic and the first readable line',
+    (languageLayerGap, marginBlockStart) => {
+      const frame = buildPresentationFrame({
+        content,
+        look: defaultOutputLooks.full,
+      })
+      const html = renderToStaticMarkup(
+        <OutputFrame
+          frame={frame}
+          display={{
+            ...defaultPresenterDisplaySettings,
+            languageLayerGap,
+          }}
+        />,
+      )
+
+      expect(html).toContain(`data-language-layer-gap="${languageLayerGap}"`)
+      expect(html).toContain(
+        `data-language-layer-gap-size="${languageLayerGap}"`,
+      )
+      expect(html).toContain('data-language-layer-gap-target="readable"')
+      expect(html).toContain(`margin-block-start:${marginBlockStart}`)
+    },
+  )
+
+  it('does not add language spacing when only translation is visible', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          languageLayerGap: 'very-wide',
+          showArabic: false,
+        }}
+      />,
+    )
+
+    expect(html).toContain('data-language-layer-gap="very-wide"')
+    expect(html).not.toContain('data-language-layer-gap-target="readable"')
+    expect(html).not.toContain('margin-block-start:')
+  })
+
   it('passes resolved templates through the scaled preview renderer', () => {
     const frame = buildPresentationFrame({
       content,

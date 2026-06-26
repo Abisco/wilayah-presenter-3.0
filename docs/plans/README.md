@@ -30,6 +30,8 @@ Every phase must have a checked-in plan before implementation starts.
   information-architecture refresh after the operator surface grew.
 - `phase-4-8-layer-placement-safe-areas.md`: planned per-layer text placement
   and camera-safe areas without multiplying output looks.
+- `phase-4-9-language-layer-spacing.md`: planned Arabic/source to
+  English/readable spacing control stacked on Phase 4.8 placement.
 - `phase-5-deck-builder.md`: planned deck/content-set builder for
   noha/marshiya/matam/qasida content.
 - `phase-5-1-operator-tools-rework.md`: planned operator information

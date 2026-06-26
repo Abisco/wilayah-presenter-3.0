@@ -24,6 +24,7 @@ export interface PresenterDisplaySettings {
   metadataTextColor: string | null
   textPlacementScope: TextPlacementScope
   textPlacementZone: PresenterTextPlacementZone
+  languageLayerGap: LanguageLayerGap
   textFitMode: TextFitMode
   autoResize: boolean
   textFillPercent: number
@@ -83,12 +84,22 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   metadataTextColor: null,
   textPlacementScope: 'translation',
   textPlacementZone: 'auto',
+  languageLayerGap: 'normal',
   textFitMode: 'target-region-autofit',
   autoResize: true,
   textFillPercent: 80,
   sourceTextSharePercent: 40,
   minimumAutoResizeFontSize: 12,
 }
+
+export const languageLayerGapKinds = [
+  'small',
+  'normal',
+  'wide',
+  'very-wide',
+] as const
+
+export type LanguageLayerGap = (typeof languageLayerGapKinds)[number]
 
 export const textPlacementScopeKinds = ['translation', 'source', 'both'] as const
 
@@ -379,6 +390,10 @@ export function isPresenterTextPlacementZone(
   return presenterTextPlacementZoneKinds.includes(
     value as PresenterTextPlacementZone,
   )
+}
+
+export function isLanguageLayerGap(value: string): value is LanguageLayerGap {
+  return languageLayerGapKinds.includes(value as LanguageLayerGap)
 }
 
 function getDefaultActiveIndex(queue: readonly PresenterQueueEntry[]): number {

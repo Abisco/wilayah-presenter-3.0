@@ -107,6 +107,7 @@ import {
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type {
+  LanguageLayerGap,
   PresenterFollowRoomInviteDisplayMode,
   PresenterPreviewStripItem,
   PresenterTextPlacementZone,
@@ -262,6 +263,38 @@ const textPlacementZoneOptions: ReadonlyArray<{
     meta: 'PiP',
     title: 'Lower left',
     value: 'camera-safe-lower-left',
+  },
+]
+
+const languageLayerGapOptions: ReadonlyArray<{
+  ariaLabel: string
+  meta: string
+  title: string
+  value: LanguageLayerGap
+}> = [
+  {
+    ariaLabel: 'Use small Arabic and English spacing',
+    meta: 'Tight',
+    title: 'Small',
+    value: 'small',
+  },
+  {
+    ariaLabel: 'Use normal Arabic and English spacing',
+    meta: 'Default',
+    title: 'Normal',
+    value: 'normal',
+  },
+  {
+    ariaLabel: 'Use wider Arabic and English spacing',
+    meta: 'More',
+    title: 'Wide',
+    value: 'wide',
+  },
+  {
+    ariaLabel: 'Use very wide Arabic and English spacing',
+    meta: 'Most',
+    title: 'Very wide',
+    value: 'very-wide',
   },
 ]
 
@@ -3375,6 +3408,25 @@ function DisplaySettingsPanel({
                   meta={option.meta}
                   onClick={() =>
                     presenter.setDisplay({ textPlacementZone: option.value })
+                  }
+                  title={option.title}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              Arabic/English gap
+            </span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {languageLayerGapOptions.map((option) => (
+                <DisplayOptionButton
+                  active={option.value === display.languageLayerGap}
+                  ariaLabel={option.ariaLabel}
+                  key={option.value}
+                  meta={option.meta}
+                  onClick={() =>
+                    presenter.setDisplay({ languageLayerGap: option.value })
                   }
                   title={option.title}
                 />

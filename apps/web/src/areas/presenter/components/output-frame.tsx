@@ -13,7 +13,11 @@ import {
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type { PresenterDisplaySettings, TextPlacementScope } from '../services'
+import type {
+  LanguageLayerGap,
+  PresenterDisplaySettings,
+  TextPlacementScope,
+} from '../services'
 import { getCountdownTimerDisplay } from '../services'
 import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
@@ -152,8 +156,13 @@ function OutputLines({
   template?: ResolvedDisplayTemplate | undefined
   usesMobileScaledScroll: boolean
 }) {
+  const activeLanguageLayerGap = getActiveLanguageLayerGap(lines, display)
+
   return (
-    <div className={cn('grid w-full gap-3', usesMobileScaledScroll && 'max-lg:gap-2')}>
+    <div
+      className={cn('grid w-full gap-3', usesMobileScaledScroll && 'max-lg:gap-2')}
+      data-language-layer-gap={display.languageLayerGap}
+    >
       {lines.announcements.map((line) => (
         <p
           className="font-bold leading-tight text-ink"
@@ -261,54 +270,70 @@ function OutputLines({
         </p>
       ))}
 
-      {lines.primary.map((line) => (
-        <p
-          className="font-bold leading-snug text-[#f6e7bc]"
-          dir={line.direction === 'auto' ? undefined : line.direction}
-          key={line.id}
-          lang={line.language}
-          style={createFontSizeStyle(
-            display.translationFontSize,
-            textFit.primary,
-            display.minimumAutoResizeFontSize,
-            template,
-            display,
-            'primary',
-            line.style,
-            usesMobileScaledScroll,
-          )}
-          {...createLayerPlacementAttributes(template, display, 'primary')}
-        >
-          {line.text}
-        </p>
-      ))}
+      {lines.primary.map((line, index) => {
+        const languageLayerGap =
+          activeLanguageLayerGap && index === 0 ? activeLanguageLayerGap : null
 
-      {lines.translations.map((line) => (
-        <p
-          className="font-bold leading-snug text-[#f6e7bc]"
-          dir={line.direction === 'auto' ? undefined : line.direction}
-          key={line.id}
-          lang={line.language}
-          style={createFontSizeStyle(
-            display.translationFontSize,
-            textFit.translation,
-            display.minimumAutoResizeFontSize,
-            template,
-            display,
-            'translation',
-            line.style,
-            usesMobileScaledScroll,
-          )}
-          {...createLayerPlacementAttributes(template, display, 'translation')}
-        >
-          <span>{line.text}</span>
-          {line.referenceLabel ? (
-            <span className="ml-2 inline-block text-[0.78em] text-[#f6e7bc]/85">
-              {line.referenceLabel}
-            </span>
-          ) : null}
-        </p>
-      ))}
+        return (
+          <p
+            className="font-bold leading-snug text-[#f6e7bc]"
+            dir={line.direction === 'auto' ? undefined : line.direction}
+            key={line.id}
+            lang={line.language}
+            style={createFontSizeStyle(
+              display.translationFontSize,
+              textFit.primary,
+              display.minimumAutoResizeFontSize,
+              template,
+              display,
+              'primary',
+              line.style,
+              usesMobileScaledScroll,
+              languageLayerGap,
+            )}
+            {...createLayerPlacementAttributes(template, display, 'primary')}
+            {...createLanguageLayerGapAttributes(languageLayerGap)}
+          >
+            {line.text}
+          </p>
+        )
+      })}
+
+      {lines.translations.map((line, index) => {
+        const languageLayerGap =
+          activeLanguageLayerGap && lines.primary.length === 0 && index === 0
+            ? activeLanguageLayerGap
+            : null
+
+        return (
+          <p
+            className="font-bold leading-snug text-[#f6e7bc]"
+            dir={line.direction === 'auto' ? undefined : line.direction}
+            key={line.id}
+            lang={line.language}
+            style={createFontSizeStyle(
+              display.translationFontSize,
+              textFit.translation,
+              display.minimumAutoResizeFontSize,
+              template,
+              display,
+              'translation',
+              line.style,
+              usesMobileScaledScroll,
+              languageLayerGap,
+            )}
+            {...createLayerPlacementAttributes(template, display, 'translation')}
+            {...createLanguageLayerGapAttributes(languageLayerGap)}
+          >
+            <span>{line.text}</span>
+            {line.referenceLabel ? (
+              <span className="ml-2 inline-block text-[0.78em] text-[#f6e7bc]/85">
+                {line.referenceLabel}
+              </span>
+            ) : null}
+          </p>
+        )
+      })}
 
       {lines.instructions.map((line) => (
         <p
@@ -429,6 +454,7 @@ function createFontSizeStyle(
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
   usesMobileScaledScroll = false,
+  languageLayerGap: LanguageLayerGap | null = null,
 ): CSSProperties {
   const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
   const layerStyle = template?.variant.layerStyles[layer]
@@ -441,6 +467,7 @@ function createFontSizeStyle(
   return {
     ...createLayerStyle(template, display, layer, lineStyle),
     ...createLayerPlacementStyle(template, display, layer),
+    ...createLanguageLayerGapStyle(languageLayerGap),
     fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
   }
 }
@@ -472,6 +499,52 @@ function createOutputFontSizeValue(
   }
 
   return `calc(${fontSize}px * var(--presenter-output-font-scale, 1))`
+}
+
+function getActiveLanguageLayerGap(
+  lines: VisibleOutputLines,
+  display: PresenterDisplaySettings,
+): LanguageLayerGap | null {
+  if (
+    display.languageLayerGap !== 'normal' &&
+    lines.arabic.length > 0 &&
+    (lines.primary.length > 0 || lines.translations.length > 0)
+  ) {
+    return display.languageLayerGap
+  }
+
+  return null
+}
+
+function createLanguageLayerGapStyle(
+  languageLayerGap: LanguageLayerGap | null,
+): CSSProperties {
+  if (!languageLayerGap || languageLayerGap === 'normal') {
+    return {}
+  }
+
+  if (languageLayerGap === 'small') {
+    return { marginBlockStart: 'clamp(-6px, -0.4vw, -3px)' }
+  }
+
+  if (languageLayerGap === 'wide') {
+    return { marginBlockStart: 'clamp(12px, 1.6vw, 26px)' }
+  }
+
+  return { marginBlockStart: 'clamp(24px, 2.6vw, 44px)' }
+}
+
+function createLanguageLayerGapAttributes(
+  languageLayerGap: LanguageLayerGap | null,
+): Record<string, string> {
+  if (!languageLayerGap || languageLayerGap === 'normal') {
+    return {}
+  }
+
+  return {
+    'data-language-layer-gap-size': languageLayerGap,
+    'data-language-layer-gap-target': 'readable',
+  }
 }
 
 function createLayerStyle(
