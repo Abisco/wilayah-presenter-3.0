@@ -1,19 +1,24 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@wilayah/ui/components'
-import { Building2, LogOut, Mail, UserCircle, X } from 'lucide-react'
+import { Building2, LogOut, Mail, ShieldCheck, UserCircle, X } from 'lucide-react'
 
+import { createBrowserCloudWorkspaceRepositories } from '../../workspaces/services'
+import type { CloudAuthState } from '../hooks'
 import type { UseCloudAuthResult } from '../hooks'
 
 export interface AccountPopoverProps {
   auth: UseCloudAuthResult
+  hasAdminAccess?: boolean
   onClose: () => void
 }
 
-export function AccountPopover({ auth, onClose }: AccountPopoverProps) {
+export function AccountPopover({ auth, hasAdminAccess, onClose }: AccountPopoverProps) {
   const titleId = useId()
   const popoverRef = useRef<HTMLElement>(null)
   const state = auth.state
+  const detectedAdminAccess = useAdminAccess(state)
+  const shouldShowAdminLink = hasAdminAccess ?? detectedAdminAccess
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent): void {
@@ -47,9 +52,12 @@ export function AccountPopover({ auth, onClose }: AccountPopoverProps) {
         </Button>
       </div>
 
-      <div className="mt-3 rounded-compact border border-line bg-soft p-3 text-sm text-muted">
-        Guest mode can still search, browse, and present. Signing in is for cloud saves.
-      </div>
+      {state.status === 'signed-out' ? (
+        <div className="mt-3 rounded-compact border border-line bg-soft p-3 text-sm text-muted">
+          You can search, browse, and present without an account. Sign in when you want
+          cloud saves.
+        </div>
+      ) : null}
 
       {state.status === 'unconfigured' ? (
         <div className="mt-3 rounded-compact border border-red/30 bg-red/10 p-3 text-sm font-semibold text-red">
@@ -59,15 +67,21 @@ export function AccountPopover({ auth, onClose }: AccountPopoverProps) {
 
       {state.status === 'signed-in' ? (
         <div className="mt-3 grid gap-3">
-          <div className="rounded-compact border border-line bg-surface p-3 text-sm">
-            <p className="font-bold text-ink">
-              {state.session.user.email ?? 'Signed in user'}
+          <div className="rounded-compact border border-line bg-soft p-3 text-sm text-muted">
+            <p className="font-bold text-ink">Personal saves are on.</p>
+            <p className="mt-1">
+              Use a mosque or group when you want shared Programs for a community.
             </p>
-            <p className="mt-1 text-xs text-muted">Personal cloud saves enabled.</p>
           </div>
+          {shouldShowAdminLink ? (
+            <Button onClick={() => window.location.assign('/maintainer')}>
+              <ShieldCheck aria-hidden="true" size={16} />
+              Admin page
+            </Button>
+          ) : null}
           <Button onClick={() => window.location.assign('/workspaces')}>
             <Building2 aria-hidden="true" size={16} />
-            Workspaces
+            Mosque &amp; group settings
           </Button>
           <Button onClick={auth.signOut}>
             <LogOut aria-hidden="true" size={16} />
@@ -113,14 +127,22 @@ export function AccountPopover({ auth, onClose }: AccountPopoverProps) {
 
 function getAccountTitle(state: UseCloudAuthResult['state']): string {
   if (state.status === 'signed-in') {
-    return 'Signed in'
+    return state.session.user.email ?? 'Signed in account'
   }
 
   if (state.status === 'loading') {
     return 'Checking account'
   }
 
-  return 'Guest mode'
+  if (state.status === 'unconfigured') {
+    return 'Cloud saves unavailable'
+  }
+
+  if (state.status === 'error') {
+    return 'Account unavailable'
+  }
+
+  return 'Sign in'
 }
 
 function getAccountMessage(state: UseCloudAuthResult['state']): string {
@@ -137,4 +159,51 @@ function getAccountMessage(state: UseCloudAuthResult['state']): string {
   }
 
   return ''
+}
+
+function useAdminAccess(state: CloudAuthState): boolean {
+  const setup = useMemo(
+    () => createBrowserCloudWorkspaceRepositories(import.meta.env),
+    [],
+  )
+  const signedInUserId = state.status === 'signed-in' ? state.session.user.id : null
+  const [accessResult, setAccessResult] = useState<{
+    hasAccess: boolean
+    userId: string
+  } | null>(null)
+
+  useEffect(() => {
+    if (!signedInUserId || !setup.ok) {
+      return
+    }
+
+    let active = true
+
+    setup.workspaceRepository.getAccessSnapshot(signedInUserId).then(
+      (snapshot) => {
+        if (active) {
+          setAccessResult({
+            hasAccess: snapshot.platformAdmin,
+            userId: signedInUserId,
+          })
+        }
+      },
+      () => {
+        if (active) {
+          setAccessResult({
+            hasAccess: false,
+            userId: signedInUserId,
+          })
+        }
+      },
+    )
+
+    return () => {
+      active = false
+    }
+  }, [setup, signedInUserId])
+
+  return signedInUserId !== null && accessResult?.userId === signedInUserId
+    ? accessResult.hasAccess
+    : false
 }

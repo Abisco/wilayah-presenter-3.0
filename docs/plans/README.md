@@ -48,6 +48,9 @@ Every phase must have a checked-in plan before implementation starts.
   foundations, and audit events.
 - `phase-7-1-beta-content-asset-intake.md`: planned beta content import/review
   and background-asset intake foundation before full remote follow rooms.
+- `phase-7-2-workspace-account-clarity.md`: planned account and mosque/group
+  settings copy pass that explains shared access and admin routing without
+  exposing grant internals to ordinary users.
 - `phase-7-5-remote-follow-rooms.md`: planned short-lived audience follow rooms
   with room codes, read-only live snapshots, follower scrub/go-live behavior,
   and realtime adapter boundaries after Phase 7 workspace foundations.

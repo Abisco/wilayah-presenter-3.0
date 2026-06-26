@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   RefreshCw,
   Send,
+  ShieldCheck,
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
@@ -100,7 +101,7 @@ export function WorkspaceShellPage() {
       return
     }
 
-    setState({ status: 'loading', message: 'Loading workspaces...' })
+    setState({ status: 'loading', message: 'Loading mosque and group settings...' })
 
     try {
       const snapshot = await repository.getAccessSnapshot(auth.state.session.user.id)
@@ -118,7 +119,10 @@ export function WorkspaceShellPage() {
     } catch (error) {
       setState({
         status: 'error',
-        message: error instanceof Error ? error.message : 'Unable to load workspaces.',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load mosque and group settings.',
       })
     }
   }
@@ -152,8 +156,7 @@ export function WorkspaceShellPage() {
     } catch (error) {
       setState({
         status: 'error',
-        message:
-          error instanceof Error ? error.message : 'Unable to submit workspace request.',
+        message: error instanceof Error ? error.message : 'Unable to send request.',
       })
     }
   }
@@ -200,6 +203,7 @@ export function WorkspaceShellView({
     readyState?.snapshot.workspaces.filter(
       (workspace) => workspace.approvalStatus === 'approved',
     ) ?? []
+  const hasMaintainerAccess = readyState?.snapshot.platformAdmin ?? false
 
   return (
     <main className="min-h-screen bg-soft px-4 py-5 text-ink sm:px-6 lg:px-8">
@@ -209,10 +213,14 @@ export function WorkspaceShellView({
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
               Account
             </p>
-            <h1 className="text-2xl font-bold">Workspaces</h1>
+            <h1 className="text-2xl font-bold">Mosque &amp; Group Settings</h1>
             {authEmail ? (
               <p className="mt-1 text-sm font-semibold text-muted">{authEmail}</p>
             ) : null}
+            <p className="mt-2 max-w-2xl text-sm text-muted">
+              A mosque or group is a shared space for preparing Programs with a community.
+              Personal saves stay with your account.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => window.location.assign('/')} size="sm">
@@ -227,7 +235,7 @@ export function WorkspaceShellView({
               disabled={authStatus !== 'signed-in'}
               onClick={onRefresh}
               size="sm"
-              title="Refresh workspaces"
+              title="Refresh groups"
             >
               <RefreshCw aria-hidden="true" size={16} />
               Refresh
@@ -252,7 +260,7 @@ export function WorkspaceShellView({
 
         {state.status === 'loading' ? (
           <Panel className="p-4 text-sm font-semibold text-muted">
-            {state.message || 'Loading workspaces...'}
+            {state.message || 'Loading mosque and group settings...'}
           </Panel>
         ) : null}
 
@@ -264,23 +272,66 @@ export function WorkspaceShellView({
 
         {readyState ? (
           <>
-            <section className="grid gap-3 md:grid-cols-3">
-              <MetricBlock label="Approved" value={approvedWorkspaces.length} />
-              <MetricBlock
-                label="Memberships"
-                value={readyState.snapshot.memberships.length}
-              />
-              <MetricBlock
-                label="Platform admin"
-                value={readyState.snapshot.platformAdmin ? 'Yes' : 'No'}
-              />
+            <section className="grid gap-3 md:grid-cols-2">
+              <Panel className="p-4">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                  Community access
+                </p>
+                <h2 className="mt-2 text-xl font-bold">
+                  {getWorkspaceAccessHeadline(approvedWorkspaces.length)}
+                </h2>
+                <p className="mt-2 text-sm text-muted">
+                  {getWorkspaceAccessDescription(approvedWorkspaces.length)}
+                </p>
+              </Panel>
+
+              {hasMaintainerAccess ? (
+                <Panel className="p-4">
+                  <div className="flex items-start gap-2">
+                    <ShieldCheck aria-hidden="true" className="mt-0.5" size={18} />
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                        Admin page
+                      </p>
+                      <h2 className="mt-2 text-xl font-bold">
+                        Review community requests
+                      </h2>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm text-muted">
+                    This account can review mosque and group requests, shared library
+                    diagnostics, and feedback.
+                  </p>
+                  <Button
+                    className="mt-3"
+                    onClick={() => window.location.assign('/maintainer')}
+                    size="sm"
+                  >
+                    <ShieldCheck aria-hidden="true" size={16} />
+                    Open admin page
+                  </Button>
+                </Panel>
+              ) : (
+                <Panel className="p-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+                    Need a mosque or group?
+                  </p>
+                  <h2 className="mt-2 text-xl font-bold">
+                    Request shared settings for your community
+                  </h2>
+                  <p className="mt-2 text-sm text-muted">
+                    Send a request with the community name and a contact email. You can
+                    keep using personal saves while it is reviewed.
+                  </p>
+                </Panel>
+              )}
             </section>
 
             <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
               <Panel className="p-4">
                 <div className="flex items-center gap-2">
                   <Building2 aria-hidden="true" size={18} />
-                  <h2 className="text-lg font-bold">Available workspaces</h2>
+                  <h2 className="text-lg font-bold">Mosques &amp; groups</h2>
                 </div>
                 <div className="mt-3 grid gap-3">
                   {readyState.snapshot.workspaces.length > 0 ? (
@@ -294,17 +345,24 @@ export function WorkspaceShellView({
                     ))
                   ) : (
                     <div className="rounded-compact border border-line bg-surface p-3 text-sm text-muted">
-                      No approved workspaces yet.
+                      No mosque or group is ready yet. Request one when you want to
+                      prepare Programs with a community.
                     </div>
                   )}
                 </div>
               </Panel>
 
               <Panel className="p-4">
-                <h2 className="text-lg font-bold">Request workspace access</h2>
+                <h2 className="text-lg font-bold">Request a mosque or group</h2>
+                <p className="mt-2 text-sm text-muted">
+                  Tell us which mosque, team, or community should get shared settings.
+                  Approved groups appear here after review.
+                </p>
                 <form className="mt-3 grid gap-3" onSubmit={onRequestSubmit}>
                   <label className="grid gap-1.5">
-                    <span className="text-sm font-semibold">Workspace name</span>
+                    <span className="text-sm font-semibold">
+                      Mosque, group, or community name
+                    </span>
                     <input
                       className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
                       onChange={(event) =>
@@ -317,7 +375,7 @@ export function WorkspaceShellView({
                     />
                   </label>
                   <label className="grid gap-1.5">
-                    <span className="text-sm font-semibold">Contact</span>
+                    <span className="text-sm font-semibold">Best contact email</span>
                     <input
                       className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
                       onChange={(event) =>
@@ -328,7 +386,7 @@ export function WorkspaceShellView({
                     />
                   </label>
                   <label className="grid gap-1.5">
-                    <span className="text-sm font-semibold">Message</span>
+                    <span className="text-sm font-semibold">Message for review</span>
                     <textarea
                       className="min-h-24 rounded-compact border border-line bg-surface px-3 py-2 text-base"
                       onChange={(event) =>
@@ -343,12 +401,13 @@ export function WorkspaceShellView({
                     type="submit"
                   >
                     <Send aria-hidden="true" size={16} />
-                    Submit request
+                    Send request
                   </Button>
                 </form>
                 {readyState.recentRequest ? (
                   <p className="mt-3 rounded-compact border border-green/30 bg-green/10 p-3 text-sm font-semibold text-green">
-                    Request received: {readyState.recentRequest.requestedWorkspaceName}
+                    Request sent for {readyState.recentRequest.requestedWorkspaceName}. It
+                    will appear here after approval.
                   </p>
                 ) : null}
               </Panel>
@@ -381,8 +440,15 @@ function WorkspaceCard({
             <p className="mt-1 text-sm text-muted">{workspace.locationLabel}</p>
           ) : null}
         </div>
-        <Badge tone={approved ? 'success' : 'neutral'}>{workspace.approvalStatus}</Badge>
+        <Badge tone={approved ? 'success' : 'neutral'}>
+          {formatWorkspaceApprovalStatus(workspace.approvalStatus)}
+        </Badge>
       </div>
+      <p className="mt-2 text-sm text-muted">
+        {approved
+          ? 'Ready for shared Programs and saves.'
+          : 'This group is visible here, but it is not ready for selection yet.'}
+      </p>
       <div className="mt-3 flex justify-end">
         <Button
           disabled={!approved}
@@ -391,19 +457,10 @@ function WorkspaceCard({
           size="sm"
         >
           {selected ? <CheckCircle2 aria-hidden="true" size={16} /> : null}
-          {selected ? 'Selected' : 'Select'}
+          {selected ? 'Selected' : approved ? 'Use this group' : 'Not ready'}
         </Button>
       </div>
     </article>
-  )
-}
-
-function MetricBlock({ label, value }: { label: string; value: number | string }) {
-  return (
-    <Panel className="p-4">
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{label}</p>
-      <p className="mt-2 text-2xl font-bold">{value}</p>
-    </Panel>
   )
 }
 
@@ -465,4 +522,33 @@ function getRenderedWorkspaceState({
   }
 
   return { status: 'loading', message: 'Loading account...' }
+}
+
+function getWorkspaceAccessHeadline(approvedWorkspaceCount: number): string {
+  if (approvedWorkspaceCount === 0) {
+    return 'No mosque or group yet'
+  }
+
+  if (approvedWorkspaceCount === 1) {
+    return '1 mosque or group is ready'
+  }
+
+  return `${approvedWorkspaceCount} mosques or groups are ready`
+}
+
+function getWorkspaceAccessDescription(approvedWorkspaceCount: number): string {
+  if (approvedWorkspaceCount === 0) {
+    return 'Your personal saves still work. Request shared access when you want to prepare Programs with a community.'
+  }
+
+  return 'Choose a mosque or group below before preparing Programs that belong to a community.'
+}
+
+function formatWorkspaceApprovalStatus(
+  status: WorkspaceSummary['approvalStatus'],
+): string {
+  return status
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
 }

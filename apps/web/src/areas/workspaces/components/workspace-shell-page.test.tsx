@@ -40,11 +40,34 @@ describe('WorkspaceShellView', () => {
       />,
     )
 
-    expect(html).toContain('Workspaces')
+    expect(html).toContain('Mosque &amp; Group Settings')
     expect(html).toContain('Downtown Center')
     expect(html).toContain('Selected')
-    expect(html).toContain('Request workspace access')
+    expect(html).toContain('Mosques &amp; groups')
+    expect(html).toContain('Request a mosque or group')
+    expect(html).not.toContain('Platform admin')
     expect(html).not.toContain('Live output')
+  })
+
+  it('shows a clear admin entry point for accounts with admin access', () => {
+    const html = renderToStaticMarkup(
+      <WorkspaceShellView
+        {...createProps()}
+        state={{
+          status: 'ready',
+          snapshot: {
+            userId: 'user_1',
+            platformAdmin: true,
+            memberships: [],
+            workspaces: [],
+          },
+        }}
+      />,
+    )
+
+    expect(html).toContain('Admin page')
+    expect(html).toContain('Open admin page')
+    expect(html).not.toContain('Platform admin')
   })
 
   it('renders signed-out gating without workspace controls', () => {
@@ -53,7 +76,7 @@ describe('WorkspaceShellView', () => {
     )
 
     expect(html).toContain('Sign in required')
-    expect(html).not.toContain('Submit request')
+    expect(html).not.toContain('Send request')
   })
 })
 
