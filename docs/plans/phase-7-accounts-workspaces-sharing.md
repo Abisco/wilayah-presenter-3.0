@@ -1,8 +1,8 @@
 # Phase 7: Accounts, Workspaces, Sharing
 
-Status: implementation stack open
+Status: foundation merged; workspace admin actions and team management planned
 Owner scope: personal open-source project
-Last updated: 2026-06-24
+Last updated: 2026-06-26
 
 ## Goal
 
@@ -260,6 +260,86 @@ Phase 7 was implemented as a draft stacked PR series:
   feedback reports, corpus inspection, and audit events.
 - U8: Repeatable `pnpm mock-run:phase7` closeout gate and documentation.
 
+## Current State After Foundation
+
+Workspace foundations are usable but not yet a complete mosque onboarding
+workflow.
+
+Shipped:
+
+- Signed-in users can request a mosque or group from the account workspace page.
+- Signed-in users can select an approved workspace for shared Program prep.
+- Platform admins can open the maintainer console and see workspace requests,
+  feedback, corpus diagnostics, content intake, background assets, and audit
+  events in tabs.
+- Repository boundaries already cover workspace request listing/updating,
+  workspace creation, membership saves, invitation rows, Program prep, and audit
+  event reads/writes.
+
+Missing:
+
+- Platform admins cannot yet approve or reject workspace requests from the
+  maintainer console.
+- Request approval does not yet create the approved workspace, make the requester
+  the first workspace admin, or write the full audit trail in one UI flow.
+- Workspace admins cannot yet see the team, invite members, change roles, or
+  revoke pending invites from the app.
+- Invitation acceptance needs a server/database boundary. The browser should not
+  create or store raw invite tokens, and invited users should not need platform
+  admin help to join.
+
+## Next Workspace Admin Stack
+
+The next stack should focus on mosque onboarding and team management before
+remote follow rooms.
+
+### U9. Workspace Request Approval Actions
+
+- **Goal:** Let a platform admin approve or reject a workspace request from the
+  maintainer console.
+- **Parent:** `main` after the Phase 7.2 plan update.
+- **Scope:** approval creates an approved workspace, grants the requester an
+  active `workspace_admin` membership, updates the request with the workspace
+  id, records audit events, and refreshes the platform tab. Rejection updates
+  the request, captures a review note, records an audit event, and keeps the
+  requester informed through the existing workspace request status.
+- **Verification:** request-action service tests, maintainer component tests,
+  repository mapper coverage, and a browser smoke for the platform tab.
+
+### U10. Workspace Team Management Surface
+
+- **Goal:** Add a workspace-admin-facing team section for the selected approved
+  workspace.
+- **Parent:** U9.
+- **Scope:** list active/suspended members and pending invitations, show roles in
+  plain language, and expose invite/revoke/update controls only to workspace
+  admins.
+- **Verification:** domain permission tests, workspace component tests, RLS smoke
+  for admin/editor/viewer access, and desktop/narrow screenshots.
+
+### U11. Invitation Delivery And Acceptance
+
+- **Goal:** Make invite-by-email real without exposing invite secrets in browser
+  code.
+- **Parent:** U10.
+- **Scope:** use a server-side Pages Function and Supabase RPC or equivalent
+  database helper to generate/hash invitation tokens, send Resend email, accept
+  a signed-in user's token, create or activate the membership, and record audit
+  events. Keep direct UI repository calls for read-only team state and
+  non-secret mutations only.
+- **Verification:** token hashing tests, function tests, Supabase migration/RLS
+  smoke, invite acceptance route tests, and one end-to-end browser smoke with
+  test users.
+
+### U12. Workspace Admin Closeout
+
+- **Goal:** Add repeatable workspace-admin mock-run coverage and documentation.
+- **Parent:** U11.
+- **Scope:** document the mosque application/join flow, provider variables for
+  invitation email, and the expected admin/team-management lifecycle.
+- **Verification:** `pnpm verify`, focused workspace/admin tests, mock-run
+  coverage, and screenshots attached to the UI PR bodies.
+
 The stack remains unmerged until the user explicitly asks for more merges.
 
 ## U8 Closeout Gate
@@ -281,9 +361,7 @@ These should be corrected in review if the autonomous assumptions are wrong:
 2. Should the first Program UI use the label Program, Event, Majlis, or Service?
 3. Should platform-super-admin grants be manually seeded for beta, or should
    there be a guarded bootstrap path?
-4. Should workspace invitations be email-token based first, or membership rows
-   created directly by workspace admins?
-5. Which public corpus mutation should ship first after inspection: archive,
+4. Which public corpus mutation should ship first after inspection: archive,
    supersede, metadata correction, or moderation-state transition?
 
 ## Success Criteria
