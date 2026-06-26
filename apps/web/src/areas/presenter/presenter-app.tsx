@@ -193,6 +193,12 @@ export function PresenterApp() {
 
         return rankPresenterSearchResults([...phaseResults, ...localResults])
       },
+      async getContentItem(id: string) {
+        return (
+          localContentItems.find((item) => item.id === id) ??
+          phaseOneContentLibrary.getContentItem(id)
+        )
+      },
     }),
     [localContentItems, phaseOneContentLibrary],
   )

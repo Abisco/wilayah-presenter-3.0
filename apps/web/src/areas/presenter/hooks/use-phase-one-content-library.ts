@@ -42,6 +42,7 @@ export interface PhaseOneContentLibrary {
   items: readonly ContentItem[]
   quran: PhaseOneQuranLibrary
   searchable: PhaseOneQuranLibrary
+  getContentItem: (id: string) => Promise<ContentItem | null>
   searchContent: (
     term: string,
     options?: PresenterSearchOptions,
@@ -175,7 +176,7 @@ function createPhaseOneContentLibrary({
   rememberCorpusItems,
 }: CreatePhaseOneContentLibraryInput): Pick<
   PhaseOneContentLibrary,
-  'items' | 'quran' | 'searchable' | 'searchContent'
+  'items' | 'quran' | 'searchable' | 'getContentItem' | 'searchContent'
 > {
   const items = mergeContentItemsById([
     ...quranLibrary.items,
@@ -188,6 +189,21 @@ function createPhaseOneContentLibrary({
     items,
     quran: quranLibrary,
     searchable: createPhaseOneQuranLibraryFromItems(items, quranLibrary.chapters),
+    async getContentItem(id) {
+      const localItem = items.find((item) => item.id === id)
+
+      if (localItem) {
+        return localItem
+      }
+
+      const item = await corpusSearchLibrary.getContentItem(id)
+
+      if (item) {
+        rememberCorpusItems([item])
+      }
+
+      return item
+    },
     async searchContent(term, options) {
       const results = await searchPresenterContentLibrary(
         term,

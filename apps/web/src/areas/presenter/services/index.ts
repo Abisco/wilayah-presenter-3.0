@@ -31,6 +31,7 @@ export {
 export {
   getNextSourceBrowseContentId,
   getPreviousSourceBrowseContentId,
+  getSequentialSourceBrowseContentId,
 } from './source-browse-navigation'
 export type { SourceBrowseContentLibrary } from './source-browse-navigation'
 export { buildPresenterPreviewStrip } from './presenter-preview-strip'
