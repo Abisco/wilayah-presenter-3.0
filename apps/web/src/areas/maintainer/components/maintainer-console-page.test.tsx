@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { MaintainerConsoleView } from './maintainer-console-page'
 import type { MaintainerConsoleViewProps } from './maintainer-console-page'
+import { createEmptyBackgroundAssetIntakeFormState } from '../services/background-asset-intake'
 
 describe('MaintainerConsoleView', () => {
   it('renders corpus diagnostics and local feedback without output chrome', () => {
@@ -45,6 +46,9 @@ describe('MaintainerConsoleView', () => {
     expect(html).toContain('Audit events')
     expect(html).toContain('Content intake')
     expect(html).toContain('Background assets')
+    expect(html).toContain('Add asset metadata')
+    expect(html).toContain('Image URL')
+    expect(html).toContain('Save for review')
     expect(html).toContain('Beta Ashura Review Pack')
     expect(html).toContain('ready_for_review: 1')
     expect(html).toContain('translator when applicable')
@@ -112,6 +116,10 @@ function createProps(): MaintainerConsoleViewProps {
           createdAt: '2026-06-24T19:00:00.000Z',
         },
       ],
+    },
+    backgroundAssetForm: createEmptyBackgroundAssetIntakeFormState(),
+    backgroundAssetSubmissionState: {
+      status: 'idle',
     },
     backgroundAssetState: {
       status: 'ready',
@@ -182,6 +190,10 @@ function createProps(): MaintainerConsoleViewProps {
         createdAtIso: '2026-06-24T19:00:00.000Z',
       },
     ],
+    onBackgroundAssetFormChange() {},
+    onBackgroundAssetSubmit(event) {
+      event.preventDefault()
+    },
     onFiltersChange() {},
     onRefresh() {},
     onSubmit() {},

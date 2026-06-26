@@ -8,6 +8,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { MaintainerConsoleViewProps } from '../src/areas/maintainer/components/maintainer-console-page'
+import { createEmptyBackgroundAssetIntakeFormState } from '../src/areas/maintainer/services/background-asset-intake'
 
 const repoRoot = path.resolve(new URL('../../..', import.meta.url).pathname)
 const webRoot = path.join(repoRoot, 'apps/web')
@@ -183,6 +184,10 @@ function createProps(): MaintainerConsoleViewProps {
         },
       ],
     },
+    backgroundAssetForm: createEmptyBackgroundAssetIntakeFormState(),
+    backgroundAssetSubmissionState: {
+      status: 'idle',
+    },
     backgroundAssetState: {
       status: 'ready',
       assets: [
@@ -277,6 +282,8 @@ function createProps(): MaintainerConsoleViewProps {
         createdAtIso: '2026-06-25T20:59:00.000Z',
       },
     ],
+    onBackgroundAssetFormChange() {},
+    onBackgroundAssetSubmit() {},
     onFiltersChange() {},
     onRefresh() {},
     onSubmit() {},

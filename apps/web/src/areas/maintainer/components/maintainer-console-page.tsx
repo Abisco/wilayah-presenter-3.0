@@ -6,10 +6,10 @@ import type {
   CloudContentImportPackageRecord,
   CloudWorkspaceAccessRequest,
 } from '@wilayah/data/browser'
-import type { AuditEvent, PublicContentImportKind } from '@wilayah/domain'
+import type { AuditEvent, OutputLookKind, PublicContentImportKind } from '@wilayah/domain'
 import { publicContentImportKinds } from '@wilayah/domain'
 import { Button, Panel } from '@wilayah/ui/components'
-import { Database, Image, PackageSearch, RefreshCw, Search } from 'lucide-react'
+import { Database, Image, PackageSearch, RefreshCw, Search, Upload } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import { useCloudAuth } from '../../auth'
@@ -26,6 +26,16 @@ import {
   type MaintainerCorpusOverview,
   type MaintainerCorpusSearchInput,
 } from '../services'
+import {
+  backgroundAssetIntakeOutputLookOptions,
+  backgroundAssetIntakeOverlayOptions,
+  backgroundAssetIntakeStorageOptions,
+  createBackgroundAssetIntakeAuditEvent,
+  createBackgroundAssetRecordFromIntakeForm,
+  createEmptyBackgroundAssetIntakeFormState,
+  type BackgroundAssetIntakeFormState,
+  isBackgroundAssetIntakeFormReady,
+} from '../services/background-asset-intake'
 
 export interface MaintainerConsoleFilters {
   moderationState: string
@@ -86,6 +96,23 @@ export type BackgroundAssetConsoleState =
       messages: readonly string[]
     }
 
+export type BackgroundAssetSubmissionState =
+  | {
+      status: 'idle'
+    }
+  | {
+      status: 'submitting'
+      message: string
+    }
+  | {
+      status: 'success'
+      message: string
+    }
+  | {
+      status: 'error'
+      message: string
+    }
+
 interface ContentIntakePolicyMetadata {
   reviewableKinds: readonly PublicContentImportKind[]
   requiredMetadata: readonly string[]
@@ -107,10 +134,14 @@ export type ContentIntakeConsoleState =
 
 export interface MaintainerConsoleViewProps {
   adminState: MaintainerAdminState
+  backgroundAssetForm: BackgroundAssetIntakeFormState
+  backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
   contentIntakeState: ContentIntakeConsoleState
   filters: MaintainerConsoleFilters
   localFeedbackReports: readonly FeedbackReport[]
+  onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
+  onBackgroundAssetSubmit: (event: FormEvent<HTMLFormElement>) => void
   onFiltersChange: (filters: MaintainerConsoleFilters) => void
   onRefresh: () => void
   onSubmit: () => void
@@ -180,6 +211,14 @@ export function MaintainerConsolePage() {
       message: 'Checking platform admin access...',
     },
   )
+  const [backgroundAssetForm, setBackgroundAssetForm] =
+    useState<BackgroundAssetIntakeFormState>(() =>
+      createEmptyBackgroundAssetIntakeFormState(),
+    )
+  const [backgroundAssetSubmissionState, setBackgroundAssetSubmissionState] =
+    useState<BackgroundAssetSubmissionState>({
+      status: 'idle',
+    })
   const localFeedbackReports = useMemo(
     () => (storage ? readLocalFeedbackReports(storage) : []),
     [storage],
@@ -387,13 +426,89 @@ export function MaintainerConsolePage() {
     }
   }
 
+  async function handleBackgroundAssetSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
+    event.preventDefault()
+
+    if (auth.state.status !== 'signed-in') {
+      setBackgroundAssetSubmissionState({
+        status: 'error',
+        message: 'Sign in before saving background asset metadata.',
+      })
+      return
+    }
+
+    if (!backgroundAssetSetup.ok || !workspaceSetup.ok) {
+      setBackgroundAssetSubmissionState({
+        status: 'error',
+        message: 'Background asset storage is unavailable.',
+      })
+      return
+    }
+
+    if (!isBackgroundAssetIntakeFormReady(backgroundAssetForm)) {
+      setBackgroundAssetSubmissionState({
+        status: 'error',
+        message: 'Title, image URL, source label, license, and one output look are required.',
+      })
+      return
+    }
+
+    setBackgroundAssetSubmissionState({
+      status: 'submitting',
+      message: 'Saving background asset metadata...',
+    })
+
+    try {
+      const nowIso = new Date().toISOString()
+      const asset = await backgroundAssetSetup.repository.saveAsset(
+        createBackgroundAssetRecordFromIntakeForm({
+          actorUserId: auth.state.session.user.id,
+          form: backgroundAssetForm,
+          nowIso,
+        }),
+      )
+
+      await workspaceSetup.auditEventRepository.recordEvent(
+        createBackgroundAssetIntakeAuditEvent({
+          actorUserId: auth.state.session.user.id,
+          asset,
+          nowIso: new Date().toISOString(),
+          reason: backgroundAssetForm.reviewNote,
+        }),
+      )
+
+      setBackgroundAssetForm(createEmptyBackgroundAssetIntakeFormState())
+      setBackgroundAssetSubmissionState({
+        status: 'success',
+        message: 'Background asset metadata saved for review.',
+      })
+      await loadConsole(filters)
+    } catch (error) {
+      setBackgroundAssetSubmissionState({
+        status: 'error',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to save background asset metadata.',
+      })
+    }
+  }
+
   return (
     <MaintainerConsoleView
       adminState={renderedAdminState}
+      backgroundAssetForm={backgroundAssetForm}
+      backgroundAssetSubmissionState={backgroundAssetSubmissionState}
       backgroundAssetState={backgroundAssetState}
       contentIntakeState={contentIntakeState}
       filters={filters}
       localFeedbackReports={localFeedbackReports}
+      onBackgroundAssetFormChange={setBackgroundAssetForm}
+      onBackgroundAssetSubmit={(event) => {
+        void handleBackgroundAssetSubmit(event)
+      }}
       onFiltersChange={setFilters}
       onRefresh={() => {
         void loadConsole()
@@ -408,10 +523,14 @@ export function MaintainerConsolePage() {
 
 export function MaintainerConsoleView({
   adminState,
+  backgroundAssetForm,
+  backgroundAssetSubmissionState,
   backgroundAssetState,
   contentIntakeState,
   filters,
   localFeedbackReports,
+  onBackgroundAssetFormChange,
+  onBackgroundAssetSubmit,
   onFiltersChange,
   onRefresh,
   onSubmit,
@@ -560,8 +679,12 @@ export function MaintainerConsoleView({
             <PlatformAdminSections adminState={adminState} />
 
             <IntakePreviewSections
+              backgroundAssetForm={backgroundAssetForm}
+              backgroundAssetSubmissionState={backgroundAssetSubmissionState}
               backgroundAssetState={backgroundAssetState}
               contentIntakeState={contentIntakeState}
+              onBackgroundAssetFormChange={onBackgroundAssetFormChange}
+              onBackgroundAssetSubmit={onBackgroundAssetSubmit}
             />
 
             <Panel className="p-4">
@@ -598,11 +721,19 @@ export function MaintainerConsoleView({
 }
 
 function IntakePreviewSections({
+  backgroundAssetForm,
+  backgroundAssetSubmissionState,
   backgroundAssetState,
   contentIntakeState,
+  onBackgroundAssetFormChange,
+  onBackgroundAssetSubmit,
 }: {
+  backgroundAssetForm: BackgroundAssetIntakeFormState
+  backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
   contentIntakeState: ContentIntakeConsoleState
+  onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
+  onBackgroundAssetSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   return (
     <section className="grid gap-4 lg:grid-cols-2">
@@ -647,6 +778,12 @@ function IntakePreviewSections({
           <h2 className="text-lg font-bold">Background assets</h2>
         </div>
         <BackgroundAssetPreview state={backgroundAssetState} />
+        <BackgroundAssetIntakeForm
+          form={backgroundAssetForm}
+          onChange={onBackgroundAssetFormChange}
+          onSubmit={onBackgroundAssetSubmit}
+          submissionState={backgroundAssetSubmissionState}
+        />
       </Panel>
     </section>
   )
@@ -776,6 +913,206 @@ function BackgroundAssetPreview({ state }: { state: BackgroundAssetConsoleState 
         </article>
       ))}
     </div>
+  )
+}
+
+function BackgroundAssetIntakeForm({
+  form,
+  onChange,
+  onSubmit,
+  submissionState,
+}: {
+  form: BackgroundAssetIntakeFormState
+  onChange: (form: BackgroundAssetIntakeFormState) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  submissionState: BackgroundAssetSubmissionState
+}) {
+  const canSubmit =
+    isBackgroundAssetIntakeFormReady(form) && submissionState.status !== 'submitting'
+
+  return (
+    <form className="mt-4 grid gap-3 border-t border-line pt-4" onSubmit={onSubmit}>
+      <div>
+        <h3 className="text-sm font-bold">Add asset metadata</h3>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Title</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, title: event.target.value })}
+            value={form.title}
+          />
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Image URL</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, src: event.target.value })}
+            type="url"
+            value={form.src}
+          />
+        </label>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Source label</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, sourceLabel: event.target.value })}
+            value={form.sourceLabel}
+          />
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">License</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, license: event.target.value })}
+            value={form.license}
+          />
+        </label>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Source URL</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, sourceUrl: event.target.value })}
+            type="url"
+            value={form.sourceUrl}
+          />
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Credit</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, credit: event.target.value })}
+            value={form.credit}
+          />
+        </label>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        <FilterSelect
+          label="Storage"
+          onChange={(storage) =>
+            onChange({
+              ...form,
+              storage: storage as BackgroundAssetIntakeFormState['storage'],
+            })
+          }
+          options={backgroundAssetIntakeStorageOptions}
+          value={form.storage}
+        />
+        <FilterSelect
+          label="Overlay"
+          onChange={(recommendedOverlay) =>
+            onChange({
+              ...form,
+              recommendedOverlay:
+                recommendedOverlay as BackgroundAssetIntakeFormState['recommendedOverlay'],
+            })
+          }
+          options={backgroundAssetIntakeOverlayOptions}
+          value={form.recommendedOverlay}
+        />
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Tags</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            onChange={(event) => onChange({ ...form, tags: event.target.value })}
+            value={form.tags}
+          />
+        </label>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Minimum contrast</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            inputMode="decimal"
+            onChange={(event) =>
+              onChange({ ...form, minContrastRatio: event.target.value })
+            }
+            value={form.minContrastRatio}
+          />
+        </label>
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">Overlay opacity</span>
+          <input
+            className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
+            inputMode="decimal"
+            onChange={(event) =>
+              onChange({ ...form, recommendedOverlayOpacity: event.target.value })
+            }
+            value={form.recommendedOverlayOpacity}
+          />
+        </label>
+      </div>
+
+      <fieldset className="grid gap-2">
+        <legend className="text-sm font-semibold">Allowed looks</legend>
+        <div className="flex flex-wrap gap-3">
+          {backgroundAssetIntakeOutputLookOptions.map((look) => (
+            <label
+              className="flex items-center gap-2 text-sm font-semibold text-muted"
+              key={look}
+            >
+              <input
+                checked={form.allowedOutputLooks.includes(look)}
+                className="size-4 accent-saffron"
+                onChange={() =>
+                  onChange({
+                    ...form,
+                    allowedOutputLooks: toggleBackgroundAssetOutputLook(
+                      form.allowedOutputLooks,
+                      look,
+                    ),
+                  })
+                }
+                type="checkbox"
+              />
+              {formatMaintainerOptionLabel(look)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="grid gap-1.5">
+        <span className="text-sm font-semibold">Review note</span>
+        <textarea
+          className="min-h-24 rounded-compact border border-line bg-surface px-3 py-2 text-base"
+          onChange={(event) => onChange({ ...form, reviewNote: event.target.value })}
+          value={form.reviewNote}
+        />
+      </label>
+
+      {submissionState.status !== 'idle' ? (
+        <p
+          className={[
+            'rounded-compact border p-3 text-sm font-semibold',
+            submissionState.status === 'success'
+              ? 'border-green/30 bg-green/10 text-green'
+              : submissionState.status === 'error'
+                ? 'border-red/30 bg-red/10 text-red'
+                : 'border-line bg-soft text-muted',
+          ].join(' ')}
+        >
+          {submissionState.message}
+        </p>
+      ) : null}
+
+      <div className="flex justify-end">
+        <Button disabled={!canSubmit} intent="primary" type="submit">
+          <Upload aria-hidden="true" size={16} />
+          {submissionState.status === 'submitting' ? 'Saving' : 'Save for review'}
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -909,6 +1246,22 @@ function FilterSelect({
       </select>
     </label>
   )
+}
+
+function toggleBackgroundAssetOutputLook(
+  current: readonly OutputLookKind[],
+  look: OutputLookKind,
+): readonly OutputLookKind[] {
+  return current.includes(look)
+    ? current.filter((item) => item !== look)
+    : [...current, look]
+}
+
+function formatMaintainerOptionLabel(value: string): string {
+  return value
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
 }
 
 function CorpusResultsTable({
