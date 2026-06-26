@@ -1,6 +1,6 @@
 # Phase 7.5: Remote Follow Rooms
 
-Status: planned
+Status: in progress
 Owner scope: personal open-source project
 Last updated: 2026-06-25
 
