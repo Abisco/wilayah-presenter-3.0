@@ -141,7 +141,28 @@ export function createContentItemFromCustomDraft(draft: CustomContentDraft): Con
           supportingText: draft.timer.supportingText,
         })
       : undefined
-  const segments = [
+  const segments = draft.mode === 'static_text' ? createStaticTextSegments(draft) : []
+
+  return {
+    id: draft.id,
+    kind: draft.kind,
+    title: draft.title,
+    segments,
+    source: {
+      sourceKind: 'manual',
+      label: 'Manual local entry',
+      referenceLabel: getCustomContentKindLabel(draft.kind),
+    },
+    tags: [],
+    moderationState: 'private',
+    createdAt: draft.createdAt,
+    updatedAt: draft.updatedAt,
+    ...(announcementTimer ? { announcementTimer } : {}),
+  }
+}
+
+function createStaticTextSegments(draft: CustomContentDraft): ContentItem['segments'] {
+  return [
     ...(draft.primaryText
       ? [
           createTextSegment({
@@ -173,23 +194,6 @@ export function createContentItemFromCustomDraft(draft: CustomContentDraft): Con
         ]
       : []),
   ]
-
-  return {
-    id: draft.id,
-    kind: draft.kind,
-    title: draft.title,
-    segments,
-    source: {
-      sourceKind: 'manual',
-      label: 'Manual local entry',
-      referenceLabel: getCustomContentKindLabel(draft.kind),
-    },
-    tags: [],
-    moderationState: 'private',
-    createdAt: draft.createdAt,
-    updatedAt: draft.updatedAt,
-    ...(announcementTimer ? { announcementTimer } : {}),
-  }
 }
 
 export function validateCustomContentDraftInput(
@@ -222,10 +226,12 @@ export function validateCustomContentDraftInput(
     fieldErrors.title = `Keep the title under ${maxTitleLength} characters.`
   }
 
-  if (mode === 'static_text' && !primaryText) {
-    fieldErrors.primaryText = 'Add text to present.'
-  } else if (primaryText.length > maxTextLength) {
-    fieldErrors.primaryText = `Keep text under ${maxTextLength} characters.`
+  if (mode === 'static_text') {
+    if (!primaryText) {
+      fieldErrors.primaryText = 'Add text to present.'
+    } else if (primaryText.length > maxTextLength) {
+      fieldErrors.primaryText = `Keep text under ${maxTextLength} characters.`
+    }
   }
 
   if (mode === 'manual_timer') {
@@ -258,19 +264,19 @@ export function validateCustomContentDraftInput(
     fieldErrors.primaryLanguage = 'Choose a language.'
   }
 
-  if (translationText.length > maxTextLength) {
+  if (mode === 'static_text' && translationText.length > maxTextLength) {
     fieldErrors.translationText = `Keep translation under ${maxTextLength} characters.`
   }
 
-  if (translationText && !translationLanguage) {
+  if (mode === 'static_text' && translationText && !translationLanguage) {
     fieldErrors.translationLanguage = 'Choose a translation language.'
   }
 
-  if (transliterationText.length > maxTextLength) {
+  if (mode === 'static_text' && transliterationText.length > maxTextLength) {
     fieldErrors.transliterationText = `Keep transliteration under ${maxTextLength} characters.`
   }
 
-  if (transliterationText && !transliterationLanguage) {
+  if (mode === 'static_text' && transliterationText && !transliterationLanguage) {
     fieldErrors.transliterationLanguage = 'Choose a transliteration language.'
   }
 
@@ -289,11 +295,11 @@ export function validateCustomContentDraftInput(
       kind,
       mode: validatedMode,
       title,
-      primaryText,
+      primaryText: validatedMode === 'manual_timer' ? '' : primaryText,
       primaryLanguage,
-      translationText,
+      translationText: validatedMode === 'manual_timer' ? '' : translationText,
       translationLanguage,
-      transliterationText,
+      transliterationText: validatedMode === 'manual_timer' ? '' : transliterationText,
       transliterationLanguage,
       preferredOutputLook: input.preferredOutputLook,
       ...(validatedMode === 'manual_timer' ? { timer } : {}),

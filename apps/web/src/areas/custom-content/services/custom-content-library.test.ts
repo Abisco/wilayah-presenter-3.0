@@ -89,7 +89,9 @@ describe('custom content library', () => {
         ...announcementInput,
         mode: 'manual_timer',
         title: '',
-        primaryText: '',
+        primaryText: 'Hidden text from a previous static announcement',
+        translationText: 'Hidden translation',
+        transliterationText: 'Hidden transliteration',
         timer: {
           label: 'Maghrib in:',
           durationSeconds: 31 * 60 + 44,
@@ -107,6 +109,9 @@ describe('custom content library', () => {
       schemaVersion: 2,
       mode: 'manual_timer',
       title: 'Maghrib in:',
+      primaryText: '',
+      translationText: '',
+      transliterationText: '',
       timer: {
         label: 'Maghrib in:',
         durationSeconds: 1904,
@@ -121,6 +126,31 @@ describe('custom content library', () => {
       language: 'en',
       direction: 'ltr',
       supportingText: 'Please prepare for salah.',
+    })
+  })
+
+  it('does not validate hidden static text fields while timer mode is active', () => {
+    const validation = validateCustomContentDraftInput({
+      ...announcementInput,
+      mode: 'manual_timer',
+      primaryText: 'x'.repeat(8_001),
+      translationText: 'x'.repeat(8_001),
+      transliterationText: 'x'.repeat(8_001),
+      timer: {
+        label: 'Iqama in:',
+        durationSeconds: 5 * 60,
+        supportingText: '',
+      },
+    })
+
+    expect(validation).toMatchObject({
+      ok: true,
+      input: {
+        mode: 'manual_timer',
+        primaryText: '',
+        translationText: '',
+        transliterationText: '',
+      },
     })
   })
 

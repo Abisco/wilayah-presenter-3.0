@@ -203,6 +203,7 @@ export function savedAnnouncementRowToCustomContentDraft(
   row: SavedAnnouncementDatabaseRow,
 ): CustomContentDraft {
   const mode = row.content_mode === 'manual_timer' ? 'manual_timer' : 'static_text'
+  const isManualTimer = mode === 'manual_timer'
 
   return {
     schemaVersion: 2,
@@ -210,11 +211,11 @@ export function savedAnnouncementRowToCustomContentDraft(
     kind: row.kind as CustomContentKind,
     mode,
     title: row.title,
-    primaryText: row.primary_text,
+    primaryText: isManualTimer ? '' : row.primary_text,
     primaryLanguage: row.primary_language,
-    translationText: row.translation_text,
+    translationText: isManualTimer ? '' : row.translation_text,
     translationLanguage: row.translation_language,
-    transliterationText: row.transliteration_text,
+    transliterationText: isManualTimer ? '' : row.transliteration_text,
     transliterationLanguage: row.transliteration_language,
     preferredOutputLook:
       row.preferred_output_look as CustomContentDraftInput['preferredOutputLook'],
