@@ -3,6 +3,8 @@ export type {
   PhaseOneContentLibrary,
   PhaseOneContentLibraryStatus,
 } from './use-phase-one-content-library'
+export { useBackgroundAssetCatalog } from './use-background-asset-catalog'
+export type { BackgroundAssetCatalogState } from './use-background-asset-catalog'
 export { usePresenterHotkeys } from './use-presenter-hotkeys'
 export { usePresenterSession } from './use-presenter-session'
 export type { UsePresenterSessionResult } from './use-presenter-session'

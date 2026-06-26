@@ -274,6 +274,7 @@ describe('presenter session state', () => {
   it('updates display settings without dropping defaults', () => {
     const state = updatePresenterDisplaySettings(createPresenterSessionState(), {
       outputLook: 'full',
+      backgroundAssetId: 'background:uploaded:ashura-dome',
       autoResize: false,
       panelBackgroundColor: '#223344',
       panelBackgroundOpacity: 42,
@@ -284,6 +285,7 @@ describe('presenter session state', () => {
 
     expect(state.display).toMatchObject({
       outputLook: 'full',
+      backgroundAssetId: 'background:uploaded:ashura-dome',
       autoResize: false,
       panelBackgroundColor: '#223344',
       panelBackgroundOpacity: 42,

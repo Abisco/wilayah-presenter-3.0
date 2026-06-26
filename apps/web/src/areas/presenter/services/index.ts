@@ -74,6 +74,16 @@ export {
   resolvePresenterDisplayTemplate,
 } from './presenter-display-template'
 export {
+  createBrowserPresenterBackgroundAssetCatalogRepository,
+  getPresenterBackgroundAssetOptions,
+  getSelectedPresenterBackgroundAsset,
+} from './presenter-background-assets'
+export type {
+  PresenterBackgroundAssetCatalogRepository,
+  PresenterBackgroundAssetCatalogSetupResult,
+  PresenterBackgroundAssetOption,
+} from './presenter-background-assets'
+export {
   createBrowserCloudCorpusLibrary,
   createBrowserCloudCorpusRepository,
   createSupabaseCorpusRepository,

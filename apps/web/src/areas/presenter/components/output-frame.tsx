@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties } from 'react'
 import {
   builtInBackgroundAssets,
   builtInThemePresets,
+  type BackgroundAsset,
   type OutputLookKind,
   type ResolvedDisplayTemplate,
   type TextStyle,
@@ -19,6 +20,7 @@ export interface OutputFrameProps {
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  backgroundAsset?: BackgroundAsset | null | undefined
   template?: ResolvedDisplayTemplate | undefined
 }
 
@@ -51,13 +53,14 @@ export function OutputFrame({
   display,
   busyBackground = false,
   className,
+  backgroundAsset,
   template,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
   const textFit = getBoundedTextFit(frame, display)
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
-  const themeStyles = createThemeStyles(theme, display)
+  const themeStyles = createThemeStyles(theme, display, backgroundAsset ?? null)
 
   return (
     <section
@@ -340,13 +343,14 @@ function getTemplateTheme(template: ResolvedDisplayTemplate | undefined) {
 function createThemeStyles(
   theme: (typeof builtInThemePresets)[number] | null,
   display: PresenterDisplaySettings,
+  selectedBackgroundAsset: BackgroundAsset | null,
 ): {
   background: CSSProperties
   panel: CSSProperties
 } | null {
   const panelOverride = createPanelBackgroundOverride(display)
 
-  if (!theme && Object.keys(panelOverride).length === 0) {
+  if (!theme && !selectedBackgroundAsset && Object.keys(panelOverride).length === 0) {
     return null
   }
 
@@ -355,16 +359,13 @@ function createThemeStyles(
         (candidate) => candidate.id === theme.background.assetId,
       )
     : null
-  const backgroundImage =
-    theme?.background.style === 'image' && asset
-      ? `${theme.background.cssValue}, url("${asset.src}")`
-      : theme?.background.style === 'gradient'
-        ? theme.background.cssValue
-        : undefined
+  const backgroundImage = selectedBackgroundAsset
+    ? createSelectedBackgroundImage(selectedBackgroundAsset)
+    : createThemeBackgroundImage(theme, asset ?? null)
 
   return {
     background: {
-      ...(theme ? { backgroundColor: theme.palette.background } : {}),
+      backgroundColor: theme?.palette.background ?? '#000000',
       ...(backgroundImage
         ? {
             backgroundImage,
@@ -378,6 +379,53 @@ function createThemeStyles(
       ...panelOverride,
     },
   }
+}
+
+function createThemeBackgroundImage(
+  theme: (typeof builtInThemePresets)[number] | null,
+  asset: (typeof builtInBackgroundAssets)[number] | null,
+): string | undefined {
+  if (!theme) {
+    return undefined
+  }
+
+  if (theme.background.style === 'image' && asset) {
+    return `${theme.background.cssValue}, url("${asset.src}")`
+  }
+
+  if (theme.background.style === 'gradient') {
+    return theme.background.cssValue
+  }
+
+  return undefined
+}
+
+function createSelectedBackgroundImage(asset: BackgroundAsset): string {
+  return `${createBackgroundAssetOverlay(asset)}, url("${asset.src}")`
+}
+
+function createBackgroundAssetOverlay(asset: BackgroundAsset): string {
+  const opacity = clampOverlayOpacity(
+    asset.readability?.recommendedOverlayOpacity ?? 0.48,
+  )
+
+  switch (asset.recommendedOverlay) {
+    case 'light':
+      return `linear-gradient(rgba(255,255,255,${opacity}), rgba(255,255,255,${opacity}))`
+    case 'gradient':
+      return `linear-gradient(135deg, rgba(0,0,0,${opacity}), rgba(17,24,39,${Math.max(opacity - 0.12, 0)}))`
+    case 'solid-panel':
+    case 'dark':
+      return `linear-gradient(rgba(0,0,0,${opacity}), rgba(0,0,0,${opacity}))`
+  }
+}
+
+function clampOverlayOpacity(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0.48
+  }
+
+  return Math.min(Math.max(value, 0), 1)
 }
 
 function getDisplayLayerColorOverride(
