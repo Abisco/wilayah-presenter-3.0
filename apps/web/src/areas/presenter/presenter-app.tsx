@@ -1659,7 +1659,6 @@ function PresenterPreviewStrip({
       startY: event.clientY,
       suppressClick: false,
     }
-    event.currentTarget.setPointerCapture(event.pointerId)
   }
 
   function handleStripPointerMove(event: ReactPointerEvent<HTMLDivElement>): void {
@@ -1679,6 +1678,10 @@ function PresenterPreviewStrip({
 
       dragState.isDragging = true
       dragState.suppressClick = true
+
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }
     }
 
     event.currentTarget.scrollLeft = dragState.startScrollLeft - deltaX
