@@ -127,6 +127,13 @@ export function CustomContentPanel({
       ...value,
       kind: 'announcement',
       mode,
+      ...(mode === 'manual_timer'
+        ? {
+            primaryText: '',
+            translationText: '',
+            transliterationText: '',
+          }
+        : {}),
       preferredOutputLook: 'alert-banner',
       ...(mode === 'manual_timer' && !value.timer
         ? { timer: emptyManualTimerDraft }
