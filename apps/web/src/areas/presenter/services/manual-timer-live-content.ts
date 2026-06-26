@@ -1,0 +1,69 @@
+import {
+  activateManualCountdownTimer,
+  isActiveManualCountdownTimer,
+} from '@wilayah/domain'
+import type { ContentItem, RenderBlock } from '@wilayah/domain'
+
+export const countdownCompleteLabel = 'Starting Soon'
+
+export function createLiveContentSnapshot(
+  content: ContentItem,
+  input: { now?: Date } = {},
+): ContentItem {
+  const timer = content.kind === 'announcement' ? content.announcementTimer : undefined
+
+  if (!timer || isActiveManualCountdownTimer(timer)) {
+    return content
+  }
+
+  const now = input.now ?? new Date()
+  const startedAt = now.toISOString()
+  const endsAt = new Date(now.getTime() + timer.durationSeconds * 1000).toISOString()
+
+  return {
+    ...content,
+    announcementTimer: activateManualCountdownTimer(timer, {
+      startedAt,
+      endsAt,
+    }),
+  }
+}
+
+export function getCountdownTimerDisplay(
+  timer: Extract<RenderBlock, { type: 'countdownTimer' }>,
+  now: Date,
+): string {
+  const remainingSeconds = getRemainingCountdownSeconds(timer.endsAt, now)
+
+  if (remainingSeconds <= 0) {
+    return countdownCompleteLabel
+  }
+
+  return formatRemainingSeconds(remainingSeconds)
+}
+
+export function getRemainingCountdownSeconds(endsAt: string, now: Date): number {
+  const endTime = Date.parse(endsAt)
+
+  if (!Number.isFinite(endTime)) {
+    return 0
+  }
+
+  return Math.max(0, Math.ceil((endTime - now.getTime()) / 1000))
+}
+
+function formatRemainingSeconds(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+
+  if (hours > 0) {
+    return `${hours}:${padClockPart(minutes)}:${padClockPart(seconds)}`
+  }
+
+  return `${minutes}:${padClockPart(seconds)}`
+}
+
+function padClockPart(value: number): string {
+  return value.toString().padStart(2, '0')
+}

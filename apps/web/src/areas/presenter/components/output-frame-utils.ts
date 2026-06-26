@@ -15,6 +15,7 @@ export type BoundedTextFit = Record<TextFitLayer, number>
 
 export interface VisibleOutputLines {
   announcements: readonly Extract<RenderBlock, { type: 'announcementText' }>[]
+  countdowns: readonly Extract<RenderBlock, { type: 'countdownTimer' }>[]
   arabic: readonly Extract<RenderBlock, { type: 'arabicLine' }>[]
   primary: readonly Extract<RenderBlock, { type: 'primaryLine' }>[]
   translations: readonly Extract<RenderBlock, { type: 'translationLine' }>[]
@@ -193,6 +194,10 @@ export function getVisibleLines(
       (block): block is Extract<RenderBlock, { type: 'announcementText' }> =>
         block.type === 'announcementText',
     ),
+    countdowns: blocks.filter(
+      (block): block is Extract<RenderBlock, { type: 'countdownTimer' }> =>
+        block.type === 'countdownTimer',
+    ),
     arabic: display.showArabic
       ? blocks.filter(
           (block): block is Extract<RenderBlock, { type: 'arabicLine' }> =>
@@ -304,6 +309,11 @@ export function getBoundedTextFit(
 function getVisibleTextDensity(lines: VisibleOutputLines): number {
   const textDensity =
     lines.announcements.reduce((total, line) => total + line.text.length * 1.05, 0) +
+    lines.countdowns.reduce(
+      (total, line) =>
+        total + line.label.length * 1.05 + (line.supportingText?.length ?? 0) * 0.9 + 24,
+      0,
+    ) +
     lines.arabic.reduce((total, line) => total + line.text.length * 1.18, 0) +
     lines.primary.reduce((total, line) => total + line.text.length, 0) +
     lines.translations.reduce((total, line) => total + line.text.length, 0) +
@@ -316,6 +326,7 @@ function getVisibleTextDensity(lines: VisibleOutputLines): number {
     )
   const lineCount =
     lines.announcements.length +
+    lines.countdowns.length +
     lines.arabic.length +
     lines.primary.length +
     lines.translations.length +

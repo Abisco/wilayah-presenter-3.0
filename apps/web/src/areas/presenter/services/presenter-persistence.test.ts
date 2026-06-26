@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  activateManualCountdownTimer,
+  createManualCountdownTimerSpec,
+} from '@wilayah/domain'
+import type { ContentItem } from '@wilayah/domain'
+
+import {
   addQueueEntry,
   createPresenterSessionState,
   parsePresenterSessionState,
@@ -131,4 +137,65 @@ describe('presenter session persistence', () => {
     expect(state.display.templateFamilyId).toBe('template-family:ziyarat-ashura-karbala')
     expect(state.display.backgroundAssetId).toBe('background:uploaded:ashura-dome')
   })
+
+  it('saves and restores the active timer content snapshot', () => {
+    const storage = createMemoryStorage()
+    const activeContentSnapshot = createActiveTimerAnnouncement()
+    const state = createPresenterSessionState({
+      selectedContentId: activeContentSnapshot.id,
+      activeContentSnapshot,
+    })
+
+    savePresenterSessionState(storage, state)
+
+    expect(JSON.parse(storage.getItem(presenterSessionStorageKey) ?? '{}')).toMatchObject(
+      {
+        version: 4,
+        state: {
+          activeContentSnapshot: {
+            id: 'announcement:maghrib-timer',
+            announcementTimer: {
+              startedAt: '2026-06-26T18:00:00.000Z',
+              endsAt: '2026-06-26T18:31:00.000Z',
+            },
+          },
+        },
+      },
+    )
+    expect(restorePresenterSessionState(storage).activeContentSnapshot).toMatchObject({
+      id: 'announcement:maghrib-timer',
+      announcementTimer: {
+        startedAt: '2026-06-26T18:00:00.000Z',
+        endsAt: '2026-06-26T18:31:00.000Z',
+      },
+    })
+  })
 })
+
+function createActiveTimerAnnouncement(): ContentItem {
+  return {
+    id: 'announcement:maghrib-timer',
+    kind: 'announcement',
+    title: 'Maghrib timer',
+    segments: [],
+    source: {
+      sourceKind: 'manual',
+      label: 'Manual local entry',
+    },
+    tags: [],
+    moderationState: 'private',
+    createdAt: '2026-06-26T17:59:00.000Z',
+    updatedAt: '2026-06-26T17:59:00.000Z',
+    announcementTimer: activateManualCountdownTimer(
+      createManualCountdownTimerSpec({
+        label: 'Maghrib in:',
+        durationSeconds: 31 * 60,
+        language: 'en',
+      }),
+      {
+        startedAt: '2026-06-26T18:00:00.000Z',
+        endsAt: '2026-06-26T18:31:00.000Z',
+      },
+    ),
+  }
+}

@@ -29,8 +29,9 @@ provider-generated text going live.
 
 - R1. The Announcements tool supports a timer announcement mode with custom
   label text, custom duration, and optional supporting text.
-- R2. Duration entry is manual and finite, with validation for empty, zero,
-  negative, malformed, or unreasonably long durations.
+- R2. Duration entry is manual, finite, and operator-facing as hours plus
+  minutes, with validation for empty, zero, negative, malformed, or
+  unreasonably long durations.
 - R3. Saved timer drafts and quick starts store the manual label, duration, and
   supporting text, not an active countdown end time.
 
@@ -39,7 +40,7 @@ provider-generated text going live.
 - R4. A timer starts when the operator presents it, including when a queued
   timer becomes the selected playlist item.
 - R5. The live output and operator preview count down in real time from a stable
-  `endsAt` value and clamp at `00:00`.
+  `endsAt` value and show `Starting Soon` when the timer reaches zero.
 - R6. Timer output works in `alert-banner`, `lower-third`, `lower-third-left`,
   and `full` looks without clipping or overlapping the label, digits, or
   supporting text.
@@ -159,7 +160,7 @@ not from their join time.
 - location, calendar, or masjid settings integration
 - absolute target-time timers
 - recurring timers or scheduled automatic presentation
-- custom zero-state/end-message behavior beyond clamping at `00:00`
+- custom zero-state/end-message text beyond the fixed `Starting Soon` state
 - remote follow-room clock synchronization
 - building the follow-room UI or realtime transport in this phase
 - OBS, ATEM, or livestream switching integration
@@ -174,21 +175,22 @@ not from their join time.
 
 - Confirm before implementation if the default maximum timer duration should be
   something other than 12 hours.
-- Confirm before implementation if the timer should support hours in the first
-  UI, or only `MM:SS` with longer durations typed as total minutes.
+- Timer authoring uses hours and minutes only; the output still renders seconds
+  while counting down.
 - Apply the Supabase migration in linked development environments before
   validating cloud-saved timer drafts.
 
 ## Success Criteria
 
-- An operator can create and present `Maghrib in:` with a `31:44` countdown in
+- An operator can create and present `Maghrib in:` with a `31:00` countdown in
   under 30 seconds.
 - A queued timer starts when it becomes live, not when it is added to the
   playlist.
 - A saved timer quick start can be reused without carrying an old end time.
 - The active timer payload includes enough timing metadata for a future
   late-joining follower to calculate the same remaining countdown.
-- The output and preview countdown once per second and clamp at `00:00`.
+- The output and preview countdown once per second and switch to `Starting Soon`
+  at zero.
 - Existing static announcement and custom text tests still pass.
 - UI screenshots cover desktop operator, narrow/mobile operator, alert-banner
   output, lower-third output over a busy background, and the zero-time state.
@@ -301,8 +303,8 @@ Files likely touched:
 - `apps/web/src/areas/presenter/presenter-app.tsx`
 
 Approach: add a text/timer mode inside the existing Announcements surface, keep
-static text as the default, and use simple labeled controls for duration and
-supporting text. Timer controls should be visible only when timer mode is
+static text as the default, and use simple hours/minutes controls for duration
+plus supporting text. Timer controls should be visible only when timer mode is
 selected.
 
 Tests:
@@ -357,7 +359,7 @@ Tests:
   same remaining time
 - remaining time formats as `MM:SS` below one hour and `H:MM:SS` at one hour or
   more
-- expired timers render `00:00`
+- expired timers render `Starting Soon`
 - long label and supporting text trigger bounded text fit rather than clipping
 
 Validation: focused state, persistence, output-frame, and output-route tests.
@@ -438,7 +440,7 @@ Unit:
 - presenter frame builder timer render block
 - custom-content draft validation, migration, and persistence
 - presenter state timer activation
-- output countdown formatting and zero clamp
+- output countdown formatting and `Starting Soon` zero state
 
 Integration:
 
@@ -496,13 +498,12 @@ nullable timer columns can remain unused until the feature is re-enabled.
 
 ## Review Questions
 
-1. Should the first implementation support `H:MM:SS`, or should the UI only show
-   minutes and seconds?
-   Recommendation: support both. Display `MM:SS` below one hour and `H:MM:SS`
-   once the duration reaches one hour.
+1. Should the first implementation include seconds in authoring?
+   Decision: no. Authoring uses hours and minutes only; output still shows
+   seconds while the countdown is running.
 2. Is a 12-hour maximum duration acceptable for manual timers?
    Recommendation: yes. It prevents accidental day-long countdowns without
    blocking normal program and prayer-adjacent use.
 3. Should zero-time show custom end text in this phase?
-   Recommendation: no. Clamp at `00:00` and defer custom end text until someone
-   asks for it during real use.
+   Decision: no custom text yet. Use the fixed `Starting Soon` state when the
+   timer reaches zero.

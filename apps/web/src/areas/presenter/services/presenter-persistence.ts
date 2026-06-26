@@ -4,6 +4,7 @@ import {
   isContentKind,
   isOutputLookKind,
 } from './presenter-state'
+import type { ContentItem } from '@wilayah/domain'
 import type {
   PresenterDisplaySettings,
   PresenterMode,
@@ -15,7 +16,7 @@ import type { KeyValueStorage } from '../../../lib/browser-storage'
 export const presenterSessionStorageKey = 'wilayah-presenter:v3:presenter-session'
 
 interface PersistedPresenterSession {
-  version: 3
+  version: 4
   state: PresenterSessionState
 }
 
@@ -24,7 +25,7 @@ export function savePresenterSessionState(
   state: PresenterSessionState,
 ): void {
   const persisted: PersistedPresenterSession = {
-    version: 3,
+    version: 4,
     state,
   }
 
@@ -55,7 +56,10 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
   if (
     !isRecord(value) ||
     !isRecord(value.state) ||
-    (value.version !== 1 && value.version !== 2 && value.version !== 3)
+    (value.version !== 1 &&
+      value.version !== 2 &&
+      value.version !== 3 &&
+      value.version !== 4)
   ) {
     return createPresenterSessionState()
   }
@@ -76,6 +80,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     readString(value.state.browseContentId) ??
     readString(value.state.quranBrowseContentId) ??
     undefined
+  const activeContentSnapshot = parseContentItem(value.state.activeContentSnapshot)
 
   return createPresenterSessionState({
     queue,
@@ -84,6 +89,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     display,
     ...(selectedContentId ? { selectedContentId } : {}),
     ...(browseContentId ? { browseContentId } : {}),
+    ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
   })
 }
 
@@ -108,6 +114,7 @@ function parseQueue(value: unknown): readonly PresenterQueueEntry[] {
 
     const outputLookOverride = readString(entry.outputLookOverride)
     const sourceLabel = readString(entry.sourceLabel)
+    const contentSnapshot = parseContentItem(entry.contentSnapshot)
 
     return [
       {
@@ -115,6 +122,7 @@ function parseQueue(value: unknown): readonly PresenterQueueEntry[] {
         contentId,
         contentKind,
         title,
+        ...(contentSnapshot?.id === contentId ? { contentSnapshot } : {}),
         ...(sourceLabel ? { sourceLabel } : {}),
         ...(outputLookOverride && isOutputLookKind(outputLookOverride)
           ? { outputLookOverride }
@@ -177,6 +185,27 @@ function parseMode(value: unknown): PresenterMode | undefined {
   }
 
   return value === 'playlist' ? value : undefined
+}
+
+function parseContentItem(value: unknown): ContentItem | undefined {
+  if (
+    !isRecord(value) ||
+    !readString(value.id) ||
+    !readString(value.title) ||
+    !readString(value.kind) ||
+    !isContentKind(readString(value.kind) ?? '') ||
+    !Array.isArray(value.segments) ||
+    !isRecord(value.source) ||
+    !readString(value.source.label) ||
+    !Array.isArray(value.tags) ||
+    !readString(value.moderationState) ||
+    !readString(value.createdAt) ||
+    !readString(value.updatedAt)
+  ) {
+    return undefined
+  }
+
+  return value as unknown as ContentItem
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
