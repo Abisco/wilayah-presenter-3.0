@@ -13,10 +13,13 @@ export type {
   CustomContentDraftFactoryOptions,
   CustomContentDraftFieldErrors,
   CustomContentDraftInput,
+  CustomContentDraftMode,
   CustomContentDraftValidationResult,
   CustomContentKind,
   CustomContentLibrary,
   CustomContentLibrarySaveOptions,
+  CustomContentManualTimerDraft,
+  ValidatedCustomContentDraftInput,
 } from './custom-content-library'
 export {
   CustomContentTemplateValidationError,

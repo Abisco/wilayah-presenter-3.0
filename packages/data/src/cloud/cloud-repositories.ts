@@ -57,8 +57,17 @@ export type CloudAnnouncementKind = Extract<
   'announcement' | 'custom_text' | 'lecture_note'
 >
 
+export type CloudAnnouncementContentMode = 'static_text' | 'manual_timer'
+
+export interface CloudAnnouncementManualTimerDraft {
+  label: string
+  durationSeconds: number
+  supportingText: string
+}
+
 export interface CloudAnnouncementRecord extends UserOwnedCloudRecord {
   kind: CloudAnnouncementKind
+  contentMode: CloudAnnouncementContentMode
   title: string
   primaryText: string
   primaryLanguage: string
@@ -67,6 +76,7 @@ export interface CloudAnnouncementRecord extends UserOwnedCloudRecord {
   transliterationText: string
   transliterationLanguage: string
   preferredOutputLook: OutputLookKind
+  timer?: CloudAnnouncementManualTimerDraft
 }
 
 export type CloudRecitationKind = Extract<

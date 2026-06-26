@@ -6,7 +6,7 @@ import {
 import type { CustomContentDraftInput } from './custom-content-library'
 
 export interface CustomContentTemplate {
-  schemaVersion: 1
+  schemaVersion: 2
   id: string
   title: string
   input: CustomContentDraftInput
@@ -109,7 +109,7 @@ export function createCustomContentTemplate(
   const nowIso = now.toISOString()
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: options.id ?? createCustomContentTemplateId(now),
     title,
     input: cloneCustomContentTemplateInput(validation.input),
@@ -123,6 +123,7 @@ export function cloneCustomContentTemplateInput(
 ): CustomContentDraftInput {
   return {
     ...input,
+    ...(input.timer ? { timer: { ...input.timer } } : {}),
   }
 }
 
@@ -186,7 +187,11 @@ export function readLocalCustomContentTemplates(
       return []
     }
 
-    return parsedValue.flatMap((item) => (isCustomContentTemplate(item) ? [item] : []))
+    return parsedValue.flatMap((item) => {
+      const template = readStoredCustomContentTemplate(item)
+
+      return template ? [template] : []
+    })
   } catch {
     return []
   }
@@ -216,11 +221,17 @@ function createBuiltInTemplate(
   title: string,
   input: CustomContentDraftInput,
 ): CustomContentTemplate {
+  const validation = validateCustomContentDraftInput(input)
+
+  if (!validation.ok) {
+    throw new CustomContentValidationError(validation.fieldErrors)
+  }
+
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id,
     title,
-    input: cloneCustomContentTemplateInput(input),
+    input: cloneCustomContentTemplateInput(validation.input),
     builtIn: true,
     createdAt: '2026-06-21T00:00:00.000Z',
     updatedAt: '2026-06-21T00:00:00.000Z',
@@ -234,24 +245,36 @@ function createCustomContentTemplateId(now: Date): string {
   return `template:${timestamp}:${random}`
 }
 
-function isCustomContentTemplate(value: unknown): value is CustomContentTemplate {
-  if (!isRecord(value) || value.schemaVersion !== 1) {
-    return false
-  }
-
+function readStoredCustomContentTemplate(value: unknown): CustomContentTemplate | null {
   if (
+    !isRecord(value) ||
+    (value.schemaVersion !== 1 && value.schemaVersion !== 2) ||
     typeof value.id !== 'string' ||
     typeof value.title !== 'string' ||
     typeof value.createdAt !== 'string' ||
     typeof value.updatedAt !== 'string' ||
     !isRecord(value.input)
   ) {
-    return false
+    return null
   }
 
-  return validateCustomContentDraftInput(
+  const validation = validateCustomContentDraftInput(
     value.input as unknown as CustomContentDraftInput,
-  ).ok
+  )
+
+  if (!validation.ok) {
+    return null
+  }
+
+  return {
+    schemaVersion: 2,
+    id: value.id,
+    title: value.title,
+    input: cloneCustomContentTemplateInput(validation.input),
+    ...(value.builtIn === true ? { builtIn: true } : {}),
+    createdAt: value.createdAt,
+    updatedAt: value.updatedAt,
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

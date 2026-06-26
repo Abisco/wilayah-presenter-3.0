@@ -32,6 +32,7 @@ export interface SavedAnnouncementDatabaseRow {
   id: string
   user_id: string
   kind: string
+  content_mode?: string | null
   title: string
   primary_text: string
   primary_language: string
@@ -40,6 +41,9 @@ export interface SavedAnnouncementDatabaseRow {
   transliteration_text: string
   transliteration_language: string
   preferred_output_look: string
+  timer_duration_seconds?: number | null
+  timer_label?: string | null
+  timer_supporting_text?: string | null
   created_at: string
   updated_at: string
 }
@@ -48,6 +52,7 @@ export interface SavedAnnouncementUpsertRow {
   id: string
   user_id: string
   kind: string
+  content_mode: string
   title: string
   primary_text: string
   primary_language: string
@@ -56,6 +61,9 @@ export interface SavedAnnouncementUpsertRow {
   transliteration_text: string
   transliteration_language: string
   preferred_output_look: string
+  timer_duration_seconds: number | null
+  timer_label: string | null
+  timer_supporting_text: string
   created_at: string
   updated_at: string
 }
@@ -102,6 +110,7 @@ const savedAnnouncementColumns = [
   'id',
   'user_id',
   'kind',
+  'content_mode',
   'title',
   'primary_text',
   'primary_language',
@@ -110,6 +119,9 @@ const savedAnnouncementColumns = [
   'transliteration_text',
   'transliteration_language',
   'preferred_output_look',
+  'timer_duration_seconds',
+  'timer_label',
+  'timer_supporting_text',
   'created_at',
   'updated_at',
 ].join(', ')
@@ -190,19 +202,32 @@ export function mapCloudCustomContentConfigResult(
 export function savedAnnouncementRowToCustomContentDraft(
   row: SavedAnnouncementDatabaseRow,
 ): CustomContentDraft {
+  const mode = row.content_mode === 'manual_timer' ? 'manual_timer' : 'static_text'
+  const isManualTimer = mode === 'manual_timer'
+
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: row.id,
     kind: row.kind as CustomContentKind,
+    mode,
     title: row.title,
-    primaryText: row.primary_text,
+    primaryText: isManualTimer ? '' : row.primary_text,
     primaryLanguage: row.primary_language,
-    translationText: row.translation_text,
+    translationText: isManualTimer ? '' : row.translation_text,
     translationLanguage: row.translation_language,
-    transliterationText: row.transliteration_text,
+    transliterationText: isManualTimer ? '' : row.transliteration_text,
     transliterationLanguage: row.transliteration_language,
     preferredOutputLook:
       row.preferred_output_look as CustomContentDraftInput['preferredOutputLook'],
+    ...(mode === 'manual_timer'
+      ? {
+          timer: {
+            label: row.timer_label ?? '',
+            durationSeconds: row.timer_duration_seconds ?? 0,
+            supportingText: row.timer_supporting_text ?? '',
+          },
+        }
+      : {}),
     sync: {
       status: 'synced',
       syncedAt: row.updated_at,
@@ -215,10 +240,13 @@ export function savedAnnouncementRowToCustomContentDraft(
 export function customContentDraftToSavedAnnouncementRow(
   input: CloudCustomContentSaveInput,
 ): SavedAnnouncementUpsertRow {
+  const timer = input.draft.mode === 'manual_timer' ? input.draft.timer : undefined
+
   return {
     id: input.draft.id,
     user_id: input.userId,
     kind: input.draft.kind,
+    content_mode: input.draft.mode,
     title: input.draft.title,
     primary_text: input.draft.primaryText,
     primary_language: input.draft.primaryLanguage,
@@ -227,6 +255,9 @@ export function customContentDraftToSavedAnnouncementRow(
     transliteration_text: input.draft.transliterationText,
     transliteration_language: input.draft.transliterationLanguage,
     preferred_output_look: input.draft.preferredOutputLook,
+    timer_duration_seconds: timer?.durationSeconds ?? null,
+    timer_label: timer?.label ?? null,
+    timer_supporting_text: timer?.supportingText ?? '',
     created_at: input.draft.createdAt,
     updated_at: input.draft.updatedAt,
   }

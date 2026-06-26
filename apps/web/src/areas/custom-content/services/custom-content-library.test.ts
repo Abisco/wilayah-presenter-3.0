@@ -83,6 +83,77 @@ describe('custom content library', () => {
     expect(item.segments[0]?.direction).toBe('rtl')
   })
 
+  it('creates reusable manual timer announcement specs', () => {
+    const draft = createCustomContentDraft(
+      {
+        ...announcementInput,
+        mode: 'manual_timer',
+        title: '',
+        primaryText: 'Hidden text from a previous static announcement',
+        translationText: 'Hidden translation',
+        transliterationText: 'Hidden transliteration',
+        timer: {
+          label: 'Maghrib in:',
+          durationSeconds: 31 * 60 + 44,
+          supportingText: 'Please prepare for salah.',
+        },
+      },
+      {
+        id: 'announcement:maghrib-timer',
+        now: new Date('2026-06-21T10:00:00.000Z'),
+      },
+    )
+    const item = createContentItemFromCustomDraft(draft)
+
+    expect(draft).toMatchObject({
+      schemaVersion: 2,
+      mode: 'manual_timer',
+      title: 'Maghrib in:',
+      primaryText: '',
+      translationText: '',
+      transliterationText: '',
+      timer: {
+        label: 'Maghrib in:',
+        durationSeconds: 1904,
+        supportingText: 'Please prepare for salah.',
+      },
+    })
+    expect(item.segments).toEqual([])
+    expect(item.announcementTimer).toMatchObject({
+      type: 'manual_countdown',
+      label: 'Maghrib in:',
+      durationSeconds: 1904,
+      language: 'en',
+      direction: 'ltr',
+      supportingText: 'Please prepare for salah.',
+    })
+  })
+
+  it('does not validate hidden static text fields while timer mode is active', () => {
+    const validation = validateCustomContentDraftInput({
+      ...announcementInput,
+      mode: 'manual_timer',
+      primaryText: 'x'.repeat(8_001),
+      translationText: 'x'.repeat(8_001),
+      transliterationText: 'x'.repeat(8_001),
+      timer: {
+        label: 'Iqama in:',
+        durationSeconds: 5 * 60,
+        supportingText: '',
+      },
+    })
+
+    expect(validation).toMatchObject({
+      ok: true,
+      input: {
+        mode: 'manual_timer',
+        primaryText: '',
+        translationText: '',
+        transliterationText: '',
+      },
+    })
+  })
+
   it('validates required text and bounded fields', () => {
     expect(
       validateCustomContentDraftInput({
@@ -97,6 +168,99 @@ describe('custom content library', () => {
         primaryText: 'Add text to present.',
       },
     })
+  })
+
+  it('validates manual timer label and duration before saving', () => {
+    expect(
+      validateCustomContentDraftInput({
+        ...announcementInput,
+        mode: 'manual_timer',
+        title: 'Break timer',
+        primaryText: '',
+        timer: {
+          label: '',
+          durationSeconds: 0,
+          supportingText: '',
+        },
+      }),
+    ).toEqual({
+      ok: false,
+      fieldErrors: {
+        timerDurationSeconds: 'Set a duration greater than zero.',
+        timerLabel: 'Add timer label text.',
+      },
+    })
+  })
+
+  it('restores legacy static draft JSON as schema 2 static text', () => {
+    const storage = createMemoryStorage({
+      [customContentLibraryStorageKey]: JSON.stringify([
+        {
+          id: 'announcement:legacy',
+          schemaVersion: 1,
+          kind: 'announcement',
+          title: 'Legacy notice',
+          primaryText: 'Please move forward.',
+          primaryLanguage: 'en',
+          translationText: '',
+          translationLanguage: 'en',
+          transliterationText: '',
+          transliterationLanguage: 'en',
+          preferredOutputLook: 'lower-third',
+          createdAt: '2026-06-21T10:00:00.000Z',
+          updatedAt: '2026-06-21T10:00:00.000Z',
+        },
+      ]),
+    })
+
+    expect(readLocalCustomContentDrafts(storage)).toMatchObject([
+      {
+        id: 'announcement:legacy',
+        schemaVersion: 2,
+        mode: 'static_text',
+        primaryText: 'Please move forward.',
+      },
+    ])
+  })
+
+  it('restores stored timer draft JSON with reusable timer fields', () => {
+    const storage = createMemoryStorage({
+      [customContentLibraryStorageKey]: JSON.stringify([
+        {
+          id: 'announcement:timer',
+          schemaVersion: 2,
+          kind: 'announcement',
+          mode: 'manual_timer',
+          title: 'Program resumes',
+          primaryText: '',
+          primaryLanguage: 'en',
+          translationText: '',
+          translationLanguage: 'en',
+          transliterationText: '',
+          transliterationLanguage: 'en',
+          preferredOutputLook: 'alert-banner',
+          timer: {
+            label: 'Program resumes in:',
+            durationSeconds: 600,
+            supportingText: 'Please return to the hall.',
+          },
+          createdAt: '2026-06-21T10:00:00.000Z',
+          updatedAt: '2026-06-21T10:01:00.000Z',
+        },
+      ]),
+    })
+
+    expect(readLocalCustomContentDrafts(storage)).toMatchObject([
+      {
+        id: 'announcement:timer',
+        mode: 'manual_timer',
+        timer: {
+          label: 'Program resumes in:',
+          durationSeconds: 600,
+          supportingText: 'Please return to the hall.',
+        },
+      },
+    ])
   })
 
   it('stores local drafts in newest-first order and ignores malformed records', () => {
