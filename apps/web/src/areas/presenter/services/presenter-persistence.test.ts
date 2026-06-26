@@ -27,6 +27,7 @@ describe('presenter session persistence', () => {
         display: {
           outputLook: 'full',
           templateFamilyId: 'template-family:quran-calm',
+          backgroundAssetId: 'background:uploaded:ashura-dome',
           autoResize: false,
           arabicFontSize: 52,
           translationFontSize: 28,
@@ -87,6 +88,7 @@ describe('presenter session persistence', () => {
     expect(state.activeIndex).toBe(0)
     expect(state.display.outputLook).toBe('lower-third')
     expect(state.display.templateFamilyId).toBeNull()
+    expect(state.display.backgroundAssetId).toBeNull()
     expect(state.display.arabicFontSize).toBe(46)
     expect(state.display.panelBackgroundColor).toBeNull()
     expect(state.display.panelBackgroundOpacity).toBe(100)
@@ -121,10 +123,12 @@ describe('presenter session persistence', () => {
         queue: [],
         display: {
           templateFamilyId: 'template-family:ziyarat-ashura-karbala',
+          backgroundAssetId: 'background:uploaded:ashura-dome',
         },
       },
     })
 
     expect(state.display.templateFamilyId).toBe('template-family:ziyarat-ashura-karbala')
+    expect(state.display.backgroundAssetId).toBe('background:uploaded:ashura-dome')
   })
 })

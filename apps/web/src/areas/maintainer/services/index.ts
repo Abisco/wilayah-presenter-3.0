@@ -16,6 +16,38 @@ export {
 } from './supabase-background-asset-repository'
 export type { BackgroundAssetSetupResult } from './supabase-background-asset-repository'
 export {
+  backgroundImageEditVariants,
+  backgroundImageOutputTargets,
+  createBackgroundImageDrawPlan,
+  createDefaultBackgroundImageEditRecipe,
+  moveBackgroundImageFocalPoint,
+  normalizeBackgroundImageEditRecipe,
+} from './background-image-editor'
+export type {
+  BackgroundImageDrawPlan,
+  BackgroundImageEditRecipe,
+  BackgroundImageEditVariant,
+  BackgroundImageFocalPoint,
+  BackgroundImageOutputMime,
+  BackgroundImageOutputTarget,
+  BackgroundImageSourceSize,
+} from './background-image-editor'
+export {
+  backgroundImageMimeToExtension,
+  createBrowserBackgroundAssetUploadRepository,
+  createBackgroundAssetObjectKey,
+  createBackgroundAssetPublicUrl,
+  createExportOnlyBackgroundAssetUploadRepository,
+  createUploadedBackgroundAssetVariant,
+} from './background-asset-upload-repository'
+export type {
+  BackgroundAssetUploadInput,
+  BackgroundAssetUploadRepository,
+  BackgroundAssetUploadResult,
+  ProcessedBackgroundAssetVariant,
+  UploadedBackgroundAssetVariant,
+} from './background-asset-upload-repository'
+export {
   backgroundAssetRuleTargetTypeOptions,
   createBackgroundAssetRuleAuditEvent,
   createBackgroundAssetRuleRecordFromForm,

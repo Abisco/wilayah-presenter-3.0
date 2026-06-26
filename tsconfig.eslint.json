@@ -10,6 +10,7 @@
   "include": [
     "apps/**/*.ts",
     "apps/**/*.tsx",
+    "functions/**/*.ts",
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "*.config.ts",

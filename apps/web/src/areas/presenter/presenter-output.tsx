@@ -6,11 +6,15 @@ import { useLocalCustomContentLibrary } from '../custom-content'
 import { useLocalDeckLibrary } from '../deck-builder'
 import { OutputFrame } from './components'
 import {
+  useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
   usePresenterSession,
 } from './hooks'
-import { resolvePresenterDisplayTemplate } from './services'
+import {
+  getSelectedPresenterBackgroundAsset,
+  resolvePresenterDisplayTemplate,
+} from './services'
 
 export function PresenterOutput() {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
@@ -28,6 +32,7 @@ export function PresenterOutput() {
     [customContentLibrary.items, deckLibrary.items, phaseOneContentLibrary],
   )
   const presenter = usePresenterSession(contentLibrary)
+  const backgroundAssetCatalog = useBackgroundAssetCatalog()
   usePresenterHotkeys(presenter)
   const activeContent = presenter.activeContent
 
@@ -51,6 +56,11 @@ export function PresenterOutput() {
     outputLook: presenter.state.display.outputLook,
     templateFamilyId: presenter.state.display.templateFamilyId,
   })
+  const selectedBackgroundAsset = getSelectedPresenterBackgroundAsset({
+    assetId: presenter.state.display.backgroundAssetId,
+    catalog: backgroundAssetCatalog.catalog,
+    outputLook: presenter.state.display.outputLook,
+  })
 
   return (
     <main className="h-svh overflow-hidden bg-transparent">
@@ -59,6 +69,7 @@ export function PresenterOutput() {
         frame={frame}
         display={presenter.state.display}
         busyBackground
+        backgroundAsset={selectedBackgroundAsset}
         template={template}
       />
     </main>

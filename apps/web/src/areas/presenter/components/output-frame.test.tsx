@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
-import { createTextSegment, type ContentItem } from '@wilayah/domain'
+import { createTextSegment, type BackgroundAsset, type ContentItem } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import {
@@ -94,6 +94,47 @@ describe('OutputFrame', () => {
     expect(html).toContain('data-template-source="source_default"')
     expect(html).toContain('/backgrounds/examples/quran-geometric.svg')
     expect(html).toContain('color:#f6e7bc')
+  })
+
+  it('uses a selected approved background asset over the resolved template image', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'lower-third',
+    })
+    const backgroundAsset: BackgroundAsset = {
+      id: 'background:uploaded:ashura-dome',
+      title: 'Ashura Dome',
+      kind: 'image',
+      storage: 'admin-upload',
+      src: '/background-assets/ashura-dome/desktop.webp',
+      tags: [],
+      source: {
+        label: 'Local photographer',
+        license: 'Used with permission',
+      },
+      recommendedOverlay: 'gradient',
+      moderationState: 'approved_public',
+      readability: {
+        recommendedOverlayOpacity: 0.54,
+      },
+    }
+
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        backgroundAsset={backgroundAsset}
+        template={template}
+      />,
+    )
+
+    expect(html).toContain('/background-assets/ashura-dome/desktop.webp')
+    expect(html).toContain('rgba(0,0,0,0.54)')
+    expect(html).not.toContain('/backgrounds/examples/quran-geometric.svg')
   })
 
   it('applies operator color overrides over resolved template colors', () => {

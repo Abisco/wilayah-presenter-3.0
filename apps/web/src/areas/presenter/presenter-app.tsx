@@ -15,6 +15,7 @@ import {
   outputLookKinds,
 } from '@wilayah/domain'
 import type {
+  BackgroundAsset,
   ContentItem,
   DisplayTemplateFamily,
   OutputLookKind,
@@ -31,6 +32,7 @@ import {
   CircleHelp,
   Eye,
   FilePlus2,
+  ImageIcon,
   Languages,
   ListMusic,
   MessageSquareText,
@@ -74,10 +76,12 @@ import {
 } from '../feedback'
 import { OutputPreviewFrame } from './components'
 import {
+  useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
   usePresenterSession,
 } from './hooks'
+import type { BackgroundAssetCatalogState } from './hooks'
 import { getContentSummary } from './services/phase-one-content'
 import {
   rankPresenterSearchResults,
@@ -92,10 +96,13 @@ import {
   buildPresenterPreviewStrip,
   defaultPresenterDisplaySettings,
   getDeckChorusTarget,
+  getPresenterBackgroundAssetOptions,
   isDeckChorusContent,
   presenterHotkeyHelpGroups,
   resolvePresenterDisplayTemplate,
+  getSelectedPresenterBackgroundAsset,
 } from './services'
+import type { PresenterBackgroundAssetOption } from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type ToolSectionId = 'playlist' | 'display' | 'recitations' | 'announcements'
@@ -158,6 +165,10 @@ const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, t
 const builtInBackgroundAssetById = new Map(
   builtInBackgroundAssets.map((asset) => [asset.id, asset]),
 )
+const emptyBackgroundAssetCatalog = {
+  assets: [],
+  recommendationRules: [],
+} as const
 
 const searchResultInteraction: {
   closePopoverAfterAddToPlaylist: boolean
@@ -171,8 +182,17 @@ const initialPreviewStripWindow = {
   beforeCount: 8,
 }
 
-export function PresenterApp() {
+export interface PresenterAppProps {
+  backgroundAssetCatalogOverride?: BackgroundAssetCatalogState | undefined
+}
+
+export function PresenterApp({
+  backgroundAssetCatalogOverride,
+}: PresenterAppProps = {}) {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
+  const loadedBackgroundAssetCatalog = useBackgroundAssetCatalog()
+  const backgroundAssetCatalog =
+    backgroundAssetCatalogOverride ?? loadedBackgroundAssetCatalog
   const cloudAuth = useCloudAuth()
   const customContentLibrary = useCloudCustomContentLibrary(cloudAuth.state)
   const customContentTemplates = useLocalCustomContentTemplates()
@@ -255,6 +275,32 @@ export function PresenterApp() {
         templateFamilyId: presenter.state.display.templateFamilyId,
       })
     : null
+  const backgroundAssetOptions = useMemo(
+    () =>
+      getPresenterBackgroundAssetOptions({
+        catalog: backgroundAssetCatalog.catalog ?? emptyBackgroundAssetCatalog,
+        content: presenter.activeContent,
+        outputLook: presenter.state.display.outputLook,
+      }),
+    [
+      backgroundAssetCatalog.catalog,
+      presenter.activeContent,
+      presenter.state.display.outputLook,
+    ],
+  )
+  const selectedBackgroundAsset = useMemo(
+    () =>
+      getSelectedPresenterBackgroundAsset({
+        assetId: presenter.state.display.backgroundAssetId,
+        catalog: backgroundAssetCatalog.catalog,
+        outputLook: presenter.state.display.outputLook,
+      }),
+    [
+      backgroundAssetCatalog.catalog,
+      presenter.state.display.backgroundAssetId,
+      presenter.state.display.outputLook,
+    ],
+  )
   const chorusTargetContent = useMemo(
     () => getDeckChorusTarget(presenter.activeContent, contentLibrary.items),
     [contentLibrary.items, presenter.activeContent],
@@ -806,6 +852,8 @@ export function PresenterApp() {
                 activeSection={activeToolSection}
                 activeTemplate={activeTemplate}
                 automaticTemplate={automaticTemplate}
+                backgroundAssetCatalog={backgroundAssetCatalog}
+                backgroundAssetOptions={backgroundAssetOptions}
                 customContentTemplates={customContentTemplates.templates}
                 canSaveCustomContent={customContentLibrary.canSave}
                 customContentSaveMessage={customContentLibrary.message}
@@ -830,6 +878,7 @@ export function PresenterApp() {
                 queue={presenter.state.queue}
                 savedCustomContent={customContentLibrary.drafts}
                 savedDecks={deckLibrary.decks}
+                selectedBackgroundAsset={selectedBackgroundAsset}
               />
             </CollapsibleOperatorSection>
           </div>
@@ -863,6 +912,7 @@ export function PresenterApp() {
                   frame={activeFrame}
                   display={presenter.state.display}
                   busyBackground
+                  backgroundAsset={selectedBackgroundAsset}
                   template={activeTemplate ?? undefined}
                 />
               ) : (
@@ -1303,6 +1353,8 @@ function OperatorToolsPanel({
   activeSection,
   activeTemplate,
   automaticTemplate,
+  backgroundAssetCatalog,
+  backgroundAssetOptions,
   canSaveCustomContent,
   canSaveDeck,
   createTemporaryCustomContent,
@@ -1326,12 +1378,15 @@ function OperatorToolsPanel({
   queue,
   savedCustomContent,
   savedDecks,
+  selectedBackgroundAsset,
   onDeleteCustomTemplate,
 }: {
   activeIndex: number
   activeSection: ToolSectionId
   activeTemplate: ResolvedDisplayTemplate | null
   automaticTemplate: ResolvedDisplayTemplate | null
+  backgroundAssetCatalog: BackgroundAssetCatalogState
+  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
   canSaveCustomContent: boolean
   canSaveDeck: boolean
   createTemporaryCustomContent: (input: CustomContentDraftInput) => ContentItem
@@ -1374,6 +1429,7 @@ function OperatorToolsPanel({
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
   savedCustomContent: readonly CustomContentDraft[]
   savedDecks: readonly DeckSetDraft[]
+  selectedBackgroundAsset: BackgroundAsset | null
 }) {
   const sectionRefs = useRef<Record<ToolSectionId, HTMLElement | null>>({
     playlist: null,
@@ -1495,7 +1551,10 @@ function OperatorToolsPanel({
           >
             <DisplaySettingsPanel
               automaticTemplate={automaticTemplate}
+              backgroundAssetCatalog={backgroundAssetCatalog}
+              backgroundAssetOptions={backgroundAssetOptions}
               presenter={presenter}
+              selectedBackgroundAsset={selectedBackgroundAsset}
               template={activeTemplate}
             />
           </ToolSection>
@@ -1876,11 +1935,17 @@ function PlaylistPanel({
 
 function DisplaySettingsPanel({
   automaticTemplate,
+  backgroundAssetCatalog,
+  backgroundAssetOptions,
   presenter,
+  selectedBackgroundAsset,
   template,
 }: {
   automaticTemplate: ResolvedDisplayTemplate | null
+  backgroundAssetCatalog: BackgroundAssetCatalogState
+  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
   presenter: ReturnType<typeof usePresenterSession>
+  selectedBackgroundAsset: BackgroundAsset | null
   template: ResolvedDisplayTemplate | null
 }) {
   const display = presenter.state.display
@@ -2021,6 +2086,59 @@ function DisplaySettingsPanel({
             ) : null}
           </div>
         ) : null}
+      </section>
+
+      <section className="rounded-panel border border-line bg-surface p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-bold">
+              <ImageIcon aria-hidden="true" size={16} />
+              Background image
+            </h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              Approved assets from the background catalog.
+            </p>
+          </div>
+          {display.backgroundAssetId ? (
+            <Button
+              intent="quiet"
+              onClick={() => presenter.setDisplay({ backgroundAssetId: null })}
+              size="sm"
+            >
+              <X aria-hidden="true" size={15} />
+              Clear
+            </Button>
+          ) : null}
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <BackgroundAssetChoice
+            active={!display.backgroundAssetId}
+            meta="Template default"
+            onClick={() => presenter.setDisplay({ backgroundAssetId: null })}
+            theme={activeTemplateTheme}
+            title="Use style background"
+          />
+          {backgroundAssetOptions.map((option) => (
+            <BackgroundAssetChoice
+              active={option.asset.id === display.backgroundAssetId}
+              asset={option.asset}
+              key={option.asset.id}
+              meta={formatBackgroundAssetOptionMeta(option)}
+              onClick={() =>
+                presenter.setDisplay({ backgroundAssetId: option.asset.id })
+              }
+              title={option.asset.title}
+            />
+          ))}
+        </div>
+
+        <BackgroundAssetCatalogMessage
+          backgroundAssetCatalog={backgroundAssetCatalog}
+          backgroundAssetOptions={backgroundAssetOptions}
+          selectedAssetId={display.backgroundAssetId}
+          selectedBackgroundAsset={selectedBackgroundAsset}
+        />
       </section>
 
       <section className="rounded-panel border border-line bg-surface p-3">
@@ -2345,6 +2463,139 @@ function normalizeHexColor(value: string): string | null {
   }
 
   return null
+}
+
+function BackgroundAssetChoice({
+  active,
+  asset,
+  meta,
+  onClick,
+  theme,
+  title,
+}: {
+  active: boolean
+  asset?: BackgroundAsset | undefined
+  meta: string
+  onClick: () => void
+  theme?: ThemePreset | null | undefined
+  title: string
+}) {
+  return (
+    <button
+      aria-label={`Use background ${title}`}
+      aria-pressed={active}
+      className={[
+        'grid min-h-[72px] cursor-pointer grid-cols-[76px_minmax(0,1fr)] items-center gap-3 rounded-compact border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        active
+          ? 'border-saffron bg-saffron/10 text-ink'
+          : 'border-line bg-surface hover:border-saffron hover:bg-soft',
+      ].join(' ')}
+      data-background-asset-choice={asset?.id ?? 'template-default'}
+      onClick={onClick}
+      type="button"
+    >
+      {asset ? <BackgroundAssetThumbnail asset={asset} /> : <TemplateThumbnail theme={theme ?? null} />}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold">{title}</span>
+        <span className="mt-1 block truncate text-xs font-semibold text-muted">
+          {meta}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+function BackgroundAssetThumbnail({ asset }: { asset: BackgroundAsset }) {
+  const style: CSSProperties = {
+    backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.46)), url("${asset.src}")`,
+    backgroundPosition: 'center',
+    backgroundSize: 'cover',
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="relative block h-10 overflow-hidden rounded-compact border border-black/10 bg-ink"
+      style={style}
+    >
+      <span className="absolute inset-x-2 bottom-2 grid gap-1 rounded-[4px] bg-black/65 p-1">
+        <span className="h-1.5 w-2/3 rounded-full bg-white" />
+        <span className="h-1.5 w-1/2 rounded-full bg-white/70" />
+      </span>
+    </span>
+  )
+}
+
+function BackgroundAssetCatalogMessage({
+  backgroundAssetCatalog,
+  backgroundAssetOptions,
+  selectedAssetId,
+  selectedBackgroundAsset,
+}: {
+  backgroundAssetCatalog: BackgroundAssetCatalogState
+  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
+  selectedAssetId: string | null
+  selectedBackgroundAsset: BackgroundAsset | null
+}) {
+  if (
+    selectedAssetId &&
+    !selectedBackgroundAsset &&
+    backgroundAssetCatalog.status === 'ready'
+  ) {
+    return (
+      <p className="mt-3 rounded-compact border border-saffron/40 bg-saffron/10 p-2 text-xs font-semibold text-muted">
+        Selected background is unavailable, no longer approved, or not available
+        for this layout.
+      </p>
+    )
+  }
+
+  if (backgroundAssetCatalog.status === 'ready' && backgroundAssetOptions.length > 0) {
+    return null
+  }
+
+  const tone =
+    backgroundAssetCatalog.status === 'error'
+      ? 'border-red/30 bg-red/10 text-red'
+      : 'border-line bg-soft text-muted'
+
+  return (
+    <p className={`mt-3 rounded-compact border p-2 text-xs font-semibold ${tone}`}>
+      {backgroundAssetCatalog.status === 'ready' && backgroundAssetOptions.length === 0
+        ? 'No approved backgrounds for this layout yet.'
+        : backgroundAssetCatalog.message}
+    </p>
+  )
+}
+
+function formatBackgroundAssetOptionMeta({
+  asset,
+  recommendation,
+}: PresenterBackgroundAssetOption): string {
+  if (recommendation) {
+    return `Recommended: ${formatBackgroundRecommendationSource(recommendation.source)}`
+  }
+
+  return asset.tags[0]?.label ?? asset.source.label
+}
+
+function formatBackgroundRecommendationSource(source: string): string {
+  switch (source) {
+    case 'work':
+      return 'work'
+    case 'content_kind':
+      return 'content'
+    case 'source_kind':
+      return 'source'
+    case 'tag':
+      return 'tag'
+    case 'output_look':
+      return 'layout'
+    case 'global':
+      return 'global'
+    default:
+      return source
+  }
 }
 
 function TemplateChoice({

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
+import type { BackgroundAsset, ResolvedDisplayTemplate } from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
-import type { ResolvedDisplayTemplate } from '@wilayah/domain'
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { PresenterDisplaySettings } from '../services'
@@ -18,6 +18,7 @@ export interface OutputPreviewFrameProps {
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  backgroundAsset?: BackgroundAsset | null | undefined
   template?: ResolvedDisplayTemplate | undefined
 }
 
@@ -26,6 +27,7 @@ export function OutputPreviewFrame({
   display,
   busyBackground = false,
   className,
+  backgroundAsset,
   template,
 }: OutputPreviewFrameProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -85,6 +87,7 @@ export function OutputPreviewFrame({
           className="h-[1080px] min-h-0 w-[1920px] max-w-none"
           display={display}
           frame={frame}
+          backgroundAsset={backgroundAsset}
           template={template}
         />
       </div>

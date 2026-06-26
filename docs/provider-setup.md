@@ -43,6 +43,37 @@ Do not share or commit the database password, direct database URI, secret key,
 service role key, or JWT secret. Browser code should use only the Supabase
 project URL and publishable key.
 
+## Cloudflare R2
+
+Use for:
+
+- processed platform-admin background image variants
+- same-origin public asset serving through Pages Functions
+
+Configured for the beta Pages project:
+
+- Pages project: `wilayah-presenter-3-0`
+- R2 bucket: `wilayah-presenter-background-assets-beta`
+- Pages Function binding: `BACKGROUND_ASSETS`
+- Public route shape: `/background-assets/{assetSlug}/{variant}.webp`
+- Upload endpoint: `/api/background-assets/upload`
+
+The browser does not receive Cloudflare write credentials. The maintainer editor
+renders processed desktop/mobile blobs locally, then posts them to the
+same-origin Pages Function with the signed-in Supabase access token. The
+Function verifies the Supabase user and `platform_admin_grants` row before
+writing to R2.
+
+Local R2 smoke testing needs a signed-in platform-admin access token:
+
+```bash
+WILAYAH_BACKGROUND_EDITOR_SMOKE_ACCESS_TOKEN=<supabase-access-token> \
+  pnpm browser-smoke:background-editor
+```
+
+Without that token, the same command runs the export-only editor smoke and does
+not call the Pages Function.
+
 ### Supabase Auth Redirect URLs
 
 The web app sends magic links with `emailRedirectTo` set to the current origin

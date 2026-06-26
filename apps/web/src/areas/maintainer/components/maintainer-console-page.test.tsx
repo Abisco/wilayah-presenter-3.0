@@ -91,6 +91,8 @@ describe('MaintainerConsoleView', () => {
 
     expect(html).toContain('Background assets')
     expect(html).toContain('Add asset metadata')
+    expect(html).toContain('Image editor')
+    expect(html).toContain('Choose image')
     expect(html).toContain('Image URL')
     expect(html).toContain('Save for review')
     expect(html).toContain('Recommendation rules')

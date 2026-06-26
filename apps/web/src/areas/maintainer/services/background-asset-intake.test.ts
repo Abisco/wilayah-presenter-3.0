@@ -7,6 +7,7 @@ import {
   createEmptyBackgroundAssetIntakeFormState,
   createReviewedBackgroundAssetRecord,
   isBackgroundAssetIntakeFormReady,
+  isPersistableBackgroundAssetSrc,
 } from './background-asset-intake'
 
 describe('background asset intake', () => {
@@ -76,6 +77,38 @@ describe('background asset intake', () => {
       createdByUserId: 'admin_user',
       reviewNote: 'Check lower-third readability before approval.',
     })
+  })
+
+  it('rejects browser-only background image URLs before metadata persistence', () => {
+    expect(isPersistableBackgroundAssetSrc('data:image/webp;base64,abc')).toBe(false)
+    expect(isPersistableBackgroundAssetSrc('blob:http://localhost/image')).toBe(false)
+    expect(isPersistableBackgroundAssetSrc('/background-assets/asset/desktop.webp')).toBe(
+      true,
+    )
+  })
+
+  it('requires real processed upload persistence for admin-upload metadata', () => {
+    const baseForm = {
+      ...createEmptyBackgroundAssetIntakeFormState(),
+      license: 'Used with permission',
+      sourceLabel: 'Community media library',
+      src: '/background-assets/background%3Auploaded%3Amajlis/desktop.webp',
+      storage: 'admin-upload',
+      title: 'Majlis Pattern',
+    } as const
+
+    expect(
+      isBackgroundAssetIntakeFormReady({
+        ...baseForm,
+        processedUploadStatus: 'export_only',
+      }),
+    ).toBe(false)
+    expect(
+      isBackgroundAssetIntakeFormReady({
+        ...baseForm,
+        processedUploadStatus: 'uploaded',
+      }),
+    ).toBe(true)
   })
 
   it('creates a reasoned admin audit event for the asset intake row', () => {

@@ -33,6 +33,7 @@ import { createBrowserCloudWorkspaceRepositories } from '../../workspaces'
 import {
   createBrowserAdminFeedbackRepository,
   createBrowserBackgroundAssetRepository,
+  createBrowserBackgroundAssetUploadRepository,
   createBrowserContentIntakeRepository,
   type AdminFeedbackReport,
   createBrowserMaintainerCorpusRepository,
@@ -52,6 +53,7 @@ import {
   type BackgroundAssetReviewDecision,
   type BackgroundAssetIntakeFormState,
   isBackgroundAssetIntakeFormReady,
+  isPersistableBackgroundAssetSrc,
 } from '../services/background-asset-intake'
 import {
   backgroundAssetRuleTargetTypeOptions,
@@ -63,6 +65,8 @@ import {
   type BackgroundAssetRuleFormState,
   type BackgroundAssetRuleTargetType,
 } from '../services/background-asset-rules'
+import type { BackgroundAssetUploadRepository } from '../services/background-asset-upload-repository'
+import { BackgroundImageEditor } from './background-image-editor'
 
 export interface MaintainerConsoleFilters {
   moderationState: string
@@ -213,6 +217,7 @@ export interface MaintainerConsoleViewProps {
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
+  backgroundAssetUploadRepository?: BackgroundAssetUploadRepository | undefined
   contentIntakeState: ContentIntakeConsoleState
   filters: MaintainerConsoleFilters
   localFeedbackReports: readonly FeedbackReport[]
@@ -272,6 +277,15 @@ export function MaintainerConsolePage() {
   const contentIntakeSetup = useMemo(
     () => createBrowserContentIntakeRepository(import.meta.env),
     [],
+  )
+  const backgroundAssetUploadRepository = useMemo(
+    () =>
+      auth.state.status === 'signed-in'
+        ? createBrowserBackgroundAssetUploadRepository({
+            accessToken: auth.state.session.accessToken,
+          })
+        : undefined,
+    [auth.state],
   )
   const storage = useMemo(() => getBrowserStorage(), [])
   const [filters, setFilters] = useState<MaintainerConsoleFilters>(initialFilters)
@@ -555,8 +569,7 @@ export function MaintainerConsolePage() {
     if (!isBackgroundAssetIntakeFormReady(backgroundAssetForm)) {
       setBackgroundAssetSubmissionState({
         status: 'error',
-        message:
-          'Title, image URL, source label, license, and one output look are required.',
+        message: getBackgroundAssetIntakeReadinessMessage(backgroundAssetForm),
       })
       return
     }
@@ -777,6 +790,7 @@ export function MaintainerConsolePage() {
       backgroundAssetReviewSubmissionState={backgroundAssetReviewSubmissionState}
       backgroundAssetSubmissionState={backgroundAssetSubmissionState}
       backgroundAssetState={backgroundAssetState}
+      backgroundAssetUploadRepository={backgroundAssetUploadRepository}
       contentIntakeState={contentIntakeState}
       filters={filters}
       localFeedbackReports={localFeedbackReports}
@@ -815,6 +829,7 @@ export function MaintainerConsoleView({
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
+  backgroundAssetUploadRepository,
   contentIntakeState,
   filters,
   localFeedbackReports,
@@ -953,6 +968,7 @@ export function MaintainerConsoleView({
                 backgroundAssetRuleSubmissionState={backgroundAssetRuleSubmissionState}
                 backgroundAssetSubmissionState={backgroundAssetSubmissionState}
                 backgroundAssetState={backgroundAssetState}
+                backgroundAssetUploadRepository={backgroundAssetUploadRepository}
                 onBackgroundAssetFormChange={onBackgroundAssetFormChange}
                 onBackgroundAssetRuleFormChange={onBackgroundAssetRuleFormChange}
                 onBackgroundAssetRuleSubmit={onBackgroundAssetRuleSubmit}
@@ -1251,6 +1267,7 @@ function BackgroundAssetSection({
   backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
+  backgroundAssetUploadRepository,
   onBackgroundAssetFormChange,
   onBackgroundAssetRuleFormChange,
   onBackgroundAssetRuleSubmit,
@@ -1265,6 +1282,7 @@ function BackgroundAssetSection({
   backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
+  backgroundAssetUploadRepository?: BackgroundAssetUploadRepository | undefined
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
   onBackgroundAssetRuleFormChange: (form: BackgroundAssetRuleFormState) => void
   onBackgroundAssetRuleSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -1308,6 +1326,7 @@ function BackgroundAssetSection({
         onChange={onBackgroundAssetFormChange}
         onSubmit={onBackgroundAssetSubmit}
         submissionState={backgroundAssetSubmissionState}
+        uploadRepository={backgroundAssetUploadRepository}
       />
     </Panel>
   )
@@ -1688,19 +1707,36 @@ function getBackgroundAssetReviewSuccessMessage(
     : 'Background asset rejected.'
 }
 
+function getBackgroundAssetIntakeReadinessMessage(
+  form: BackgroundAssetIntakeFormState,
+): string {
+  if (form.src.trim() && !isPersistableBackgroundAssetSrc(form.src)) {
+    return 'Use a hosted or same-origin asset URL, not a browser data or object URL.'
+  }
+
+  if (form.storage === 'admin-upload' && form.processedUploadStatus !== 'uploaded') {
+    return 'Processed admin uploads need the R2 upload endpoint before saving metadata.'
+  }
+
+  return 'Title, image URL, source label, license, and one output look are required.'
+}
+
 function BackgroundAssetIntakeForm({
   form,
   onChange,
   onSubmit,
   submissionState,
+  uploadRepository,
 }: {
   form: BackgroundAssetIntakeFormState
   onChange: (form: BackgroundAssetIntakeFormState) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   submissionState: BackgroundAssetSubmissionState
+  uploadRepository?: BackgroundAssetUploadRepository | undefined
 }) {
   const canSubmit =
     isBackgroundAssetIntakeFormReady(form) && submissionState.status !== 'submitting'
+  const hasExportOnlyVariants = form.processedUploadStatus === 'export_only'
 
   return (
     <details className="mt-4 border-t border-line pt-4">
@@ -1715,6 +1751,19 @@ function BackgroundAssetIntakeForm({
       </summary>
 
       <form className="mt-3 grid gap-3" onSubmit={onSubmit}>
+        <BackgroundImageEditor
+          form={form}
+          onFormChange={onChange}
+          uploadRepository={uploadRepository}
+        />
+
+        {hasExportOnlyVariants ? (
+          <p className="rounded-compact border border-saffron/40 bg-saffron/10 p-3 text-sm font-semibold text-muted">
+            Processed variants are prepared locally. Save is disabled until the R2 upload
+            endpoint reports a persisted asset.
+          </p>
+        ) : null}
+
         <div className="grid gap-3 md:grid-cols-2">
           <label className="grid gap-1.5">
             <span className="text-sm font-semibold">Title</span>
@@ -1730,7 +1779,14 @@ function BackgroundAssetIntakeForm({
             <span className="text-sm font-semibold">Image URL</span>
             <input
               className="h-11 rounded-compact border border-line bg-surface px-3 text-base"
-              onChange={(event) => onChange({ ...form, src: event.target.value })}
+              onChange={(event) =>
+                onChange({
+                  ...form,
+                  processedUploadStatus: 'none',
+                  processedUploadVariants: [],
+                  src: event.target.value,
+                })
+              }
               placeholder="https://..."
               title="Public image URL to preview and store as background metadata."
               type="url"
@@ -1793,6 +1849,12 @@ function BackgroundAssetIntakeForm({
               onChange({
                 ...form,
                 storage: storage as BackgroundAssetIntakeFormState['storage'],
+                ...(storage === form.storage
+                  ? {}
+                  : {
+                      processedUploadStatus: 'none',
+                      processedUploadVariants: [],
+                    }),
               })
             }
             options={backgroundAssetIntakeStorageOptions}
