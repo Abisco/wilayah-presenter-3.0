@@ -1,4 +1,7 @@
-import { cloudCorpusItemRowToContentItem } from '@wilayah/data/browser'
+import {
+  cloudCorpusItemRowToContentItem,
+  normalizeCorpusSearchText,
+} from '@wilayah/data/browser'
 import type {
   CloudCorpusItemRow,
   CorpusMatchedField,
@@ -160,7 +163,7 @@ export function createSupabaseCorpusRepository(
 ): CorpusRepository {
   const repository: CorpusRepository = {
     async search(query) {
-      const normalizedTerm = query.term.trim()
+      const normalizedTerm = normalizeCorpusSearchText(query.term)
 
       if (!normalizedTerm) {
         return []
@@ -293,7 +296,7 @@ function getCloudCorpusMatchedFields(
   row: CloudCorpusItemRow,
   term: string,
 ): readonly CorpusMatchedField[] {
-  const normalizedTerm = normalizeSearchTerm(term)
+  const normalizedTerm = normalizeCorpusSearchText(term)
   const item = cloudCorpusItemRowToContentItem(row)
   const fields: CorpusMatchedField[] = []
 
@@ -347,26 +350,12 @@ function mapCorpusMatchedField(field: CorpusMatchedField) {
 }
 
 function matches(value: string | undefined, normalizedTerm: string): boolean {
-  const normalizedValue = normalizeSearchTerm(value ?? '')
+  const normalizedValue = normalizeCorpusSearchText(value ?? '')
 
   return (
     normalizedValue.includes(normalizedTerm) ||
     normalizedTerm.split(' ').every((token) => normalizedValue.includes(token))
   )
-}
-
-function normalizeSearchTerm(term: string): string {
-  return term
-    .trim()
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[\u064b-\u065f\u0670]/g, '')
-    .replace(/\u0640/g, '')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[-_]/g, ' ')
-    .replace(/\s+/g, ' ')
 }
 
 function escapePostgrestLikePattern(value: string): string {

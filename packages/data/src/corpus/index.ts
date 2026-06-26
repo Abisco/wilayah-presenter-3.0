@@ -17,6 +17,7 @@ export {
   createCompositeCorpusRepository,
   createInMemoryCorpusRepository,
   defaultCorpusSearchRankingPolicy,
+  normalizeCorpusSearchText,
   rankCorpusSearchResults,
 } from './corpus-search'
 export type { CorpusSearchRankingPolicy } from './corpus-search'

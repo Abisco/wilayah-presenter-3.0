@@ -56,7 +56,7 @@ export function createInMemoryCorpusRepository(
 
   return {
     search(query, access) {
-      const normalizedTerm = normalizeCorpusSearchTerm(query.term)
+      const normalizedTerm = normalizeCorpusSearchText(query.term)
 
       if (!normalizedTerm) {
         return Promise.resolve([])
@@ -200,8 +200,7 @@ export function rankCorpusSearchResults(
 ): readonly CorpusSearchResult[] {
   return [...results].sort((left, right) => {
     const fieldScore =
-      getCorpusFieldScore(right, rankingPolicy) -
-      getCorpusFieldScore(left, rankingPolicy)
+      getCorpusFieldScore(right, rankingPolicy) - getCorpusFieldScore(left, rankingPolicy)
 
     if (fieldScore !== 0) {
       return fieldScore
@@ -298,7 +297,7 @@ function matchesLine(line: CorpusLine, normalizedTerm: string): boolean {
 }
 
 function matches(value: string | undefined, normalizedTerm: string): boolean {
-  const normalizedValue = normalizeCorpusSearchTerm(value ?? '')
+  const normalizedValue = normalizeCorpusSearchText(value ?? '')
 
   return (
     normalizedValue.includes(normalizedTerm) ||
@@ -306,7 +305,7 @@ function matches(value: string | undefined, normalizedTerm: string): boolean {
   )
 }
 
-function normalizeCorpusSearchTerm(value: string): string {
+export function normalizeCorpusSearchText(value: string): string {
   return value
     .trim()
     .toLowerCase()
@@ -314,8 +313,12 @@ function normalizeCorpusSearchTerm(value: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u064b-\u065f\u0670]/g, '')
     .replace(/\u0640/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ىيی]/g, 'ي')
+    .replace(/ک/g, 'ك')
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
+    .replace(/[-_]/g, ' ')
     .replace(/\s+/g, ' ')
 }
 

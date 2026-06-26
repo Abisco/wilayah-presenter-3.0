@@ -42,11 +42,12 @@ describe('cloud corpus rows', () => {
     )
     const searchText = createCloudCorpusSearchText(item)
 
-    expect(searchText).toContain('Al-Kafi')
-    expect(searchText).toContain('Knowledge')
-    expect(searchText).toContain('Hadith 1')
-    expect(searchText).toContain('Messenger of Allah')
-    expect(searchText).toContain('قَالَ رَسُولُ الله')
+    expect(searchText).toContain('al kafi')
+    expect(searchText).toContain('knowledge')
+    expect(searchText).toContain('hadith 1')
+    expect(searchText).toContain('messenger of allah')
+    expect(searchText).toContain('قال رسول الله')
+    expect(searchText).not.toContain('قَالَ')
   })
 
   it('deserializes payloads back into corpus items that can be searched locally', async () => {
@@ -56,10 +57,7 @@ describe('cloud corpus rows', () => {
     ].map(cloudCorpusItemRowToContentItem)
     const repository = createInMemoryCorpusRepository({ items })
 
-    const ashuraResults = await repository.search(
-      { term: 'Ashura' },
-      guestCorpusAccess,
-    )
+    const ashuraResults = await repository.search({ term: 'Ashura' }, guestCorpusAccess)
     expect(
       ashuraResults.some((result) => result.item.id === 'ziyarat:ashura:passage:001'),
     ).toBe(true)
