@@ -31,8 +31,11 @@ import {
   backgroundAssetIntakeOverlayOptions,
   backgroundAssetIntakeStorageOptions,
   createBackgroundAssetIntakeAuditEvent,
+  createBackgroundAssetReviewAuditEvent,
   createBackgroundAssetRecordFromIntakeForm,
   createEmptyBackgroundAssetIntakeFormState,
+  createReviewedBackgroundAssetRecord,
+  type BackgroundAssetReviewDecision,
   type BackgroundAssetIntakeFormState,
   isBackgroundAssetIntakeFormReady,
 } from '../services/background-asset-intake'
@@ -113,6 +116,26 @@ export type BackgroundAssetSubmissionState =
       message: string
     }
 
+export type BackgroundAssetReviewSubmissionState =
+  | {
+      status: 'idle'
+    }
+  | {
+      status: 'submitting'
+      assetId: string
+      message: string
+    }
+  | {
+      status: 'success'
+      assetId: string
+      message: string
+    }
+  | {
+      status: 'error'
+      assetId?: string
+      message: string
+    }
+
 interface ContentIntakePolicyMetadata {
   reviewableKinds: readonly PublicContentImportKind[]
   requiredMetadata: readonly string[]
@@ -135,12 +158,19 @@ export type ContentIntakeConsoleState =
 export interface MaintainerConsoleViewProps {
   adminState: MaintainerAdminState
   backgroundAssetForm: BackgroundAssetIntakeFormState
+  backgroundAssetReviewNotes: Readonly<Record<string, string>>
+  backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
   contentIntakeState: ContentIntakeConsoleState
   filters: MaintainerConsoleFilters
   localFeedbackReports: readonly FeedbackReport[]
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
+  onBackgroundAssetReview: (
+    asset: CloudBackgroundAssetRecord,
+    decision: BackgroundAssetReviewDecision,
+  ) => void
+  onBackgroundAssetReviewNoteChange: (assetId: string, note: string) => void
   onBackgroundAssetSubmit: (event: FormEvent<HTMLFormElement>) => void
   onFiltersChange: (filters: MaintainerConsoleFilters) => void
   onRefresh: () => void
@@ -217,6 +247,13 @@ export function MaintainerConsolePage() {
     )
   const [backgroundAssetSubmissionState, setBackgroundAssetSubmissionState] =
     useState<BackgroundAssetSubmissionState>({
+      status: 'idle',
+    })
+  const [backgroundAssetReviewNotes, setBackgroundAssetReviewNotes] = useState<
+    Record<string, string>
+  >({})
+  const [backgroundAssetReviewSubmissionState, setBackgroundAssetReviewSubmissionState] =
+    useState<BackgroundAssetReviewSubmissionState>({
       status: 'idle',
     })
   const localFeedbackReports = useMemo(
@@ -496,16 +533,103 @@ export function MaintainerConsolePage() {
     }
   }
 
+  async function handleBackgroundAssetReview(
+    asset: CloudBackgroundAssetRecord,
+    decision: BackgroundAssetReviewDecision,
+  ): Promise<void> {
+    if (auth.state.status !== 'signed-in') {
+      setBackgroundAssetReviewSubmissionState({
+        status: 'error',
+        assetId: asset.id,
+        message: 'Sign in before reviewing background asset metadata.',
+      })
+      return
+    }
+
+    if (!backgroundAssetSetup.ok || !workspaceSetup.ok) {
+      setBackgroundAssetReviewSubmissionState({
+        status: 'error',
+        assetId: asset.id,
+        message: 'Background asset review storage is unavailable.',
+      })
+      return
+    }
+
+    const reviewNote = backgroundAssetReviewNotes[asset.id] ?? ''
+
+    setBackgroundAssetReviewSubmissionState({
+      status: 'submitting',
+      assetId: asset.id,
+      message: 'Saving background asset review...',
+    })
+
+    let savedAsset: CloudBackgroundAssetRecord | undefined
+
+    try {
+      const nowIso = new Date().toISOString()
+      const reviewedAsset = createReviewedBackgroundAssetRecord({
+        actorUserId: auth.state.session.user.id,
+        asset,
+        decision,
+        nowIso,
+        reviewNote,
+      })
+      savedAsset = await backgroundAssetSetup.repository.saveAsset(reviewedAsset)
+
+      await workspaceSetup.auditEventRepository.recordEvent(
+        createBackgroundAssetReviewAuditEvent({
+          actorUserId: auth.state.session.user.id,
+          before: asset,
+          after: savedAsset,
+          nowIso: new Date().toISOString(),
+        }),
+      )
+
+      setBackgroundAssetReviewNotes((current) => {
+        const next = { ...current }
+        delete next[asset.id]
+        return next
+      })
+      setBackgroundAssetReviewSubmissionState({
+        status: 'success',
+        assetId: asset.id,
+        message: getBackgroundAssetReviewSuccessMessage(decision),
+      })
+      await loadConsole(filters)
+    } catch (error) {
+      if (savedAsset) {
+        await backgroundAssetSetup.repository.saveAsset(asset).catch(() => undefined)
+      }
+
+      setBackgroundAssetReviewSubmissionState({
+        status: 'error',
+        assetId: asset.id,
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to review background asset metadata.',
+      })
+    }
+  }
+
   return (
     <MaintainerConsoleView
       adminState={renderedAdminState}
       backgroundAssetForm={backgroundAssetForm}
+      backgroundAssetReviewNotes={backgroundAssetReviewNotes}
+      backgroundAssetReviewSubmissionState={backgroundAssetReviewSubmissionState}
       backgroundAssetSubmissionState={backgroundAssetSubmissionState}
       backgroundAssetState={backgroundAssetState}
       contentIntakeState={contentIntakeState}
       filters={filters}
       localFeedbackReports={localFeedbackReports}
       onBackgroundAssetFormChange={setBackgroundAssetForm}
+      onBackgroundAssetReview={(asset, decision) => {
+        void handleBackgroundAssetReview(asset, decision)
+      }}
+      onBackgroundAssetReviewNoteChange={(assetId, note) => {
+        setBackgroundAssetReviewNotes((current) => ({ ...current, [assetId]: note }))
+      }}
       onBackgroundAssetSubmit={(event) => {
         void handleBackgroundAssetSubmit(event)
       }}
@@ -524,12 +648,16 @@ export function MaintainerConsolePage() {
 export function MaintainerConsoleView({
   adminState,
   backgroundAssetForm,
+  backgroundAssetReviewNotes,
+  backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
   contentIntakeState,
   filters,
   localFeedbackReports,
   onBackgroundAssetFormChange,
+  onBackgroundAssetReview,
+  onBackgroundAssetReviewNoteChange,
   onBackgroundAssetSubmit,
   onFiltersChange,
   onRefresh,
@@ -680,10 +808,16 @@ export function MaintainerConsoleView({
 
             <IntakePreviewSections
               backgroundAssetForm={backgroundAssetForm}
+              backgroundAssetReviewNotes={backgroundAssetReviewNotes}
+              backgroundAssetReviewSubmissionState={
+                backgroundAssetReviewSubmissionState
+              }
               backgroundAssetSubmissionState={backgroundAssetSubmissionState}
               backgroundAssetState={backgroundAssetState}
               contentIntakeState={contentIntakeState}
               onBackgroundAssetFormChange={onBackgroundAssetFormChange}
+              onBackgroundAssetReview={onBackgroundAssetReview}
+              onBackgroundAssetReviewNoteChange={onBackgroundAssetReviewNoteChange}
               onBackgroundAssetSubmit={onBackgroundAssetSubmit}
             />
 
@@ -722,17 +856,28 @@ export function MaintainerConsoleView({
 
 function IntakePreviewSections({
   backgroundAssetForm,
+  backgroundAssetReviewNotes,
+  backgroundAssetReviewSubmissionState,
   backgroundAssetSubmissionState,
   backgroundAssetState,
   contentIntakeState,
   onBackgroundAssetFormChange,
+  onBackgroundAssetReview,
+  onBackgroundAssetReviewNoteChange,
   onBackgroundAssetSubmit,
 }: {
   backgroundAssetForm: BackgroundAssetIntakeFormState
+  backgroundAssetReviewNotes: Readonly<Record<string, string>>
+  backgroundAssetReviewSubmissionState: BackgroundAssetReviewSubmissionState
   backgroundAssetSubmissionState: BackgroundAssetSubmissionState
   backgroundAssetState: BackgroundAssetConsoleState
   contentIntakeState: ContentIntakeConsoleState
   onBackgroundAssetFormChange: (form: BackgroundAssetIntakeFormState) => void
+  onBackgroundAssetReview: (
+    asset: CloudBackgroundAssetRecord,
+    decision: BackgroundAssetReviewDecision,
+  ) => void
+  onBackgroundAssetReviewNoteChange: (assetId: string, note: string) => void
   onBackgroundAssetSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   return (
@@ -777,7 +922,13 @@ function IntakePreviewSections({
           <Image aria-hidden="true" size={17} />
           <h2 className="text-lg font-bold">Background assets</h2>
         </div>
-        <BackgroundAssetPreview state={backgroundAssetState} />
+        <BackgroundAssetPreview
+          onReview={onBackgroundAssetReview}
+          onReviewNoteChange={onBackgroundAssetReviewNoteChange}
+          reviewNotes={backgroundAssetReviewNotes}
+          reviewSubmissionState={backgroundAssetReviewSubmissionState}
+          state={backgroundAssetState}
+        />
         <BackgroundAssetIntakeForm
           form={backgroundAssetForm}
           onChange={onBackgroundAssetFormChange}
@@ -852,7 +1003,22 @@ function ContentIntakePreview({ state }: { state: ContentIntakeConsoleState }) {
   )
 }
 
-function BackgroundAssetPreview({ state }: { state: BackgroundAssetConsoleState }) {
+function BackgroundAssetPreview({
+  onReview,
+  onReviewNoteChange,
+  reviewNotes,
+  reviewSubmissionState,
+  state,
+}: {
+  onReview: (
+    asset: CloudBackgroundAssetRecord,
+    decision: BackgroundAssetReviewDecision,
+  ) => void
+  onReviewNoteChange: (assetId: string, note: string) => void
+  reviewNotes: Readonly<Record<string, string>>
+  reviewSubmissionState: BackgroundAssetReviewSubmissionState
+  state: BackgroundAssetConsoleState
+}) {
   if (state.status === 'loading') {
     return <p className="mt-3 text-sm font-semibold text-muted">{state.message}</p>
   }
@@ -910,10 +1076,102 @@ function BackgroundAssetPreview({ state }: { state: BackgroundAssetConsoleState 
               Looks: {asset.allowedOutputLooks.join(', ')}
             </p>
           ) : null}
+          {asset.moderationState === 'review_pending' ? (
+            <BackgroundAssetReviewControls
+              asset={asset}
+              note={reviewNotes[asset.id] ?? ''}
+              onNoteChange={onReviewNoteChange}
+              onReview={onReview}
+              submissionState={reviewSubmissionState}
+            />
+          ) : null}
         </article>
       ))}
+      {reviewSubmissionState.status === 'success' ||
+      reviewSubmissionState.status === 'error' ? (
+        <p
+          className={[
+            'rounded-compact border p-3 text-sm font-semibold',
+            reviewSubmissionState.status === 'success'
+              ? 'border-green/30 bg-green/10 text-green'
+              : 'border-red/30 bg-red/10 text-red',
+          ].join(' ')}
+        >
+          {reviewSubmissionState.message}
+        </p>
+      ) : null}
     </div>
   )
+}
+
+function BackgroundAssetReviewControls({
+  asset,
+  note,
+  onNoteChange,
+  onReview,
+  submissionState,
+}: {
+  asset: CloudBackgroundAssetRecord
+  note: string
+  onNoteChange: (assetId: string, note: string) => void
+  onReview: (
+    asset: CloudBackgroundAssetRecord,
+    decision: BackgroundAssetReviewDecision,
+  ) => void
+  submissionState: BackgroundAssetReviewSubmissionState
+}) {
+  const isSubmitting =
+    submissionState.status === 'submitting' && submissionState.assetId === asset.id
+  const errorMessage =
+    submissionState.status === 'error' && submissionState.assetId === asset.id
+      ? submissionState.message
+      : ''
+  const canReview = Boolean(note.trim()) && !isSubmitting
+
+  return (
+    <div className="mt-3 grid gap-2 border-t border-line pt-3">
+      <label className="grid gap-1.5">
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Review note
+        </span>
+        <textarea
+          className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-sm"
+          onChange={(event) => onNoteChange(asset.id, event.target.value)}
+          value={note}
+        />
+      </label>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          disabled={!canReview}
+          onClick={() => onReview(asset, 'rejected')}
+          size="sm"
+        >
+          Reject
+        </Button>
+        <Button
+          disabled={!canReview}
+          intent="primary"
+          onClick={() => onReview(asset, 'approved_public')}
+          size="sm"
+        >
+          {isSubmitting ? 'Saving' : 'Approve'}
+        </Button>
+      </div>
+      {errorMessage ? (
+        <p className="rounded-compact border border-red/30 bg-red/10 p-2 text-xs font-semibold text-red">
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function getBackgroundAssetReviewSuccessMessage(
+  decision: BackgroundAssetReviewDecision,
+): string {
+  return decision === 'approved_public'
+    ? 'Background asset approved.'
+    : 'Background asset rejected.'
 }
 
 function BackgroundAssetIntakeForm({

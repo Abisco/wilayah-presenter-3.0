@@ -49,6 +49,9 @@ describe('MaintainerConsoleView', () => {
     expect(html).toContain('Add asset metadata')
     expect(html).toContain('Image URL')
     expect(html).toContain('Save for review')
+    expect(html).toContain('Review note')
+    expect(html).toContain('Approve')
+    expect(html).toContain('Reject')
     expect(html).toContain('Beta Ashura Review Pack')
     expect(html).toContain('ready_for_review: 1')
     expect(html).toContain('translator when applicable')
@@ -118,6 +121,12 @@ function createProps(): MaintainerConsoleViewProps {
       ],
     },
     backgroundAssetForm: createEmptyBackgroundAssetIntakeFormState(),
+    backgroundAssetReviewNotes: {
+      'background:uploaded:dua-soft-pattern': 'Readable with dark overlay.',
+    },
+    backgroundAssetReviewSubmissionState: {
+      status: 'idle',
+    },
     backgroundAssetSubmissionState: {
       status: 'idle',
     },
@@ -144,6 +153,29 @@ function createProps(): MaintainerConsoleViewProps {
           recommendedOverlay: 'dark',
           moderationState: 'approved_public',
           allowedOutputLooks: ['full', 'lower-third'],
+          createdAt: '2026-06-24T19:00:00.000Z',
+          updatedAt: '2026-06-24T19:00:00.000Z',
+        },
+        {
+          id: 'background:uploaded:dua-soft-pattern',
+          title: 'Dua Soft Pattern',
+          kind: 'image',
+          storage: 'admin-upload',
+          src: 'https://assets.example.com/dua-soft-pattern.jpg',
+          tags: [
+            {
+              id: 'template-tag:dua',
+              label: 'Dua',
+              category: 'ritual',
+            },
+          ],
+          source: {
+            label: 'Local design study',
+            license: 'Internal review',
+          },
+          recommendedOverlay: 'dark',
+          moderationState: 'review_pending',
+          allowedOutputLooks: ['full'],
           createdAt: '2026-06-24T19:00:00.000Z',
           updatedAt: '2026-06-24T19:00:00.000Z',
         },
@@ -191,6 +223,8 @@ function createProps(): MaintainerConsoleViewProps {
       },
     ],
     onBackgroundAssetFormChange() {},
+    onBackgroundAssetReview() {},
+    onBackgroundAssetReviewNoteChange() {},
     onBackgroundAssetSubmit(event) {
       event.preventDefault()
     },
