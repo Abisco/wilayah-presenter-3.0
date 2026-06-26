@@ -222,6 +222,12 @@ const languageLayerGapOptions: ReadonlyArray<{
   value: LanguageLayerGap
 }> = [
   {
+    ariaLabel: 'Use small Arabic and English spacing',
+    meta: 'Tight',
+    title: 'Small',
+    value: 'small',
+  },
+  {
     ariaLabel: 'Use normal Arabic and English spacing',
     meta: 'Default',
     title: 'Normal',
@@ -232,6 +238,12 @@ const languageLayerGapOptions: ReadonlyArray<{
     meta: 'More',
     title: 'Wide',
     value: 'wide',
+  },
+  {
+    ariaLabel: 'Use very wide Arabic and English spacing',
+    meta: 'Most',
+    title: 'Very wide',
+    value: 'very-wide',
   },
 ]
 
@@ -2099,78 +2111,6 @@ function DisplaySettingsPanel({
       </section>
 
       <section className="rounded-panel border border-line bg-surface p-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold">Box and text colors</h2>
-            <p className="mt-1 text-xs font-semibold text-muted">
-              Override the selected style for this session.
-            </p>
-          </div>
-          <Button
-            intent="quiet"
-            onClick={() =>
-              presenter.setDisplay({
-                panelBackgroundColor:
-                  defaultPresenterDisplaySettings.panelBackgroundColor,
-                panelBackgroundOpacity:
-                  defaultPresenterDisplaySettings.panelBackgroundOpacity,
-                arabicTextColor: defaultPresenterDisplaySettings.arabicTextColor,
-                translationTextColor:
-                  defaultPresenterDisplaySettings.translationTextColor,
-                metadataTextColor: defaultPresenterDisplaySettings.metadataTextColor,
-              })
-            }
-            size="sm"
-          >
-            Reset
-          </Button>
-        </div>
-        <div className="mt-3 grid gap-3">
-          <div className="grid gap-2 sm:grid-cols-3">
-            <ColorControl
-              label="Box"
-              onChange={(value) => presenter.setDisplay({ panelBackgroundColor: value })}
-              value={display.panelBackgroundColor ?? '#000000'}
-            />
-            <ColorControl
-              label="Arabic"
-              onChange={(value) => presenter.setDisplay({ arabicTextColor: value })}
-              value={display.arabicTextColor ?? '#ffffff'}
-            />
-            <ColorControl
-              label="Translation"
-              onChange={(value) => presenter.setDisplay({ translationTextColor: value })}
-              value={display.translationTextColor ?? '#f6e7bc'}
-            />
-          </div>
-          <ColorControl
-            label="Metadata"
-            onChange={(value) => presenter.setDisplay({ metadataTextColor: value })}
-            value={display.metadataTextColor ?? '#b8b8b8'}
-          />
-          <label className="grid gap-1.5">
-            <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
-              <span>Box opacity</span>
-              <span>{display.panelBackgroundOpacity}%</span>
-            </span>
-            <input
-              aria-label="Box opacity"
-              className="w-full accent-saffron"
-              max={100}
-              min={0}
-              onChange={(event) =>
-                presenter.setDisplay({
-                  panelBackgroundOpacity: clamp(Number(event.target.value), 0, 100),
-                })
-              }
-              type="range"
-              value={display.panelBackgroundOpacity}
-            />
-          </label>
-        </div>
-      </section>
-
-      <section>
         <h2 className="text-sm font-bold">Layout</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {displayLayoutKinds.map((kind) => (
@@ -2244,6 +2184,82 @@ function DisplaySettingsPanel({
               ))}
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-panel border border-line bg-surface p-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold">Box and text colors</h2>
+            <p className="mt-1 text-xs font-semibold text-muted">
+              Override the selected style for this session.
+            </p>
+          </div>
+          <Button
+            intent="quiet"
+            onClick={() =>
+              presenter.setDisplay({
+                panelBackgroundColor:
+                  defaultPresenterDisplaySettings.panelBackgroundColor,
+                panelBackgroundOpacity:
+                  defaultPresenterDisplaySettings.panelBackgroundOpacity,
+                arabicTextColor: defaultPresenterDisplaySettings.arabicTextColor,
+                translationTextColor:
+                  defaultPresenterDisplaySettings.translationTextColor,
+                metadataTextColor: defaultPresenterDisplaySettings.metadataTextColor,
+              })
+            }
+            size="sm"
+          >
+            Reset
+          </Button>
+        </div>
+        <div className="mt-3 grid gap-3">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <ColorControl
+              label="Box"
+              onChange={(value) =>
+                presenter.setDisplay({ panelBackgroundColor: value })
+              }
+              value={display.panelBackgroundColor ?? '#000000'}
+            />
+            <ColorControl
+              label="Arabic"
+              onChange={(value) => presenter.setDisplay({ arabicTextColor: value })}
+              value={display.arabicTextColor ?? '#ffffff'}
+            />
+            <ColorControl
+              label="Translation"
+              onChange={(value) =>
+                presenter.setDisplay({ translationTextColor: value })
+              }
+              value={display.translationTextColor ?? '#f6e7bc'}
+            />
+          </div>
+          <ColorControl
+            label="Metadata"
+            onChange={(value) => presenter.setDisplay({ metadataTextColor: value })}
+            value={display.metadataTextColor ?? '#b8b8b8'}
+          />
+          <label className="grid gap-1.5">
+            <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              <span>Box opacity</span>
+              <span>{display.panelBackgroundOpacity}%</span>
+            </span>
+            <input
+              aria-label="Box opacity"
+              className="w-full accent-saffron"
+              max={100}
+              min={0}
+              onChange={(event) =>
+                presenter.setDisplay({
+                  panelBackgroundOpacity: clamp(Number(event.target.value), 0, 100),
+                })
+              }
+              type="range"
+              value={display.panelBackgroundOpacity}
+            />
+          </label>
         </div>
       </section>
 

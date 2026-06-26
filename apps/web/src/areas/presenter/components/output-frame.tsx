@@ -12,7 +12,11 @@ import {
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type { PresenterDisplaySettings, TextPlacementScope } from '../services'
+import type {
+  LanguageLayerGap,
+  PresenterDisplaySettings,
+  TextPlacementScope,
+} from '../services'
 import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
 
@@ -108,7 +112,7 @@ function OutputLines({
   textFit: ReturnType<typeof getBoundedTextFit>
   template?: ResolvedDisplayTemplate | undefined
 }) {
-  const useWideLanguageLayerGap = shouldUseWideLanguageLayerGap(lines, display)
+  const activeLanguageLayerGap = getActiveLanguageLayerGap(lines, display)
 
   return (
     <div
@@ -163,7 +167,8 @@ function OutputLines({
       ))}
 
       {lines.primary.map((line, index) => {
-        const applyLanguageLayerGap = useWideLanguageLayerGap && index === 0
+        const languageLayerGap =
+          activeLanguageLayerGap && index === 0 ? activeLanguageLayerGap : null
 
         return (
           <p
@@ -179,10 +184,10 @@ function OutputLines({
               display,
               'primary',
               line.style,
-              applyLanguageLayerGap,
+              languageLayerGap,
             )}
             {...createLayerPlacementAttributes(template, display, 'primary')}
-            {...createLanguageLayerGapAttributes(applyLanguageLayerGap)}
+            {...createLanguageLayerGapAttributes(languageLayerGap)}
           >
             {line.text}
           </p>
@@ -190,8 +195,10 @@ function OutputLines({
       })}
 
       {lines.translations.map((line, index) => {
-        const applyLanguageLayerGap =
-          useWideLanguageLayerGap && lines.primary.length === 0 && index === 0
+        const languageLayerGap =
+          activeLanguageLayerGap && lines.primary.length === 0 && index === 0
+            ? activeLanguageLayerGap
+            : null
 
         return (
           <p
@@ -207,10 +214,10 @@ function OutputLines({
               display,
               'translation',
               line.style,
-              applyLanguageLayerGap,
+              languageLayerGap,
             )}
             {...createLayerPlacementAttributes(template, display, 'translation')}
-            {...createLanguageLayerGapAttributes(applyLanguageLayerGap)}
+            {...createLanguageLayerGapAttributes(languageLayerGap)}
           >
             <span>{line.text}</span>
             {line.referenceLabel ? (
@@ -308,7 +315,7 @@ function createFontSizeStyle(
   display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
-  applyLanguageLayerGap = false,
+  languageLayerGap: LanguageLayerGap | null = null,
 ): CSSProperties {
   const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
   const layerStyle = template?.variant.layerStyles[layer]
@@ -317,7 +324,7 @@ function createFontSizeStyle(
   return {
     ...createLayerStyle(template, display, layer, lineStyle),
     ...createLayerPlacementStyle(template, display, layer),
-    ...createLanguageLayerGapStyle(applyLanguageLayerGap),
+    ...createLanguageLayerGapStyle(languageLayerGap),
     fontSize: `${Math.max(
       safeMinimumSize,
       Math.round(baseSize * textScale * fontScale),
@@ -341,33 +348,50 @@ function createScaledFontSizeStyle(
   }
 }
 
-function shouldUseWideLanguageLayerGap(
+function getActiveLanguageLayerGap(
   lines: VisibleOutputLines,
   display: PresenterDisplaySettings,
-): boolean {
-  return (
-    display.languageLayerGap === 'wide' &&
+): LanguageLayerGap | null {
+  if (
+    display.languageLayerGap !== 'normal' &&
     lines.arabic.length > 0 &&
     (lines.primary.length > 0 || lines.translations.length > 0)
-  )
+  ) {
+    return display.languageLayerGap
+  }
+
+  return null
 }
 
-function createLanguageLayerGapStyle(applyGap: boolean): CSSProperties {
-  if (!applyGap) {
+function createLanguageLayerGapStyle(
+  languageLayerGap: LanguageLayerGap | null,
+): CSSProperties {
+  if (!languageLayerGap || languageLayerGap === 'normal') {
     return {}
   }
 
-  return { marginBlockStart: 'clamp(12px, 1.6vw, 26px)' }
+  if (languageLayerGap === 'small') {
+    return { marginBlockStart: 'clamp(-6px, -0.4vw, -3px)' }
+  }
+
+  if (languageLayerGap === 'wide') {
+    return { marginBlockStart: 'clamp(12px, 1.6vw, 26px)' }
+  }
+
+  return { marginBlockStart: 'clamp(24px, 2.6vw, 44px)' }
 }
 
 function createLanguageLayerGapAttributes(
-  applyGap: boolean,
+  languageLayerGap: LanguageLayerGap | null,
 ): Record<string, string> {
-  if (!applyGap) {
+  if (!languageLayerGap || languageLayerGap === 'normal') {
     return {}
   }
 
-  return { 'data-language-layer-gap-target': 'readable' }
+  return {
+    'data-language-layer-gap-size': languageLayerGap,
+    'data-language-layer-gap-target': 'readable',
+  }
 }
 
 function createLayerStyle(

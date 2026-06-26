@@ -74,7 +74,12 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   minimumAutoResizeFontSize: 12,
 }
 
-export const languageLayerGapKinds = ['normal', 'wide'] as const
+export const languageLayerGapKinds = [
+  'small',
+  'normal',
+  'wide',
+  'very-wide',
+] as const
 
 export type LanguageLayerGap = (typeof languageLayerGapKinds)[number]
 

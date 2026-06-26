@@ -30,11 +30,11 @@ selected layout.
 
 ## Requirements
 
-- R1. The operator can choose normal or wider spacing between Arabic/source and
-  English/readable text.
+- R1. The operator can choose small, normal, wide, or very wide spacing between
+  Arabic/source and English/readable text.
 - R2. The spacing choice is saved with presenter display settings and restored
   from persisted sessions.
-- R3. Wider spacing only applies when both source and readable layers are
+- R3. Selected spacing only applies when both source and readable layers are
   visible; translation-only or Arabic-only output should not gain stray margin.
 - R4. The renderer must keep text deterministic and avoid silent clipping or
   overlap.
@@ -44,8 +44,8 @@ selected layout.
 
 ## Key Technical Decisions
 
-- **Decision:** Add a saved `languageLayerGap` display setting with `normal`
-  and `wide` values.
+- **Decision:** Add a saved `languageLayerGap` display setting with `small`,
+  `normal`, `wide`, and `very-wide` values.
 - **Why:** This matches the existing Display-panel pattern for session-level
   output adjustments and keeps placement, spacing, colors, and text fit in the
   same operator surface.
@@ -62,9 +62,10 @@ selected layout.
 ### In Scope
 
 - Add display state, persistence, and tests for language layer gap.
-- Add a compact Display-panel control for normal/wide language spacing.
-- Apply wider spacing between the first readable line and the preceding Arabic
-  source block.
+- Add a compact Display-panel control for small, normal, wide, and very wide
+  language spacing.
+- Apply selected spacing between the first readable line and the preceding
+  Arabic source block.
 - Capture desktop and narrow screenshots for the Display panel and output.
 
 ### Outside This Phase
@@ -92,17 +93,17 @@ selected layout.
 
 ### U2. Renderer Gap Behavior
 
-- **Goal:** Apply wider spacing only between Arabic/source and the first
+- **Goal:** Apply selected spacing only between Arabic/source and the first
   readable text layer.
 - **Requirements:** R3, R4.
 - **Files:** `apps/web/src/areas/presenter/components/output-frame.tsx`,
   `apps/web/src/areas/presenter/components/output-frame.test.tsx`.
-- **Approach:** Add margin to the first readable line after source lines when
-  `languageLayerGap` is `wide`. Keep the existing grid gap for other line
+- **Approach:** Adjust margin on the first readable line after source lines
+  according to `languageLayerGap`. Keep the existing grid gap for other line
   relationships.
-- **Test scenarios:** Wide gap adds a deterministic style when both source and
-  readable lines are visible; no extra margin appears when Arabic or
-  translation is hidden.
+- **Test scenarios:** Small, wide, and very-wide gaps add deterministic styles
+  when both source and readable lines are visible; no extra margin appears when
+  Arabic or translation is hidden.
 
 ### U3. Operator Control And Evidence
 
@@ -110,10 +111,10 @@ selected layout.
 - **Requirements:** R1, R2, R5.
 - **Files:** `apps/web/src/areas/presenter/presenter-app.tsx`,
   `docs/plans/README.md`.
-- **Approach:** Add layout-style `Normal` and `Wide` option buttons near the
-  placement controls, then validate with desktop and narrow screenshots.
+- **Approach:** Add layout-style spacing option buttons near the placement
+  controls, then validate with desktop and narrow screenshots.
 - **Test scenarios:** Browser smoke verifies the control state and output
-  spacing after selecting `Wide`.
+  spacing after selecting a non-default gap.
 
 ---
 
@@ -121,5 +122,5 @@ selected layout.
 
 - Run focused presenter state, persistence, and output-frame tests.
 - Run `corepack pnpm verify`.
-- Capture desktop and narrow screenshots showing the `Wide` spacing control and
-  visible output gap.
+- Capture desktop and narrow screenshots showing the spacing control and visible
+  output gap.

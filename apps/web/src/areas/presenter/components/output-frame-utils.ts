@@ -331,12 +331,16 @@ function getLanguageLayerGapDensity(
   hasSourceLanguage: boolean,
   hasReadableLanguage: boolean,
 ): number {
-  if (
-    display.languageLayerGap === 'wide' &&
-    hasSourceLanguage &&
-    hasReadableLanguage
-  ) {
+  if (!hasSourceLanguage || !hasReadableLanguage) {
+    return 0
+  }
+
+  if (display.languageLayerGap === 'wide') {
     return 44
+  }
+
+  if (display.languageLayerGap === 'very-wide') {
+    return 88
   }
 
   return 0

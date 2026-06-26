@@ -37,7 +37,7 @@ describe('presenter session persistence', () => {
           metadataTextColor: '#cccccc',
           textPlacementScope: 'both',
           textPlacementZone: 'camera-safe-lower-right',
-          languageLayerGap: 'wide',
+          languageLayerGap: 'very-wide',
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
