@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  activateManualCountdownTimer,
+  createManualCountdownTimerSpec,
   createTextSegment,
   getDefaultDirection,
   hasPlatformSuperAdminGrant,
+  isActiveManualCountdownTimer,
   hasWorkspaceEditorGrant,
   isReligiousContent,
 } from './index'
@@ -35,6 +38,34 @@ describe('domain primitives', () => {
   it('distinguishes religious corpus items from operational text', () => {
     expect(isReligiousContent('quran_verse')).toBe(true)
     expect(isReligiousContent('announcement')).toBe(false)
+  })
+
+  it('models reusable timer specs separately from active timer instances', () => {
+    const spec = createManualCountdownTimerSpec({
+      label: 'Maghrib in:',
+      durationSeconds: 1904,
+      supportingText: 'Please prepare for salah.',
+    })
+    const active = activateManualCountdownTimer(spec, {
+      startedAt: '2026-06-26T23:00:00.000Z',
+      endsAt: '2026-06-26T23:31:44.000Z',
+    })
+
+    expect(spec).toEqual({
+      type: 'manual_countdown',
+      label: 'Maghrib in:',
+      durationSeconds: 1904,
+      language: 'en',
+      direction: 'ltr',
+      supportingText: 'Please prepare for salah.',
+    })
+    expect(isActiveManualCountdownTimer(spec)).toBe(false)
+    expect(isActiveManualCountdownTimer(active)).toBe(true)
+    expect(active).toMatchObject({
+      startedAt: '2026-06-26T23:00:00.000Z',
+      endsAt: '2026-06-26T23:31:44.000Z',
+      durationSeconds: 1904,
+    })
   })
 
   it('allows one user to hold platform and workspace grants independently', () => {

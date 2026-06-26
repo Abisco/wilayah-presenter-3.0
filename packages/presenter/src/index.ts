@@ -1,3 +1,4 @@
+import { isActiveManualCountdownTimer } from '@wilayah/domain'
 import type {
   ContentItem,
   OutputLook,
@@ -71,6 +72,7 @@ export function buildPresentationFrame({
     title: content.title,
     look,
     blocks: [
+      ...createCountdownTimerBlocks(content),
       ...content.segments.map((segment) =>
         segmentToRenderBlock(segment, content.kind, referenceMetadata),
       ),
@@ -86,6 +88,32 @@ export function buildPresentationFrame({
       maxVisibleTextLines: look.kind === 'alert-banner' ? 2 : 6,
     },
   }
+}
+
+function createCountdownTimerBlocks(content: ContentItem): readonly RenderBlock[] {
+  if (
+    content.kind !== 'announcement' ||
+    !isActiveManualCountdownTimer(content.announcementTimer)
+  ) {
+    return []
+  }
+
+  const timer = content.announcementTimer
+
+  return [
+    {
+      type: 'countdownTimer',
+      id: `${content.id}:timer`,
+      label: timer.label,
+      durationSeconds: timer.durationSeconds,
+      startedAt: timer.startedAt,
+      endsAt: timer.endsAt,
+      language: timer.language,
+      direction: timer.direction,
+      ...(timer.supportingText ? { supportingText: timer.supportingText } : {}),
+      ...(timer.style ? { style: timer.style } : {}),
+    },
+  ]
 }
 
 export function validateFrameForLiveOutput(frame: PresentationFrame): readonly string[] {
