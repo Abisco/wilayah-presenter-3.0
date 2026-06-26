@@ -2,7 +2,7 @@
 
 Status: planned
 Owner scope: personal open-source project
-Last updated: 2026-06-25
+Last updated: 2026-06-26
 
 ## Goal
 
@@ -24,6 +24,9 @@ browser admin UI into an unaudited database editor.
   publish states. Direct row editing is not the first admin mutation.
 - Background images are admin-managed assets with tags, source/license metadata,
   readability metadata, and recommendation rules.
+- Admin background upload must process the selected image before it becomes an
+  asset record. The browser may preview the local original, but only processed
+  output variants and metadata are persisted.
 - Background recommendation should mirror display-template defaults: explicit
   work/content preferences win before general content-kind or global fallbacks.
 
@@ -57,6 +60,8 @@ browser admin UI into an unaudited database editor.
 - No destructive deletes from admin UI.
 - No AI-generated religious text or automatic AI tagging.
 - No normal-user background uploads.
+- No unedited original background images persisted by the admin upload flow.
+- No object URLs or long data URLs stored in `background_assets.src`.
 - No full service-worker/Tauri offline dependency.
 - No full remote follow-room UI/realtime implementation.
 
@@ -86,6 +91,27 @@ metadata instead of a generic file bucket.
   moderation state, allowed output looks, recommended overlay, and readability
   guidance.
 
+### Processed Background Uploads Use R2 Behind A Server Boundary
+
+Decision: processed background assets should use Cloudflare R2 for object
+storage, with Supabase continuing to store the `background_assets` metadata row.
+The planned beta bucket is `wilayah-presenter-background-assets-beta`, bound to
+the Pages app as `BACKGROUND_ASSETS`. Public metadata should store a short,
+same-origin route such as `/background-assets/{assetId}/{variant}.webp`, not a
+long data URL or a raw R2 credentialed URL.
+
+- Why: R2 fits the Cloudflare Pages hosting path, keeps object storage separate
+  from relational review metadata, and lets the app serve processed public assets
+  without exposing write credentials in browser code.
+- Tradeoff: real persistence needs a Pages Function or Worker plus an R2 binding,
+  so the first UI slice should not pretend browser code can write directly to the
+  bucket.
+- Consequence: React components call an explicit upload adapter/repository. The
+  real adapter posts processed blobs to a server-side endpoint; the editor/export
+  spike may use a stub adapter while preserving the same boundary.
+- Revisit trigger: reconsider Supabase Storage only if Cloudflare setup or public
+  serving creates more operational burden than the small asset corpus warrants.
+
 ### Recommendations Stay Data-Driven
 
 Decision: background recommendations use explicit data rules rather than
@@ -113,6 +139,18 @@ Phase 7.1 should prepare backend-compatible records for:
 Initial storage should prefer a hosted static/object-storage URL behind an
 adapter. Supabase Storage is acceptable later, but the domain should not depend
 on browser components knowing which storage provider is used.
+
+Processed upload records should capture enough edit metadata to reproduce review
+intent without keeping the original image:
+
+- target variant, initially `desktop` and `mobile`
+- output width, height, MIME type, and quality
+- crop/focal position and zoom/scale
+- blur radius
+- generated object key or same-origin public URL for each processed variant
+
+Do not store unedited originals, object URLs, or data URLs in
+`background_assets.src`.
 
 ## PR Atoms
 
@@ -154,13 +192,26 @@ on browser components knowing which storage provider is used.
 - **Verification:** import report, backend seed/upsert smoke, presenter search
   smoke, and admin inspection smoke.
 
-### U6. Background Asset Upload And Review
+### U6. Background Image Editor And Processed Upload
 
-- **Goal:** Add platform-admin-only upload metadata flow for reviewed background
-  assets.
+- **Goal:** Replace the metadata-only upload path with a platform-admin-only
+  background image editor that exports processed variants before creating a
+  reviewed background asset record.
 - **Parent:** U5.
-- **Verification:** upload adapter tests, audit-event tests, admin browser
-  smoke, and output readability smoke for selected assets.
+- **Confirmed provider direction:** processed assets use Cloudflare R2 through a
+  server-side Pages Function or Worker with the `BACKGROUND_ASSETS` binding.
+  Metadata stays in Supabase. Browser code never receives Cloudflare write
+  credentials.
+- **First PR scope:** editor/export spike plus adapter boundary. Build Canvas
+  crop, reposition, zoom, blur, desktop/mobile preview, and sample verse overlay
+  preview. Add an upload repository interface and a stub/export implementation
+  without creating the live R2 bucket or Pages Function.
+- **Follow-up PR scope:** create or bind the
+  `wilayah-presenter-background-assets-beta` R2 bucket, add the Pages Function
+  upload/read path, and wire the real adapter.
+- **Verification:** transform math tests, form readiness tests, upload adapter
+  boundary tests, admin browser smoke, desktop/narrow screenshots, and output
+  readability smoke for selected assets.
 
 ## Stack Shape
 
@@ -171,7 +222,7 @@ main
       codex/phase-7-1-background-asset-repository
         codex/phase-7-1-admin-intake-console
           codex/phase-7-1-beta-content-pack
-            codex/phase-7-1-background-upload-review
+            codex/phase-7-1-background-editor-processed-upload
 ```
 
 Each branch should stay reviewable and remain open unless the user explicitly
