@@ -219,6 +219,47 @@ describe('OutputFrame', () => {
     )
   })
 
+  it('adds wide language spacing between Arabic and the first readable line', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          languageLayerGap: 'wide',
+        }}
+      />,
+    )
+
+    expect(html).toContain('data-language-layer-gap="wide"')
+    expect(html).toContain('data-language-layer-gap-target="readable"')
+    expect(html).toContain('margin-block-start:clamp(12px, 1.6vw, 26px)')
+  })
+
+  it('does not add language spacing when only translation is visible', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          languageLayerGap: 'wide',
+          showArabic: false,
+        }}
+      />,
+    )
+
+    expect(html).toContain('data-language-layer-gap="wide"')
+    expect(html).not.toContain('data-language-layer-gap-target="readable"')
+    expect(html).not.toContain('margin-block-start:clamp(12px, 1.6vw, 26px)')
+  })
+
   it('passes resolved templates through the scaled preview renderer', () => {
     const frame = buildPresentationFrame({
       content,

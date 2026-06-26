@@ -108,8 +108,13 @@ function OutputLines({
   textFit: ReturnType<typeof getBoundedTextFit>
   template?: ResolvedDisplayTemplate | undefined
 }) {
+  const useWideLanguageLayerGap = shouldUseWideLanguageLayerGap(lines, display)
+
   return (
-    <div className="grid w-full gap-3">
+    <div
+      className="grid w-full gap-3"
+      data-language-layer-gap={display.languageLayerGap}
+    >
       {lines.announcements.map((line) => (
         <p
           className="font-bold leading-tight text-ink"
@@ -157,52 +162,65 @@ function OutputLines({
         </p>
       ))}
 
-      {lines.primary.map((line) => (
-        <p
-          className="font-bold leading-snug text-[#f6e7bc]"
-          dir={line.direction === 'auto' ? undefined : line.direction}
-          key={line.id}
-          lang={line.language}
-          style={createFontSizeStyle(
-            display.translationFontSize,
-            textFit.primary,
-            display.minimumAutoResizeFontSize,
-            template,
-            display,
-            'primary',
-            line.style,
-          )}
-          {...createLayerPlacementAttributes(template, display, 'primary')}
-        >
-          {line.text}
-        </p>
-      ))}
+      {lines.primary.map((line, index) => {
+        const applyLanguageLayerGap = useWideLanguageLayerGap && index === 0
 
-      {lines.translations.map((line) => (
-        <p
-          className="font-bold leading-snug text-[#f6e7bc]"
-          dir={line.direction === 'auto' ? undefined : line.direction}
-          key={line.id}
-          lang={line.language}
-          style={createFontSizeStyle(
-            display.translationFontSize,
-            textFit.translation,
-            display.minimumAutoResizeFontSize,
-            template,
-            display,
-            'translation',
-            line.style,
-          )}
-          {...createLayerPlacementAttributes(template, display, 'translation')}
-        >
-          <span>{line.text}</span>
-          {line.referenceLabel ? (
-            <span className="ml-2 inline-block text-[0.78em] text-[#f6e7bc]/85">
-              {line.referenceLabel}
-            </span>
-          ) : null}
-        </p>
-      ))}
+        return (
+          <p
+            className="font-bold leading-snug text-[#f6e7bc]"
+            dir={line.direction === 'auto' ? undefined : line.direction}
+            key={line.id}
+            lang={line.language}
+            style={createFontSizeStyle(
+              display.translationFontSize,
+              textFit.primary,
+              display.minimumAutoResizeFontSize,
+              template,
+              display,
+              'primary',
+              line.style,
+              applyLanguageLayerGap,
+            )}
+            {...createLayerPlacementAttributes(template, display, 'primary')}
+            {...createLanguageLayerGapAttributes(applyLanguageLayerGap)}
+          >
+            {line.text}
+          </p>
+        )
+      })}
+
+      {lines.translations.map((line, index) => {
+        const applyLanguageLayerGap =
+          useWideLanguageLayerGap && lines.primary.length === 0 && index === 0
+
+        return (
+          <p
+            className="font-bold leading-snug text-[#f6e7bc]"
+            dir={line.direction === 'auto' ? undefined : line.direction}
+            key={line.id}
+            lang={line.language}
+            style={createFontSizeStyle(
+              display.translationFontSize,
+              textFit.translation,
+              display.minimumAutoResizeFontSize,
+              template,
+              display,
+              'translation',
+              line.style,
+              applyLanguageLayerGap,
+            )}
+            {...createLayerPlacementAttributes(template, display, 'translation')}
+            {...createLanguageLayerGapAttributes(applyLanguageLayerGap)}
+          >
+            <span>{line.text}</span>
+            {line.referenceLabel ? (
+              <span className="ml-2 inline-block text-[0.78em] text-[#f6e7bc]/85">
+                {line.referenceLabel}
+              </span>
+            ) : null}
+          </p>
+        )
+      })}
 
       {lines.instructions.map((line) => (
         <p
@@ -290,6 +308,7 @@ function createFontSizeStyle(
   display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
+  applyLanguageLayerGap = false,
 ): CSSProperties {
   const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
   const layerStyle = template?.variant.layerStyles[layer]
@@ -298,6 +317,7 @@ function createFontSizeStyle(
   return {
     ...createLayerStyle(template, display, layer, lineStyle),
     ...createLayerPlacementStyle(template, display, layer),
+    ...createLanguageLayerGapStyle(applyLanguageLayerGap),
     fontSize: `${Math.max(
       safeMinimumSize,
       Math.round(baseSize * textScale * fontScale),
@@ -319,6 +339,35 @@ function createScaledFontSizeStyle(
     ...(layer && display ? createLayerPlacementStyle(template, display, layer) : {}),
     fontSize: `${Math.round(baseSize * fontScale)}px`,
   }
+}
+
+function shouldUseWideLanguageLayerGap(
+  lines: VisibleOutputLines,
+  display: PresenterDisplaySettings,
+): boolean {
+  return (
+    display.languageLayerGap === 'wide' &&
+    lines.arabic.length > 0 &&
+    (lines.primary.length > 0 || lines.translations.length > 0)
+  )
+}
+
+function createLanguageLayerGapStyle(applyGap: boolean): CSSProperties {
+  if (!applyGap) {
+    return {}
+  }
+
+  return { marginBlockStart: 'clamp(12px, 1.6vw, 26px)' }
+}
+
+function createLanguageLayerGapAttributes(
+  applyGap: boolean,
+): Record<string, string> {
+  if (!applyGap) {
+    return {}
+  }
+
+  return { 'data-language-layer-gap-target': 'readable' }
 }
 
 function createLayerStyle(
