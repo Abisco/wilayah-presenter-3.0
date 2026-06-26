@@ -118,6 +118,20 @@ export {
   createAlKafiKnowledgeChapterFixtures,
 } from '../corpus/fixtures/al-kafi-fixture'
 export {
+  createDuaAhadFixtures,
+  createDuaJawshanKabeerFixtures,
+  createDuaKumaylFixtures,
+  createDuaMujeerFixtures,
+  createDuaNudbaFixtures,
+  createDuaTawassulFixtures,
+  createReviewedDuaZiyaratFixtures,
+  createTwelfthImamDuaFixtures,
+  createZiyaratAleYasinFixtures,
+  createZiyaratJamiahKabeeraFixtures,
+  duasOrgKumaylSource,
+  duasOrgLicenseNotice,
+} from '../corpus/fixtures/duas-org-v2-fixture'
+export {
   createZiyaratAshuraFixture,
   createZiyaratAshuraFixtures,
 } from '../corpus/fixtures/ziyarat-ashura-fixture'

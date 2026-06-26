@@ -2,6 +2,7 @@ import type { CorpusContentItem } from '@wilayah/domain'
 
 import {
   createAlKafiKnowledgeChapterFixtures,
+  createReviewedDuaZiyaratFixtures,
   createZiyaratAshuraFixtures,
 } from '../corpus'
 import { quranVerseToCorpusItem } from '../corpus/quran-corpus-repository'
@@ -27,6 +28,14 @@ export function createPhaseFiveTwoCorpusSeedRows(
   input: CreatePhaseFiveTwoCorpusSeedItemsInput = {},
 ): readonly CloudCorpusItemRow[] {
   return createCloudCorpusItemRows(createPhaseFiveTwoCorpusSeedItems(input))
+}
+
+export function createReviewedDuaZiyaratCorpusSeedItems(): readonly CorpusContentItem[] {
+  return createReviewedDuaZiyaratFixtures()
+}
+
+export function createReviewedDuaZiyaratCorpusSeedRows(): readonly CloudCorpusItemRow[] {
+  return createCloudCorpusItemRows(createReviewedDuaZiyaratCorpusSeedItems())
 }
 
 export function createCloudCorpusSeedSql(rows: readonly CloudCorpusItemRow[]): string {

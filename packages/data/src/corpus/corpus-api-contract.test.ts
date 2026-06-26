@@ -4,6 +4,7 @@ import { guestCorpusAccess } from '@wilayah/domain'
 
 import {
   createAlKafiKnowledgeChapterFixtures,
+  createDuaKumaylFixtures,
   createZiyaratAshuraFixtures,
 } from './fixtures'
 import {
@@ -27,7 +28,8 @@ describe('corpus API contract', () => {
       work: {
         id: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1',
         kind: 'hadith',
-        title: 'Chapter on the necessity to seek knowledge and the recommendations to learn',
+        title:
+          'Chapter on the necessity to seek knowledge and the recommendations to learn',
         source: {
           sourceKind: 'thaqalayn',
           name: 'Thaqalayn',
@@ -113,5 +115,26 @@ describe('corpus API contract', () => {
         }),
       ],
     })
+  })
+
+  it('serializes source license and provenance metadata for corpus review', () => {
+    const item = serializeCorpusContentItem(createDuaKumaylFixtures()[0]!)
+
+    expect(item.work.source).toMatchObject({
+      sourceKind: 'duas_org',
+      name: 'Duas.org',
+      license: 'No Copyright - Extend credit if using the content',
+      translator: 'Duas.org unattributed English translation',
+      usage: 'review_required',
+    })
+    expect(item.work.source.provenanceNote).toContain(
+      'https://www.duas.org/data_v2/dua-kumayl.json',
+    )
+    expect(item.passage.translations[0]?.source).toMatchObject({
+      license: 'No Copyright - Extend credit if using the content',
+    })
+    expect(item.passage.translations[0]?.source.provenanceNote).toContain(
+      'usage notice verified',
+    )
   })
 })

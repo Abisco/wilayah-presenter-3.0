@@ -259,6 +259,8 @@ function deserializeCorpusSource(response: CorpusApiSourceResponse): CorpusSourc
     citationLabel: response.citationLabel,
     ...(response.url ? { url: response.url } : {}),
     ...(response.importedAt ? { importedAt: response.importedAt } : {}),
+    ...(response.license ? { license: response.license } : {}),
+    ...(response.provenanceNote ? { provenanceNote: response.provenanceNote } : {}),
     ...(response.translator ? { translator: response.translator } : {}),
     ...(response.usage ? { usage: readCorpusSourceUsageKind(response.usage) } : {}),
   }

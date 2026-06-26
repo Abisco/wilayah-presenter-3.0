@@ -6,6 +6,8 @@ import { createQuranCorpusRepository } from './quran-corpus-repository'
 import {
   createAlKafiHadithFixture,
   createAlKafiKnowledgeChapterFixtures,
+  createDuaKumaylFixtures,
+  createReviewedDuaZiyaratFixtures,
   createZiyaratAshuraFixture,
   createZiyaratAshuraFixtures,
 } from './fixtures'
@@ -110,6 +112,57 @@ describe('unified corpus search', () => {
     await expect(
       repository.search({ term: 'Aba-Abdullah' }, reviewAccess),
     ).resolves.toHaveLength(1)
+  })
+
+  it('keeps review-pending Dua Kumayl out of guest search until reviewed', async () => {
+    const repository = createInMemoryCorpusRepository({
+      items: createDuaKumaylFixtures(),
+    })
+
+    await expect(
+      repository.search({ term: 'dominatest' }, guestCorpusAccess),
+    ).resolves.toEqual([])
+    await expect(
+      repository.search({ term: 'dominatest' }, reviewAccess),
+    ).resolves.toMatchObject([
+      {
+        item: {
+          id: 'dua:kumayl:passage:002',
+          work: { kind: 'dua', title: 'Dua Kumayl' },
+        },
+        matchedFields: ['translation'],
+      },
+    ])
+  })
+
+  it('keeps the reviewed dua and ziyarat pack hidden from guest search until reviewed', async () => {
+    const repository = createInMemoryCorpusRepository({
+      items: createReviewedDuaZiyaratFixtures(),
+    })
+
+    await expect(
+      repository.search({ term: '12th Imam Dua' }, guestCorpusAccess),
+    ).resolves.toEqual([])
+    const twelfthImamResults = await repository.search(
+      { term: '12th Imam Dua' },
+      reviewAccess,
+    )
+    const tawassulResults = await repository.search({ term: 'Tawassul' }, reviewAccess)
+
+    expect(twelfthImamResults[0]).toMatchObject({
+      item: {
+        id: 'dua:twelfth-imam:passage:001',
+        work: { title: '12th Imam Dua' },
+      },
+      matchedFields: ['title'],
+    })
+    expect(tawassulResults[0]).toMatchObject({
+      item: {
+        id: 'dua:tawassul:passage:001',
+        work: { title: 'Dua Tawassul' },
+      },
+    })
+    expect(tawassulResults[0]?.matchedFields).toContain('title')
   })
 
   it('matches transliteration, tags, source labels, and references', async () => {
