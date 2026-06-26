@@ -22,6 +22,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "generate:cloud-corpus-seed": "tsx scripts/generate-phase-five-two-corpus-seed.ts",
+    "generate:reviewed-dua-ziyarat-corpus-seed": "tsx scripts/generate-reviewed-dua-ziyarat-corpus-seed.ts",
     "generate:quran": "node scripts/generate-quran-full-data.mjs",
     "typecheck": "tsc -b --pretty false"
   },

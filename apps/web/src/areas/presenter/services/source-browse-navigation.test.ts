@@ -11,6 +11,7 @@ import type { ContentItem } from '@wilayah/domain'
 import {
   getNextSourceBrowseContentId,
   getPreviousSourceBrowseContentId,
+  getSequentialSourceBrowseContentId,
 } from './source-browse-navigation'
 import { corpusItemToPresenterContentItem } from './corpus-presenter-adapter'
 import { createPhaseOneQuranLibraryFromItems } from './phase-one-content'
@@ -81,6 +82,84 @@ describe('source Browse navigation', () => {
     expect(
       getPreviousSourceBrowseContentId('ziyarat:ashura:passage:134', realLibrary),
     ).toBe('ziyarat:ashura:passage:133')
+  })
+
+  it('does not jump across sparse cached source results', () => {
+    const sparseLibrary = {
+      ...library,
+      items: [
+        ...quranItems,
+        createSequenceItem(
+          'dua:kumayl:passage:025',
+          'Line 25',
+          'dua:kumayl',
+          '025',
+        ),
+        createSequenceItem(
+          'dua:kumayl:passage:158',
+          'Line 158',
+          'dua:kumayl',
+          '158',
+        ),
+      ],
+    }
+
+    expect(getNextSourceBrowseContentId('dua:kumayl:passage:025', sparseLibrary)).toBe(
+      'dua:kumayl:passage:025',
+    )
+    expect(
+      getPreviousSourceBrowseContentId('dua:kumayl:passage:158', sparseLibrary),
+    ).toBe('dua:kumayl:passage:158')
+  })
+
+  it('orders long numeric passage sequences past 999', () => {
+    const jawshanLibrary = {
+      ...library,
+      items: [
+        ...quranItems,
+        createSequenceItem(
+          'dua:jawshan-kabeer:passage:999',
+          'Line 999',
+          'dua:jawshan-kabeer',
+          '999',
+        ),
+        createSequenceItem(
+          'dua:jawshan-kabeer:passage:1000',
+          'Line 1000',
+          'dua:jawshan-kabeer',
+          '1000',
+        ),
+        createSequenceItem(
+          'dua:jawshan-kabeer:passage:1001',
+          'Line 1001',
+          'dua:jawshan-kabeer',
+          '1001',
+        ),
+      ],
+    }
+
+    expect(
+      getNextSourceBrowseContentId(
+        'dua:jawshan-kabeer:passage:999',
+        jawshanLibrary,
+      ),
+    ).toBe('dua:jawshan-kabeer:passage:1000')
+    expect(
+      getPreviousSourceBrowseContentId(
+        'dua:jawshan-kabeer:passage:1000',
+        jawshanLibrary,
+      ),
+    ).toBe('dua:jawshan-kabeer:passage:999')
+  })
+
+  it('derives neighboring corpus passage ids for on-demand hydration', () => {
+    expect(getSequentialSourceBrowseContentId('dua:kumayl:passage:025', 1)).toBe(
+      'dua:kumayl:passage:026',
+    )
+    expect(getSequentialSourceBrowseContentId('dua:kumayl:passage:001', -1)).toBeNull()
+    expect(
+      getSequentialSourceBrowseContentId('dua:jawshan-kabeer:passage:1000', -1),
+    ).toBe('dua:jawshan-kabeer:passage:999')
   })
 })
 

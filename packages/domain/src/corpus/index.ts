@@ -95,6 +95,8 @@ export interface CorpusSource {
   citationLabel: string
   url?: string
   importedAt?: string
+  license?: string
+  provenanceNote?: string
   translator?: string
   usage?: CorpusSourceUsageKind
 }

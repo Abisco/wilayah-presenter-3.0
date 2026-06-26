@@ -4,6 +4,7 @@ import { guestCorpusAccess } from '@wilayah/domain'
 
 import {
   createAlKafiKnowledgeChapterFixtures,
+  createDuaKumaylFixtures,
   createInMemoryCorpusRepository,
   createZiyaratAshuraFixtures,
 } from '../corpus'
@@ -73,5 +74,22 @@ describe('cloud corpus rows', () => {
           result.matchedFields.includes('translation'),
       ),
     ).toBe(true)
+  })
+
+  it('preserves source license and provenance without indexing audit metadata', () => {
+    const row = createCloudCorpusItemRow(createDuaKumaylFixtures()[0]!)
+    const item = cloudCorpusItemRowToContentItem(row)
+
+    expect(row.searchText).not.toContain('no copyright')
+    expect(row.searchText).not.toContain('data_v2/dua-kumayl.json')
+    expect(row.payload.work.source).toMatchObject({
+      usage: 'approved_public',
+      license: 'No Copyright - Extend credit if using the content',
+    })
+    expect(row.payload.work.source.provenanceNote).toContain('data_v2/dua-kumayl.json')
+    expect(item.work.source).toMatchObject({
+      license: 'No Copyright - Extend credit if using the content',
+    })
+    expect(item.work.source.provenanceNote).toContain('usage notice verified')
   })
 })

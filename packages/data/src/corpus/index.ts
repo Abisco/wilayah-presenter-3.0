@@ -77,8 +77,20 @@ export type {
 export {
   createAlKafiHadithFixture,
   createAlKafiKnowledgeChapterFixtures,
+  createDuaAhadFixtures,
+  createDuaJawshanKabeerFixtures,
+  createDuaKumaylFixtures,
+  createDuaMujeerFixtures,
+  createDuaNudbaFixtures,
+  createDuaTawassulFixtures,
+  createReviewedDuaZiyaratFixtures,
+  createTwelfthImamDuaFixtures,
+  createZiyaratAleYasinFixtures,
   createZiyaratAshuraFixture,
   createZiyaratAshuraFixtures,
+  createZiyaratJamiahKabeeraFixtures,
+  duasOrgKumaylSource,
+  duasOrgLicenseNotice,
 } from './fixtures'
 
 export function filterVisibleCorpusWorks(

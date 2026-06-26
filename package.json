@@ -23,6 +23,7 @@
     "playwright:install": "playwright install chromium",
     "screenshot:maintainer": "tsx apps/web/scripts/maintainer-console-screenshot.tsx",
     "supabase:seed:phase5.2": "pnpm --filter @wilayah/data generate:cloud-corpus-seed",
+    "supabase:seed:dua-ziyarat": "pnpm --filter @wilayah/data generate:reviewed-dua-ziyarat-corpus-seed",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --pretty false",

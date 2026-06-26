@@ -47,6 +47,25 @@ By default this writes:
 Run that generated SQL in the Supabase SQL editor after applying the migration.
 Set `WILAYAH_CORPUS_SEED_OUTPUT` to write the generated SQL somewhere else.
 
+## Seed The Reviewed Dua And Ziyarat Pack
+
+Generate the approved-public corpus seed SQL for the reviewed Duas.org dua and
+ziyarat pack:
+
+```bash
+pnpm supabase:seed:dua-ziyarat
+```
+
+By default this writes:
+
+```text
+/tmp/wilayah-presenter-reviewed-dua-ziyarat-corpus-seed.sql
+```
+
+The generated SQL upserts all rows into `public.corpus_items` as
+`approved_public`. It is intended for the resettable development project after
+the checked-in source files have been reviewed.
+
 ## Phase 5.2 Backend Smoke Run
 
 After the migration and Phase 5.2 corpus seed are applied, run the backend smoke

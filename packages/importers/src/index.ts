@@ -204,6 +204,13 @@ export type {
   HadithTextSegment,
   HadithTextSegmentationResult,
 } from './hadith-segmentation'
+export { createDuasOrgV2CorpusItems, validateDuasOrgV2Data } from './duas-org-v2'
+export type {
+  CreateDuasOrgV2CorpusItemsInput,
+  DuasOrgV2Block,
+  DuasOrgV2Data,
+  DuasOrgV2Segment,
+} from './duas-org-v2'
 
 function addWorkLanguages(counts: Map<string, number>, item: CorpusContentItem): void {
   if (item.work.language) {
@@ -282,6 +289,10 @@ function createPublicContentImportDraft(
       ...(item.work.source.url ? { url: item.work.source.url } : {}),
       ...(item.work.source.citationLabel
         ? { sourceId: item.work.source.citationLabel }
+        : {}),
+      ...(item.work.source.license ? { license: item.work.source.license } : {}),
+      ...(item.work.source.provenanceNote
+        ? { provenanceNote: item.work.source.provenanceNote }
         : {}),
       ...(item.work.source.translator ? { translator: item.work.source.translator } : {}),
     },

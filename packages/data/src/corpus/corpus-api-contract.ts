@@ -23,6 +23,8 @@ export interface CorpusApiSourceResponse {
   citationLabel: string
   url?: string
   importedAt?: string
+  license?: string
+  provenanceNote?: string
   translator?: string
   usage?: string
 }
@@ -185,9 +187,7 @@ export function serializeCorpusWork(work: CorpusWork): CorpusApiWorkResponse {
   }
 }
 
-export function serializeCorpusPassage(
-  passage: CorpusPassage,
-): CorpusApiPassageResponse {
+export function serializeCorpusPassage(passage: CorpusPassage): CorpusApiPassageResponse {
   return {
     id: passage.id,
     workId: passage.workId,
@@ -240,6 +240,8 @@ function serializeCorpusSource(source: CorpusSource): CorpusApiSourceResponse {
     citationLabel: source.citationLabel,
     ...(source.url ? { url: source.url } : {}),
     ...(source.importedAt ? { importedAt: source.importedAt } : {}),
+    ...(source.license ? { license: source.license } : {}),
+    ...(source.provenanceNote ? { provenanceNote: source.provenanceNote } : {}),
     ...(source.translator ? { translator: source.translator } : {}),
     ...(source.usage ? { usage: source.usage } : {}),
   }
