@@ -35,6 +35,9 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-5-2-backend-sync-spike.md`: planned thin Supabase backend slice for
   email magic link auth, read-only corpus mirror, and personal saved
   announcements/recitation sets before full workspace sharing.
+- `phase-5-3-manual-timer-announcements.md`: planned manual countdown timers
+  inside Announcements, with custom label/duration/supporting text and no
+  prayer-time or namaaz API integration.
 - `phase-6-backend-persistence-sync-foundation.md`: planned backend persistence,
   online corpus, local cache/offline fallback, feedback backend intake, and
   sync-status foundation after the Phase 5.2 Supabase validation slice.
