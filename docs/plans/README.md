@@ -38,6 +38,9 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-5-3-manual-timer-announcements.md`: planned manual countdown timers
   inside Announcements, with custom label/duration/supporting text and no
   prayer-time or namaaz API integration.
+- `phase-5-4-salaat-countdown.md`: planned provider-backed salaat countdown
+  helper that fetches daily timings, fills an operator-reviewed timer draft, and
+  keeps provider data out of live output.
 - `phase-6-backend-persistence-sync-foundation.md`: planned backend persistence,
   online corpus, local cache/offline fallback, feedback backend intake, and
   sync-status foundation after the Phase 5.2 Supabase validation slice.
