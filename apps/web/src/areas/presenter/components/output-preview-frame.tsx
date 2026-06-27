@@ -27,6 +27,7 @@ export interface OutputPreviewFrameProps {
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
   overlay?: ReactNode
+  overlayPlacement?: 'frame' | 'panel'
   template?: ResolvedDisplayTemplate | undefined
 }
 
@@ -37,6 +38,7 @@ export function OutputPreviewFrame({
   className,
   backgroundAsset,
   overlay,
+  overlayPlacement,
   template,
 }: OutputPreviewFrameProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -98,6 +100,7 @@ export function OutputPreviewFrame({
           frame={frame}
           backgroundAsset={backgroundAsset}
           overlay={overlay}
+          {...(overlayPlacement ? { overlayPlacement } : {})}
           template={template}
         />
       </div>

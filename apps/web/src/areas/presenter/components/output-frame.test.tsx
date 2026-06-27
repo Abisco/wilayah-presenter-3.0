@@ -97,6 +97,24 @@ describe('OutputFrame', () => {
     expect(html).toContain('absolute inset-0 z-20')
   })
 
+  it('can render an output overlay inside the content panel', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        overlay={<div data-testid="panel-overlay">Join AB7KM9</div>}
+        overlayPlacement="panel"
+      />,
+    )
+
+    expect(html).toContain('data-testid="panel-overlay"')
+    expect(html).not.toContain('pointer-events-none absolute inset-0 z-20')
+  })
+
   it('applies resolved template backgrounds and layer colors', () => {
     const frame = buildPresentationFrame({
       content,

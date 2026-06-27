@@ -8,6 +8,7 @@ import type { ContentItem } from '@wilayah/domain'
 import type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
+  PresenterFollowRoomInviteDisplayMode,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,
@@ -109,11 +110,20 @@ function parseFollowRoomInvite(value: unknown): PresenterFollowRoomInvite | null
     return null
   }
 
+  const displayMode = parseFollowRoomInviteDisplayMode(value.displayMode)
+
   return {
+    displayMode: displayMode ?? 'overlay',
     expiresAt,
     joinCode,
     joinUrl,
   }
+}
+
+function parseFollowRoomInviteDisplayMode(
+  value: unknown,
+): PresenterFollowRoomInviteDisplayMode | null {
+  return value === 'overlay' || value === 'full_slide' ? value : null
 }
 
 function parseQueue(value: unknown): readonly PresenterQueueEntry[] {

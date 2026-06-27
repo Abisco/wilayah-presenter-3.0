@@ -96,6 +96,7 @@ export {
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
 } from './follow-room-presenter-adapter'
+export { createFollowRoomQrCodeSvgDataUrl } from './follow-room-qr-code'
 export {
   createBrowserCloudCorpusLibrary,
   createBrowserCloudCorpusRepository,
@@ -134,9 +135,11 @@ export type {
   CreateFollowRoomPublishInputInput,
   GenerateFollowRoomJoinCodeInput,
 } from './follow-room-presenter-adapter'
+export type { CreateFollowRoomQrCodeSvgDataUrlInput } from './follow-room-qr-code'
 export type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
+  PresenterFollowRoomInviteDisplayMode,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,

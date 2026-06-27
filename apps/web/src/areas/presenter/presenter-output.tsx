@@ -37,6 +37,8 @@ export function PresenterOutput() {
   const activeContent = presenter.activeContent
   const followRoomInvite = presenter.state.followRoomInvite
   const setFollowRoomInvite = presenter.setFollowRoomInvite
+  const followRoomInviteOverlayPlacement =
+    followRoomInvite?.displayMode === 'full_slide' ? 'frame' : 'panel'
 
   useEffect(() => {
     if (!followRoomInvite) {
@@ -102,6 +104,7 @@ export function PresenterOutput() {
         overlay={
           followRoomInvite ? <FollowRoomInviteOverlay invite={followRoomInvite} /> : null
         }
+        overlayPlacement={followRoomInviteOverlayPlacement}
         template={template}
       />
     </main>

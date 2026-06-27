@@ -108,6 +108,7 @@ import {
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type {
+  PresenterFollowRoomInviteDisplayMode,
   PresenterPreviewStripItem,
   PresenterSearchFilter,
   PresenterSearchResult,
@@ -403,9 +404,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const activeFollowRoomJoinUrl = isFollowRoomActiveState(followRoomState)
     ? getFollowRoomJoinUrl(followRoomState.joinCode)
     : ''
-  const followRoomInviteVisible =
+  const followRoomInviteDisplayMode =
     isFollowRoomActiveState(followRoomState) &&
     presenter.state.followRoomInvite?.joinCode === followRoomState.joinCode
+      ? presenter.state.followRoomInvite.displayMode
+      : null
+  const followRoomInviteOverlayPlacement =
+    followRoomInviteDisplayMode === 'full_slide' ? 'frame' : 'panel'
   const setPresenterFollowRoomInvite = presenter.setFollowRoomInvite
   const signedInUserId =
     cloudAuth.state.status === 'signed-in' ? cloudAuth.state.session.user.id : ''
@@ -980,13 +985,15 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       )
   }
 
-  function setFollowRoomInviteVisible(visible: boolean): void {
+  function setFollowRoomInviteDisplayMode(
+    displayMode: PresenterFollowRoomInviteDisplayMode | null,
+  ): void {
     if (!isFollowRoomActiveState(followRoomState)) {
       setPresenterFollowRoomInvite(null)
       return
     }
 
-    if (!visible) {
+    if (!displayMode) {
       setPresenterFollowRoomInvite(null)
       setFollowRoomState((current) =>
         isFollowRoomActiveState(current)
@@ -997,13 +1004,20 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }
 
     setPresenterFollowRoomInvite({
+      displayMode,
       expiresAt: followRoomState.expiresAt,
       joinCode: followRoomState.joinCode,
       joinUrl: getFollowRoomJoinUrl(followRoomState.joinCode),
     })
     setFollowRoomState((current) =>
       isFollowRoomActiveState(current)
-        ? { ...current, message: 'Join card shown on output.' }
+        ? {
+            ...current,
+            message:
+              displayMode === 'full_slide'
+                ? 'Join card is taking over the output.'
+                : 'Join card shown over the output text.',
+          }
         : current,
     )
   }
@@ -1126,70 +1140,80 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           </div>
           <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2 lg:justify-self-end">
             <div className="col-start-2 row-start-1 flex items-center gap-2 self-start justify-self-end lg:order-2">
-              <Button
-                intent="success"
-                onClick={() => presenter.openOutputWindow()}
-                title="Open the live output window"
-              >
-                <MonitorPlay aria-hidden="true" size={18} />
-                Present
-              </Button>
               <div className="relative flex items-center gap-2">
-                {isFollowRoomActiveState(followRoomState) ? (
-                  <div className="inline-flex items-center rounded-compact border border-green/35 bg-green/10 p-0.5">
+                <div className="inline-flex items-center rounded-compact shadow-sm">
+                  <Button
+                    className="rounded-r-none border-r-0 shadow-none"
+                    intent="success"
+                    onClick={() => presenter.openOutputWindow()}
+                    title="Open the live output window"
+                  >
+                    <MonitorPlay aria-hidden="true" size={18} />
+                    Present
+                  </Button>
+                  {isFollowRoomActiveState(followRoomState) ? (
                     <Button
                       aria-expanded={followRoomOpen}
-                      className="border-0 bg-transparent px-2.5 text-green hover:bg-green/10"
+                      aria-label={`Manage follow room ${followRoomState.joinCode}`}
+                      className="-ml-px max-w-[180px] rounded-l-none border-l border-l-white/35 px-2.5 shadow-none"
+                      disabled={followRoomState.status === 'ending'}
+                      intent="success"
                       onClick={() => {
                         setFollowRoomOpen((open) => !open)
                         setAccountOpen(false)
                         setHelpOpen(false)
                       }}
-                      size="sm"
                       title="Manage audience follow room"
                     >
                       <Radio aria-hidden="true" size={15} />
-                      Live
-                      <span className="font-mono">{followRoomState.joinCode}</span>
+                      <span>Live</span>
+                      <span className="truncate font-mono">
+                        {followRoomState.joinCode}
+                      </span>
+                      <ChevronDown aria-hidden="true" size={15} />
                     </Button>
+                  ) : (
                     <Button
-                      className="border-0 bg-transparent px-2.5 text-red hover:bg-red/10"
-                      disabled={followRoomState.status !== 'active'}
-                      onClick={() => void endFollowRoom()}
-                      size="sm"
-                      title="Stop follow room"
+                      aria-expanded={followRoomOpen}
+                      aria-label="Follow room options"
+                      className="-ml-px rounded-l-none border-l border-l-white/35 shadow-none"
+                      disabled={followRoomState.status === 'starting'}
+                      intent="success"
+                      onClick={() => {
+                        setFollowRoomOpen((open) => !open)
+                        setAccountOpen(false)
+                        setHelpOpen(false)
+                      }}
+                      size="icon"
+                      title="Start a follow room"
                     >
-                      <Square aria-hidden="true" size={14} />
-                      Stop
+                      <ChevronDown aria-hidden="true" size={18} />
                     </Button>
-                  </div>
-                ) : (
+                  )}
+                </div>
+                {isFollowRoomActiveState(followRoomState) ? (
                   <Button
-                    aria-expanded={followRoomOpen}
-                    aria-label="Follow room options"
-                    disabled={followRoomState.status === 'starting'}
-                    onClick={() => {
-                      setFollowRoomOpen((open) => !open)
-                      setAccountOpen(false)
-                      setHelpOpen(false)
-                    }}
-                    size="icon"
-                    title="Start a follow room"
+                    className="border-red/30 bg-red/10 px-2.5 text-red hover:border-red hover:bg-red/10"
+                    disabled={followRoomState.status !== 'active'}
+                    onClick={() => void endFollowRoom()}
+                    size="sm"
+                    title="Stop follow room"
                   >
-                    <ChevronDown aria-hidden="true" size={18} />
+                    <Square aria-hidden="true" size={14} />
+                    Stop
                   </Button>
-                )}
+                ) : null}
                 {followRoomOpen ? (
                   <FollowRoomPanel
                     activeJoinUrl={activeFollowRoomJoinUrl}
                     canStart={Boolean(presenter.activeContent)}
                     configured={followRoomServices.ok}
-                    inviteVisible={followRoomInviteVisible}
+                    inviteDisplayMode={followRoomInviteDisplayMode}
                     onAudienceNavigationModeChange={setFollowRoomAudienceNavigationMode}
                     onClose={() => setFollowRoomOpen(false)}
                     onCopyLink={copyFollowRoomLink}
                     onEnd={() => void endFollowRoom()}
-                    onInviteVisibilityChange={setFollowRoomInviteVisible}
+                    onInviteDisplayModeChange={setFollowRoomInviteDisplayMode}
                     onPublish={() =>
                       void publishCurrentFollowRoom({ trigger: 'manual' })
                     }
@@ -1445,12 +1469,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   busyBackground
                   backgroundAsset={selectedBackgroundAsset}
                   overlay={
-                    followRoomInviteVisible && presenter.state.followRoomInvite ? (
+                    followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
                       <FollowRoomInviteOverlay
                         invite={presenter.state.followRoomInvite}
                       />
                     ) : null
                   }
+                  overlayPlacement={followRoomInviteOverlayPlacement}
                   template={activeTemplate ?? undefined}
                 />
               ) : (
@@ -1537,12 +1562,12 @@ function FollowRoomPanel({
   activeJoinUrl,
   canStart,
   configured,
-  inviteVisible,
+  inviteDisplayMode,
   onAudienceNavigationModeChange,
   onClose,
   onCopyLink,
   onEnd,
-  onInviteVisibilityChange,
+  onInviteDisplayModeChange,
   onPublish,
   onStart,
   signedIn,
@@ -1551,12 +1576,14 @@ function FollowRoomPanel({
   activeJoinUrl: string
   canStart: boolean
   configured: boolean
-  inviteVisible: boolean
+  inviteDisplayMode: PresenterFollowRoomInviteDisplayMode | null
   onAudienceNavigationModeChange: (mode: FollowRoomAudienceNavigationMode) => void
   onClose: () => void
   onCopyLink: () => void
   onEnd: () => void
-  onInviteVisibilityChange: (visible: boolean) => void
+  onInviteDisplayModeChange: (
+    displayMode: PresenterFollowRoomInviteDisplayMode | null,
+  ) => void
   onPublish: () => void
   onStart: () => void
   signedIn: boolean
@@ -1629,6 +1656,42 @@ function FollowRoomPanel({
                 </p>
               ) : null}
             </div>
+            <div className="rounded-compact border border-line bg-soft p-2">
+              <p className="mb-2 text-xs font-bold text-muted">Output invite</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  disabled={busy}
+                  intent={inviteDisplayMode === 'overlay' ? 'primary' : 'secondary'}
+                  onClick={() => onInviteDisplayModeChange('overlay')}
+                  size="sm"
+                  title="Show the QR join card over the current output text"
+                >
+                  <Eye aria-hidden="true" size={15} />
+                  Overlay
+                </Button>
+                <Button
+                  disabled={busy}
+                  intent={
+                    inviteDisplayMode === 'full_slide' ? 'primary' : 'secondary'
+                  }
+                  onClick={() => onInviteDisplayModeChange('full_slide')}
+                  size="sm"
+                  title="Show the QR join card as the whole output slide"
+                >
+                  <MonitorPlay aria-hidden="true" size={15} />
+                  Full
+                </Button>
+                <Button
+                  disabled={busy || !inviteDisplayMode}
+                  onClick={() => onInviteDisplayModeChange(null)}
+                  size="sm"
+                  title="Hide the QR join card from the output"
+                >
+                  <X aria-hidden="true" size={15} />
+                  Hide
+                </Button>
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 disabled={busy}
@@ -1638,20 +1701,6 @@ function FollowRoomPanel({
               >
                 <Copy aria-hidden="true" size={15} />
                 Copy
-              </Button>
-              <Button
-                disabled={busy}
-                intent={inviteVisible ? 'primary' : 'secondary'}
-                onClick={() => onInviteVisibilityChange(!inviteVisible)}
-                size="sm"
-                title={
-                  inviteVisible
-                    ? 'Hide the join card from the output'
-                    : 'Show a join card on the output'
-                }
-              >
-                <Eye aria-hidden="true" size={15} />
-                {inviteVisible ? 'Hide card' : 'Show card'}
               </Button>
               <Button
                 disabled={busy}

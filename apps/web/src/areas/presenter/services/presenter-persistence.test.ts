@@ -149,6 +149,7 @@ describe('presenter session persistence', () => {
     const storage = createMemoryStorage()
     const state = createPresenterSessionState({
       followRoomInvite: {
+        displayMode: 'full_slide',
         expiresAt: '2026-06-27T22:00:00.000Z',
         joinCode: 'AB7KM9',
         joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
@@ -158,10 +159,27 @@ describe('presenter session persistence', () => {
     savePresenterSessionState(storage, state)
 
     expect(restorePresenterSessionState(storage).followRoomInvite).toEqual({
+      displayMode: 'full_slide',
       expiresAt: '2026-06-27T22:00:00.000Z',
       joinCode: 'AB7KM9',
       joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
     })
+  })
+
+  it('defaults restored follow room invite cards to overlay mode', () => {
+    const state = parsePresenterSessionState({
+      version: 4,
+      state: {
+        display: {},
+        followRoomInvite: {
+          expiresAt: '2026-06-27T22:00:00.000Z',
+          joinCode: 'AB7KM9',
+          joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
+        },
+      },
+    })
+
+    expect(state.followRoomInvite?.displayMode).toBe('overlay')
   })
 
   it('saves and restores the active timer content snapshot', () => {

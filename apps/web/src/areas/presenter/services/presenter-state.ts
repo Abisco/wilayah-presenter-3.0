@@ -28,7 +28,10 @@ export interface PresenterDisplaySettings {
   minimumAutoResizeFontSize: number
 }
 
+export type PresenterFollowRoomInviteDisplayMode = 'overlay' | 'full_slide'
+
 export interface PresenterFollowRoomInvite {
+  displayMode: PresenterFollowRoomInviteDisplayMode
   expiresAt: string
   joinCode: string
   joinUrl: string
