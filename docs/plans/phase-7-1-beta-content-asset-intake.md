@@ -1,6 +1,7 @@
 # Phase 7.1: Beta Content And Background Asset Intake
 
-Status: planned
+Status: implemented through first operator background picker slice; automatic
+recommendation defaults remain follow-up work
 Owner scope: personal open-source project
 Last updated: 2026-06-26
 
@@ -152,6 +153,42 @@ intent without keeping the original image:
 Do not store unedited originals, object URLs, or data URLs in
 `background_assets.src`.
 
+## Current Implementation Notes
+
+The first background image editor and operator integration slices have now
+landed.
+
+Shipped background-admin behavior:
+
+- Platform admins can crop, reposition, zoom, blur, and preview desktop/mobile
+  background variants before saving.
+- Processed variants upload through Cloudflare Pages Functions and the
+  `BACKGROUND_ASSETS` R2 binding.
+- Supabase stores reviewed background metadata and recommendation rules; R2
+  stores processed image blobs.
+- The maintainer console has separate tabs for platform, content intake,
+  background assets, feedback, and corpus diagnostics.
+
+Shipped operator behavior:
+
+- The Display panel loads the approved background catalog through an explicit
+  presenter catalog repository.
+- Recommended backgrounds are ranked first for the current content and output
+  look, with other approved compatible assets after them.
+- Operators can manually choose an approved background, clear back to the style
+  background, and keep that choice in presenter session persistence.
+- Operator previews and `/output` render the selected approved asset instead of
+  the built-in template background.
+- If a selected asset is no longer approved or is incompatible with the current
+  layout, the operator sees a warning and output falls back safely.
+
+Still needed:
+
+- automatically apply recommendation rules when the operator has not chosen a
+  manual background
+- add more reviewed background assets so the picker is useful beyond test data
+- keep screenshot validation on any picker/layout polish PR
+
 ## PR Atoms
 
 ### U1. Phase 7.1 Plan And Domain Contracts
@@ -197,18 +234,17 @@ Do not store unedited originals, object URLs, or data URLs in
 - **Goal:** Replace the metadata-only upload path with a platform-admin-only
   background image editor that exports processed variants before creating a
   reviewed background asset record.
+- **Status:** First implementation landed. The live implementation includes the
+  editor/export path, R2 upload/read Pages Functions, and Supabase metadata
+  persistence.
 - **Parent:** U5.
 - **Confirmed provider direction:** processed assets use Cloudflare R2 through a
   server-side Pages Function or Worker with the `BACKGROUND_ASSETS` binding.
   Metadata stays in Supabase. Browser code never receives Cloudflare write
   credentials.
-- **First PR scope:** editor/export spike plus adapter boundary. Build Canvas
-  crop, reposition, zoom, blur, desktop/mobile preview, and sample verse overlay
-  preview. Add an upload repository interface and a stub/export implementation
-  without creating the live R2 bucket or Pages Function.
-- **Follow-up PR scope:** create or bind the
-  `wilayah-presenter-background-assets-beta` R2 bucket, add the Pages Function
-  upload/read path, and wire the real adapter.
+- **Landed scope:** Canvas crop, reposition, zoom, blur, desktop/mobile preview,
+  sample verse overlay preview, upload repository interface, R2 upload/read
+  Pages Functions, and maintainer-console wiring.
 - **Verification:** transform math tests, form readiness tests, upload adapter
   boundary tests, admin browser smoke, desktop/narrow screenshots, and output
   readability smoke for selected assets.
@@ -218,12 +254,13 @@ Do not store unedited originals, object URLs, or data URLs in
 - **Goal:** Let operators select an approved background asset from the presenter
   display tools after a platform admin has uploaded, reviewed, and approved the
   asset metadata.
+- **Status:** First implementation landed.
 - **Parent:** U6.
 - **Provider boundary:** the presenter reads approved `background_assets`
   metadata through an explicit catalog repository. R2 object listings are not the
   operator catalog; R2 remains the processed asset blob store and
   `background_assets.src` remains the public same-origin image URL.
-- **First PR scope:** load the approved asset catalog, show a compact background
+- **Landed scope:** load the approved asset catalog, show a compact background
   picker in the Display panel, persist the selected asset id in presenter
   session display settings, and render that selected asset in previews and the
   output window. Built-in styles remain available, and clearing the manual

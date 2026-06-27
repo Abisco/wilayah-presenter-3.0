@@ -43,14 +43,18 @@ Every phase must have a checked-in plan before implementation starts.
   sync-status foundation after the Phase 5.2 Supabase validation slice.
 - `phase-6-1-maintainer-corpus-console.md`: planned read-only maintainer corpus
   and feedback diagnostics before the full Phase 7 platform admin console.
-- `phase-7-accounts-workspaces-sharing.md`: implementation stack open for
-  accounts, mosque workspaces, Programs, sharing, platform-super-admin
-  foundations, and audit events.
-- `phase-7-1-beta-content-asset-intake.md`: planned beta content import/review
-  and background-asset intake foundation before full remote follow rooms.
+- `phase-7-accounts-workspaces-sharing.md`: foundation merged for accounts,
+  mosque/group workspaces, Programs, platform-admin foundations, and audit
+  events; next stack covers workspace request approval and team management.
+- `phase-7-1-beta-content-asset-intake.md`: implemented through content intake,
+  background asset review/upload, and first operator background picker slice;
+  automatic recommendation defaults remain follow-up work.
 - `phase-7-2-workspace-account-clarity.md`: planned account and mosque/group
   settings copy pass that explains shared access and admin routing without
   exposing grant internals to ordinary users.
+- `phase-7-4-analytics-foundation.md`: planned PostHog analytics foundation with
+  an app-level adapter, no default autocapture, and strict private-content
+  payload rules.
 - `phase-7-5-remote-follow-rooms.md`: planned short-lived audience follow rooms
   with room codes, read-only live snapshots, follower scrub/go-live behavior,
   and realtime adapter boundaries after Phase 7 workspace foundations.
