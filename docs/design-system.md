@@ -150,6 +150,11 @@ explain concepts like Browse vs Playlist, Present/output behavior, search
 filters, next/previous behavior, display settings, create/custom content, and
 feedback. Help and tooltip copy must never render on the live output route.
 
+Every user-visible workflow change must include a help-menu check. If the change
+adds a concept, mode, control group, or operator decision, update the help
+popover in the same PR. If no update is needed, say so in the phase plan or PR
+body.
+
 Do not concatenate class strings manually. Use `cn`.
 
 Avoid long repeated class lists. If the same class group appears twice, it is a

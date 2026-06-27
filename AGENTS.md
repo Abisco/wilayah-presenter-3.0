@@ -15,6 +15,10 @@ organizations, providers, billing assumptions, or naming.
   tracking, restacking, and PR submission when available.
 - Every implementation phase starts with a checked-in phase plan under
   `docs/plans/`.
+- When adding or changing a user-visible feature, check whether the operator
+  help menu needs new or revised copy. Update it in the same PR when the feature
+  changes what operators can do or need to understand; otherwise state that no
+  help-menu change was needed.
 - Prefer explicit adapters for data, AI, analytics, storage, and external APIs.
 - Do not call Supabase, OpenAI, PostHog, Thaqalayn, Quran providers, or any
   future service directly from UI components.

@@ -75,6 +75,8 @@ For each screenshot pass, the agent must check:
   flow
 - Arabic and translation text remain readable
 - long text has a deliberate behavior
+- user-visible feature changes have checked whether the operator help menu needs
+  an update
 
 If screenshots reveal issues, fix them before asking for review. If screenshot
 capture tooling fails, either fix the tooling or explicitly mark the PR as not
@@ -174,6 +176,8 @@ A PR is not ready until:
 - the PR is small enough to review or explains why it is not
 - `pnpm verify` passes, unless a failure is documented and accepted
 - UI screenshots are captured for visible changes
+- user-visible feature changes either update the operator help menu or state
+  that no help-menu change was needed
 - design-changing PRs include rendered screenshots or durable screenshot links
   in the PR body
 - mandatory review findings are fixed

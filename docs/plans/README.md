@@ -26,6 +26,8 @@ Every phase must have a checked-in plan before implementation starts.
   pass before deck-builder work adds more controls.
 - `phase-4-7-operator-ux-audit.md`: planned full operator UI/UX audit after
   mobile control is stabilized.
+- `phase-4-8-operator-help-menu-refresh.md`: in-progress help popover copy and
+  information-architecture refresh after the operator surface grew.
 - `phase-5-deck-builder.md`: planned deck/content-set builder for
   noha/marshiya/matam/qasida content.
 - `phase-5-1-operator-tools-rework.md`: planned operator information
