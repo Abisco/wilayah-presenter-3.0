@@ -96,8 +96,16 @@ export {
   createSupabaseCorpusRepository,
   createSupabasePresenterCorpusLibrary,
 } from './supabase-presenter-corpus-library'
+export {
+  createBrowserFollowRoomServices,
+  createSupabaseFollowRoomServices,
+} from './supabase-follow-room-services'
 export { getDeckChorusTarget, isDeckChorusContent } from './deck-chorus-navigation'
 export type { CreateResilientPresenterCorpusLibraryInput } from './cloud-presenter-corpus-library'
+export type {
+  FollowRoomServicesSetupResult,
+  SupabaseFollowRoomServicesClient,
+} from './supabase-follow-room-services'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
 export type {
   CloudCorpusRepositorySetupResult,
