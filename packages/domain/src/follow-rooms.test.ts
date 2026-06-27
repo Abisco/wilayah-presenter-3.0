@@ -65,6 +65,7 @@ describe('follow room domain contracts', () => {
       canDetach: false,
       canGoLive: false,
       contentId: 'quran:1:1',
+      item: createSnapshotItem({ contentId: 'quran:1:1' }),
       visibleStripItems: [],
     })
   })
@@ -77,8 +78,19 @@ describe('follow room domain contracts', () => {
       revision: 4,
       roomId: 'follow_room_1',
       stripItems: [
-        createStripItem({ contentId: 'quran:1:1', current: true }),
-        createStripItem({ contentId: 'quran:1:2', title: 'Al-Fatihah 1:2' }),
+        createStripItem({
+          contentId: 'quran:1:1',
+          current: true,
+          item: createSnapshotItem({ contentId: 'quran:1:1' }),
+        }),
+        createStripItem({
+          contentId: 'quran:1:2',
+          item: createSnapshotItem({
+            contentId: 'quran:1:2',
+            title: 'Al-Fatihah 1:2',
+          }),
+          title: 'Al-Fatihah 1:2',
+        }),
       ],
     })
 
@@ -92,6 +104,10 @@ describe('follow room domain contracts', () => {
       canDetach: true,
       canGoLive: true,
       contentId: 'quran:1:2',
+      item: createSnapshotItem({
+        contentId: 'quran:1:2',
+        title: 'Al-Fatihah 1:2',
+      }),
     })
     expect(
       createFollowRoomAudienceViewState({
@@ -101,6 +117,33 @@ describe('follow room domain contracts', () => {
     ).toMatchObject({
       state: 'live',
       canDetach: true,
+      canGoLive: false,
+      contentId: 'quran:1:1',
+      item: createSnapshotItem({ contentId: 'quran:1:1' }),
+    })
+  })
+
+  it('does not detach to strip items that only carry preview metadata', () => {
+    const snapshot = createFollowRoomSnapshot({
+      audienceNavigationMode: 'browse_allowed',
+      currentItem: createSnapshotItem({ contentId: 'quran:1:1' }),
+      generatedAt: '2026-06-25T19:30:00.000Z',
+      revision: 5,
+      roomId: 'follow_room_1',
+      stripItems: [
+        createStripItem({ contentId: 'quran:1:1', current: true }),
+        createStripItem({ contentId: 'quran:1:2', title: 'Al-Fatihah 1:2' }),
+      ],
+    })
+
+    expect(
+      createFollowRoomAudienceViewState({
+        detachedContentId: 'quran:1:2',
+        snapshot,
+      }),
+    ).toMatchObject({
+      state: 'live',
+      canDetach: false,
       canGoLive: false,
       contentId: 'quran:1:1',
     })

@@ -154,5 +154,6 @@ function previewStripItemToFollowRoomStripItem(
     sourceLabel: item.sourceLabel,
     summary: item.summary,
     current: item.current,
+    ...(item.content ? { item: contentItemToSnapshotItem(item.content) } : {}),
   }
 }

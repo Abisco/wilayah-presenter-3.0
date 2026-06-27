@@ -71,7 +71,15 @@ describe('Supabase follow room realtime repository', () => {
     const payload = followRoomPublishedSnapshotToRealtimePayload(
       createPublishedSnapshot({
         snapshot: createSnapshot({
-          stripItems: [createStripItem({ contentId: 'quran:1:2' })],
+          stripItems: [
+            createStripItem({
+              contentId: 'quran:1:2',
+              item: createSnapshotItem({
+                contentId: 'quran:1:2',
+                title: 'Al-Fatihah 1:2',
+              }),
+            }),
+          ],
         }),
       }),
     )
@@ -79,10 +87,51 @@ describe('Supabase follow room realtime repository', () => {
     expect(followRoomPublishedSnapshotFromRealtimePayload(payload)).toEqual(
       createPublishedSnapshot({
         snapshot: createSnapshot({
-          stripItems: [createStripItem({ contentId: 'quran:1:2' })],
+          stripItems: [
+            createStripItem({
+              contentId: 'quran:1:2',
+              item: createSnapshotItem({
+                contentId: 'quran:1:2',
+                title: 'Al-Fatihah 1:2',
+              }),
+            }),
+          ],
         }),
       }),
     )
+  })
+
+  it('rejects malformed nested strip item payloads', () => {
+    const payload = followRoomPublishedSnapshotToRealtimePayload(
+      createPublishedSnapshot({
+        snapshot: createSnapshot({
+          stripItems: [
+            createStripItem({
+              contentId: 'quran:1:2',
+              item: createSnapshotItem({
+                contentId: 'quran:1:2',
+                title: 'Al-Fatihah 1:2',
+              }),
+            }),
+          ],
+        }),
+      }),
+    )
+
+    expect(
+      followRoomPublishedSnapshotFromRealtimePayload({
+        ...payload,
+        snapshot: {
+          ...payload.snapshot,
+          stripItems: [
+            {
+              ...payload.snapshot.stripItems[0],
+              item: { contentId: 'quran:1:2' },
+            },
+          ],
+        },
+      }),
+    ).toBeNull()
   })
 
   it('rejects live-only payloads that try to expose strip items', () => {

@@ -36,6 +36,7 @@ export interface PresenterPreviewStripPlaylistItem {
   summary: string
   current: boolean
   queueIndex: number
+  content?: ContentItem
 }
 
 export interface PresenterPreviewStrip {
@@ -62,6 +63,7 @@ export function buildPresenterPreviewStrip({
       activeIndex: state.activeIndex,
       afterCount,
       beforeCount,
+      contentLibrary,
       queue: state.queue,
     })
   }
@@ -78,11 +80,13 @@ function buildPlaylistPreviewStrip({
   activeIndex,
   afterCount,
   beforeCount,
+  contentLibrary,
   queue,
 }: {
   activeIndex: number
   afterCount: number
   beforeCount: number
+  contentLibrary: SourceBrowseContentLibrary
   queue: readonly PresenterQueueEntry[]
 }): PresenterPreviewStrip {
   if (!queue.length || activeIndex < 0) {
@@ -102,6 +106,7 @@ function buildPlaylistPreviewStrip({
     items: queue.slice(startIndex, endIndex + 1).map((entry, offset) =>
       createPlaylistStripItem({
         activeIndex,
+        contentLibrary,
         entry,
         queueIndex: startIndex + offset,
       }),
@@ -255,14 +260,20 @@ function createSourceStripItem(
 
 function createPlaylistStripItem({
   activeIndex,
+  contentLibrary,
   entry,
   queueIndex,
 }: {
   activeIndex: number
+  contentLibrary: SourceBrowseContentLibrary
   entry: PresenterQueueEntry
   queueIndex: number
 }): PresenterPreviewStripPlaylistItem {
+  const content =
+    entry.contentSnapshot ?? getPreviewStripContent(entry.contentId, contentLibrary)
+
   return {
+    ...(content ? { content } : {}),
     contentId: entry.contentId,
     current: queueIndex === activeIndex,
     id: `playlist:${entry.id}`,
