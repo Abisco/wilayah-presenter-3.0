@@ -304,6 +304,34 @@ describe('OutputFrame', () => {
     expect(lowerThirdHtml).toContain('h-[28%] min-h-[112px] w-full')
   })
 
+  it('can opt into mobile scaled scrolling without changing the default renderer', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+
+    const defaultHtml = renderToStaticMarkup(
+      <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+    )
+    const mobileHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        mobileOutputMode="scaled-scroll"
+      />,
+    )
+
+    expect(defaultHtml).not.toContain('data-mobile-output-mode')
+    expect(defaultHtml).not.toContain('--presenter-output-font-scale')
+    expect(mobileHtml).toContain('data-mobile-output-mode="scaled-scroll"')
+    expect(mobileHtml).toContain('max-lg:[--presenter-output-font-scale:0.72]')
+    expect(mobileHtml).toContain('max-lg:overflow-visible')
+    expect(mobileHtml).toContain(
+      'font-size:calc(81px * var(--presenter-output-font-scale, 1))',
+    )
+    expect(mobileHtml).toContain('max-lg:static')
+  })
+
   it('renders operator preview as a scaled fixed output canvas', () => {
     const frame = buildPresentationFrame({
       content,

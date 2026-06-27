@@ -12,6 +12,7 @@ import {
 } from '../deck-builder'
 import {
   createPresenterSessionState,
+  defaultPresenterDisplaySettings,
   savePresenterSessionState,
   writePresenterContentCache,
 } from './services'
@@ -77,6 +78,34 @@ describe('PresenterOutput', () => {
     expect(html).not.toContain('No live content selected')
     expect(html).toContain(item.title)
     expect(html).toContain(item.segments[0]?.text)
+  })
+
+  it('uses a scrollable scaled mobile shell for live output', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    savePresenterSessionState(
+      storage,
+      createPresenterSessionState({
+        selectedContentId: item.id,
+        browseContentId: item.id,
+        display: {
+          ...defaultPresenterDisplaySettings,
+          outputLook: 'full',
+        },
+      }),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('overflow-y-auto')
+    expect(html).toContain('lg:overflow-hidden')
+    expect(html).toContain('data-mobile-output-mode="scaled-scroll"')
+    expect(html).toContain('max-lg:[--presenter-output-font-scale:0.72]')
+    expect(html).toContain('font-size:calc(')
   })
 })
 

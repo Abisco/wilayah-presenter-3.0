@@ -22,6 +22,7 @@ export interface OutputFrameProps {
   busyBackground?: boolean
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
+  mobileOutputMode?: 'scaled-scroll'
   now?: Date
   template?: ResolvedDisplayTemplate | undefined
 }
@@ -50,12 +51,19 @@ const panelChrome: Record<OutputLookKind, string> = {
     'grid min-h-[112px] w-full max-w-[1160px] place-items-center rounded-compact border border-black/20 bg-saffron px-10 py-5 text-center text-ink shadow-2xl',
 }
 
+const mobileScaledScrollFrameChrome =
+  'max-lg:aspect-auto max-lg:min-h-svh max-lg:overflow-visible max-lg:justify-start max-lg:[--presenter-output-font-scale:0.72]'
+
+const mobileScaledScrollPanelChrome =
+  'max-lg:h-auto max-lg:min-h-svh max-lg:overflow-visible max-lg:place-items-start'
+
 export function OutputFrame({
   frame,
   display,
   busyBackground = false,
   className,
   backgroundAsset,
+  mobileOutputMode,
   now,
   template,
 }: OutputFrameProps) {
@@ -68,6 +76,7 @@ export function OutputFrame({
     enabled: visibleLines.countdowns.length > 0,
     ...(now ? { now } : {}),
   })
+  const usesMobileScaledScroll = mobileOutputMode === 'scaled-scroll'
 
   return (
     <section
@@ -75,29 +84,40 @@ export function OutputFrame({
       className={cn(
         'relative flex aspect-video min-h-[320px] overflow-hidden text-white md:min-h-[360px]',
         layoutChrome[look],
+        usesMobileScaledScroll && mobileScaledScrollFrameChrome,
         busyBackground &&
           !themeStyles &&
           'bg-[linear-gradient(160deg,rgba(13,20,24,0.86),rgba(13,20,24,0.34)),linear-gradient(90deg,#0c1417,#255a76_56%,#215846)]',
         className,
       )}
       data-layout={look}
+      data-mobile-output-mode={mobileOutputMode}
       data-template-family={template?.family.id}
       data-template-source={template?.source}
       style={themeStyles?.background}
     >
       {busyBackground || theme ? <BusyBackgroundOrnament /> : null}
-      <div className={cn('relative z-10', panelChrome[look])} style={themeStyles?.panel}>
+      <div
+        className={cn(
+          'relative z-10',
+          panelChrome[look],
+          usesMobileScaledScroll && mobileScaledScrollPanelChrome,
+        )}
+        style={themeStyles?.panel}
+      >
         <OutputLines
           lines={visibleLines}
           display={display}
           now={renderNow}
           textFit={textFit}
           template={template}
+          usesMobileScaledScroll={usesMobileScaledScroll}
         />
         <OutputWorkIdentityFooter
           lines={visibleLines.workIdentity}
           display={display}
           template={template}
+          usesMobileScaledScroll={usesMobileScaledScroll}
         />
       </div>
     </section>
@@ -110,15 +130,17 @@ function OutputLines({
   now,
   textFit,
   template,
+  usesMobileScaledScroll,
 }: {
   lines: VisibleOutputLines
   display: PresenterDisplaySettings
   now: Date
   textFit: ReturnType<typeof getBoundedTextFit>
   template?: ResolvedDisplayTemplate | undefined
+  usesMobileScaledScroll: boolean
 }) {
   return (
-    <div className="grid w-full gap-3">
+    <div className={cn('grid w-full gap-3', usesMobileScaledScroll && 'max-lg:gap-2')}>
       {lines.announcements.map((line) => (
         <p
           className="font-bold leading-tight text-ink"
@@ -133,6 +155,7 @@ function OutputLines({
             display,
             'announcement',
             line.style,
+            usesMobileScaledScroll,
           )}
         >
           {line.text}
@@ -156,6 +179,7 @@ function OutputLines({
               display,
               'announcement',
               line.style,
+              usesMobileScaledScroll,
             )}
           >
             {line.label}
@@ -171,6 +195,7 @@ function OutputLines({
               display,
               'announcement',
               line.style,
+              usesMobileScaledScroll,
             )}
           >
             {getCountdownTimerDisplay(line, now)}
@@ -186,6 +211,7 @@ function OutputLines({
                 display,
                 'announcement',
                 line.style,
+                usesMobileScaledScroll,
               )}
             >
               {line.supportingText}
@@ -208,6 +234,7 @@ function OutputLines({
             display,
             'source',
             line.style,
+            usesMobileScaledScroll,
           )}
         >
           <span>{line.text}</span>
@@ -233,6 +260,7 @@ function OutputLines({
             display,
             'primary',
             line.style,
+            usesMobileScaledScroll,
           )}
         >
           {line.text}
@@ -253,6 +281,7 @@ function OutputLines({
             display,
             'translation',
             line.style,
+            usesMobileScaledScroll,
           )}
         >
           <span>{line.text}</span>
@@ -278,6 +307,7 @@ function OutputLines({
             display,
             'instruction',
             line.style,
+            usesMobileScaledScroll,
           )}
         >
           {line.text}
@@ -296,6 +326,7 @@ function OutputLines({
             display,
             'metadata',
             line.style,
+            usesMobileScaledScroll,
           )}
         >
           {line.text}
@@ -309,10 +340,12 @@ function OutputWorkIdentityFooter({
   display,
   lines,
   template,
+  usesMobileScaledScroll,
 }: {
   display: PresenterDisplaySettings
   lines: VisibleOutputLines['workIdentity']
   template?: ResolvedDisplayTemplate | undefined
+  usesMobileScaledScroll: boolean
 }) {
   if (lines.length === 0) {
     return null
@@ -320,9 +353,19 @@ function OutputWorkIdentityFooter({
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-6 bottom-3 flex items-center justify-between gap-4 text-white/70"
+      className={cn(
+        'pointer-events-none absolute inset-x-6 bottom-3 flex items-center justify-between gap-4 text-white/70',
+        usesMobileScaledScroll && 'max-lg:static max-lg:mt-5 max-lg:w-full',
+      )}
       data-output-work-footer="true"
-      style={createScaledFontSizeStyle(14, template, display, 'metadata')}
+      style={createScaledFontSizeStyle(
+        14,
+        template,
+        display,
+        'metadata',
+        undefined,
+        usesMobileScaledScroll,
+      )}
     >
       {lines.map((line) => (
         <Fragment key={line.id}>
@@ -366,17 +409,19 @@ function createFontSizeStyle(
   display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
+  usesMobileScaledScroll = false,
 ): CSSProperties {
   const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
   const layerStyle = template?.variant.layerStyles[layer]
   const fontScale = layerStyle?.fontScale ?? 1
+  const fontSize = Math.max(
+    safeMinimumSize,
+    Math.round(baseSize * textScale * fontScale),
+  )
 
   return {
     ...createLayerStyle(template, display, layer, lineStyle),
-    fontSize: `${Math.max(
-      safeMinimumSize,
-      Math.round(baseSize * textScale * fontScale),
-    )}px`,
+    fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
   }
 }
 
@@ -386,13 +431,26 @@ function createScaledFontSizeStyle(
   display?: PresenterDisplaySettings,
   layer?: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle?: TextStyle,
+  usesMobileScaledScroll = false,
 ): CSSProperties {
   const fontScale = layer ? (template?.variant.layerStyles[layer]?.fontScale ?? 1) : 1
+  const fontSize = Math.round(baseSize * fontScale)
 
   return {
     ...(layer && display ? createLayerStyle(template, display, layer, lineStyle) : {}),
-    fontSize: `${Math.round(baseSize * fontScale)}px`,
+    fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
   }
+}
+
+function createOutputFontSizeValue(
+  fontSize: number,
+  usesMobileScaledScroll: boolean,
+): string {
+  if (!usesMobileScaledScroll) {
+    return `${fontSize}px`
+  }
+
+  return `calc(${fontSize}px * var(--presenter-output-font-scale, 1))`
 }
 
 function createLayerStyle(
