@@ -78,6 +78,21 @@ describe('follow room presenter adapter', () => {
             id: 'strip:quran:1:1',
             contentId: 'quran:1:1',
             current: true,
+            item: {
+              contentId: 'quran:1:1',
+              kind: 'quran_verse',
+              sourceLabel: 'Quran 1:1',
+              title: 'Al-Fatihah 1:1',
+              segments: [
+                {
+                  id: 'segment_1',
+                  role: 'primary',
+                  text: 'In the Name of Allah, the All-beneficent.',
+                  language: 'en',
+                  direction: 'ltr',
+                },
+              ],
+            },
             sourceLabel: 'Quran 1:1',
             summary: 'In the Name of Allah...',
             title: 'Al-Fatihah 1:1',
@@ -137,6 +152,7 @@ function createPreviewStrip(): PresenterPreviewStrip {
         title: 'Al-Fatihah 1:1',
         type: 'playlist',
         queueIndex: 0,
+        content: createContentItem({ id: 'quran:1:1' }),
       },
     ],
   }

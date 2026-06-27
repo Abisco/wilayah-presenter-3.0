@@ -496,8 +496,13 @@ function parseStripItem(payload: unknown): FollowRoomSnapshotStripItem | null {
   const sourceLabel = readString(value.sourceLabel)
   const summary = readString(value.summary)
   const current = readBoolean(value.current)
+  const item = value.item === undefined ? undefined : parseSnapshotItem(value.item)
 
   if (!id || !contentId || !title || !sourceLabel || !summary || current === null) {
+    return null
+  }
+
+  if (value.item !== undefined && !item) {
     return null
   }
 
@@ -508,6 +513,7 @@ function parseStripItem(payload: unknown): FollowRoomSnapshotStripItem | null {
     sourceLabel,
     summary,
     current,
+    ...(item ? { item } : {}),
   }
 }
 
@@ -535,6 +541,7 @@ function copyStripItem(item: FollowRoomSnapshotStripItem): FollowRoomSnapshotStr
     sourceLabel: item.sourceLabel,
     summary: item.summary,
     current: item.current,
+    ...(item.item ? { item: copySnapshotItem(item.item) } : {}),
   }
 }
 

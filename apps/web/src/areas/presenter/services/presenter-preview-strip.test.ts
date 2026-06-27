@@ -67,6 +67,7 @@ describe('presenter preview strip', () => {
     ])
     expect(strip.items.map((item) => item.current)).toEqual([false, true, false])
     expect(strip.items[1]).toMatchObject({
+      content: queueItems[2],
       queueIndex: 2,
       type: 'playlist',
     })

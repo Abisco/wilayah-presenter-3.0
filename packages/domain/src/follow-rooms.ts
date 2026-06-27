@@ -65,6 +65,7 @@ export interface FollowRoomSnapshotStripItem {
   sourceLabel: string
   summary: string
   current: boolean
+  item?: FollowRoomSnapshotItem
 }
 
 export interface FollowRoomSnapshot {
@@ -88,6 +89,7 @@ export interface CreateFollowRoomSnapshotInput {
 export interface FollowRoomAudienceViewState {
   state: FollowRoomAudienceState
   contentId: string
+  item: FollowRoomSnapshotItem
   canDetach: boolean
   canGoLive: boolean
   visibleStripItems: readonly FollowRoomSnapshotStripItem[]
@@ -191,6 +193,7 @@ export function createFollowRoomAudienceViewState({
       canDetach: false,
       canGoLive: false,
       contentId: snapshot.currentItem.contentId,
+      item: snapshot.currentItem,
       visibleStripItems: [],
     }
   }
@@ -198,14 +201,18 @@ export function createFollowRoomAudienceViewState({
   const detachedItem = detachedContentId
     ? snapshot.stripItems.find((item) => item.contentId === detachedContentId)
     : undefined
-  const contentId = detachedItem?.contentId ?? snapshot.currentItem.contentId
+  const visibleItem = detachedItem?.item ?? snapshot.currentItem
+  const contentId = visibleItem.contentId
   const detached = contentId !== snapshot.currentItem.contentId
 
   return {
     state: detached ? 'detached' : 'live',
-    canDetach: snapshot.stripItems.length > 0,
+    canDetach: snapshot.stripItems.some(
+      (item) => item.item && item.contentId !== snapshot.currentItem.contentId,
+    ),
     canGoLive: detached,
     contentId,
+    item: visibleItem,
     visibleStripItems: snapshot.stripItems,
   }
 }
@@ -213,6 +220,9 @@ export function createFollowRoomAudienceViewState({
 function sanitizeFollowRoomStripItem(
   item: FollowRoomSnapshotStripItem,
 ): FollowRoomSnapshotStripItem {
+  const readableItem =
+    item.item?.contentId === item.contentId ? copyFollowRoomSnapshotItem(item.item) : null
+
   return {
     id: item.id,
     contentId: item.contentId,
@@ -220,5 +230,24 @@ function sanitizeFollowRoomStripItem(
     sourceLabel: item.sourceLabel,
     summary: item.summary,
     current: item.current,
+    ...(readableItem ? { item: readableItem } : {}),
+  }
+}
+
+function copyFollowRoomSnapshotItem(
+  item: FollowRoomSnapshotItem,
+): FollowRoomSnapshotItem {
+  return {
+    contentId: item.contentId,
+    kind: item.kind,
+    title: item.title,
+    sourceLabel: item.sourceLabel,
+    segments: item.segments.map((segment) => ({
+      id: segment.id,
+      role: segment.role,
+      text: segment.text,
+      language: segment.language,
+      direction: segment.direction,
+    })),
   }
 }
