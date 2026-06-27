@@ -19,6 +19,7 @@ import { Badge, Button, Panel } from '@wilayah/ui/components'
 import { ArrowLeft, CalendarPlus, ListPlus, RefreshCw, Rows3 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
+import { createBrowserAnalytics, trackProgramCreated } from '../../analytics'
 import { useCloudAuth } from '../../auth'
 import {
   createBrowserCloudWorkspaceRepositories,
@@ -108,6 +109,7 @@ const initialEntryForm: ProgramEntryFormState = {
 
 export function ProgramPrepPage() {
   const auth = useCloudAuth()
+  const analytics = useMemo(() => createBrowserAnalytics(), [])
   const setup = useMemo(
     () => createBrowserCloudWorkspaceRepositories(import.meta.env),
     [],
@@ -200,6 +202,10 @@ export function ProgramPrepPage() {
 
       setProgramForm(emptyProgramForm)
       setSelectedProgramId(program.id)
+      void trackProgramCreated(analytics, {
+        hasDateLabel: Boolean(program.dateLabel),
+        sectionCount: state.sections.length,
+      })
       await loadProgramPrep(program.id)
     } catch (error) {
       setState({

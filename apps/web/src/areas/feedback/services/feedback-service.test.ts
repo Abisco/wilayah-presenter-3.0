@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createMemoryStorage } from '../../../lib/browser-storage'
+import { createAnalytics, createRecordingAnalyticsProvider } from '../../analytics'
 import {
   collectFeedbackAppContext,
   createFallbackFeedbackProvider,
@@ -134,6 +135,33 @@ describe('feedback service', () => {
 
     expect(readLocalFeedbackReports(storage)).toEqual([result.report])
     expect(notifiedReports).toEqual([`local:${result.report.id}`])
+  })
+
+  it('tracks safe feedback submission analytics after persistence', async () => {
+    const storage = createMemoryStorage()
+    const analyticsProvider = createRecordingAnalyticsProvider()
+    const service = createFeedbackService(createLocalFeedbackProvider(storage), {
+      analytics: createAnalytics(analyticsProvider),
+    })
+
+    await service.submit(validInput, context)
+    await Promise.resolve()
+
+    expect(analyticsProvider.events).toEqual([
+      {
+        name: 'feedback_submitted',
+        properties: {
+          delivery: 'local',
+          kind: 'bug',
+          outputLook: 'lower-third',
+          presentationMode: 'source-browse',
+          route: '/',
+          surface: 'operator',
+        },
+      },
+    ])
+    expect(JSON.stringify(analyticsProvider.events)).not.toContain(validInput.message)
+    expect(JSON.stringify(analyticsProvider.events)).not.toContain(validInput.contact)
   })
 
   it('keeps the feedback receipt when notification delivery fails', async () => {

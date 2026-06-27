@@ -1,4 +1,6 @@
 import type { KeyValueStorage } from '../../../lib/browser-storage'
+import type { Analytics } from '../../analytics'
+import { trackFeedbackSubmitted } from '../../analytics'
 
 export type FeedbackReportKind = 'bug' | 'feedback'
 export type FeedbackAppSurface = 'operator' | 'output'
@@ -75,6 +77,10 @@ export interface FeedbackService {
   ): Promise<FeedbackSubmitResult>
 }
 
+export interface FeedbackServiceOptions {
+  analytics?: Analytics
+}
+
 export interface FeedbackContextInput {
   appSurface?: FeedbackAppSurface
   presentationMode: string
@@ -94,11 +100,25 @@ const maxMessageLength = 4_000
 const maxContactLength = 200
 const maxReproductionStepsLength = 4_000
 
-export function createFeedbackService(provider: FeedbackProvider): FeedbackService {
+export function createFeedbackService(
+  provider: FeedbackProvider,
+  options: FeedbackServiceOptions = {},
+): FeedbackService {
   return {
     async submit(input, context) {
       const report = createFeedbackReport(input, context)
       const receipt = await provider.submit(report)
+
+      if (options.analytics) {
+        void trackFeedbackSubmitted(options.analytics, {
+          delivery: receipt.delivery,
+          kind: report.kind,
+          outputLook: context.outputLook,
+          presentationMode: context.presentationMode,
+          route: context.route,
+          surface: context.appSurface,
+        })
+      }
 
       return { report, receipt }
     },

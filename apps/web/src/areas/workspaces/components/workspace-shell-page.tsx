@@ -21,6 +21,11 @@ import {
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
+import {
+  createBrowserAnalytics,
+  trackWorkspaceInvitationCreated,
+  trackWorkspaceRequestSubmitted,
+} from '../../analytics'
 import { useCloudAuth } from '../../auth'
 import {
   canSnapshotManageWorkspaceMembers,
@@ -99,6 +104,7 @@ const emptyForm: WorkspaceRequestFormState = {
 
 export function WorkspaceShellPage() {
   const auth = useCloudAuth()
+  const analytics = useMemo(() => createBrowserAnalytics(), [])
   const setup = useMemo(
     () => createBrowserCloudWorkspaceRepositories(import.meta.env),
     [],
@@ -244,6 +250,10 @@ export function WorkspaceShellPage() {
 
       setForm(emptyForm)
       setState({ status: 'ready', recentRequest: request, snapshot })
+      void trackWorkspaceRequestSubmitted(analytics, {
+        route: window.location.pathname,
+        status: request.status,
+      })
     } catch (error) {
       setState({
         status: 'error',
@@ -311,6 +321,10 @@ export function WorkspaceShellPage() {
         invitation,
         inviteUrl,
         workspaceName: selectedWorkspace.name,
+      })
+      void trackWorkspaceInvitationCreated(analytics, {
+        delivery: 'email',
+        role: invitation.role,
       })
 
       setInvitationForm(createWorkspaceInvitationFormState())

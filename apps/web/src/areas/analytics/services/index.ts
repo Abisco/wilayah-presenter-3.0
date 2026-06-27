@@ -8,6 +8,22 @@ export {
   sanitizeAnalyticsProperties,
   sanitizeAnalyticsRoute,
 } from './analytics'
+export {
+  createBrowserAnalytics,
+  resetBrowserAnalyticsForTests,
+} from './browser-analytics'
+export {
+  trackAppLoaded,
+  trackBackgroundAssetReviewed,
+  trackBackgroundAssetSubmitted,
+  trackFeedbackSubmitted,
+  trackOutputOpened,
+  trackPresentationModeChanged,
+  trackProgramCreated,
+  trackWorkspaceInvitationCreated,
+  trackWorkspaceRequestReviewed,
+  trackWorkspaceRequestSubmitted,
+} from './product-events'
 export type {
   Analytics,
   AnalyticsEvent,
@@ -17,3 +33,4 @@ export type {
   AnalyticsProvider,
   RecordingAnalyticsProvider,
 } from './analytics'
+export type { AnalyticsSurface, AnalyticsWorkspaceReviewDecision } from './product-events'
