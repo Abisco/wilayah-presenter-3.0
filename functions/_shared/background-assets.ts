@@ -15,8 +15,7 @@ export interface BackgroundAssetUploadVariantMetadata {
   zoom: number
 }
 
-export interface UploadedBackgroundAssetVariantMetadata
-  extends BackgroundAssetUploadVariantMetadata {
+export interface UploadedBackgroundAssetVariantMetadata extends BackgroundAssetUploadVariantMetadata {
   byteSize: number
   objectKey: string
   publicUrl: string
@@ -248,7 +247,11 @@ function assertValidVariantMetadata(
     throw new Error('Processed variant height is invalid.')
   }
 
-  if (!Number.isFinite(metadata.quality) || metadata.quality < 0.1 || metadata.quality > 1) {
+  if (
+    !Number.isFinite(metadata.quality) ||
+    metadata.quality < 0.1 ||
+    metadata.quality > 1
+  ) {
     throw new Error('Processed variant quality is invalid.')
   }
 
@@ -276,7 +279,9 @@ function assertValidVariantMetadata(
   }
 }
 
-function parseFocalPoint(value: unknown): BackgroundAssetUploadVariantMetadata['focalPoint'] {
+function parseFocalPoint(
+  value: unknown,
+): BackgroundAssetUploadVariantMetadata['focalPoint'] {
   if (!isRecord(value)) {
     throw new Error('Processed variant focal point is invalid.')
   }
