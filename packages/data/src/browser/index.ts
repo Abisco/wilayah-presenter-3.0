@@ -4,6 +4,25 @@ export type {
   CloudBackgroundAssetRepository,
   CloudBackgroundAssetRuleRecord,
 } from '../cloud/background-asset-repositories'
+export {
+  CloudFollowRoomRepositoryError,
+  createInMemoryFollowRoomRepository,
+} from '../cloud/follow-room-repositories'
+export type {
+  CloudFollowRoomAudienceSnapshotReadInput,
+  CloudFollowRoomAudienceSnapshotReadResult,
+  CloudFollowRoomEndInput,
+  CloudFollowRoomPublishedSnapshot,
+  CloudFollowRoomRealtimeRepository,
+  CloudFollowRoomRealtimeSubscription,
+  CloudFollowRoomRepository,
+  CloudFollowRoomRepositoryErrorCode,
+  CloudFollowRoomSnapshotPublishInput,
+  CloudFollowRoomStartInput,
+  CloudFollowRoomStartResult,
+  CreateInMemoryFollowRoomRepositorySeed,
+  CreateInMemoryFollowRoomRepositoryInput,
+} from '../cloud/follow-room-repositories'
 export type {
   CloudContentImportItemListInput,
   CloudContentImportItemRecord,

@@ -1,6 +1,6 @@
 # Phase 7.5: Remote Follow Rooms
 
-Status: in progress
+Status: follow-room contracts shipped; repository boundary in progress
 Owner scope: personal open-source project
 Last updated: 2026-06-25
 
@@ -262,6 +262,27 @@ is that audience clients read snapshots, not private operator tables.
   adapter boundaries.
 - **Verification:** migration push/dry-run, RLS smoke for operator vs room-code
   reader, repository tests.
+
+Current slice:
+
+- Start with a provider-neutral cloud repository contract and in-memory
+  implementation before Supabase migrations.
+- The repository boundary distinguishes operator writes from room-code audience
+  reads.
+- Audience reads return only sanitized snapshots and explicit denied states
+  (`invalid_code`, `not_found`, `no_snapshot`, `ended`, `expired`).
+- Snapshot publishing rejects stale revisions and mismatches between room state
+  and audience-visible payloads.
+- Supabase tables, RLS policies, and realtime channel implementation remain the
+  next U3 slice.
+
+Decision: land repository semantics before the database migration.
+
+- Why: room-code security and live-only sanitization are easier to review in
+  pure tests before provider details enter the diff.
+- Tradeoff: this PR does not create tables or prove Supabase RLS yet.
+- Consequence: the Supabase adapter should implement this contract rather than
+  exposing raw follow-room rows to UI components.
 
 ### U4. Operator Follow Room Controls
 
