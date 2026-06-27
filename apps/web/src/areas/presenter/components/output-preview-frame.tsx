@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 
 import type { BackgroundAsset, ResolvedDisplayTemplate } from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
@@ -19,6 +26,7 @@ export interface OutputPreviewFrameProps {
   busyBackground?: boolean
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
+  overlay?: ReactNode
   template?: ResolvedDisplayTemplate | undefined
 }
 
@@ -28,6 +36,7 @@ export function OutputPreviewFrame({
   busyBackground = false,
   className,
   backgroundAsset,
+  overlay,
   template,
 }: OutputPreviewFrameProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -88,6 +97,7 @@ export function OutputPreviewFrame({
           display={display}
           frame={frame}
           backgroundAsset={backgroundAsset}
+          overlay={overlay}
           template={template}
         />
       </div>

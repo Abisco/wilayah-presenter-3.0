@@ -79,6 +79,24 @@ describe('OutputFrame', () => {
     }
   })
 
+  it('renders an output overlay above the frame content', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        overlay={<div data-testid="output-overlay">Join AB7KM9</div>}
+      />,
+    )
+
+    expect(html).toContain('data-testid="output-overlay"')
+    expect(html).toContain('Join AB7KM9')
+    expect(html).toContain('absolute inset-0 z-20')
+  })
+
   it('applies resolved template backgrounds and layer colors', () => {
     const frame = buildPresentationFrame({
       content,

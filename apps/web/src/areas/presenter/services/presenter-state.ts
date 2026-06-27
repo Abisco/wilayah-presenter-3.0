@@ -28,6 +28,12 @@ export interface PresenterDisplaySettings {
   minimumAutoResizeFontSize: number
 }
 
+export interface PresenterFollowRoomInvite {
+  expiresAt: string
+  joinCode: string
+  joinUrl: string
+}
+
 export interface PresenterQueueEntry {
   id: string
   contentId: string
@@ -50,6 +56,7 @@ export interface PresenterSessionState {
   queue: readonly PresenterQueueEntry[]
   activeIndex: number
   display: PresenterDisplaySettings
+  followRoomInvite: PresenterFollowRoomInvite | null
   selectedContentId: string
   browseContentId: string
   activeContentSnapshot?: ContentItem
@@ -80,6 +87,7 @@ export const emptyPresenterSessionState: PresenterSessionState = {
   queue: [],
   activeIndex: -1,
   display: defaultPresenterDisplaySettings,
+  followRoomInvite: null,
   selectedContentId: defaultQuranBrowseContentId,
   browseContentId: defaultQuranBrowseContentId,
 }
@@ -110,6 +118,7 @@ export function createPresenterSessionState(
       ...defaultPresenterDisplaySettings,
       ...input.display,
     },
+    followRoomInvite: input.followRoomInvite ?? null,
     selectedContentId,
     browseContentId,
     ...(input.activeContentSnapshot?.id === selectedContentId
@@ -233,6 +242,16 @@ export function setPresenterMode(
   mode: PresenterMode,
 ): PresenterSessionState {
   return mode === 'playlist' ? enterPlaylistMode(state) : enterSourceBrowseMode(state)
+}
+
+export function setPresenterFollowRoomInvite(
+  state: PresenterSessionState,
+  invite: PresenterFollowRoomInvite | null,
+): PresenterSessionState {
+  return {
+    ...state,
+    followRoomInvite: invite,
+  }
 }
 
 export function goToNextQueueItem(state: PresenterSessionState): PresenterSessionState {

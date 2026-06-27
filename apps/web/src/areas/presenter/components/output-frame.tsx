@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
 import {
   builtInBackgroundAssets,
@@ -24,6 +24,7 @@ export interface OutputFrameProps {
   backgroundAsset?: BackgroundAsset | null | undefined
   mobileOutputMode?: 'scaled-scroll'
   now?: Date
+  overlay?: ReactNode
   template?: ResolvedDisplayTemplate | undefined
 }
 
@@ -65,6 +66,7 @@ export function OutputFrame({
   backgroundAsset,
   mobileOutputMode,
   now,
+  overlay,
   template,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
@@ -121,6 +123,9 @@ export function OutputFrame({
           usesMobileScaledScroll={usesMobileScaledScroll}
         />
       </div>
+      {overlay ? (
+        <div className="pointer-events-none absolute inset-0 z-20">{overlay}</div>
+      ) : null}
     </section>
   )
 }

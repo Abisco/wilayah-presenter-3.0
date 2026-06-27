@@ -145,6 +145,25 @@ describe('presenter session persistence', () => {
     expect(state.display.backgroundAssetId).toBe('background:uploaded:ashura-dome')
   })
 
+  it('saves and restores the output follow room invite card', () => {
+    const storage = createMemoryStorage()
+    const state = createPresenterSessionState({
+      followRoomInvite: {
+        expiresAt: '2026-06-27T22:00:00.000Z',
+        joinCode: 'AB7KM9',
+        joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
+      },
+    })
+
+    savePresenterSessionState(storage, state)
+
+    expect(restorePresenterSessionState(storage).followRoomInvite).toEqual({
+      expiresAt: '2026-06-27T22:00:00.000Z',
+      joinCode: 'AB7KM9',
+      joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
+    })
+  })
+
   it('saves and restores the active timer content snapshot', () => {
     const storage = createMemoryStorage()
     const activeContentSnapshot = createActiveTimerAnnouncement()

@@ -4,6 +4,7 @@ import type { ContentItem } from '@wilayah/domain'
 import { createFollowRoomSnapshot } from '@wilayah/domain'
 
 import {
+  createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
 } from './follow-room-presenter-adapter'
@@ -119,6 +120,48 @@ describe('follow room presenter adapter', () => {
         updatedByUserId: 'user_1',
       }).snapshot.stripItems,
     ).toEqual([])
+  })
+
+  it('creates a stable publish key from the audience-visible room payload', () => {
+    const content = createContentItem({
+      id: 'quran:1:1',
+      updatedAt: '2026-06-27T14:00:00.000Z',
+    })
+    const presenterState = createPresenterSessionState({
+      selectedContentId: content.id,
+    })
+    const previewStrip = createPreviewStrip()
+
+    expect(
+      createFollowRoomPublishKey({
+        audienceNavigationMode: 'browse_allowed',
+        content,
+        presenterState,
+        previewStrip,
+      }),
+    ).toBe(
+      createFollowRoomPublishKey({
+        audienceNavigationMode: 'browse_allowed',
+        content,
+        presenterState,
+        previewStrip,
+      }),
+    )
+    expect(
+      createFollowRoomPublishKey({
+        audienceNavigationMode: 'live_only',
+        content,
+        presenterState,
+        previewStrip,
+      }),
+    ).not.toBe(
+      createFollowRoomPublishKey({
+        audienceNavigationMode: 'browse_allowed',
+        content,
+        presenterState,
+        previewStrip,
+      }),
+    )
   })
 })
 

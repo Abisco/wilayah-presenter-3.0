@@ -1,10 +1,10 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
 import { useLocalCustomContentLibrary } from '../custom-content'
 import { useLocalDeckLibrary } from '../deck-builder'
-import { OutputFrame } from './components'
+import { FollowRoomInviteOverlay, OutputFrame } from './components'
 import {
   useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
@@ -35,6 +35,34 @@ export function PresenterOutput() {
   const backgroundAssetCatalog = useBackgroundAssetCatalog()
   usePresenterHotkeys(presenter)
   const activeContent = presenter.activeContent
+  const followRoomInvite = presenter.state.followRoomInvite
+  const setFollowRoomInvite = presenter.setFollowRoomInvite
+
+  useEffect(() => {
+    if (!followRoomInvite) {
+      return
+    }
+
+    const expiresAtMs = new Date(followRoomInvite.expiresAt).getTime()
+
+    if (!Number.isFinite(expiresAtMs)) {
+      return
+    }
+
+    const remainingMs = expiresAtMs - Date.now()
+
+    if (remainingMs <= 0) {
+      setFollowRoomInvite(null)
+      return
+    }
+
+    const timeoutId = window.setTimeout(
+      () => setFollowRoomInvite(null),
+      remainingMs,
+    )
+
+    return () => window.clearTimeout(timeoutId)
+  }, [followRoomInvite, setFollowRoomInvite])
 
   if (!activeContent) {
     return (
@@ -71,6 +99,9 @@ export function PresenterOutput() {
         busyBackground
         backgroundAsset={selectedBackgroundAsset}
         mobileOutputMode="scaled-scroll"
+        overlay={
+          followRoomInvite ? <FollowRoomInviteOverlay invite={followRoomInvite} /> : null
+        }
         template={template}
       />
     </main>

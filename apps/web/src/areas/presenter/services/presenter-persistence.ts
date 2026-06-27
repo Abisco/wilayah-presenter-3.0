@@ -7,6 +7,7 @@ import {
 import type { ContentItem } from '@wilayah/domain'
 import type {
   PresenterDisplaySettings,
+  PresenterFollowRoomInvite,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,
@@ -81,16 +82,38 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     readString(value.state.quranBrowseContentId) ??
     undefined
   const activeContentSnapshot = parseContentItem(value.state.activeContentSnapshot)
+  const followRoomInvite = parseFollowRoomInvite(value.state.followRoomInvite)
 
   return createPresenterSessionState({
     queue,
     ...(mode ? { mode } : {}),
     ...(activeIndex !== undefined ? { activeIndex } : {}),
     display,
+    followRoomInvite,
     ...(selectedContentId ? { selectedContentId } : {}),
     ...(browseContentId ? { browseContentId } : {}),
     ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
   })
+}
+
+function parseFollowRoomInvite(value: unknown): PresenterFollowRoomInvite | null {
+  if (!isRecord(value)) {
+    return null
+  }
+
+  const expiresAt = readString(value.expiresAt)
+  const joinCode = readString(value.joinCode)
+  const joinUrl = readString(value.joinUrl)
+
+  if (!expiresAt || !joinCode || !joinUrl) {
+    return null
+  }
+
+  return {
+    expiresAt,
+    joinCode,
+    joinUrl,
+  }
 }
 
 function parseQueue(value: unknown): readonly PresenterQueueEntry[] {

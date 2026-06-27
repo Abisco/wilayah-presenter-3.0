@@ -1,3 +1,4 @@
+export { FollowRoomInviteOverlay } from './follow-room-invite-overlay'
 export { OutputFrame } from './output-frame'
 export { OutputPreviewFrame } from './output-preview-frame'
 export { TextFitControls } from './text-fit-controls'
