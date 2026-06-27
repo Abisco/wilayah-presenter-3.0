@@ -23,6 +23,8 @@ export interface PresenterDisplaySettings {
   metadataTextColor: string | null
   textFitMode: TextFitMode
   autoResize: boolean
+  textFillPercent: number
+  sourceTextSharePercent: number
   minimumAutoResizeFontSize: number
 }
 
@@ -66,8 +68,10 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   arabicTextColor: null,
   translationTextColor: null,
   metadataTextColor: null,
-  textFitMode: 'bounded-autofit',
+  textFitMode: 'target-region-autofit',
   autoResize: true,
+  textFillPercent: 80,
+  sourceTextSharePercent: 40,
   minimumAutoResizeFontSize: 12,
 }
 

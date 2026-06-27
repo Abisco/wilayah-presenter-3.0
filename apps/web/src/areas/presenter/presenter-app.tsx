@@ -22,7 +22,11 @@ import type {
   ResolvedDisplayTemplate,
   ThemePreset,
 } from '@wilayah/domain'
-import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
+import {
+  buildPresentationFrame,
+  defaultOutputLooks,
+  type PresentationFrame,
+} from '@wilayah/presenter'
 import { Button, Panel, SectionHeading, TextField } from '@wilayah/ui/components'
 import {
   ArrowLeft,
@@ -76,7 +80,7 @@ import {
   createLocalFeedbackProvider,
   createNotifyingFeedbackProvider,
 } from '../feedback'
-import { OutputPreviewFrame } from './components'
+import { OutputPreviewFrame, TextFitControls } from './components'
 import {
   useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
@@ -858,6 +862,7 @@ export function PresenterApp({
             >
               <OperatorToolsPanel
                 activeIndex={presenter.state.activeIndex}
+                activeFrame={activeFrame}
                 activeSection={activeToolSection}
                 activeTemplate={activeTemplate}
                 automaticTemplate={automaticTemplate}
@@ -1359,6 +1364,7 @@ const toolSectionOptions: ReadonlyArray<{
 
 function OperatorToolsPanel({
   activeIndex,
+  activeFrame,
   activeSection,
   activeTemplate,
   automaticTemplate,
@@ -1391,6 +1397,7 @@ function OperatorToolsPanel({
   onDeleteCustomTemplate,
 }: {
   activeIndex: number
+  activeFrame: PresentationFrame | null
   activeSection: ToolSectionId
   activeTemplate: ResolvedDisplayTemplate | null
   automaticTemplate: ResolvedDisplayTemplate | null
@@ -1559,6 +1566,7 @@ function OperatorToolsPanel({
             title="Display"
           >
             <DisplaySettingsPanel
+              activeFrame={activeFrame}
               automaticTemplate={automaticTemplate}
               backgroundAssetCatalog={backgroundAssetCatalog}
               backgroundAssetOptions={backgroundAssetOptions}
@@ -1943,6 +1951,7 @@ function PlaylistPanel({
 }
 
 function DisplaySettingsPanel({
+  activeFrame,
   automaticTemplate,
   backgroundAssetCatalog,
   backgroundAssetOptions,
@@ -1950,6 +1959,7 @@ function DisplaySettingsPanel({
   selectedBackgroundAsset,
   template,
 }: {
+  activeFrame: PresentationFrame | null
   automaticTemplate: ResolvedDisplayTemplate | null
   backgroundAssetCatalog: BackgroundAssetCatalogState
   backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
@@ -1958,6 +1968,7 @@ function DisplaySettingsPanel({
   template: ResolvedDisplayTemplate | null
 }) {
   const display = presenter.state.display
+  const textFitGroups = getTextFitGroupVisibility(activeFrame, display)
   const templateFamilies = builtInDisplayTemplateCatalog.families
   const [stylePickerOpen, setStylePickerOpen] = useState(false)
   const [styleCatalogExpanded, setStyleCatalogExpanded] = useState(false)
@@ -2239,70 +2250,35 @@ function DisplaySettingsPanel({
         </div>
       </section>
 
-      <section className="rounded-panel border border-line bg-surface p-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold">Text fit</h2>
-            <p className="mt-1 text-xs font-semibold text-muted">
-              Keep text inside the selected layout.
-            </p>
-          </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
-            <input
-              checked={display.autoResize}
-              onChange={(event) =>
-                presenter.setDisplay({ autoResize: event.target.checked })
-              }
-              type="checkbox"
-            />
-            Auto resize oversized text
-          </label>
-        </div>
-        <details className="group mt-3 rounded-compact border border-line bg-soft p-2.5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
-            Advanced text controls
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 text-muted transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <div className="mt-3 grid gap-3">
-            <FontStepper
-              label="Arabic"
-              onChange={(value) => presenter.setDisplay({ arabicFontSize: value })}
-              value={display.arabicFontSize}
-            />
-            <FontStepper
-              label="Translation"
-              onChange={(value) => presenter.setDisplay({ translationFontSize: value })}
-              value={display.translationFontSize}
-            />
-            <label
-              className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase text-muted"
-              title="Auto resize may shrink text down to this size to keep it inside the selected layout."
-            >
-              Minimum auto-resize size
-              <input
-                aria-label="Minimum auto resize font size"
-                className="h-9 w-16 rounded-compact border border-line bg-surface px-2 text-center text-sm font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-                inputMode="numeric"
-                max={48}
-                min={8}
-                onChange={(event) =>
-                  presenter.setDisplay({
-                    minimumAutoResizeFontSize: clamp(Number(event.target.value), 8, 48),
-                  })
-                }
-                type="number"
-                value={display.minimumAutoResizeFontSize}
-              />
-              px
-            </label>
-          </div>
-        </details>
-      </section>
+      <TextFitControls
+        display={display}
+        hasVisibleReadableText={textFitGroups.hasVisibleReadableText}
+        hasVisibleSourceText={textFitGroups.hasVisibleSourceText}
+        onChange={presenter.setDisplay}
+      />
     </div>
   )
+}
+
+function getTextFitGroupVisibility(
+  frame: PresentationFrame | null,
+  display: ReturnType<typeof usePresenterSession>['state']['display'],
+): { hasVisibleReadableText: boolean; hasVisibleSourceText: boolean } {
+  const blocks = frame?.blocks ?? []
+  const hasSourceText = blocks.some((block) => block.type === 'arabicLine')
+  const hasAlwaysReadableText = blocks.some(
+    (block) =>
+      block.type === 'announcementText' ||
+      block.type === 'countdownTimer' ||
+      block.type === 'primaryLine',
+  )
+  const hasTranslationText = blocks.some((block) => block.type === 'translationLine')
+
+  return {
+    hasVisibleReadableText:
+      hasAlwaysReadableText || (display.showTranslation && hasTranslationText),
+    hasVisibleSourceText: display.showArabic && hasSourceText,
+  }
 }
 
 function LayoutOptionButton({
@@ -2802,42 +2778,6 @@ function formatTemplateTags(tags: readonly { label: string }[]): string {
     .slice(0, 2)
     .map((tag) => tag.label)
     .join(' / ')
-}
-
-function FontStepper({
-  label,
-  onChange,
-  value,
-}: {
-  label: string
-  onChange: (value: number) => void
-  value: number
-}) {
-  return (
-    <div
-      className="grid grid-cols-[1fr_auto] items-center gap-3"
-      data-font-stepper={label}
-    >
-      <span className="text-sm font-semibold">{label}</span>
-      <div className="flex items-center gap-2">
-        <Button
-          aria-label={`Decrease ${label} font size`}
-          onClick={() => onChange(clamp(value - 2, 16, 96))}
-          size="sm"
-        >
-          -
-        </Button>
-        <span className="w-10 text-center text-sm font-bold">{value}</span>
-        <Button
-          aria-label={`Increase ${label} font size`}
-          onClick={() => onChange(clamp(value + 2, 16, 96))}
-          size="sm"
-        >
-          +
-        </Button>
-      </div>
-    </div>
-  )
 }
 
 function SearchFilterMenu({
