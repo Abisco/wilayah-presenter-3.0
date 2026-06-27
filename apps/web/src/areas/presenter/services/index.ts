@@ -91,6 +91,10 @@ export {
   getRemainingCountdownSeconds,
 } from './manual-timer-live-content'
 export {
+  createFollowRoomPublishInput,
+  generateFollowRoomJoinCode,
+} from './follow-room-presenter-adapter'
+export {
   createBrowserCloudCorpusLibrary,
   createBrowserCloudCorpusRepository,
   createSupabaseCorpusRepository,
@@ -123,6 +127,10 @@ export type {
   PresenterSearchOptions,
   PresenterSearchResult,
 } from './presenter-search'
+export type {
+  CreateFollowRoomPublishInputInput,
+  GenerateFollowRoomJoinCodeInput,
+} from './follow-room-presenter-adapter'
 export type {
   PresenterDisplaySettings,
   PresenterMode,
