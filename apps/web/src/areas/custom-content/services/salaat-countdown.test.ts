@@ -7,8 +7,10 @@ import {
   loadSalaatPrayerTimesDay,
   readStoredSalaatCountdownLocation,
   salaatCountdownLocationStorageKey,
+  salaatPrayerTimesCacheStorageKey,
   writeStoredSalaatCountdownLocation,
   type SalaatPrayerTimesDay,
+  type SalaatPrayerTimesRange,
 } from './salaat-countdown'
 
 const prayerTimesDay: SalaatPrayerTimesDay = {
@@ -59,6 +61,38 @@ const prayerTimesDay: SalaatPrayerTimesDay = {
       sourceField: 'midnight',
     },
   ],
+}
+const nextPrayerTimesDay: SalaatPrayerTimesDay = {
+  ...prayerTimesDay,
+  query: {
+    ...prayerTimesDay.query,
+    date: '2026-06-27',
+  },
+  timings: [
+    { id: 'fajr', label: 'Fajr', localTime: '03:14', sourceField: 'fajr' },
+    {
+      id: 'dhuhr',
+      label: 'Dhuhr',
+      localTime: '13:22',
+      sourceField: 'dhuhr',
+    },
+    {
+      id: 'maghreb',
+      label: 'Maghreb',
+      localTime: '21:24',
+      sourceField: 'maghreb',
+    },
+  ],
+}
+const prayerTimesRange: SalaatPrayerTimesRange = {
+  days: [prayerTimesDay, nextPrayerTimesDay],
+  provider: 'nojumi',
+  query: {
+    endDate: '2026-12-25',
+    latitude: 43.8417281,
+    longitude: -79.4607315,
+    startDate: '2026-06-26',
+  },
 }
 
 describe('salaat countdown service', () => {
@@ -194,6 +228,154 @@ describe('salaat countdown service', () => {
     })
     expect(calls).toEqual([
       '/api/prayer-times?date=2026-06-26&lat=43.8417281&lng=-79.4607315',
+    ])
+  })
+
+  it('loads cached prayer times before calling the same-origin endpoint', async () => {
+    const storage = createMemoryStorage()
+    const seedResult = await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-26',
+      fetchImpl: () => Promise.resolve(jsonResponse(prayerTimesRange)),
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+    const calls: string[] = []
+    const cachedResult = await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-26',
+      fetchImpl(input) {
+        calls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(prayerTimesRange))
+      },
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+
+    expect(seedResult).toMatchObject({ ok: true, source: 'network' })
+    expect(cachedResult).toMatchObject({
+      ok: true,
+      day: prayerTimesDay,
+      source: 'cache',
+    })
+    expect(calls).toEqual([])
+  })
+
+  it('prefetches and stores a bounded range on cache miss', async () => {
+    const storage = createMemoryStorage()
+    const calls: string[] = []
+    const result = await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-26',
+      fetchImpl(input) {
+        calls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(prayerTimesRange))
+      },
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+    const cachedNextDay = await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-27',
+      fetchImpl(input) {
+        calls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(prayerTimesRange))
+      },
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+
+    expect(result).toMatchObject({
+      ok: true,
+      day: prayerTimesDay,
+      source: 'network',
+    })
+    expect(cachedNextDay).toMatchObject({
+      ok: true,
+      day: nextPrayerTimesDay,
+      source: 'cache',
+    })
+    expect(calls).toEqual([
+      '/api/prayer-times?lat=43.8417281&lng=-79.4607315&startDate=2026-06-26&endDate=2026-06-27',
+    ])
+    expect(storage.getItem(salaatPrayerTimesCacheStorageKey)).toContain('2026-06-27')
+  })
+
+  it('keeps exact coordinate cache entries separate', async () => {
+    const storage = createMemoryStorage()
+    const calls: string[] = []
+
+    await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-26',
+      fetchImpl: () => Promise.resolve(jsonResponse(prayerTimesRange)),
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+    await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-26',
+      fetchImpl(input) {
+        calls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(
+          jsonResponse({
+            ...prayerTimesRange,
+            days: [
+              {
+                ...prayerTimesDay,
+                query: {
+                  ...prayerTimesDay.query,
+                  latitude: 43.8417282,
+                },
+              },
+            ],
+            query: {
+              ...prayerTimesRange.query,
+              latitude: 43.8417282,
+            },
+          }),
+        )
+      },
+      latitude: 43.8417282,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+
+    expect(calls).toEqual([
+      '/api/prayer-times?lat=43.8417282&lng=-79.4607315&startDate=2026-06-26&endDate=2026-06-27',
+    ])
+  })
+
+  it('ignores malformed prayer-time cache entries', async () => {
+    const storage = createMemoryStorage({
+      [salaatPrayerTimesCacheStorageKey]: '{not-json',
+    })
+    const calls: string[] = []
+    const result = await loadSalaatPrayerTimesDay({
+      cacheStorage: storage,
+      date: '2026-06-26',
+      fetchImpl(input) {
+        calls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(prayerTimesRange))
+      },
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+      prefetchDays: 2,
+    })
+
+    expect(result).toMatchObject({ ok: true, source: 'network' })
+    expect(calls).toEqual([
+      '/api/prayer-times?lat=43.8417281&lng=-79.4607315&startDate=2026-06-26&endDate=2026-06-27',
     ])
   })
 

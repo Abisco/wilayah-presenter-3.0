@@ -3,13 +3,21 @@ import { describe, expect, it } from 'vitest'
 import {
   handlePrayerTimesRequest,
   parseNojumiPrayerTimesPayload,
+  parseNojumiPrayerTimesRangePayload,
   type PrayerTimesQuery,
+  type PrayerTimesRangeQuery,
 } from './prayer-times'
 
 const query: PrayerTimesQuery = {
   date: '2026-06-26',
   latitude: 43.8417281,
   longitude: -79.4607315,
+}
+const rangeQuery: PrayerTimesRangeQuery = {
+  endDate: '2026-06-27',
+  latitude: 43.8417281,
+  longitude: -79.4607315,
+  startDate: '2026-06-26',
 }
 
 const sampleNojumiPayload = {
@@ -33,6 +41,16 @@ const sampleNojumiPayload = {
         prayerDate: '2026/06/26',
         fajr: '03:13',
         sunrise: '05:37',
+        dhuhr: '13:22',
+        sunset: '21:04',
+        maghreb: '21:24',
+        midnight: '00:09',
+        astronomicalMidnight: '01:22',
+      },
+      {
+        prayerDate: '2026/06/27',
+        fajr: '03:14',
+        sunrise: '05:38',
         dhuhr: '13:22',
         sunset: '21:04',
         maghreb: '21:24',
@@ -154,6 +172,78 @@ describe('prayer times Pages Function helpers', () => {
     expect(providerUrl.searchParams.get('enddate')).toBe(query.date)
   })
 
+  it('maps range requests into one normalized response without extra provider calls', async () => {
+    const providerUrls: string[] = []
+    const response = await handlePrayerTimesRequest(
+      createRequest({ endDate: '2026-06-27', startDate: '2026-06-26' }),
+      { NOJUMI_PRAYER_TIMES_KEY: 'nojumi_test_key' },
+      (input) => {
+        providerUrls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(sampleNojumiPayload))
+      },
+    )
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toMatchObject({
+      days: [
+        {
+          provider: 'nojumi',
+          query: {
+            date: '2026-06-26',
+            latitude: query.latitude,
+            longitude: query.longitude,
+          },
+        },
+        {
+          provider: 'nojumi',
+          query: {
+            date: '2026-06-27',
+            latitude: query.latitude,
+            longitude: query.longitude,
+          },
+        },
+      ],
+      provider: 'nojumi',
+      query: rangeQuery,
+    })
+    expect(providerUrls).toHaveLength(1)
+    const providerUrl = new URL(providerUrls[0]!)
+
+    expect(providerUrl.searchParams.get('startdate')).toBe('2026-06-26')
+    expect(providerUrl.searchParams.get('enddate')).toBe('2026-06-27')
+  })
+
+  it('rejects oversized range requests before calling the provider', async () => {
+    const providerUrls: string[] = []
+    const response = await handlePrayerTimesRequest(
+      createRequest({ endDate: '2027-01-03', startDate: '2026-06-26' }),
+      { NOJUMI_PRAYER_TIMES_KEY: 'nojumi_test_key' },
+      (input) => {
+        providerUrls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(sampleNojumiPayload))
+      },
+    )
+
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toEqual({
+      error: 'Prayer-time lookup range cannot exceed 190 days.',
+    })
+    expect(providerUrls).toEqual([])
+  })
+
+  it('parses provider date ranges into app-owned days', () => {
+    const parsed = parseNojumiPrayerTimesRangePayload(sampleNojumiPayload, rangeQuery)
+
+    expect(parsed).toMatchObject({
+      ok: true,
+      range: {
+        days: [{ query: { date: '2026-06-26' } }, { query: { date: '2026-06-27' } }],
+      },
+    })
+  })
+
   it('omits unsupported or missing salaat fields instead of synthesizing them', () => {
     const parsed = parseNojumiPrayerTimesPayload(sampleNojumiPayload, query)
 
@@ -234,13 +324,25 @@ describe('prayer times Pages Function helpers', () => {
 })
 
 function createRequest(
-  overrides: { date?: string; lat?: string; lng?: string } = {},
+  overrides: {
+    date?: string
+    endDate?: string
+    lat?: string
+    lng?: string
+    startDate?: string
+  } = {},
 ): Request {
   const url = new URL('https://wilayahpresenter.com/api/prayer-times')
 
   url.searchParams.set('lat', overrides.lat ?? String(query.latitude))
   url.searchParams.set('lng', overrides.lng ?? String(query.longitude))
-  url.searchParams.set('date', overrides.date ?? query.date)
+
+  if (overrides.startDate || overrides.endDate) {
+    url.searchParams.set('startDate', overrides.startDate ?? query.date)
+    url.searchParams.set('endDate', overrides.endDate ?? query.date)
+  } else {
+    url.searchParams.set('date', overrides.date ?? query.date)
+  }
 
   return new Request(url, { method: 'GET' })
 }

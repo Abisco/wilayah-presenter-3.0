@@ -269,9 +269,12 @@ export function CustomContentPanel({
     setSalaatStatusMessage(null)
 
     let result: SalaatPrayerTimesLoadResult
+    const storage =
+      salaatLocationStorage === undefined ? getBrowserStorage() : salaatLocationStorage
 
     try {
       result = await loadSalaatPrayerTimes({
+        cacheStorage: storage,
         date: getLocalIsoDate(getNow()),
         latitude: location.latitude,
         longitude: location.longitude,
@@ -299,9 +302,6 @@ export function CustomContentPanel({
         result.day.query.date,
       )}.`,
     })
-
-    const storage =
-      salaatLocationStorage === undefined ? getBrowserStorage() : salaatLocationStorage
 
     if (storage) {
       writeStoredSalaatCountdownLocation(storage, location)
