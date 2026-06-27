@@ -75,6 +75,26 @@ describe('AccountPopover', () => {
     expect(html).toContain('Sign in')
     expect(html).toContain('You can search, browse, and present without an account')
   })
+
+  it('can explain that follow rooms require sign-in', () => {
+    const html = renderToStaticMarkup(
+      <AccountPopover
+        auth={createAuth({
+          state: {
+            status: 'signed-out',
+            repository: createRepository(),
+            message: '',
+          },
+        })}
+        onClose={() => {}}
+        signInPrompt="follow-room"
+      />,
+    )
+
+    expect(html).toContain('Sign in to start a follow room')
+    expect(html).toContain('Follow rooms are shared live sessions')
+    expect(html).toContain('present as a guest')
+  })
 })
 
 function createAuth(overrides: Partial<UseCloudAuthResult> = {}): UseCloudAuthResult {

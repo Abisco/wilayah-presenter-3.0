@@ -130,6 +130,7 @@ import {
 import type { PresenterBackgroundAssetOption } from './services'
 
 type OperatorTheme = 'light' | 'dark'
+type AccountPrompt = 'default' | 'follow-room'
 type ToolSectionId = 'playlist' | 'display' | 'recitations' | 'announcements'
 type FollowRoomOperatorState =
   | {
@@ -284,6 +285,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
   const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('playlist')
   const [accountOpen, setAccountOpen] = useState(false)
+  const [accountPrompt, setAccountPrompt] = useState<AccountPrompt>('default')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [followRoomOpen, setFollowRoomOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -659,6 +661,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }
 
+  function requestFollowRoomSignIn(): void {
+    setFollowRoomOpen(false)
+    setHelpOpen(false)
+    setAccountPrompt('follow-room')
+    setAccountOpen(true)
+  }
+
   async function startFollowRoom(): Promise<void> {
     if (!followRoomServices.ok) {
       setFollowRoomState((current) => ({
@@ -670,7 +679,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }
 
     if (cloudAuth.state.status !== 'signed-in') {
-      setAccountOpen(true)
+      requestFollowRoomSignIn()
       setFollowRoomState((current) => ({
         ...current,
         status: 'idle',
@@ -1074,6 +1083,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   aria-expanded={accountOpen}
                   aria-label="Open account"
                   onClick={() => {
+                    setAccountPrompt('default')
                     setAccountOpen(true)
                     setHelpOpen(false)
                   }}
@@ -1086,6 +1096,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   <AccountPopover
                     auth={cloudAuth}
                     onClose={() => setAccountOpen(false)}
+                    signInPrompt={accountPrompt}
                   />
                 ) : null}
                 <Button
@@ -1217,6 +1228,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                     onPublish={() =>
                       void publishCurrentFollowRoom({ trigger: 'manual' })
                     }
+                    onRequestSignIn={requestFollowRoomSignIn}
                     onStart={() => void startFollowRoom()}
                     signedIn={cloudAuth.state.status === 'signed-in'}
                     state={followRoomState}
@@ -1569,6 +1581,7 @@ function FollowRoomPanel({
   onEnd,
   onInviteDisplayModeChange,
   onPublish,
+  onRequestSignIn,
   onStart,
   signedIn,
   state,
@@ -1585,6 +1598,7 @@ function FollowRoomPanel({
     displayMode: PresenterFollowRoomInviteDisplayMode | null,
   ) => void
   onPublish: () => void
+  onRequestSignIn: () => void
   onStart: () => void
   signedIn: boolean
   state: FollowRoomOperatorState
@@ -1755,13 +1769,25 @@ function FollowRoomPanel({
               </Button>
             </div>
             <Button
-              disabled={!configured || !signedIn || !canStart || busy}
+              disabled={!configured || !canStart || busy}
               intent="primary"
-              onClick={onStart}
-              title="Start audience follow room"
+              onClick={signedIn ? onStart : onRequestSignIn}
+              title={
+                signedIn
+                  ? 'Start audience follow room'
+                  : 'Sign in to start audience follow room'
+              }
             >
-              <Radio aria-hidden="true" size={16} />
-              {state.status === 'starting' ? 'Starting' : 'Start room'}
+              {signedIn ? (
+                <Radio aria-hidden="true" size={16} />
+              ) : (
+                <UserCircle aria-hidden="true" size={16} />
+              )}
+              {state.status === 'starting'
+                ? 'Starting'
+                : signedIn
+                  ? 'Start room'
+                  : 'Sign in to start'}
             </Button>
             <p className="text-xs font-semibold text-muted">
               Starts a temporary room for the current presenter view. Movement in

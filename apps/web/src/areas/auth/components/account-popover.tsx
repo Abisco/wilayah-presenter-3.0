@@ -11,9 +11,17 @@ export interface AccountPopoverProps {
   auth: UseCloudAuthResult
   hasAdminAccess?: boolean
   onClose: () => void
+  signInPrompt?: AccountPopoverSignInPrompt | undefined
 }
 
-export function AccountPopover({ auth, hasAdminAccess, onClose }: AccountPopoverProps) {
+export type AccountPopoverSignInPrompt = 'default' | 'follow-room'
+
+export function AccountPopover({
+  auth,
+  hasAdminAccess,
+  onClose,
+  signInPrompt = 'default',
+}: AccountPopoverProps) {
   const titleId = useId()
   const popoverRef = useRef<HTMLElement>(null)
   const state = auth.state
@@ -44,7 +52,7 @@ export function AccountPopover({ auth, hasAdminAccess, onClose }: AccountPopover
             Account
           </p>
           <h2 className="text-sm font-bold" id={titleId}>
-            {getAccountTitle(state)}
+            {getAccountTitle(state, signInPrompt)}
           </h2>
         </div>
         <Button aria-label="Close account" onClick={onClose} size="icon" title="Close">
@@ -54,8 +62,7 @@ export function AccountPopover({ auth, hasAdminAccess, onClose }: AccountPopover
 
       {state.status === 'signed-out' ? (
         <div className="mt-3 rounded-compact border border-line bg-soft p-3 text-sm text-muted">
-          You can search, browse, and present without an account. Sign in when you want
-          cloud saves.
+          {getSignedOutAccountCopy(signInPrompt)}
         </div>
       ) : null}
 
@@ -125,7 +132,10 @@ export function AccountPopover({ auth, hasAdminAccess, onClose }: AccountPopover
   )
 }
 
-function getAccountTitle(state: UseCloudAuthResult['state']): string {
+function getAccountTitle(
+  state: UseCloudAuthResult['state'],
+  signInPrompt: AccountPopoverSignInPrompt,
+): string {
   if (state.status === 'signed-in') {
     return state.session.user.email ?? 'Signed in account'
   }
@@ -142,7 +152,21 @@ function getAccountTitle(state: UseCloudAuthResult['state']): string {
     return 'Account unavailable'
   }
 
+  if (signInPrompt === 'follow-room') {
+    return 'Sign in to start a follow room'
+  }
+
   return 'Sign in'
+}
+
+function getSignedOutAccountCopy(
+  signInPrompt: AccountPopoverSignInPrompt,
+): string {
+  if (signInPrompt === 'follow-room') {
+    return 'Follow rooms are shared live sessions, so they need an account. You can still search, browse, and present as a guest.'
+  }
+
+  return 'You can search, browse, and present without an account. Sign in when you want cloud saves.'
 }
 
 function getAccountMessage(state: UseCloudAuthResult['state']): string {
