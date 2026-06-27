@@ -17,6 +17,7 @@ import {
 import { Button, Panel } from '@wilayah/ui/components'
 import { cn } from '@wilayah/ui/lib/cn'
 import {
+  CheckCircle2,
   Database,
   Image,
   ListChecks,
@@ -26,6 +27,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Upload,
+  XCircle,
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
@@ -38,11 +40,17 @@ import {
   createBrowserBackgroundAssetRepository,
   createBrowserBackgroundAssetUploadRepository,
   createBrowserContentIntakeRepository,
+  createWorkspaceRequestReviewFormState,
+  getWorkspaceRequestReviewSubmissionMessage,
+  isWorkspaceRequestApprovalFormReady,
   type AdminFeedbackReport,
   createBrowserMaintainerCorpusRepository,
   type MaintainerCorpusItemPreview,
   type MaintainerCorpusOverview,
   type MaintainerCorpusSearchInput,
+  type WorkspaceRequestReviewDecision,
+  type WorkspaceRequestReviewFormState,
+  type WorkspaceRequestReviewSubmissionState,
 } from '../services'
 import {
   backgroundAssetIntakeOutputLookOptions,
@@ -240,8 +248,16 @@ export interface MaintainerConsoleViewProps {
   onFiltersChange: (filters: MaintainerConsoleFilters) => void
   onRefresh: () => void
   onSubmit: () => void
+  onWorkspaceRequestApprove: (request: CloudWorkspaceAccessRequest) => void
+  onWorkspaceRequestReject: (request: CloudWorkspaceAccessRequest) => void
+  onWorkspaceRequestReviewFormChange: (
+    requestId: string,
+    form: WorkspaceRequestReviewFormState,
+  ) => void
   state: MaintainerConsoleState
   initialTab?: MaintainerConsoleTabId
+  workspaceRequestReviewForms: Readonly<Record<string, WorkspaceRequestReviewFormState>>
+  workspaceRequestReviewSubmissionState: WorkspaceRequestReviewSubmissionState
 }
 
 const initialFilters: MaintainerConsoleFilters = {
@@ -339,6 +355,15 @@ export function MaintainerConsolePage() {
     useState<BackgroundAssetReviewSubmissionState>({
       status: 'idle',
     })
+  const [workspaceRequestReviewForms, setWorkspaceRequestReviewForms] = useState<
+    Record<string, WorkspaceRequestReviewFormState>
+  >({})
+  const [
+    workspaceRequestReviewSubmissionState,
+    setWorkspaceRequestReviewSubmissionState,
+  ] = useState<WorkspaceRequestReviewSubmissionState>({
+    status: 'idle',
+  })
   const localFeedbackReports = useMemo(
     () => (storage ? readLocalFeedbackReports(storage) : []),
     [storage],
@@ -787,6 +812,105 @@ export function MaintainerConsolePage() {
     }
   }
 
+  async function handleWorkspaceRequestReview(
+    request: CloudWorkspaceAccessRequest,
+    decision: WorkspaceRequestReviewDecision,
+  ): Promise<void> {
+    if (auth.state.status !== 'signed-in') {
+      setWorkspaceRequestReviewSubmissionState({
+        status: 'error',
+        decision,
+        requestId: request.id,
+        message: 'Sign in before reviewing workspace requests.',
+      })
+      return
+    }
+
+    if (!workspaceSetup.ok) {
+      setWorkspaceRequestReviewSubmissionState({
+        status: 'error',
+        decision,
+        requestId: request.id,
+        message: 'Workspace request storage is unavailable.',
+      })
+      return
+    }
+
+    if (request.status !== 'new') {
+      setWorkspaceRequestReviewSubmissionState({
+        status: 'error',
+        decision,
+        requestId: request.id,
+        message: 'This workspace request has already been reviewed.',
+      })
+      return
+    }
+
+    const form =
+      workspaceRequestReviewForms[request.id] ??
+      createWorkspaceRequestReviewFormState(request)
+
+    if (decision === 'approve' && !isWorkspaceRequestApprovalFormReady(form)) {
+      setWorkspaceRequestReviewSubmissionState({
+        status: 'error',
+        decision,
+        requestId: request.id,
+        message: 'Use a lowercase workspace slug such as downtown-center.',
+      })
+      return
+    }
+
+    setWorkspaceRequestReviewSubmissionState({
+      status: 'submitting',
+      decision,
+      requestId: request.id,
+      message:
+        decision === 'approve'
+          ? 'Approving workspace request...'
+          : 'Rejecting workspace request...',
+    })
+
+    try {
+      if (decision === 'approve') {
+        await workspaceSetup.workspaceRepository.approveWorkspaceAccessRequest({
+          id: request.id,
+          locationLabel: form.locationLabel.trim(),
+          reviewNote: form.reviewNote.trim(),
+          workspaceSlug: form.workspaceSlug.trim(),
+        })
+      } else {
+        await workspaceSetup.workspaceRepository.rejectWorkspaceAccessRequest({
+          id: request.id,
+          reviewNote: form.reviewNote.trim(),
+        })
+      }
+
+      setWorkspaceRequestReviewForms((current) => {
+        const next = { ...current }
+        delete next[request.id]
+        return next
+      })
+      setWorkspaceRequestReviewSubmissionState({
+        status: 'success',
+        decision,
+        requestId: request.id,
+        message:
+          decision === 'approve'
+            ? 'Workspace request approved.'
+            : 'Workspace request rejected.',
+      })
+      await loadConsole(filters)
+    } catch (error) {
+      setWorkspaceRequestReviewSubmissionState({
+        status: 'error',
+        decision,
+        requestId: request.id,
+        message:
+          error instanceof Error ? error.message : 'Unable to review workspace request.',
+      })
+    }
+  }
+
   return (
     <MaintainerConsoleView
       adminState={renderedAdminState}
@@ -822,7 +946,21 @@ export function MaintainerConsolePage() {
       onSubmit={() => {
         void loadConsole(filters)
       }}
+      onWorkspaceRequestApprove={(request) => {
+        void handleWorkspaceRequestReview(request, 'approve')
+      }}
+      onWorkspaceRequestReject={(request) => {
+        void handleWorkspaceRequestReview(request, 'reject')
+      }}
+      onWorkspaceRequestReviewFormChange={(requestId, form) => {
+        setWorkspaceRequestReviewForms((current) => ({
+          ...current,
+          [requestId]: form,
+        }))
+      }}
       state={state}
+      workspaceRequestReviewForms={workspaceRequestReviewForms}
+      workspaceRequestReviewSubmissionState={workspaceRequestReviewSubmissionState}
     />
   )
 }
@@ -849,8 +987,13 @@ export function MaintainerConsoleView({
   onFiltersChange,
   onRefresh,
   onSubmit,
+  onWorkspaceRequestApprove,
+  onWorkspaceRequestReject,
+  onWorkspaceRequestReviewFormChange,
   state,
   initialTab,
+  workspaceRequestReviewForms,
+  workspaceRequestReviewSubmissionState,
 }: MaintainerConsoleViewProps) {
   const overview = state.status === 'ready' ? state.overview : null
   const [activeTab, setActiveTab] = useState<MaintainerConsoleTabId>(
@@ -957,7 +1100,16 @@ export function MaintainerConsoleView({
             ) : null}
 
             {activeTab === 'platform' ? (
-              <PlatformAdminSections adminState={adminState} />
+              <PlatformAdminSections
+                adminState={adminState}
+                onWorkspaceRequestApprove={onWorkspaceRequestApprove}
+                onWorkspaceRequestReject={onWorkspaceRequestReject}
+                onWorkspaceRequestReviewFormChange={onWorkspaceRequestReviewFormChange}
+                workspaceRequestReviewForms={workspaceRequestReviewForms}
+                workspaceRequestReviewSubmissionState={
+                  workspaceRequestReviewSubmissionState
+                }
+              />
             ) : null}
 
             {activeTab === 'intake' ? (
@@ -2453,8 +2605,21 @@ function backgroundAssetRuleSuggestionMatchesForm(
 
 function PlatformAdminSections({
   adminState,
+  onWorkspaceRequestApprove,
+  onWorkspaceRequestReject,
+  onWorkspaceRequestReviewFormChange,
+  workspaceRequestReviewForms,
+  workspaceRequestReviewSubmissionState,
 }: {
   adminState: Extract<MaintainerAdminState, { status: 'ready' }>
+  onWorkspaceRequestApprove: (request: CloudWorkspaceAccessRequest) => void
+  onWorkspaceRequestReject: (request: CloudWorkspaceAccessRequest) => void
+  onWorkspaceRequestReviewFormChange: (
+    requestId: string,
+    form: WorkspaceRequestReviewFormState,
+  ) => void
+  workspaceRequestReviewForms: Readonly<Record<string, WorkspaceRequestReviewFormState>>
+  workspaceRequestReviewSubmissionState: WorkspaceRequestReviewSubmissionState
 }) {
   return (
     <section
@@ -2487,6 +2652,35 @@ function PlatformAdminSections({
                   </p>
                 ) : null}
                 {request.message ? <p className="mt-2">{request.message}</p> : null}
+                {request.workspaceId ? (
+                  <p className="mt-2 text-xs font-semibold text-muted">
+                    Workspace: {request.workspaceId}
+                  </p>
+                ) : null}
+                {request.reviewNote ? (
+                  <p className="mt-2 rounded-compact border border-line bg-soft p-2 text-xs font-semibold text-muted">
+                    Review note: {request.reviewNote}
+                  </p>
+                ) : null}
+                {request.status === 'new' ? (
+                  <WorkspaceRequestReviewControls
+                    form={
+                      workspaceRequestReviewForms[request.id] ??
+                      createWorkspaceRequestReviewFormState(request)
+                    }
+                    message={getWorkspaceRequestReviewSubmissionMessage(
+                      workspaceRequestReviewSubmissionState,
+                      request.id,
+                    )}
+                    onApprove={() => onWorkspaceRequestApprove(request)}
+                    onChange={(form) =>
+                      onWorkspaceRequestReviewFormChange(request.id, form)
+                    }
+                    onReject={() => onWorkspaceRequestReject(request)}
+                    request={request}
+                    submissionState={workspaceRequestReviewSubmissionState}
+                  />
+                ) : null}
               </article>
             ))
           ) : (
@@ -2523,6 +2717,97 @@ function PlatformAdminSections({
         </div>
       </Panel>
     </section>
+  )
+}
+
+function WorkspaceRequestReviewControls({
+  form,
+  message,
+  onApprove,
+  onChange,
+  onReject,
+  request,
+  submissionState,
+}: {
+  form: WorkspaceRequestReviewFormState
+  message: string | null
+  onApprove: () => void
+  onChange: (form: WorkspaceRequestReviewFormState) => void
+  onReject: () => void
+  request: CloudWorkspaceAccessRequest
+  submissionState: WorkspaceRequestReviewSubmissionState
+}) {
+  const isSubmitting =
+    submissionState.status === 'submitting' && submissionState.requestId === request.id
+  const approveDisabled = isSubmitting || !isWorkspaceRequestApprovalFormReady(form)
+  const rejectDisabled = isSubmitting
+
+  return (
+    <div className="mt-3 grid gap-3 rounded-compact border border-line bg-soft p-3">
+      <p className="text-xs font-semibold text-muted">
+        Approving creates the workspace and makes this requester the first workspace
+        admin.
+      </p>
+      <label className="grid gap-1.5">
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Workspace slug
+        </span>
+        <input
+          className="h-10 rounded-compact border border-line bg-surface px-3 text-sm font-semibold"
+          onChange={(event) => onChange({ ...form, workspaceSlug: event.target.value })}
+          value={form.workspaceSlug}
+        />
+      </label>
+      <label className="grid gap-1.5">
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Location label
+        </span>
+        <input
+          className="h-10 rounded-compact border border-line bg-surface px-3 text-sm font-semibold"
+          onChange={(event) => onChange({ ...form, locationLabel: event.target.value })}
+          placeholder="Optional"
+          value={form.locationLabel}
+        />
+      </label>
+      <label className="grid gap-1.5">
+        <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+          Review note
+        </span>
+        <textarea
+          className="min-h-20 rounded-compact border border-line bg-surface px-3 py-2 text-sm font-semibold"
+          onChange={(event) => onChange({ ...form, reviewNote: event.target.value })}
+          placeholder="Optional context for the audit log"
+          value={form.reviewNote}
+        />
+      </label>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          disabled={rejectDisabled}
+          intent="secondary"
+          onClick={onReject}
+          size="sm"
+          title="Reject this workspace request."
+        >
+          <XCircle aria-hidden="true" size={16} />
+          Reject
+        </Button>
+        <Button
+          disabled={approveDisabled}
+          intent="primary"
+          onClick={onApprove}
+          size="sm"
+          title="Approve and create this workspace."
+        >
+          <CheckCircle2 aria-hidden="true" size={16} />
+          Approve request
+        </Button>
+      </div>
+      {message ? (
+        <p className="rounded-compact border border-line bg-surface p-2 text-xs font-semibold text-muted">
+          {message}
+        </p>
+      ) : null}
+    </div>
   )
 }
 

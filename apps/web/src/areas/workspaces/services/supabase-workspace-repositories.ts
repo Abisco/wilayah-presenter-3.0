@@ -5,7 +5,9 @@ import type {
   CloudProgramSectionEntrySaveInput,
   CloudProgramSectionSaveInput,
   CloudWorkspaceAccessRequest,
+  CloudWorkspaceAccessRequestApprovalInput,
   CloudWorkspaceAccessRequestInput,
+  CloudWorkspaceAccessRequestRejectionInput,
   CloudWorkspaceAccessRequestUpdateInput,
   CloudWorkspaceAccessSnapshot,
   CloudWorkspaceCreateInput,
@@ -99,6 +101,10 @@ interface SupabaseTable {
 
 interface SupabasePhase7Client {
   from(table: Phase7TableName): SupabaseTable
+  rpc(
+    fn: 'approve_workspace_access_request' | 'reject_workspace_access_request',
+    args: Record<string, unknown>,
+  ): SupabaseSingleQuery
 }
 
 export interface PlatformAdminGrantRow {
@@ -373,6 +379,28 @@ export function createSupabaseWorkspaceRepository(
           .update(workspaceAccessRequestUpdateInputToRow(input))
           .eq('id', input.id)
           .select(workspaceAccessRequestColumns),
+      )
+
+      return workspaceAccessRequestRowToRequest(row)
+    },
+
+    async approveWorkspaceAccessRequest(input) {
+      const row = await mutateOne<WorkspaceAccessRequestRow>(
+        client.rpc(
+          'approve_workspace_access_request',
+          workspaceAccessRequestApprovalInputToRpcArgs(input),
+        ),
+      )
+
+      return workspaceAccessRequestRowToRequest(row)
+    },
+
+    async rejectWorkspaceAccessRequest(input) {
+      const row = await mutateOne<WorkspaceAccessRequestRow>(
+        client.rpc(
+          'reject_workspace_access_request',
+          workspaceAccessRequestRejectionInputToRpcArgs(input),
+        ),
       )
 
       return workspaceAccessRequestRowToRequest(row)
@@ -691,6 +719,26 @@ export function workspaceAccessRequestUpdateInputToRow(
     review_note: input.reviewNote ?? '',
     workspace_id: input.workspaceId,
   })
+}
+
+export function workspaceAccessRequestApprovalInputToRpcArgs(
+  input: CloudWorkspaceAccessRequestApprovalInput,
+): Record<string, unknown> {
+  return {
+    p_location_label: input.locationLabel ?? '',
+    p_request_id: input.id,
+    p_review_note: input.reviewNote ?? '',
+    p_workspace_slug: input.workspaceSlug,
+  }
+}
+
+export function workspaceAccessRequestRejectionInputToRpcArgs(
+  input: CloudWorkspaceAccessRequestRejectionInput,
+): Record<string, unknown> {
+  return {
+    p_request_id: input.id,
+    p_review_note: input.reviewNote ?? '',
+  }
 }
 
 export function workspaceCreateInputToInsertRow(

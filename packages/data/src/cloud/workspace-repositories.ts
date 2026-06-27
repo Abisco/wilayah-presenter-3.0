@@ -59,6 +59,18 @@ export interface CloudWorkspaceAccessRequestUpdateInput {
   workspaceId?: string
 }
 
+export interface CloudWorkspaceAccessRequestApprovalInput {
+  id: string
+  locationLabel?: string
+  reviewNote?: string
+  workspaceSlug: string
+}
+
+export interface CloudWorkspaceAccessRequestRejectionInput {
+  id: string
+  reviewNote?: string
+}
+
 export interface CloudWorkspaceCreateInput {
   name: string
   slug: string
@@ -122,6 +134,12 @@ export interface CloudWorkspaceRepository {
   ): Promise<readonly CloudWorkspaceAccessRequest[]>
   updateWorkspaceAccessRequest(
     input: CloudWorkspaceAccessRequestUpdateInput,
+  ): Promise<CloudWorkspaceAccessRequest>
+  approveWorkspaceAccessRequest(
+    input: CloudWorkspaceAccessRequestApprovalInput,
+  ): Promise<CloudWorkspaceAccessRequest>
+  rejectWorkspaceAccessRequest(
+    input: CloudWorkspaceAccessRequestRejectionInput,
   ): Promise<CloudWorkspaceAccessRequest>
   createWorkspace(input: CloudWorkspaceCreateInput): Promise<WorkspaceSummary>
   saveMembership(input: CloudWorkspaceMembershipSaveInput): Promise<WorkspaceMembership>
