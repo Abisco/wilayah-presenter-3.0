@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest'
+
+import { createMemoryStorage } from '../../../lib/browser-storage'
+import {
+  createSalaatCountdownOptions,
+  createSalaatTimerDraftFromOption,
+  loadSalaatPrayerTimesDay,
+  readStoredSalaatCountdownLocation,
+  salaatCountdownLocationStorageKey,
+  writeStoredSalaatCountdownLocation,
+  type SalaatPrayerTimesDay,
+} from './salaat-countdown'
+
+const prayerTimesDay: SalaatPrayerTimesDay = {
+  location: null,
+  localDateTimeNow: {
+    date: '2026-06-26',
+    daylightSavingsTime: true,
+    gmtOffsetMinutes: -240,
+    localTime: '20:24:00',
+    weekday: 'Friday',
+  },
+  provider: 'nojumi',
+  query: {
+    date: '2026-06-26',
+    latitude: 43.8417281,
+    longitude: -79.4607315,
+  },
+  timings: [
+    { id: 'fajr', label: 'Fajr', localTime: '03:13', sourceField: 'fajr' },
+    {
+      id: 'dhuhr',
+      label: 'Dhuhr',
+      localTime: '13:22',
+      sourceField: 'dhuhr',
+    },
+    {
+      id: 'maghreb',
+      label: 'Maghreb',
+      localTime: '21:24',
+      sourceField: 'maghreb',
+    },
+    {
+      id: 'midnight',
+      label: 'Midnight',
+      localTime: '00:09',
+      sourceField: 'midnight',
+    },
+  ],
+}
+
+describe('salaat countdown service', () => {
+  it('creates a manual timer draft from an upcoming salaat timing', () => {
+    const options = createSalaatCountdownOptions(prayerTimesDay, {
+      now: new Date('2026-06-27T00:24:00.000Z'),
+    })
+    const maghreb = options.find((option) => option.id === 'maghreb')
+
+    expect(maghreb).toMatchObject({
+      id: 'maghreb',
+      isCurrentCandidate: true,
+      remainingSeconds: 3600,
+      status: 'upcoming',
+      targetAt: '2026-06-26T21:24:00-04:00',
+    })
+
+    expect(createSalaatTimerDraftFromOption(maghreb!)).toEqual({
+      ok: true,
+      timer: {
+        durationSeconds: 3600,
+        label: 'Maghreb in:',
+        supportingText: 'Salaat time: 9:24 PM',
+      },
+    })
+  })
+
+  it('marks past timings unavailable for countdown', () => {
+    const options = createSalaatCountdownOptions(prayerTimesDay, {
+      now: new Date('2026-06-27T00:24:00.000Z'),
+    })
+    const fajr = options.find((option) => option.id === 'fajr')
+
+    expect(fajr).toMatchObject({
+      id: 'fajr',
+      isCurrentCandidate: false,
+      remainingSeconds: 0,
+      status: 'past',
+      unavailableReason: 'Fajr has already passed.',
+    })
+    expect(createSalaatTimerDraftFromOption(fajr!)).toEqual({
+      ok: false,
+      error: 'Fajr has already passed.',
+    })
+  })
+
+  it('uses provider-local GMT offset rather than device timezone alone', () => {
+    const options = createSalaatCountdownOptions(
+      {
+        ...prayerTimesDay,
+        localDateTimeNow: {
+          ...prayerTimesDay.localDateTimeNow,
+          gmtOffsetMinutes: 330,
+        },
+        timings: [
+          {
+            id: 'maghreb',
+            label: 'Maghreb',
+            localTime: '21:00',
+            sourceField: 'maghreb',
+          },
+        ],
+      },
+      {
+        now: new Date('2026-06-26T15:00:00.000Z'),
+      },
+    )
+
+    expect(options[0]).toMatchObject({
+      remainingSeconds: 1800,
+      status: 'upcoming',
+      targetAt: '2026-06-26T21:00:00+05:30',
+    })
+  })
+
+  it('treats midnight-like day-boundary timings as the next local date', () => {
+    const options = createSalaatCountdownOptions(prayerTimesDay, {
+      now: new Date('2026-06-27T03:50:00.000Z'),
+    })
+    const midnight = options.find((option) => option.id === 'midnight')
+
+    expect(midnight).toMatchObject({
+      isCurrentCandidate: true,
+      remainingSeconds: 1140,
+      status: 'upcoming',
+      targetAt: '2026-06-27T00:09:00-04:00',
+    })
+  })
+
+  it('marks timings over the manual timer cap unavailable', () => {
+    const options = createSalaatCountdownOptions(prayerTimesDay, {
+      now: new Date('2026-06-26T05:24:00.000Z'),
+    })
+    const maghreb = options.find((option) => option.id === 'maghreb')
+
+    expect(maghreb).toMatchObject({
+      remainingSeconds: 72000,
+      status: 'too_far',
+      unavailableReason: 'Maghreb is more than 12 hours away.',
+    })
+    expect(createSalaatTimerDraftFromOption(maghreb!)).toEqual({
+      ok: false,
+      error: 'Maghreb is more than 12 hours away.',
+    })
+  })
+
+  it('loads normalized prayer times from the same-origin endpoint', async () => {
+    const calls: string[] = []
+    const result = await loadSalaatPrayerTimesDay({
+      date: '2026-06-26',
+      endpoint: '/api/prayer-times',
+      fetchImpl(input) {
+        calls.push(stringifyFetchInput(input))
+
+        return Promise.resolve(jsonResponse(prayerTimesDay))
+      },
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+    })
+
+    expect(result).toMatchObject({
+      ok: true,
+      day: prayerTimesDay,
+    })
+    expect(calls).toEqual([
+      '/api/prayer-times?date=2026-06-26&lat=43.8417281&lng=-79.4607315',
+    ])
+  })
+
+  it('returns recoverable load errors for invalid input and provider failures', async () => {
+    await expect(
+      loadSalaatPrayerTimesDay({
+        date: '2026-06-26',
+        fetchImpl: () => Promise.resolve(jsonResponse(prayerTimesDay)),
+        latitude: 95,
+        longitude: -79.4607315,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'Enter a valid latitude and longitude.',
+    })
+
+    await expect(
+      loadSalaatPrayerTimesDay({
+        date: '2026-06-26',
+        fetchImpl: () => Promise.resolve(new Response(null, { status: 503 })),
+        latitude: 43.8417281,
+        longitude: -79.4607315,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'Could not load salaat timings.',
+    })
+  })
+
+  it('stores and restores valid local salaat countdown coordinates only', () => {
+    const storage = createMemoryStorage()
+
+    writeStoredSalaatCountdownLocation(storage, {
+      label: '  Nojumi sample mosque  ',
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+    })
+
+    expect(readStoredSalaatCountdownLocation(storage)).toEqual({
+      label: 'Nojumi sample mosque',
+      latitude: 43.8417281,
+      longitude: -79.4607315,
+    })
+
+    storage.setItem(
+      salaatCountdownLocationStorageKey,
+      JSON.stringify({ latitude: 999, longitude: -79.4607315 }),
+    )
+
+    expect(readStoredSalaatCountdownLocation(storage)).toBeNull()
+  })
+})
+
+function jsonResponse(value: unknown): Response {
+  return new Response(JSON.stringify(value), {
+    headers: { 'content-type': 'application/json' },
+    status: 200,
+  })
+}
+
+function stringifyFetchInput(input: RequestInfo | URL): string {
+  if (typeof input === 'string') {
+    return input
+  }
+
+  if (input instanceof URL) {
+    return input.toString()
+  }
+
+  return input.url
+}
