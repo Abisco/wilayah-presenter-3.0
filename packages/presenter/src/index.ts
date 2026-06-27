@@ -25,37 +25,37 @@ export interface BuildPresentationFrameInput {
 export const defaultOutputLooks: Record<OutputLookKind, OutputLook> = {
   full: {
     kind: 'full',
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     allowTransparentBackground: false,
   },
   'presenter-left': {
     kind: 'presenter-left',
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     allowTransparentBackground: false,
   },
   'lower-third': {
     kind: 'lower-third',
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     allowTransparentBackground: true,
   },
   'lower-third-left': {
     kind: 'lower-third-left',
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     allowTransparentBackground: true,
   },
   'transparent-key': {
     kind: 'transparent-key',
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     allowTransparentBackground: true,
   },
   'alert-banner': {
     kind: 'alert-banner',
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     allowTransparentBackground: true,
   },

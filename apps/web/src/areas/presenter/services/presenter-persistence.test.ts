@@ -45,6 +45,8 @@ describe('presenter session persistence', () => {
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
+          textFillPercent: 88,
+          sourceTextSharePercent: 35,
           minimumAutoResizeFontSize: 18,
         },
       }),
@@ -82,6 +84,8 @@ describe('presenter session persistence', () => {
         display: {
           outputLook: 'not-real',
           arabicFontSize: -10,
+          textFillPercent: 300,
+          sourceTextSharePercent: -20,
           panelBackgroundColor: 'not-a-color',
           panelBackgroundOpacity: 300,
           arabicTextColor: '#bad',
@@ -100,6 +104,9 @@ describe('presenter session persistence', () => {
     expect(state.display.panelBackgroundOpacity).toBe(100)
     expect(state.display.arabicTextColor).toBeNull()
     expect(state.display.translationTextColor).toBe('#f6e7bc')
+    expect(state.display.textFitMode).toBe('target-region-autofit')
+    expect(state.display.textFillPercent).toBe(100)
+    expect(state.display.sourceTextSharePercent).toBe(20)
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
 
@@ -169,6 +176,30 @@ describe('presenter session persistence', () => {
         endsAt: '2026-06-26T18:31:00.000Z',
       },
     })
+  })
+
+  it('restores old bounded-autofit sessions while defaulting new sessions to target-region autofit', () => {
+    const oldState = parsePresenterSessionState({
+      version: 3,
+      state: {
+        queue: [],
+        display: {
+          textFitMode: 'bounded-autofit',
+        },
+      },
+    })
+    const newState = parsePresenterSessionState({
+      version: 3,
+      state: {
+        queue: [],
+        display: {},
+      },
+    })
+
+    expect(oldState.display.textFitMode).toBe('bounded-autofit')
+    expect(newState.display.textFitMode).toBe('target-region-autofit')
+    expect(newState.display.textFillPercent).toBe(80)
+    expect(newState.display.sourceTextSharePercent).toBe(40)
   })
 })
 

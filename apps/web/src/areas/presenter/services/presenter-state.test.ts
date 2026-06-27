@@ -325,6 +325,8 @@ describe('presenter session state', () => {
       arabicTextColor: '#ffffff',
       translationTextColor: '#f6e7bc',
       metadataTextColor: '#cccccc',
+      textFillPercent: 80,
+      sourceTextSharePercent: 40,
       minimumAutoResizeFontSize: 12,
       showArabic: true,
       showTranslation: true,

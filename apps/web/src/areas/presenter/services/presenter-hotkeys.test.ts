@@ -33,14 +33,12 @@ describe('presenter hotkeys', () => {
   it('maps v2 hotkeys to actions', () => {
     expect(getPresenterHotkeyAction({ key: 'ArrowRight' })).toBe('next')
     expect(getPresenterHotkeyAction({ key: 'ArrowLeft' })).toBe('previous')
-    expect(getPresenterHotkeyAction({ key: 'q', altKey: true })).toBe('arabic-size-up')
-    expect(getPresenterHotkeyAction({ key: 'w', altKey: true })).toBe('arabic-size-down')
-    expect(getPresenterHotkeyAction({ key: 'e', altKey: true })).toBe(
-      'translation-size-up',
+    expect(getPresenterHotkeyAction({ key: 'q', altKey: true })).toBe('source-balance-up')
+    expect(getPresenterHotkeyAction({ key: 'w', altKey: true })).toBe(
+      'source-balance-down',
     )
-    expect(getPresenterHotkeyAction({ key: 'r', altKey: true })).toBe(
-      'translation-size-down',
-    )
+    expect(getPresenterHotkeyAction({ key: 'e', altKey: true })).toBe('text-amount-up')
+    expect(getPresenterHotkeyAction({ key: 'r', altKey: true })).toBe('text-amount-down')
     expect(getPresenterHotkeyAction({ key: 'q', shiftKey: true })).toBe('toggle-arabic')
     expect(getPresenterHotkeyAction({ key: 'e', shiftKey: true })).toBe(
       'toggle-translation',
@@ -51,10 +49,10 @@ describe('presenter hotkeys', () => {
 
   it('uses physical key codes when alt-key characters are localized by the OS', () => {
     expect(getPresenterHotkeyAction({ key: 'œ', code: 'KeyQ', altKey: true })).toBe(
-      'arabic-size-up',
+      'source-balance-up',
     )
     expect(getPresenterHotkeyAction({ key: 'Dead', code: 'KeyE', altKey: true })).toBe(
-      'translation-size-up',
+      'text-amount-up',
     )
   })
 
@@ -84,41 +82,41 @@ describe('presenter hotkeys', () => {
     )
 
     const nextState = applyPresenterHotkeyAction(state, 'next', navigation)
-    const largerArabicState = applyPresenterHotkeyAction(
+    const moreArabicState = applyPresenterHotkeyAction(
       nextState,
-      'arabic-size-up',
+      'source-balance-up',
       navigation,
     )
     const noTranslationState = applyPresenterHotkeyAction(
-      largerArabicState,
+      moreArabicState,
       'toggle-translation',
       navigation,
     )
 
     expect(nextState.activeIndex).toBe(1)
-    expect(largerArabicState.display.arabicFontSize).toBe(
-      state.display.arabicFontSize + 2,
+    expect(moreArabicState.display.sourceTextSharePercent).toBe(
+      state.display.sourceTextSharePercent + 5,
     )
     expect(noTranslationState.display.showTranslation).toBe(false)
   })
 
-  it('clamps font sizes to safe renderer bounds', () => {
+  it('clamps text-fit intent controls to safe renderer bounds', () => {
     const largeState = createPresenterSessionState({
       display: {
         ...defaultPresenterDisplaySettings,
-        arabicFontSize: 100,
-        translationFontSize: 2,
+        sourceTextSharePercent: 80,
+        textFillPercent: 60,
       },
     })
 
     expect(
-      applyPresenterHotkeyAction(largeState, 'arabic-size-up', navigation).display
-        .arabicFontSize,
-    ).toBe(88)
+      applyPresenterHotkeyAction(largeState, 'source-balance-up', navigation).display
+        .sourceTextSharePercent,
+    ).toBe(80)
     expect(
-      applyPresenterHotkeyAction(largeState, 'translation-size-down', navigation).display
-        .translationFontSize,
-    ).toBe(18)
+      applyPresenterHotkeyAction(largeState, 'text-amount-down', navigation).display
+        .textFillPercent,
+    ).toBe(60)
   })
 
   it('navigates Browse Mode without requiring playlist items', () => {

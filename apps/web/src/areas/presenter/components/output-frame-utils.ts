@@ -185,6 +185,10 @@ const layoutTextFitProfiles: Record<
   },
 }
 
+const defaultTextFillPercent = 80
+const defaultSourceTextSharePercent = 40
+const defaultReadableTextSharePercent = 60
+
 export function getVisibleLines(
   blocks: readonly RenderBlock[],
   display: PresenterDisplaySettings,
@@ -248,13 +252,81 @@ export function getBoundedTextFit(
 
   const visibleLines = getVisibleLines(frame.blocks, display)
   const profile = layoutTextFitProfiles[frame.look.kind]
+
+  if (display.textFitMode !== 'target-region-autofit') {
+    return getLegacyBoundedTextFit(visibleLines, profile, display)
+  }
+
   const density = getVisibleTextDensity(visibleLines)
   const hasSourceLanguage = visibleLines.arabic.length > 0
-  const hasReadableLanguage =
-    visibleLines.announcements.length +
-      visibleLines.primary.length +
-      visibleLines.translations.length >
-    0
+  const hasReadableLanguage = getReadableTextDensity(visibleLines) > 0
+  const languageMode =
+    hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
+  const textFillRatio = clamp(display.textFillPercent, 60, 100) / defaultTextFillPercent
+  const preferredScale = getPreferredLayoutScale(density, profile) * textFillRatio
+  const layoutMaximumScale = profile.maximumScale[languageMode]
+  const languageShares = getEffectiveLanguageShares(visibleLines, display)
+  const sourceScaleMultiplier = hasSourceLanguage
+    ? Math.sqrt(languageShares.source / defaultSourceTextSharePercent)
+    : 1
+  const readableScaleMultiplier = hasReadableLanguage
+    ? Math.sqrt(languageShares.readable / defaultReadableTextSharePercent)
+    : 1
+
+  return {
+    announcement: getLayerScale(
+      preferredScale * readableScaleMultiplier,
+      layoutMaximumScale,
+      Math.max(display.translationFontSize + 10, 48),
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.announcement,
+    ),
+    source: getLayerScale(
+      preferredScale * sourceScaleMultiplier,
+      layoutMaximumScale,
+      display.arabicFontSize,
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.source,
+    ),
+    primary: getLayerScale(
+      preferredScale * readableScaleMultiplier,
+      layoutMaximumScale,
+      display.translationFontSize,
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.primary,
+    ),
+    translation: getLayerScale(
+      preferredScale * readableScaleMultiplier,
+      layoutMaximumScale,
+      display.translationFontSize,
+      display.minimumAutoResizeFontSize,
+      profile.maximumSize.translation,
+    ),
+    instruction: getLayerScale(
+      preferredScale,
+      Math.min(layoutMaximumScale, 1.2),
+      22,
+      Math.min(display.minimumAutoResizeFontSize, 14),
+      profile.maximumSize.instruction,
+    ),
+    metadata: getLayerScale(
+      Math.min(preferredScale, 1),
+      1,
+      14,
+      10,
+      profile.maximumSize.metadata,
+    ),
+  }
+}
+
+function getLegacyBoundedTextFit(
+  visibleLines: VisibleOutputLines,
+  profile: (typeof layoutTextFitProfiles)[PresentationFrame['look']['kind']],
+  display: PresenterDisplaySettings,
+): BoundedTextFit {
+  const density = getVisibleTextDensity(visibleLines)
+  const hasSourceLanguage = visibleLines.arabic.length > 0
+  const hasReadableLanguage = getReadableTextDensity(visibleLines) > 0
   const languageMode =
     hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
   const preferredScale = getPreferredLayoutScale(density, profile)
@@ -306,17 +378,58 @@ export function getBoundedTextFit(
   }
 }
 
+function getEffectiveLanguageShares(
+  lines: VisibleOutputLines,
+  display: PresenterDisplaySettings,
+): { source: number; readable: number } {
+  const hasSourceLanguage = lines.arabic.length > 0
+  const hasReadableLanguage = getReadableTextDensity(lines) > 0
+
+  if (hasSourceLanguage && !hasReadableLanguage) {
+    return { source: 100, readable: 0 }
+  }
+
+  if (!hasSourceLanguage && hasReadableLanguage) {
+    return { source: 0, readable: 100 }
+  }
+
+  if (!hasSourceLanguage && !hasReadableLanguage) {
+    return {
+      source: defaultSourceTextSharePercent,
+      readable: defaultReadableTextSharePercent,
+    }
+  }
+
+  const preferredSourceShare = clamp(display.sourceTextSharePercent, 20, 80)
+  const sourceDensity = getSourceTextDensity(lines)
+  const readableDensity = getReadableTextDensity(lines)
+  const totalDensity = Math.max(sourceDensity + readableDensity, 1)
+  const pressureSourceShare = (sourceDensity / totalDensity) * 100
+  const pressureDelta = pressureSourceShare - preferredSourceShare
+  const borrowingThreshold = 12
+  let effectiveSourceShare = preferredSourceShare
+
+  if (pressureDelta < -borrowingThreshold) {
+    effectiveSourceShare -= Math.min(
+      Math.abs(pressureDelta) * 0.5,
+      preferredSourceShare - 20,
+    )
+  } else if (pressureDelta > borrowingThreshold) {
+    effectiveSourceShare += Math.min(pressureDelta * 0.35, 80 - preferredSourceShare)
+  }
+
+  const source = clamp(effectiveSourceShare, 20, 80)
+
+  return {
+    source,
+    readable: 100 - source,
+  }
+}
+
 function getVisibleTextDensity(lines: VisibleOutputLines): number {
   const textDensity =
-    lines.announcements.reduce((total, line) => total + line.text.length * 1.05, 0) +
-    lines.countdowns.reduce(
-      (total, line) =>
-        total + line.label.length * 1.05 + (line.supportingText?.length ?? 0) * 0.9 + 24,
-      0,
-    ) +
-    lines.arabic.reduce((total, line) => total + line.text.length * 1.18, 0) +
-    lines.primary.reduce((total, line) => total + line.text.length, 0) +
-    lines.translations.reduce((total, line) => total + line.text.length, 0) +
+    getReadableTextDensity(lines) +
+    getSourceTextDensity(lines) +
     lines.instructions.reduce((total, line) => total + line.text.length * 1.08, 0) +
     lines.metadata.reduce((total, line) => total + line.text.length * 0.7, 0) +
     lines.workIdentity.reduce(
@@ -333,6 +446,23 @@ function getVisibleTextDensity(lines: VisibleOutputLines): number {
     lines.instructions.length
 
   return textDensity + Math.max(0, lineCount - 2) * 72
+}
+
+function getSourceTextDensity(lines: VisibleOutputLines): number {
+  return lines.arabic.reduce((total, line) => total + line.text.length * 1.18, 0)
+}
+
+function getReadableTextDensity(lines: VisibleOutputLines): number {
+  return (
+    lines.announcements.reduce((total, line) => total + line.text.length * 1.05, 0) +
+    lines.countdowns.reduce(
+      (total, line) =>
+        total + line.label.length * 1.05 + (line.supportingText?.length ?? 0) * 0.9 + 24,
+      0,
+    ) +
+    lines.primary.reduce((total, line) => total + line.text.length, 0) +
+    lines.translations.reduce((total, line) => total + line.text.length, 0)
+  )
 }
 
 function getPreferredLayoutScale(

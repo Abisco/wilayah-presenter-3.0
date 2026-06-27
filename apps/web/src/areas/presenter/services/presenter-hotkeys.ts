@@ -8,10 +8,10 @@ import type { PresenterSessionState, PresenterSourceNavigation } from './present
 export type PresenterHotkeyAction =
   | 'next'
   | 'previous'
-  | 'arabic-size-up'
-  | 'arabic-size-down'
-  | 'translation-size-up'
-  | 'translation-size-down'
+  | 'source-balance-up'
+  | 'source-balance-down'
+  | 'text-amount-up'
+  | 'text-amount-down'
   | 'toggle-arabic'
   | 'toggle-translation'
   | 'open-output'
@@ -55,21 +55,18 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
     ],
   },
   {
-    title: 'Font sizes',
+    title: 'Text fit',
     items: [
-      { label: 'Increase Arabic', keys: ['Alt', 'Q'] },
-      { label: 'Decrease Arabic', keys: ['Alt', 'W'] },
-      { label: 'Increase translation', keys: ['Alt', 'E'] },
-      { label: 'Decrease translation', keys: ['Alt', 'R'] },
+      { label: 'More Arabic balance', keys: ['Alt', 'Q'] },
+      { label: 'More translation balance', keys: ['Alt', 'W'] },
+      { label: 'Increase text amount', keys: ['Alt', 'E'] },
+      { label: 'Decrease text amount', keys: ['Alt', 'R'] },
     ],
   },
 ]
 
-const fontSizeStep = 2
-const minimumArabicFontSize = 24
-const maximumArabicFontSize = 88
-const minimumTranslationFontSize = 18
-const maximumTranslationFontSize = 64
+const textAmountStep = 5
+const balanceStep = 5
 
 export function getPresenterHotkeyAction(
   descriptor: PresenterKeyboardDescriptor,
@@ -82,19 +79,19 @@ export function getPresenterHotkeyAction(
 
   if (descriptor.altKey) {
     if (key === 'q') {
-      return 'arabic-size-up'
+      return 'source-balance-up'
     }
 
     if (key === 'w') {
-      return 'arabic-size-down'
+      return 'source-balance-down'
     }
 
     if (key === 'e') {
-      return 'translation-size-up'
+      return 'text-amount-up'
     }
 
     if (key === 'r') {
-      return 'translation-size-down'
+      return 'text-amount-down'
     }
   }
 
@@ -146,36 +143,36 @@ export function applyPresenterHotkeyAction(
       return goToNextPresenterItem(state, navigation)
     case 'previous':
       return goToPreviousPresenterItem(state, navigation)
-    case 'arabic-size-up':
+    case 'source-balance-up':
       return updatePresenterDisplaySettings(state, {
-        arabicFontSize: clampFontSize(
-          state.display.arabicFontSize + fontSizeStep,
-          minimumArabicFontSize,
-          maximumArabicFontSize,
+        sourceTextSharePercent: clampValue(
+          state.display.sourceTextSharePercent + balanceStep,
+          20,
+          80,
         ),
       })
-    case 'arabic-size-down':
+    case 'source-balance-down':
       return updatePresenterDisplaySettings(state, {
-        arabicFontSize: clampFontSize(
-          state.display.arabicFontSize - fontSizeStep,
-          minimumArabicFontSize,
-          maximumArabicFontSize,
+        sourceTextSharePercent: clampValue(
+          state.display.sourceTextSharePercent - balanceStep,
+          20,
+          80,
         ),
       })
-    case 'translation-size-up':
+    case 'text-amount-up':
       return updatePresenterDisplaySettings(state, {
-        translationFontSize: clampFontSize(
-          state.display.translationFontSize + fontSizeStep,
-          minimumTranslationFontSize,
-          maximumTranslationFontSize,
+        textFillPercent: clampValue(
+          state.display.textFillPercent + textAmountStep,
+          60,
+          100,
         ),
       })
-    case 'translation-size-down':
+    case 'text-amount-down':
       return updatePresenterDisplaySettings(state, {
-        translationFontSize: clampFontSize(
-          state.display.translationFontSize - fontSizeStep,
-          minimumTranslationFontSize,
-          maximumTranslationFontSize,
+        textFillPercent: clampValue(
+          state.display.textFillPercent - textAmountStep,
+          60,
+          100,
         ),
       })
     case 'toggle-arabic':
@@ -219,6 +216,6 @@ function isTypingTarget(descriptor: PresenterKeyboardDescriptor): boolean {
   return tagName === 'input' || tagName === 'textarea' || tagName === 'select'
 }
 
-function clampFontSize(value: number, min: number, max: number): number {
+function clampValue(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }

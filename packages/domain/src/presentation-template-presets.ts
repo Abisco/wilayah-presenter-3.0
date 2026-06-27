@@ -397,7 +397,7 @@ function createVariant(input: {
     id: `${input.familyId}:${input.outputLook}`,
     familyId: input.familyId,
     outputLook: input.outputLook,
-    textFitMode: 'bounded-autofit',
+    textFitMode: 'target-region-autofit',
     safeArea: 'broadcast',
     citationMode:
       input.outputLook === 'transparent-key' || input.outputLook === 'alert-banner'

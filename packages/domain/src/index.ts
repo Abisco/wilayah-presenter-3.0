@@ -41,7 +41,7 @@ export const outputLookKinds = [
 
 export type OutputLookKind = (typeof outputLookKinds)[number]
 
-export const textFitModes = ['fixed', 'bounded-autofit'] as const
+export const textFitModes = ['fixed', 'bounded-autofit', 'target-region-autofit'] as const
 
 export type TextFitMode = (typeof textFitModes)[number]
 

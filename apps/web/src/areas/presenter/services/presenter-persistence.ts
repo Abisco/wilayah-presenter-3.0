@@ -167,12 +167,17 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     arabicTextColor: readHexColor(value.arabicTextColor),
     translationTextColor: readHexColor(value.translationTextColor),
     metadataTextColor: readHexColor(value.metadataTextColor),
-    textFitMode:
-      textFitMode === 'fixed' || textFitMode === 'bounded-autofit'
-        ? textFitMode
-        : defaultPresenterDisplaySettings.textFitMode,
+    textFitMode: isTextFitMode(textFitMode)
+      ? textFitMode
+      : defaultPresenterDisplaySettings.textFitMode,
     autoResize:
       readBoolean(value.autoResize) ?? defaultPresenterDisplaySettings.autoResize,
+    textFillPercent:
+      readNumberInRange(value.textFillPercent, 60, 100) ??
+      defaultPresenterDisplaySettings.textFillPercent,
+    sourceTextSharePercent:
+      readNumberInRange(value.sourceTextSharePercent, 20, 80) ??
+      defaultPresenterDisplaySettings.sourceTextSharePercent,
     minimumAutoResizeFontSize:
       readPositiveNumber(value.minimumAutoResizeFontSize) ??
       defaultPresenterDisplaySettings.minimumAutoResizeFontSize,
@@ -232,6 +237,14 @@ function readPercentage(value: unknown): number | null {
   return Math.min(Math.max(Math.round(value), 0), 100)
 }
 
+function readNumberInRange(value: unknown, min: number, max: number): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return null
+  }
+
+  return Math.min(Math.max(Math.round(value), min), max)
+}
+
 function readHexColor(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null
@@ -240,4 +253,12 @@ function readHexColor(value: unknown): string | null {
   const normalizedValue = value.trim()
 
   return /^#[0-9a-fA-F]{6}$/.test(normalizedValue) ? normalizedValue : null
+}
+
+function isTextFitMode(
+  value: string | null,
+): value is PresenterDisplaySettings['textFitMode'] {
+  return (
+    value === 'fixed' || value === 'bounded-autofit' || value === 'target-region-autofit'
+  )
 }

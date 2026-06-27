@@ -50,6 +50,7 @@ describe('OutputFrame', () => {
     expect(html).toContain('Al-Isra')
     expect(html).toContain('(17) The Night Journey')
     expect(html).toContain('data-output-work-footer="true"')
+    expect(html).toContain('pb-10')
     expect(html).toContain('absolute inset-x-6 bottom-3')
     expect(html).not.toContain('Ali Quli Qara')
   })
@@ -283,7 +284,7 @@ describe('OutputFrame', () => {
     expect(completeHtml).toContain('Starting Soon')
   })
 
-  it('keeps fixed layout regions for full and lower-third looks', () => {
+  it('keeps full output fixed while allowing lower-third panels to grow', () => {
     const fullFrame = buildPresentationFrame({
       content,
       look: defaultOutputLooks.full,
@@ -301,7 +302,8 @@ describe('OutputFrame', () => {
     )
 
     expect(fullHtml).toContain('grid h-full w-full max-w-none')
-    expect(lowerThirdHtml).toContain('h-[28%] min-h-[112px] w-full')
+    expect(lowerThirdHtml).toContain('grid min-h-[28%] w-full')
+    expect(lowerThirdHtml).not.toContain('grid h-[28%]')
   })
 
   it('can opt into mobile scaled scrolling without changing the default renderer', () => {
@@ -327,7 +329,7 @@ describe('OutputFrame', () => {
     expect(mobileHtml).toContain('max-lg:[--presenter-output-font-scale:0.72]')
     expect(mobileHtml).toContain('max-lg:overflow-visible')
     expect(mobileHtml).toContain(
-      'font-size:calc(81px * var(--presenter-output-font-scale, 1))',
+      'font-size:calc(72px * var(--presenter-output-font-scale, 1))',
     )
     expect(mobileHtml).toContain('max-lg:static')
   })
@@ -457,6 +459,63 @@ describe('OutputFrame', () => {
     expect(translationOnlyFit.translation).toBeGreaterThan(dualLanguageFit.translation)
   })
 
+  it('uses text amount as the primary target-region fit control', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const airierFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      textFillPercent: 60,
+    })
+    const largerFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      textFillPercent: 100,
+    })
+
+    expect(largerFit.translation).toBeGreaterThan(airierFit.translation)
+    expect(largerFit.source).toBeGreaterThan(airierFit.source)
+  })
+
+  it('uses source balance as a soft source versus translation preference', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const arabicFocusedFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      sourceTextSharePercent: 65,
+    })
+    const translationFocusedFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      sourceTextSharePercent: 25,
+    })
+
+    expect(arabicFocusedFit.source).toBeGreaterThan(translationFocusedFit.source)
+    expect(translationFocusedFit.translation).toBeGreaterThan(
+      arabicFocusedFit.translation,
+    )
+  })
+
+  it('ignores the balance preference when only one language group is visible', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const arabicPreferenceFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      showArabic: false,
+      sourceTextSharePercent: 80,
+    })
+    const translationPreferenceFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      showArabic: false,
+      sourceTextSharePercent: 20,
+    })
+
+    expect(arabicPreferenceFit.translation).toBe(translationPreferenceFit.translation)
+  })
+
   it('keeps lower-third text from growing even when content is short', () => {
     const shortContent: ContentItem = {
       ...content,
@@ -487,7 +546,7 @@ describe('OutputFrame', () => {
         segment.role === 'translation'
           ? {
               ...segment,
-              text: Array.from({ length: 24 }, () => segment.text).join(' '),
+              text: Array.from({ length: 100 }, () => segment.text).join(' '),
             }
           : segment,
       ),
@@ -501,11 +560,15 @@ describe('OutputFrame', () => {
       minimumAutoResizeFontSize: 10,
     }
 
-    expect(getBoundedTextScale(frame, display)).toBeCloseTo(
-      10 / display.translationFontSize,
+    const textFit = getBoundedTextFit(frame, display)
+    const renderedTranslationFontSize = Math.max(
+      display.minimumAutoResizeFontSize,
+      Math.round(display.translationFontSize * textFit.translation),
     )
+
+    expect(textFit.translation).toBeGreaterThanOrEqual(10 / display.translationFontSize)
     expect(
       renderToStaticMarkup(<OutputFrame frame={frame} display={display} />),
-    ).toContain('font-size:10px')
+    ).toContain(`font-size:${renderedTranslationFontSize}px`)
   })
 })
