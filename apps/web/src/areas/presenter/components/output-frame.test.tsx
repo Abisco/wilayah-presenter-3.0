@@ -208,6 +208,152 @@ describe('OutputFrame', () => {
     expect(html).toContain('color:#bde0fe')
   })
 
+  it('applies template layer placement without changing the output look', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'full',
+    })
+    const cameraSafeTemplate = {
+      ...template,
+      variant: {
+        ...template.variant,
+        layerStyles: {
+          ...template.variant.layerStyles,
+          source: {
+            ...template.variant.layerStyles.source,
+            textAlign: 'center' as const,
+          },
+          translation: {
+            ...template.variant.layerStyles.translation,
+            textAlign: 'left' as const,
+            placementZone: 'camera-safe-lower-right' as const,
+          },
+        },
+      },
+    }
+
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        template={cameraSafeTemplate}
+      />,
+    )
+
+    expect(html).toContain('data-layout="full"')
+    expect(html).toContain('data-layer-align="left"')
+    expect(html).toContain('data-layer-placement="camera-safe-lower-right"')
+    expect(html).toContain('justify-self:start')
+    expect(html).toContain('max-width:68%')
+    expect(html).toContain('text-align:left')
+  })
+
+  it('lets the readable text placement preset move translation without moving Arabic', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          textPlacementScope: 'translation',
+          textPlacementZone: 'camera-safe-lower-right',
+        }}
+      />,
+    )
+
+    expect(html).toContain('وَقُل رَّبِّ')
+    expect(html).toContain('worthy entrance')
+    expect(html).toContain('data-layer-align="left"')
+    expect(html).toContain('data-layer-placement="camera-safe-lower-right"')
+    expect(html).toContain(
+      'data-layer-align="auto" data-layer-placement="auto"><span>وَقُل',
+    )
+  })
+
+  it('can apply display text placement to Arabic and translation together', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          textPlacementScope: 'both',
+          textPlacementZone: 'camera-safe-lower-left',
+        }}
+      />,
+    )
+
+    expect(html).toContain('وَقُل رَّبِّ')
+    expect(html).toContain('worthy entrance')
+    expect(html).toContain(
+      'data-layer-align="right" data-layer-placement="camera-safe-lower-left"><span>وَقُل',
+    )
+    expect(html).toContain(
+      'data-layer-align="right" data-layer-placement="camera-safe-lower-left"><span>And say',
+    )
+  })
+
+  it.each([
+    ['small', 'clamp(-6px, -0.4vw, -3px)'],
+    ['wide', 'clamp(12px, 1.6vw, 26px)'],
+    ['very-wide', 'clamp(24px, 2.6vw, 44px)'],
+  ] as const)(
+    'adds %s language spacing between Arabic and the first readable line',
+    (languageLayerGap, marginBlockStart) => {
+      const frame = buildPresentationFrame({
+        content,
+        look: defaultOutputLooks.full,
+      })
+      const html = renderToStaticMarkup(
+        <OutputFrame
+          frame={frame}
+          display={{
+            ...defaultPresenterDisplaySettings,
+            languageLayerGap,
+          }}
+        />,
+      )
+
+      expect(html).toContain(`data-language-layer-gap="${languageLayerGap}"`)
+      expect(html).toContain(
+        `data-language-layer-gap-size="${languageLayerGap}"`,
+      )
+      expect(html).toContain('data-language-layer-gap-target="readable"')
+      expect(html).toContain(`margin-block-start:${marginBlockStart}`)
+    },
+  )
+
+  it('does not add language spacing when only translation is visible', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          languageLayerGap: 'very-wide',
+          showArabic: false,
+        }}
+      />,
+    )
+
+    expect(html).toContain('data-language-layer-gap="very-wide"')
+    expect(html).not.toContain('data-language-layer-gap-target="readable"')
+    expect(html).not.toContain('margin-block-start:')
+  })
+
   it('passes resolved templates through the scaled preview renderer', () => {
     const frame = buildPresentationFrame({
       content,

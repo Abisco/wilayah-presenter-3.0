@@ -2,7 +2,10 @@ import {
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   isContentKind,
+  isLanguageLayerGap,
   isOutputLookKind,
+  isPresenterTextPlacementZone,
+  isTextPlacementScope,
 } from './presenter-state'
 import type { ContentItem } from '@wilayah/domain'
 import type {
@@ -174,6 +177,10 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const templateFamilyId = readString(value.templateFamilyId)
   const backgroundAssetId = readString(value.backgroundAssetId)
   const textFitMode = readString(value.textFitMode)
+  const textPlacementScope = readString(value.textPlacementScope)
+  const textPlacementZone =
+    readString(value.textPlacementZone) ?? readString(value.readableTextPlacement)
+  const languageLayerGap = readString(value.languageLayerGap)
 
   return {
     outputLook:
@@ -200,6 +207,18 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     arabicTextColor: readHexColor(value.arabicTextColor),
     translationTextColor: readHexColor(value.translationTextColor),
     metadataTextColor: readHexColor(value.metadataTextColor),
+    textPlacementScope:
+      textPlacementScope && isTextPlacementScope(textPlacementScope)
+        ? textPlacementScope
+        : defaultPresenterDisplaySettings.textPlacementScope,
+    textPlacementZone:
+      textPlacementZone && isPresenterTextPlacementZone(textPlacementZone)
+        ? textPlacementZone
+        : defaultPresenterDisplaySettings.textPlacementZone,
+    languageLayerGap:
+      languageLayerGap && isLanguageLayerGap(languageLayerGap)
+        ? languageLayerGap
+        : defaultPresenterDisplaySettings.languageLayerGap,
     textFitMode: isTextFitMode(textFitMode)
       ? textFitMode
       : defaultPresenterDisplaySettings.textFitMode,

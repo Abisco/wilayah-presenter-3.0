@@ -42,6 +42,9 @@ describe('presenter session persistence', () => {
           arabicTextColor: '#ffffff',
           translationTextColor: '#f6e7bc',
           metadataTextColor: '#cccccc',
+          textPlacementScope: 'both',
+          textPlacementZone: 'camera-safe-lower-right',
+          languageLayerGap: 'very-wide',
           showArabic: true,
           showTranslation: false,
           textFitMode: 'fixed',
@@ -90,6 +93,9 @@ describe('presenter session persistence', () => {
           panelBackgroundOpacity: 300,
           arabicTextColor: '#bad',
           translationTextColor: '#f6e7bc',
+          textPlacementScope: 'not-real',
+          textPlacementZone: 'not-real',
+          languageLayerGap: 'not-real',
         },
       },
     })
@@ -104,10 +110,28 @@ describe('presenter session persistence', () => {
     expect(state.display.panelBackgroundOpacity).toBe(100)
     expect(state.display.arabicTextColor).toBeNull()
     expect(state.display.translationTextColor).toBe('#f6e7bc')
+    expect(state.display.textPlacementScope).toBe('translation')
+    expect(state.display.textPlacementZone).toBe('auto')
+    expect(state.display.languageLayerGap).toBe('normal')
     expect(state.display.textFitMode).toBe('target-region-autofit')
     expect(state.display.textFillPercent).toBe(100)
     expect(state.display.sourceTextSharePercent).toBe(20)
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
+  })
+
+  it('migrates the legacy readable text placement setting', () => {
+    const state = parsePresenterSessionState({
+      version: 3,
+      state: {
+        queue: [],
+        display: {
+          readableTextPlacement: 'camera-safe-lower-left',
+        },
+      },
+    })
+
+    expect(state.display.textPlacementScope).toBe('translation')
+    expect(state.display.textPlacementZone).toBe('camera-safe-lower-left')
   })
 
   it('migrates old Quran Browse persisted state into source Browse state', () => {

@@ -20,7 +20,6 @@ import {
   builtInBackgroundAssets,
   builtInDisplayTemplateCatalog,
   builtInThemePresets,
-  outputLookKinds,
 } from '@wilayah/domain'
 import type {
   BackgroundAsset,
@@ -108,10 +107,13 @@ import {
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type {
+  LanguageLayerGap,
   PresenterFollowRoomInviteDisplayMode,
   PresenterPreviewStripItem,
+  PresenterTextPlacementZone,
   PresenterSearchFilter,
   PresenterSearchResult,
+  TextPlacementScope,
 } from './services'
 import {
   buildPresenterPreviewStrip,
@@ -204,6 +206,97 @@ const layoutCopy = {
     description: 'Short parking and room announcements.',
   },
 } as const
+
+const displayLayoutKinds = [
+  'full',
+  'lower-third',
+  'transparent-key',
+  'alert-banner',
+] as const satisfies readonly OutputLookKind[]
+
+const textPlacementScopeOptions: ReadonlyArray<{
+  ariaLabel: string
+  meta: string
+  title: string
+  value: TextPlacementScope
+}> = [
+  {
+    ariaLabel: 'Apply text placement to English text',
+    meta: 'Text',
+    title: 'English',
+    value: 'translation',
+  },
+  {
+    ariaLabel: 'Apply text placement to Arabic text',
+    meta: 'Source',
+    title: 'Arabic',
+    value: 'source',
+  },
+  {
+    ariaLabel: 'Apply text placement to Arabic and English text',
+    meta: 'All',
+    title: 'Both',
+    value: 'both',
+  },
+]
+
+const textPlacementZoneOptions: ReadonlyArray<{
+  ariaLabel: string
+  meta: string
+  title: string
+  value: PresenterTextPlacementZone
+}> = [
+  {
+    ariaLabel: 'Use automatic text placement',
+    meta: 'Normal',
+    title: 'Auto',
+    value: 'auto',
+  },
+  {
+    ariaLabel: 'Keep the lower right corner clear',
+    meta: 'PiP',
+    title: 'Lower right',
+    value: 'camera-safe-lower-right',
+  },
+  {
+    ariaLabel: 'Keep the lower left corner clear',
+    meta: 'PiP',
+    title: 'Lower left',
+    value: 'camera-safe-lower-left',
+  },
+]
+
+const languageLayerGapOptions: ReadonlyArray<{
+  ariaLabel: string
+  meta: string
+  title: string
+  value: LanguageLayerGap
+}> = [
+  {
+    ariaLabel: 'Use small Arabic and English spacing',
+    meta: 'Tight',
+    title: 'Small',
+    value: 'small',
+  },
+  {
+    ariaLabel: 'Use normal Arabic and English spacing',
+    meta: 'Default',
+    title: 'Normal',
+    value: 'normal',
+  },
+  {
+    ariaLabel: 'Use wider Arabic and English spacing',
+    meta: 'More',
+    title: 'Wide',
+    value: 'wide',
+  },
+  {
+    ariaLabel: 'Use very wide Arabic and English spacing',
+    meta: 'Most',
+    title: 'Very wide',
+    value: 'very-wide',
+  },
+]
 
 const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, theme]))
 const builtInBackgroundAssetById = new Map(
@@ -3269,9 +3362,10 @@ function DisplaySettingsPanel({
       <section>
         <h2 className="text-sm font-bold">Layout</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {outputLookKinds.map((kind) => (
-            <LayoutOptionButton
+          {displayLayoutKinds.map((kind) => (
+            <DisplayOptionButton
               active={kind === display.outputLook}
+              ariaLabel={`Use ${layoutCopy[kind].title} layout`}
               key={kind}
               meta={
                 defaultOutputLooks[kind].allowTransparentBackground ? 'Keyable' : 'Fill'
@@ -3280,6 +3374,65 @@ function DisplaySettingsPanel({
               title={layoutCopy[kind].title}
             />
           ))}
+        </div>
+        <div className="mt-3 grid gap-3">
+          <div className="grid gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              Apply placement to
+            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {textPlacementScopeOptions.map((option) => (
+                <DisplayOptionButton
+                  active={option.value === display.textPlacementScope}
+                  ariaLabel={option.ariaLabel}
+                  key={option.value}
+                  meta={option.meta}
+                  onClick={() =>
+                    presenter.setDisplay({ textPlacementScope: option.value })
+                  }
+                  title={option.title}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              Keep clear
+            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {textPlacementZoneOptions.map((option) => (
+                <DisplayOptionButton
+                  active={option.value === display.textPlacementZone}
+                  ariaLabel={option.ariaLabel}
+                  key={option.value}
+                  meta={option.meta}
+                  onClick={() =>
+                    presenter.setDisplay({ textPlacementZone: option.value })
+                  }
+                  title={option.title}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              Arabic/English gap
+            </span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {languageLayerGapOptions.map((option) => (
+                <DisplayOptionButton
+                  active={option.value === display.languageLayerGap}
+                  ariaLabel={option.ariaLabel}
+                  key={option.value}
+                  meta={option.meta}
+                  onClick={() =>
+                    presenter.setDisplay({ languageLayerGap: option.value })
+                  }
+                  title={option.title}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -3314,20 +3467,22 @@ function getTextFitGroupVisibility(
   }
 }
 
-function LayoutOptionButton({
+function DisplayOptionButton({
   active,
+  ariaLabel,
   meta,
   onClick,
   title,
 }: {
   active: boolean
+  ariaLabel: string
   meta: string
   onClick: () => void
   title: string
 }) {
   return (
     <button
-      aria-label={`Use ${title} layout`}
+      aria-label={ariaLabel}
       aria-pressed={active}
       className={[
         'flex h-10 cursor-pointer items-center justify-between gap-3 rounded-compact border px-3 text-left text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',

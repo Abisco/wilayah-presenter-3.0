@@ -257,9 +257,11 @@ export function getBoundedTextFit(
     return getLegacyBoundedTextFit(visibleLines, profile, display)
   }
 
-  const density = getVisibleTextDensity(visibleLines)
   const hasSourceLanguage = visibleLines.arabic.length > 0
   const hasReadableLanguage = getReadableTextDensity(visibleLines) > 0
+  const density =
+    getVisibleTextDensity(visibleLines) +
+    getLanguageLayerGapDensity(display, hasSourceLanguage, hasReadableLanguage)
   const languageMode =
     hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
   const textFillRatio = clamp(display.textFillPercent, 60, 100) / defaultTextFillPercent
@@ -324,9 +326,11 @@ function getLegacyBoundedTextFit(
   profile: (typeof layoutTextFitProfiles)[PresentationFrame['look']['kind']],
   display: PresenterDisplaySettings,
 ): BoundedTextFit {
-  const density = getVisibleTextDensity(visibleLines)
   const hasSourceLanguage = visibleLines.arabic.length > 0
   const hasReadableLanguage = getReadableTextDensity(visibleLines) > 0
+  const density =
+    getVisibleTextDensity(visibleLines) +
+    getLanguageLayerGapDensity(display, hasSourceLanguage, hasReadableLanguage)
   const languageMode =
     hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
   const preferredScale = getPreferredLayoutScale(density, profile)
@@ -463,6 +467,26 @@ function getReadableTextDensity(lines: VisibleOutputLines): number {
     lines.primary.reduce((total, line) => total + line.text.length, 0) +
     lines.translations.reduce((total, line) => total + line.text.length, 0)
   )
+}
+
+function getLanguageLayerGapDensity(
+  display: PresenterDisplaySettings,
+  hasSourceLanguage: boolean,
+  hasReadableLanguage: boolean,
+): number {
+  if (!hasSourceLanguage || !hasReadableLanguage) {
+    return 0
+  }
+
+  if (display.languageLayerGap === 'wide') {
+    return 44
+  }
+
+  if (display.languageLayerGap === 'very-wide') {
+    return 88
+  }
+
+  return 0
 }
 
 function getPreferredLayoutScale(

@@ -3,6 +3,7 @@ import type {
   ContentItem,
   ContentKind,
   OutputLookKind,
+  TextLayerPlacementZone,
   TextFitMode,
 } from '@wilayah/domain'
 
@@ -21,6 +22,9 @@ export interface PresenterDisplaySettings {
   arabicTextColor: string | null
   translationTextColor: string | null
   metadataTextColor: string | null
+  textPlacementScope: TextPlacementScope
+  textPlacementZone: PresenterTextPlacementZone
+  languageLayerGap: LanguageLayerGap
   textFitMode: TextFitMode
   autoResize: boolean
   textFillPercent: number
@@ -78,12 +82,37 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   arabicTextColor: null,
   translationTextColor: null,
   metadataTextColor: null,
+  textPlacementScope: 'translation',
+  textPlacementZone: 'auto',
+  languageLayerGap: 'normal',
   textFitMode: 'target-region-autofit',
   autoResize: true,
   textFillPercent: 80,
   sourceTextSharePercent: 40,
   minimumAutoResizeFontSize: 12,
 }
+
+export const languageLayerGapKinds = [
+  'small',
+  'normal',
+  'wide',
+  'very-wide',
+] as const
+
+export type LanguageLayerGap = (typeof languageLayerGapKinds)[number]
+
+export const textPlacementScopeKinds = ['translation', 'source', 'both'] as const
+
+export type TextPlacementScope = (typeof textPlacementScopeKinds)[number]
+
+export const presenterTextPlacementZoneKinds = [
+  'auto',
+  'camera-safe-lower-right',
+  'camera-safe-lower-left',
+] as const satisfies readonly TextLayerPlacementZone[]
+
+export type PresenterTextPlacementZone =
+  (typeof presenterTextPlacementZoneKinds)[number]
 
 export const emptyPresenterSessionState: PresenterSessionState = {
   mode: 'source-browse',
@@ -349,6 +378,22 @@ export function isContentKind(value: string): value is ContentKind {
 
 export function isOutputLookKind(value: string): value is OutputLookKind {
   return outputLookKinds.includes(value as OutputLookKind)
+}
+
+export function isTextPlacementScope(value: string): value is TextPlacementScope {
+  return textPlacementScopeKinds.includes(value as TextPlacementScope)
+}
+
+export function isPresenterTextPlacementZone(
+  value: string,
+): value is PresenterTextPlacementZone {
+  return presenterTextPlacementZoneKinds.includes(
+    value as PresenterTextPlacementZone,
+  )
+}
+
+export function isLanguageLayerGap(value: string): value is LanguageLayerGap {
+  return languageLayerGapKinds.includes(value as LanguageLayerGap)
 }
 
 function getDefaultActiveIndex(queue: readonly PresenterQueueEntry[]): number {

@@ -66,6 +66,11 @@ Required output looks:
 
 Lower third is a core layout and must stay first-class.
 
+Layer alignment and camera/PiP-safe text placement are not new output looks.
+They are per-layer placement concerns inside a selected output look.
+Compatibility output looks may remain renderable even when the main operator
+layout picker only shows the distinct layout families.
+
 ## Text Fitting
 
 Modes:
@@ -80,6 +85,7 @@ Rules:
 - never silently clip live text
 - never overlap Arabic and translation lines
 - keep safe areas for livestream lower thirds
+- keep camera-safe layer placement from silently clipping live text
 - no viewport-width font scaling as the only sizing rule
 
 ## Loading
