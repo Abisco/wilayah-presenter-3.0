@@ -40,6 +40,10 @@ export interface PresenterHotkeyHelpItem {
 
 export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
   {
+    title: 'Search',
+    items: [{ label: 'Start reference search', keys: ['0-9'] }],
+  },
+  {
     title: 'Navigation',
     items: [
       { label: 'Previous', keys: ['←'] },

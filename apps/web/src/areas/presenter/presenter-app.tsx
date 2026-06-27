@@ -232,6 +232,137 @@ export interface PresenterAppProps {
   backgroundAssetCatalogOverride?: BackgroundAssetCatalogState | undefined
 }
 
+const operatorHelpQuickStartSteps = [
+  'Search for the ayah, dua, ziyarat, recitation, or note.',
+  'Check Preview, then choose Browse or Playlist.',
+  'Open Present, then use Next and Previous.',
+] as const
+
+const operatorHelpDetailSections: ReadonlyArray<{
+  title: string
+  summary: string
+  items: ReadonlyArray<{
+    title: string
+    description: string
+  }>
+}> = [
+  {
+    title: 'Find and choose content',
+    summary: 'Search, Preview, Browse, and Playlist.',
+    items: [
+      {
+        title: 'Search',
+        description:
+          'Type a reference, title, or words from the text. Use filters when you already know the source.',
+      },
+      {
+        title: 'Preview',
+        description:
+          'Preview shows the operator view of the current item before you send it to the room.',
+      },
+      {
+        title: 'Browse',
+        description:
+          'Use Browse when you want Next and Previous to follow the current source in order.',
+      },
+      {
+        title: 'Playlist',
+        description:
+          'Use Playlist when tonight needs a prepared order across different sources or custom slides.',
+      },
+    ],
+  },
+  {
+    title: 'Present and share',
+    summary: 'Projector output and Follow rooms.',
+    items: [
+      {
+        title: 'Present',
+        description:
+          'Present opens the separate output window for the projector, stream, or room display.',
+      },
+      {
+        title: 'Follow',
+        description:
+          'When Follow is available, sign in to start a room and show a code or QR card for personal devices.',
+      },
+      {
+        title: 'Operator control',
+        description:
+          'Browse, Playlist, Display, and Next stay under your control while the room follows along.',
+      },
+    ],
+  },
+  {
+    title: 'Advanced display',
+    summary: 'Style, layout, backgrounds, colors, and text fit.',
+    items: [
+      {
+        title: 'Visual style and background',
+        description:
+          'Choose the overall look for the output. Backgrounds and styles change the room display, not the operator controls.',
+      },
+      {
+        title: 'Layout',
+        description:
+          'Pick the output shape that fits the screen, stream, or lower-third use case.',
+      },
+      {
+        title: 'Text fit',
+        description:
+          'Auto resize keeps oversized text inside the selected layout. Advanced text controls let you tune Arabic and translation sizes.',
+      },
+      {
+        title: 'Arabic and Translation',
+        description:
+          'Hide either text layer when the room needs a simpler view or only one language.',
+      },
+      {
+        title: 'Colors',
+        description:
+          'Adjust box, Arabic, translation, metadata, and opacity when the selected style needs a small override.',
+      },
+    ],
+  },
+  {
+    title: 'Create program content',
+    summary: 'Recitations, announcements, timers, and countdowns.',
+    items: [
+      {
+        title: 'Recitations',
+        description:
+          'Build noha, matam, marshiya, and qasida slide sets, then present them now or add them to Playlist.',
+      },
+      {
+        title: 'Announcements',
+        description:
+          'Create quick text, alerts, notes, and other one-off slides for the current program.',
+      },
+      {
+        title: 'Timers and salaat countdowns',
+        description:
+          'Use timed announcement content when the room needs a countdown or a visible time reminder.',
+      },
+    ],
+  },
+  {
+    title: 'Account and feedback',
+    summary: 'Saved work, workspace access, bugs, and suggestions.',
+    items: [
+      {
+        title: 'Account',
+        description:
+          'Sign in when you need saved work, workspace access, or Follow room features.',
+      },
+      {
+        title: 'Feedback',
+        description:
+          'Send bugs or suggestions from the operator screen. If sending fails, the note stays local.',
+      },
+    ],
+  },
+]
+
 export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppProps = {}) {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const loadedBackgroundAssetCatalog = useBackgroundAssetCatalog()
@@ -1951,47 +2082,91 @@ function haveSameSearchResults(
 
 function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
   return (
-    <section className="fixed left-4 right-4 top-24 z-40 max-h-[min(720px,calc(100svh-7rem))] overflow-y-auto rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+8px)] sm:w-[min(420px,calc(100vw-32px))]">
+    <section
+      aria-label="Operator help"
+      className="fixed left-4 right-4 top-20 z-40 max-h-[min(760px,calc(100svh-6rem))] overflow-y-auto rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:left-5 sm:right-auto sm:top-16 sm:w-[min(420px,calc(100vw-40px))]"
+      data-operator-help-popover="true"
+    >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Help</p>
-          <h2 className="text-sm font-bold">Operator basics</h2>
+          <h2 className="text-sm font-bold">Wilayah Presenter help</h2>
+          <p className="mt-1 max-w-[42ch] text-xs font-semibold text-muted">
+            Help for running screens. Nothing here appears on the live output.
+          </p>
         </div>
         <Button aria-label="Close help" onClick={onClose} size="icon" title="Close help">
           <X aria-hidden="true" size={16} />
         </Button>
       </div>
-      <dl className="mt-3 grid gap-2 text-sm">
-        <div>
-          <dt className="font-bold">Browse</dt>
-          <dd className="text-muted">
-            Next follows the current source, such as Quran or Ziyarat Ashura.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-bold">Playlist</dt>
-          <dd className="text-muted">Next follows the prepared queue only.</dd>
-        </div>
-        <div>
-          <dt className="font-bold">Present</dt>
-          <dd className="text-muted">Opens the live output window for the room.</dd>
-        </div>
-        <div>
-          <dt className="font-bold">Search filters</dt>
-          <dd className="text-muted">
-            Narrow lookup to Quran, duas, hadith, or created content.
-          </dd>
-        </div>
-        <div>
-          <dt className="font-bold">Display</dt>
-          <dd className="text-muted">
-            Changes layout, visual style, and text fit for the live output.
-          </dd>
-        </div>
-      </dl>
+
+      <div className="mt-4 grid gap-3 text-sm">
+        <section>
+          <h3 className="text-sm font-bold">What is Wilayah Presenter?</h3>
+          <p className="mt-1 border-l-2 border-line pl-2.5 text-xs font-semibold leading-relaxed text-muted">
+            A live presentation console for majlis, mosque, and program screens. The
+            projector or stream uses a separate output window.
+          </p>
+        </section>
+
+        <section>
+          <h3 className="text-sm font-bold">How to use it</h3>
+          <ol className="mt-1 grid gap-1.5 border-l-2 border-line pl-2.5 text-xs font-semibold leading-relaxed text-muted">
+            {operatorHelpQuickStartSteps.map((step, index) => (
+              <li className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2" key={step}>
+                <span className="font-bold text-ink">{index + 1}.</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
       <div className="mt-4 border-t border-line pt-3">
-        <h3 className="text-sm font-bold">Keyboard shortcuts</h3>
-        <div className="mt-2 grid gap-3">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+          More help
+        </p>
+        <div className="mt-2 divide-y divide-line">
+          {operatorHelpDetailSections.map((section) => (
+            <details className="group" key={section.title}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-left">
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-ink">
+                    {section.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs font-semibold leading-snug text-muted">
+                    {section.summary}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+                />
+              </summary>
+              <dl className="grid gap-2 pb-3 pl-2.5">
+                {section.items.map((item) => (
+                  <div key={item.title}>
+                    <dt className="text-xs font-bold text-ink">{item.title}</dt>
+                    <dd className="mt-0.5 text-xs font-semibold leading-relaxed text-muted">
+                      {item.description}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <details className="group mt-4 border-t border-line pt-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
+          Keyboard shortcuts
+          <ChevronDown
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+          />
+        </summary>
+        <div className="mt-3 grid gap-3">
           {presenterHotkeyHelpGroups.map((group) => (
             <section key={group.title}>
               <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
@@ -2020,7 +2195,7 @@ function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </div>
-      </div>
+      </details>
     </section>
   )
 }
