@@ -199,6 +199,7 @@ describe('Supabase follow room repository', () => {
     const client = createQueuedClient([
       {
         data: createPublishedSnapshotRpcRow({
+          expires_at: '2026-06-27T00:05:00.000Z',
           revision: 1,
           room_audience_navigation_mode: 'live_only',
           room_id: 'room_1',
@@ -212,6 +213,7 @@ describe('Supabase follow room repository', () => {
 
     await expect(
       repository.publishSnapshot({
+        roomExpiresAt: '2026-06-27T00:05:00.000Z',
         state: createState({ revision: 1, roomId: 'room_1' }),
         snapshot: createSnapshot({
           revision: 1,
@@ -222,6 +224,7 @@ describe('Supabase follow room repository', () => {
     ).resolves.toEqual({
       room: createRoom({
         audienceNavigationMode: 'live_only',
+        expiresAt: '2026-06-27T00:05:00.000Z',
         id: 'room_1',
       }),
       snapshot: createSnapshot({
@@ -239,6 +242,7 @@ describe('Supabase follow room repository', () => {
       args: {
         p_current_content_id: 'quran:1:1',
         p_current_item_payload: createSnapshotItem(),
+        p_expires_at: '2026-06-27T00:05:00.000Z',
         p_generated_at: '2026-06-26T20:05:00.000Z',
         p_presenter_mode: 'source_browse',
         p_revision: 1,

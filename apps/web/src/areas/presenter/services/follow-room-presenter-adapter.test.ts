@@ -40,11 +40,13 @@ describe('follow room presenter adapter', () => {
         presenterState,
         previewStrip: createPreviewStrip(),
         revision: 3,
+        roomExpiresAt: '2026-06-27T19:00:00.000Z',
         roomId: 'room_1',
         updatedAt: '2026-06-27T15:00:00.000Z',
         updatedByUserId: 'user_1',
       }),
     ).toEqual({
+      roomExpiresAt: '2026-06-27T19:00:00.000Z',
       state: {
         roomId: 'room_1',
         revision: 3,

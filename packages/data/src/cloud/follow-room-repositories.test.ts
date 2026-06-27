@@ -82,6 +82,38 @@ describe('follow room cloud repository contracts', () => {
     })
   })
 
+  it('extends active room expiry when snapshots publish with a later timeout', async () => {
+    const repository = createInMemoryFollowRoomRepository()
+    const { room } = await repository.startRoom({
+      audienceNavigationMode: 'browse_allowed',
+      createdAt: '2026-06-26T20:00:00.000Z',
+      createdByUserId: 'user_1',
+      expiresAt: '2026-06-26T23:00:00.000Z',
+      joinCode: 'AB7KM9',
+    })
+
+    await expect(
+      repository.publishSnapshot({
+        roomExpiresAt: '2026-06-27T00:05:00.000Z',
+        state: createState({
+          roomId: room.id,
+          revision: 1,
+          updatedAt: '2026-06-26T20:05:00.000Z',
+        }),
+        snapshot: createSnapshot({
+          roomId: room.id,
+          revision: 1,
+          generatedAt: '2026-06-26T20:05:00.000Z',
+        }),
+      }),
+    ).resolves.toMatchObject({
+      room: {
+        expiresAt: '2026-06-27T00:05:00.000Z',
+        updatedAt: '2026-06-26T20:05:00.000Z',
+      },
+    })
+  })
+
   it('distinguishes invalid, unknown, ended, expired, and unpublished rooms', async () => {
     const repository = createInMemoryFollowRoomRepository({
       rooms: [

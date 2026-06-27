@@ -369,6 +369,7 @@ export function followRoomSnapshotPublishInputToRpcArgs(
     p_current_playlist_entry_id: input.state.currentPlaylistEntryId,
     p_current_program_entry_id: input.state.currentProgramEntryId,
     p_current_program_section_id: input.state.currentProgramSectionId,
+    p_expires_at: input.roomExpiresAt,
     p_generated_at: input.snapshot.generatedAt,
     p_presenter_mode: input.state.presenterMode,
     p_revision: input.state.revision,

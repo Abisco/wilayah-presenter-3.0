@@ -36,6 +36,7 @@ export interface CloudFollowRoomEndInput {
 }
 
 export interface CloudFollowRoomSnapshotPublishInput {
+  roomExpiresAt?: string
   snapshot: FollowRoomSnapshot
   state: FollowRoomState
 }
@@ -167,7 +168,8 @@ export function createInMemoryFollowRoomRepository(
       return Promise.resolve(endedRoom)
     },
 
-    publishSnapshot({ snapshot, state }) {
+    publishSnapshot(input) {
+      const { snapshot, state } = input
       const room = roomsById.get(state.roomId)
 
       if (!room) {
@@ -203,12 +205,14 @@ export function createInMemoryFollowRoomRepository(
         return Promise.reject(revisionError)
       }
 
-      const sanitizedSnapshot = sanitizeSnapshotForRoom(room, snapshot)
+      const nextRoom = extendRoomExpiry(room, state.updatedAt, input.roomExpiresAt)
+      const sanitizedSnapshot = sanitizeSnapshotForRoom(nextRoom, snapshot)
+      roomsById.set(state.roomId, nextRoom)
       statesByRoomId.set(state.roomId, state)
       snapshotsByRoomId.set(state.roomId, sanitizedSnapshot)
 
       return Promise.resolve({
-        room,
+        room: nextRoom,
         snapshot: sanitizedSnapshot,
         state,
       })
@@ -416,4 +420,20 @@ function sanitizeSnapshotForRoom(
     roomId: room.id,
     stripItems: snapshot.stripItems,
   })
+}
+
+function extendRoomExpiry(
+  room: FollowRoom,
+  updatedAt: string,
+  roomExpiresAt: string | undefined,
+): FollowRoom {
+  if (!roomExpiresAt || roomExpiresAt <= room.expiresAt) {
+    return room
+  }
+
+  return {
+    ...room,
+    expiresAt: roomExpiresAt,
+    updatedAt,
+  }
 }
