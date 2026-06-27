@@ -1,3 +1,11 @@
+import { useEffect, useMemo } from 'react'
+
+import {
+  createBrowserAnalytics,
+  trackAppLoaded,
+  trackOutputOpened,
+  type AnalyticsSurface,
+} from './areas/analytics'
 import { AuthCallbackPage, hasCloudAuthCallbackDetails } from './areas/auth'
 import { MaintainerConsolePage } from './areas/maintainer'
 import { BackgroundImageEditorSmokePage } from './areas/maintainer/components/background-image-editor-smoke-page'
@@ -9,6 +17,7 @@ import {
   WorkspaceShellPage,
 } from './areas/workspaces'
 import { getAppRoute } from './lib/route'
+import type { AppRoute } from './lib/route'
 
 const smokeRoutesEnabled =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_SMOKE_ROUTES === '1'
@@ -68,7 +77,33 @@ const smokeBackgroundAssetCatalog: BackgroundAssetCatalogState = {
   },
 }
 
+const trackedAppLoads = new Set<string>()
+
 function App() {
+  const route = getAppRoute(window.location.pathname)
+  const analytics = useMemo(() => createBrowserAnalytics(), [])
+
+  useEffect(() => {
+    const key = `${route}:${window.location.pathname}`
+
+    if (trackedAppLoads.has(key)) {
+      return
+    }
+
+    trackedAppLoads.add(key)
+    void trackAppLoaded(analytics, {
+      route: window.location.pathname,
+      surface: getAnalyticsSurfaceForRoute(route),
+    })
+
+    if (route === 'output') {
+      void trackOutputOpened(analytics, {
+        route: window.location.pathname,
+        trigger: 'route',
+      })
+    }
+  }, [analytics, route])
+
   if (
     smokeRoutesEnabled &&
     window.location.pathname.replace(/\/+$/, '') === '/__smoke/background-image-editor'
@@ -83,8 +118,6 @@ function App() {
   ) {
     return <PresenterApp backgroundAssetCatalogOverride={smokeBackgroundAssetCatalog} />
   }
-
-  const route = getAppRoute(window.location.pathname)
 
   if (route === 'output') {
     return <PresenterOutput />
@@ -114,3 +147,21 @@ function App() {
 }
 
 export default App
+
+function getAnalyticsSurfaceForRoute(route: AppRoute): AnalyticsSurface {
+  switch (route) {
+    case 'maintainer':
+      return 'admin_page'
+    case 'output':
+      return 'output'
+    case 'programs':
+      return 'programs'
+    case 'workspace-invite':
+      return 'workspace_invite'
+    case 'workspaces':
+      return 'workspace_settings'
+    case 'auth-callback':
+    case 'operator':
+      return 'operator'
+  }
+}

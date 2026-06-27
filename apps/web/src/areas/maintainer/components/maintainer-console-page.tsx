@@ -31,6 +31,12 @@ import {
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
+import {
+  createBrowserAnalytics,
+  trackBackgroundAssetReviewed,
+  trackBackgroundAssetSubmitted,
+  trackWorkspaceRequestReviewed,
+} from '../../analytics'
 import { useCloudAuth } from '../../auth'
 import { readLocalFeedbackReports } from '../../feedback'
 import type { FeedbackReport } from '../../feedback'
@@ -281,6 +287,7 @@ const contentIntakeMetadata: ContentIntakePolicyMetadata = {
 
 export function MaintainerConsolePage() {
   const auth = useCloudAuth()
+  const analytics = useMemo(() => createBrowserAnalytics(), [])
   const corpusSetup = useMemo(
     () => createBrowserMaintainerCorpusRepository(import.meta.env),
     [],
@@ -635,6 +642,11 @@ export function MaintainerConsolePage() {
         status: 'success',
         message: 'Background asset metadata saved for review.',
       })
+      void trackBackgroundAssetSubmitted(analytics, {
+        outputLookCount: asset.allowedOutputLooks?.length ?? 0,
+        status: asset.moderationState ?? 'unknown',
+        storage: asset.storage,
+      })
       await loadConsole(filters)
     } catch (error) {
       setBackgroundAssetSubmissionState({
@@ -795,6 +807,10 @@ export function MaintainerConsolePage() {
         assetId: asset.id,
         message: getBackgroundAssetReviewSuccessMessage(decision),
       })
+      void trackBackgroundAssetReviewed(analytics, {
+        decision,
+        status: savedAsset.moderationState ?? 'unknown',
+      })
       await loadConsole(filters)
     } catch (error) {
       if (savedAsset) {
@@ -898,6 +914,10 @@ export function MaintainerConsolePage() {
           decision === 'approve'
             ? 'Workspace request approved.'
             : 'Workspace request rejected.',
+      })
+      void trackWorkspaceRequestReviewed(analytics, {
+        decision,
+        status: decision === 'approve' ? 'approved' : 'rejected',
       })
       await loadConsole(filters)
     } catch (error) {

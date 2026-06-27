@@ -54,6 +54,7 @@ import {
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
+import { createBrowserAnalytics, trackPresentationModeChanged } from '../analytics'
 import { AccountPopover, useCloudAuth } from '../auth'
 import {
   CustomContentPanel,
@@ -200,6 +201,7 @@ export function PresenterApp({
   const backgroundAssetCatalog =
     backgroundAssetCatalogOverride ?? loadedBackgroundAssetCatalog
   const cloudAuth = useCloudAuth()
+  const analytics = useMemo(() => createBrowserAnalytics(), [])
   const customContentLibrary = useCloudCustomContentLibrary(cloudAuth.state)
   const customContentTemplates = useLocalCustomContentTemplates()
   const deckLibrary = useCloudDeckLibrary(cloudAuth.state)
@@ -267,8 +269,9 @@ export function PresenterApp({
             provider: feedbackProvider,
           })
         : feedbackProvider,
+      { analytics },
     )
-  }, [storage])
+  }, [analytics, storage])
   const activeFrame = presenter.activeContent
     ? buildPresentationFrame({
         content: presenter.activeContent,
@@ -463,7 +466,17 @@ export function PresenterApp({
       return
     }
 
+    const previousMode = presenter.state.mode
+
     presenter.setMode(mode)
+
+    if (previousMode !== mode) {
+      void trackPresentationModeChanged(analytics, {
+        mode,
+        previousMode,
+        trigger: 'mode_toggle',
+      })
+    }
   }
 
   function selectPreviewStripItem(item: PresenterPreviewStripItem): void {

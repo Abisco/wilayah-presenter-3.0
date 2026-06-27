@@ -1,6 +1,6 @@
 # Phase 7.4: Analytics Foundation
 
-Status: planned
+Status: analytics boundary merged; first product events in progress
 Owner scope: personal open-source project
 Last updated: 2026-06-26
 
@@ -142,6 +142,17 @@ Disallowed examples:
 - **Verification:** tests prove events fire once for successful actions, do not
   include private text/contact fields, and never block the user action when
   analytics fails.
+
+Current slice:
+
+- Route load events are captured through the app-level analytics boundary.
+- Feedback submission is tracked after persistence returns a receipt.
+- Workspace request submission, workspace request review, invitation creation,
+  Program creation, background asset submission/review, output opening, and
+  presentation mode changes emit reviewed payloads.
+- The browser analytics provider still defaults to no-op. PostHog delivery is
+  intentionally left to U3 so event wiring remains reviewable before provider
+  configuration.
 
 ### U5. Analytics Closeout
 
