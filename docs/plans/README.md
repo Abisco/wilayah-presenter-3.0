@@ -46,9 +46,10 @@ Every phase must have a checked-in plan before implementation starts.
   sync-status foundation after the Phase 5.2 Supabase validation slice.
 - `phase-6-1-maintainer-corpus-console.md`: planned read-only maintainer corpus
   and feedback diagnostics before the full Phase 7 platform admin console.
-- `phase-7-accounts-workspaces-sharing.md`: foundation merged for accounts,
-  mosque/group workspaces, Programs, platform-admin foundations, and audit
-  events; next stack covers workspace request approval and team management.
+- `phase-7-accounts-workspaces-sharing.md`: foundation and first
+  workspace-admin lifecycle merged for accounts, mosque/group workspaces,
+  Programs, request approval, invitations, platform-admin foundations, and audit
+  events.
 - `phase-7-1-beta-content-asset-intake.md`: implemented through content intake,
   background asset review/upload, and first operator background picker slice;
   automatic recommendation defaults remain follow-up work.

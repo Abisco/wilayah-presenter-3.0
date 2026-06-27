@@ -1,6 +1,6 @@
 # Phase 7: Accounts, Workspaces, Sharing
 
-Status: foundation merged; workspace admin actions and team management planned
+Status: foundation and workspace admin lifecycle merged
 Owner scope: personal open-source project
 Last updated: 2026-06-26
 
@@ -260,10 +260,10 @@ Phase 7 was implemented as a draft stacked PR series:
   feedback reports, corpus inspection, and audit events.
 - U8: Repeatable `pnpm mock-run:phase7` closeout gate and documentation.
 
-## Current State After Foundation
+## Current State After Workspace Admin Lifecycle
 
-Workspace foundations are usable but not yet a complete mosque onboarding
-workflow.
+Workspace foundations now support the first complete mosque/group onboarding
+workflow, from request through approval and invitation acceptance.
 
 Shipped:
 
@@ -272,26 +272,34 @@ Shipped:
 - Platform admins can open the maintainer console and see workspace requests,
   feedback, corpus diagnostics, content intake, background assets, and audit
   events in tabs.
+- Platform admins can approve or reject workspace requests from the maintainer
+  console.
+- Request approval creates the approved workspace, makes the requester the first
+  `workspace_admin`, connects the request to the workspace, and records audit
+  data.
+- Workspace admins can see active members and pending invitations for the
+  selected workspace.
+- Workspace admins can create invite-by-email links for admins, editors, and
+  viewers.
+- Invited users can sign in and accept invitations from `/workspaces/invite`
+  through the Supabase invitation RPC.
 - Repository boundaries already cover workspace request listing/updating,
   workspace creation, membership saves, invitation rows, Program prep, and audit
   event reads/writes.
+- `pnpm mock-run:workspace-admin` covers the request review, team invite,
+  invitation notification, and invite acceptance lifecycle.
 
 Missing:
 
-- Platform admins cannot yet approve or reject workspace requests from the
-  maintainer console.
-- Request approval does not yet create the approved workspace, make the requester
-  the first workspace admin, or write the full audit trail in one UI flow.
-- Workspace admins cannot yet see the team, invite members, change roles, or
-  revoke pending invites from the app.
-- Invitation acceptance needs a server/database boundary. The browser should not
-  create or store raw invite tokens, and invited users should not need platform
-  admin help to join.
+- Workspace admins cannot yet change member roles, suspend members, or revoke
+  pending invites from the app.
+- Request approval/rejection does not yet send requester notification emails.
+- Team-management status emails and analytics events are still follow-up work.
 
-## Next Workspace Admin Stack
+## Workspace Admin Lifecycle Stack
 
-The next stack should focus on mosque onboarding and team management before
-remote follow rooms.
+This stack focused on mosque onboarding and team management before remote follow
+rooms.
 
 ### U9. Workspace Request Approval Actions
 
@@ -340,7 +348,10 @@ remote follow rooms.
 - **Verification:** `pnpm verify`, focused workspace/admin tests, mock-run
   coverage, and screenshots attached to the UI PR bodies.
 
-The stack remains unmerged until the user explicitly asks for more merges.
+The stack was merged through invitation delivery and analytics-boundary setup.
+Future workspace admin work should continue as small follow-up PRs for
+member-role changes, invite revocation, request status notifications, analytics
+events, and closeout docs.
 
 ## U8 Closeout Gate
 
@@ -349,6 +360,8 @@ The stack remains unmerged until the user explicitly asks for more merges.
 - Phase 7 domain contracts.
 - Workspace, Program, admin-feedback, and corpus repository mappers.
 - Workspace, Program, admin, and route render contracts.
+- Workspace admin request review, invitation notification, and invite acceptance
+  lifecycle coverage through `pnpm mock-run:workspace-admin`.
 - Linked Supabase migration dry-run status.
 - Phase 6 and Phase 5.2 backend smoke compatibility.
 
