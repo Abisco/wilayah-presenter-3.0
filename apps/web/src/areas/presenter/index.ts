@@ -1,3 +1,5 @@
+export { FollowRoomPage, FollowRoomSmokePage, FollowRoomView } from './follow-room-page'
+export type { FollowRoomAudiencePageState } from './follow-room-page'
 export { PresenterApp } from './presenter-app'
 export type { PresenterAppProps } from './presenter-app'
 export { PresenterOutput } from './presenter-output'

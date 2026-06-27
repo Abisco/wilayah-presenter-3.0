@@ -1,5 +1,6 @@
 export type AppRoute =
   | 'auth-callback'
+  | 'follow'
   | 'maintainer'
   | 'operator'
   | 'output'
@@ -12,6 +13,10 @@ export function getAppRoute(pathname: string): AppRoute {
 
   if (normalizedPath === '/output') {
     return 'output'
+  }
+
+  if (normalizedPath === '/follow') {
+    return 'follow'
   }
 
   if (normalizedPath === '/auth/callback') {

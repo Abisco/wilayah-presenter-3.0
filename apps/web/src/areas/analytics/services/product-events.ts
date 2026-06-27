@@ -3,6 +3,7 @@ import type { Analytics, AnalyticsEventName } from './analytics'
 
 export type AnalyticsSurface =
   | 'admin_page'
+  | 'follow'
   | 'operator'
   | 'output'
   | 'programs'

@@ -9,7 +9,12 @@ import {
 import { AuthCallbackPage, hasCloudAuthCallbackDetails } from './areas/auth'
 import { MaintainerConsolePage } from './areas/maintainer'
 import { BackgroundImageEditorSmokePage } from './areas/maintainer/components/background-image-editor-smoke-page'
-import { PresenterApp, PresenterOutput } from './areas/presenter'
+import {
+  FollowRoomPage,
+  FollowRoomSmokePage,
+  PresenterApp,
+  PresenterOutput,
+} from './areas/presenter'
 import type { BackgroundAssetCatalogState } from './areas/presenter/hooks'
 import {
   ProgramPrepPage,
@@ -119,8 +124,19 @@ function App() {
     return <PresenterApp backgroundAssetCatalogOverride={smokeBackgroundAssetCatalog} />
   }
 
+  if (
+    smokeRoutesEnabled &&
+    window.location.pathname.replace(/\/+$/, '') === '/__smoke/follow-room'
+  ) {
+    return <FollowRoomSmokePage />
+  }
+
   if (route === 'output') {
     return <PresenterOutput />
+  }
+
+  if (route === 'follow') {
+    return <FollowRoomPage />
   }
 
   if (route === 'auth-callback' || hasCloudAuthCallbackDetails(window.location.href)) {
@@ -150,6 +166,8 @@ export default App
 
 function getAnalyticsSurfaceForRoute(route: AppRoute): AnalyticsSurface {
   switch (route) {
+    case 'follow':
+      return 'follow'
     case 'maintainer':
       return 'admin_page'
     case 'output':
