@@ -2,7 +2,10 @@ import type { FormEvent } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import type { CloudAuthRepository } from '@wilayah/data/browser'
+import type {
+  CloudAuthRepository,
+  CloudWorkspaceAccessSnapshot,
+} from '@wilayah/data/browser'
 
 import type { UseCloudAuthResult } from '../hooks'
 import { AccountPopover } from './account-popover'
@@ -33,6 +36,79 @@ describe('AccountPopover', () => {
     expect(html).not.toContain('Guest mode can still')
     expect(html).not.toContain('Signed in</h2>')
     expect(html).not.toContain('Admin page')
+  })
+
+  it('summarizes signed-in mosque and group access', () => {
+    const html = renderToStaticMarkup(
+      <AccountPopover
+        auth={createSignedInAuth()}
+        onClose={() => {}}
+        workspaceAccessSnapshot={createWorkspaceAccessSnapshot({
+          memberships: [
+            {
+              workspaceId: 'workspace_1',
+              userId: 'user_1',
+              role: 'workspace_admin',
+              status: 'active',
+            },
+            {
+              workspaceId: 'workspace_2',
+              userId: 'user_1',
+              role: 'workspace_viewer',
+              status: 'active',
+            },
+            {
+              workspaceId: 'workspace_3',
+              userId: 'user_1',
+              role: 'workspace_editor',
+              status: 'active',
+            },
+          ],
+          workspaces: [
+            createWorkspace({ id: 'workspace_1', name: 'Downtown Center' }),
+            createWorkspace({ id: 'workspace_2', name: 'Northside Group' }),
+            createWorkspace({ id: 'workspace_3', name: 'Friday Program Team' }),
+          ],
+        })}
+      />,
+    )
+
+    expect(html).toContain('Mosque &amp; group access')
+    expect(html).toContain('Downtown Center')
+    expect(html).toContain('Admin')
+    expect(html).toContain('Northside Group')
+    expect(html).toContain('Viewer')
+    expect(html).toContain('+1 more in settings')
+    expect(html).not.toContain('Friday Program Team')
+  })
+
+  it('shows platform admin access in the signed-in summary', () => {
+    const html = renderToStaticMarkup(
+      <AccountPopover
+        auth={createSignedInAuth()}
+        onClose={() => {}}
+        workspaceAccessSnapshot={createWorkspaceAccessSnapshot({
+          platformAdmin: true,
+        })}
+      />,
+    )
+
+    expect(html).toContain('Platform admin')
+    expect(html).toContain('Admin page')
+    expect(html).toContain('review workspace requests')
+  })
+
+  it('explains when the signed-in user has no mosque or group yet', () => {
+    const html = renderToStaticMarkup(
+      <AccountPopover
+        auth={createSignedInAuth()}
+        onClose={() => {}}
+        workspaceAccessSnapshot={createWorkspaceAccessSnapshot()}
+      />,
+    )
+
+    expect(html).toContain('No mosque or group yet.')
+    expect(html).toContain('request a shared space')
   })
 
   it('shows the admin page only when access is granted', () => {
@@ -114,11 +190,51 @@ function createAuth(overrides: Partial<UseCloudAuthResult> = {}): UseCloudAuthRe
   }
 }
 
+function createSignedInAuth(): UseCloudAuthResult {
+  return createAuth({
+    state: {
+      status: 'signed-in',
+      repository: createRepository(),
+      session: {
+        accessToken: 'token',
+        user: { id: 'user_1', email: 'abz.siwjee@gmail.com' },
+      },
+      message: '',
+    },
+  })
+}
+
 function createRepository(): CloudAuthRepository {
   return {
     getSession: () => Promise.resolve(null),
     onSessionChange: () => ({ unsubscribe() {} }),
     sendMagicLink: async () => {},
     signOut: async () => {},
+  }
+}
+
+function createWorkspaceAccessSnapshot(
+  overrides: Partial<CloudWorkspaceAccessSnapshot> = {},
+): CloudWorkspaceAccessSnapshot {
+  return {
+    userId: 'user_1',
+    platformAdmin: false,
+    memberships: [],
+    workspaces: [],
+    ...overrides,
+  }
+}
+
+function createWorkspace(
+  overrides: Partial<CloudWorkspaceAccessSnapshot['workspaces'][number]> = {},
+): CloudWorkspaceAccessSnapshot['workspaces'][number] {
+  return {
+    id: 'workspace_1',
+    name: 'Downtown Center',
+    slug: 'downtown-center',
+    approvalStatus: 'approved',
+    createdAt: '2026-06-26T12:00:00.000Z',
+    updatedAt: '2026-06-26T12:00:00.000Z',
+    ...overrides,
   }
 }
