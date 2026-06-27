@@ -417,6 +417,16 @@ export function createSupabaseWorkspaceRepository(
       return workspaceRowToSummary(row)
     },
 
+    async listMemberships(workspaceId) {
+      return selectRows<WorkspaceMembershipRow>(
+        client
+          .from('workspace_memberships')
+          .select(membershipColumns)
+          .eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: true }),
+      ).then((rows) => rows.map(workspaceMembershipRowToMembership))
+    },
+
     async saveMembership(input) {
       const row = await mutateOne<WorkspaceMembershipRow>(
         client

@@ -37,6 +37,37 @@ describe('WorkspaceShellView', () => {
             ],
           },
         }}
+        teamState={{
+          status: 'ready',
+          workspaceId: 'workspace_1',
+          memberships: [
+            {
+              workspaceId: 'workspace_1',
+              userId: 'user_1',
+              role: 'workspace_admin',
+              status: 'active',
+            },
+            {
+              workspaceId: 'workspace_1',
+              userId: 'user_2',
+              role: 'workspace_editor',
+              status: 'active',
+            },
+          ],
+          invitations: [
+            {
+              id: 'invite_1',
+              workspaceId: 'workspace_1',
+              email: 'member@example.com',
+              role: 'workspace_viewer',
+              status: 'pending',
+              invitedByUserId: 'user_1',
+              expiresAt: '2026-07-10T12:00:00.000Z',
+              createdAt: '2026-06-26T12:00:00.000Z',
+              updatedAt: '2026-06-26T12:00:00.000Z',
+            },
+          ],
+        }}
       />,
     )
 
@@ -45,6 +76,9 @@ describe('WorkspaceShellView', () => {
     expect(html).toContain('Selected')
     expect(html).toContain('Mosques &amp; groups')
     expect(html).toContain('Request a mosque or group')
+    expect(html).toContain('Team &amp; invites')
+    expect(html).toContain('member@example.com')
+    expect(html).toContain('Create invite')
     expect(html).not.toContain('Platform admin')
     expect(html).not.toContain('Live output')
   })
@@ -120,7 +154,18 @@ function createProps(): WorkspaceShellViewProps {
       message: '',
       requestedWorkspaceName: '',
     },
+    invitationForm: {
+      email: '',
+      role: 'workspace_editor',
+    },
+    invitationSubmissionState: {
+      status: 'idle',
+    },
     onFormChange() {},
+    onInvitationFormChange() {},
+    onInvitationSubmit(event) {
+      event.preventDefault()
+    },
     onRefresh() {},
     onRequestSubmit(event) {
       event.preventDefault()
@@ -130,6 +175,9 @@ function createProps(): WorkspaceShellViewProps {
     state: {
       status: 'loading',
       message: 'Loading workspaces...',
+    },
+    teamState: {
+      status: 'idle',
     },
   }
 }

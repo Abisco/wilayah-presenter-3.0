@@ -142,6 +142,7 @@ export interface CloudWorkspaceRepository {
     input: CloudWorkspaceAccessRequestRejectionInput,
   ): Promise<CloudWorkspaceAccessRequest>
   createWorkspace(input: CloudWorkspaceCreateInput): Promise<WorkspaceSummary>
+  listMemberships(workspaceId: string): Promise<readonly WorkspaceMembership[]>
   saveMembership(input: CloudWorkspaceMembershipSaveInput): Promise<WorkspaceMembership>
   listInvitations(workspaceId: string): Promise<readonly CloudWorkspaceInvitation[]>
   createInvitation(
