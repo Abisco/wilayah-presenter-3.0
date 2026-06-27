@@ -19,6 +19,7 @@
     "mock-run:phase5.2:backend": "node apps/web/scripts/phase-five-two-backend-smoke-run.mjs",
     "mock-run:phase6": "node apps/web/scripts/phase-six-sync-foundation-mock-run.mjs",
     "mock-run:phase7": "node apps/web/scripts/phase-seven-workspaces-mock-run.mjs",
+    "mock-run:phase7.5": "node apps/web/scripts/phase-seven-five-follow-room-mock-run.mjs",
     "mock-run:workspace-admin": "node apps/web/scripts/workspace-admin-lifecycle-mock-run.mjs",
     "mock-run:mobile": "node apps/web/scripts/mobile-operator-mock-run.mjs",
     "admin:grant-platform": "node apps/web/scripts/grant-platform-admin.mjs",

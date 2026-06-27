@@ -5,6 +5,24 @@ export type {
   CloudBackgroundAssetRuleRecord,
 } from '../cloud/background-asset-repositories'
 export {
+  createFollowRoomQaHarness,
+  createInMemoryFollowRoomRealtimeRepository,
+} from '../cloud/follow-room-qa-clients'
+export type {
+  CreateFollowRoomQaHarnessInput,
+  CreateFollowRoomQaOperatorInput,
+  FollowRoomQaEndInput,
+  FollowRoomQaFollowerClient,
+  FollowRoomQaHarness,
+  FollowRoomQaJoinInput,
+  FollowRoomQaOperatorClient,
+  FollowRoomQaPublishSnapshotInput,
+  FollowRoomQaSnapshotItemInput,
+  FollowRoomQaStartedRoom,
+  FollowRoomQaStartInput,
+  InMemoryFollowRoomRealtimeRepository,
+} from '../cloud/follow-room-qa-clients'
+export {
   CloudFollowRoomRepositoryError,
   createInMemoryFollowRoomRepository,
 } from '../cloud/follow-room-repositories'
