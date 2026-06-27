@@ -63,13 +63,14 @@ export function PresenterOutput() {
   })
 
   return (
-    <main className="h-svh overflow-hidden bg-transparent">
+    <main className="min-h-svh overflow-y-auto overflow-x-hidden bg-transparent lg:h-svh lg:overflow-hidden">
       <OutputFrame
-        className="h-svh min-h-svh w-screen"
+        className="min-h-svh w-screen lg:h-svh"
         frame={frame}
         display={presenter.state.display}
         busyBackground
         backgroundAsset={selectedBackgroundAsset}
+        mobileOutputMode="scaled-scroll"
         template={template}
       />
     </main>
