@@ -173,6 +173,32 @@ Consequence: future import or publishing scripts should update these review
 tables through an adapter, then publish corpus rows through a separate audited
 step.
 
+## Follow Room Tables
+
+Phase 7.5 adds schema for short-lived remote follow rooms:
+
+- `follow_rooms`
+- `follow_room_state`
+- `follow_room_snapshots`
+- `follow_room_events`
+
+Authenticated operators and workspace editors manage rooms through RLS helpers.
+Anonymous followers do not receive table grants; they read the current
+audience-visible snapshot through `read_follow_room_snapshot_by_code`, passing a
+lowercase hex hash of the human room code. Live-only rooms return an empty strip
+payload even if a stale or buggy publisher attempted to include one. Malformed
+hashes return `invalid_code`; valid hashes without a matching room return
+`not_found`.
+
+Room operator reads are allowed after a room ends so admins can inspect history,
+but state, snapshot, and event writes require the room to still be active and
+unexpired. Normal operator RLS can keep an active room active or mark it ended;
+expiry status is reserved for trusted cleanup paths.
+
+Program-backed rooms must carry the Program workspace. RLS enforces this for
+normal inserts, and a trigger keeps the invariant intact for trusted write
+paths.
+
 ## Maintainer Console Screenshots
 
 Install the pinned Playwright browser once:

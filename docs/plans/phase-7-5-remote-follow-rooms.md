@@ -273,8 +273,9 @@ Current slice:
   (`invalid_code`, `not_found`, `no_snapshot`, `ended`, `expired`).
 - Snapshot publishing rejects stale revisions and mismatches between room state
   and audience-visible payloads.
-- Supabase tables, RLS policies, and realtime channel implementation remain the
-  next U3 slice.
+- Supabase table/RLS migration is being added as the next schema-only U3 slice.
+- Supabase realtime channel implementation remains a follow-up U3 slice after
+  schema review.
 
 Decision: land repository semantics before the database migration.
 
@@ -283,6 +284,37 @@ Decision: land repository semantics before the database migration.
 - Tradeoff: this PR does not create tables or prove Supabase RLS yet.
 - Consequence: the Supabase adapter should implement this contract rather than
   exposing raw follow-room rows to UI components.
+
+Decision: anonymous room-code reads should use a narrow RPC that accepts a room
+code hash, not direct table grants.
+
+- Why: room codes should grant only the active audience snapshot, not raw room,
+  workspace, Program, membership, or event rows.
+- Tradeoff: the browser adapter must hash the human room code before lookup.
+- Consequence: `follow_rooms`, `follow_room_state`, `follow_room_snapshots`, and
+  `follow_room_events` stay authenticated-only tables; `/follow` reads through
+  `read_follow_room_snapshot_by_code` with a lowercase hex digest.
+
+Decision: program-backed follow rooms must keep `workspace_id` aligned with the
+Program workspace below the RLS layer.
+
+- Why: service-role scripts and future maintenance jobs should not be able to
+  create audience-visible cross-workspace room associations accidentally.
+- Tradeoff: the migration adds a small trigger in addition to the normal insert
+  policy.
+- Consequence: adapters can rely on `program_id` and `workspace_id` being a
+  consistent pair whenever a room is tied to a Program.
+
+Decision: live state writes should require an active, unexpired room while
+operator reads stay available after a room ends.
+
+- Why: ended and expired rooms are terminal for followers, but maintainers still
+  need to inspect room state and audit events.
+- Tradeoff: cleanup or support jobs that need to mutate expired rooms should run
+  through trusted service-role paths, not normal operator RLS.
+- Consequence: `can_manage_active_follow_room` is the write helper for state,
+  snapshots, and events; room updates can keep the room active/unexpired or mark
+  it ended; `can_read_follow_room_operator_state` remains broader.
 
 ### U4. Operator Follow Room Controls
 
