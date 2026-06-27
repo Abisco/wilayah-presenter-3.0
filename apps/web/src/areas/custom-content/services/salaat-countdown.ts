@@ -76,6 +76,11 @@ export const salaatCountdownLocationStorageKey =
 
 const maxSalaatCountdownDurationSeconds = 12 * 60 * 60
 const defaultPrayerTimesEndpoint = '/api/prayer-times'
+const salaatCountdownTimingLabels: Record<string, string | undefined> = {
+  dhuhr: 'Zuhr',
+  fajr: 'Fajr',
+  maghreb: 'Maghrib',
+}
 
 export async function loadSalaatPrayerTimesDay(input: {
   date: string
@@ -136,9 +141,11 @@ export function createSalaatCountdownOptions(
   day: SalaatPrayerTimesDay,
   input: { now: Date },
 ): readonly SalaatCountdownOption[] {
-  const options = day.timings.map((timing) =>
-    createSalaatCountdownOption(day, timing, input.now),
-  )
+  const options = day.timings.flatMap((timing) => {
+    const salaatTiming = createSalaatCountdownTiming(timing)
+
+    return salaatTiming ? [createSalaatCountdownOption(day, salaatTiming, input.now)] : []
+  })
   const currentCandidate = options
     .filter((option) => option.status === 'upcoming')
     .toSorted((first, second) => first.remainingSeconds - second.remainingSeconds)[0]
@@ -228,6 +235,19 @@ export function normalizeSalaatCountdownLocation(
     latitude,
     longitude,
   }
+}
+
+function createSalaatCountdownTiming(
+  timing: SalaatPrayerTimeEntry,
+): SalaatPrayerTimeEntry | null {
+  const label = salaatCountdownTimingLabels[timing.id]
+
+  return label
+    ? {
+        ...timing,
+        label,
+      }
+    : null
 }
 
 function createSalaatCountdownOption(

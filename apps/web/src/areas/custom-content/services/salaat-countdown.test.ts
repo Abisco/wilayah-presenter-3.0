@@ -29,10 +29,22 @@ const prayerTimesDay: SalaatPrayerTimesDay = {
   timings: [
     { id: 'fajr', label: 'Fajr', localTime: '03:13', sourceField: 'fajr' },
     {
+      id: 'sunrise',
+      label: 'Sunrise',
+      localTime: '05:37',
+      sourceField: 'sunrise',
+    },
+    {
       id: 'dhuhr',
       label: 'Dhuhr',
       localTime: '13:22',
       sourceField: 'dhuhr',
+    },
+    {
+      id: 'sunset',
+      label: 'Sunset',
+      localTime: '21:04',
+      sourceField: 'sunset',
     },
     {
       id: 'maghreb',
@@ -50,6 +62,20 @@ const prayerTimesDay: SalaatPrayerTimesDay = {
 }
 
 describe('salaat countdown service', () => {
+  it('uses only salaat rows for countdown options with display labels', () => {
+    const options = createSalaatCountdownOptions(prayerTimesDay, {
+      now: new Date('2026-06-26T23:58:00.000Z'),
+    })
+
+    expect(options.map((option) => option.id)).toEqual(['fajr', 'dhuhr', 'maghreb'])
+    expect(options.map((option) => option.label)).toEqual(['Fajr', 'Zuhr', 'Maghrib'])
+    expect(options.map((option) => option.id)).not.toContain('sunset')
+    expect(options.find((option) => option.id === 'maghreb')).toMatchObject({
+      isCurrentCandidate: true,
+      status: 'upcoming',
+    })
+  })
+
   it('creates a manual timer draft from an upcoming salaat timing', () => {
     const options = createSalaatCountdownOptions(prayerTimesDay, {
       now: new Date('2026-06-27T00:24:00.000Z'),
@@ -59,6 +85,7 @@ describe('salaat countdown service', () => {
     expect(maghreb).toMatchObject({
       id: 'maghreb',
       isCurrentCandidate: true,
+      label: 'Maghrib',
       remainingSeconds: 3600,
       status: 'upcoming',
       targetAt: '2026-06-26T21:24:00-04:00',
@@ -68,7 +95,7 @@ describe('salaat countdown service', () => {
       ok: true,
       timer: {
         durationSeconds: 3600,
-        label: 'Maghreb in:',
+        label: 'Maghrib in:',
         supportingText: 'Salaat time: 9:24 PM',
       },
     })
@@ -122,18 +149,12 @@ describe('salaat countdown service', () => {
     })
   })
 
-  it('treats midnight-like day-boundary timings as the next local date', () => {
+  it('omits midnight-like day-boundary timings from salaat countdown options', () => {
     const options = createSalaatCountdownOptions(prayerTimesDay, {
       now: new Date('2026-06-27T03:50:00.000Z'),
     })
-    const midnight = options.find((option) => option.id === 'midnight')
 
-    expect(midnight).toMatchObject({
-      isCurrentCandidate: true,
-      remainingSeconds: 1140,
-      status: 'upcoming',
-      targetAt: '2026-06-27T00:09:00-04:00',
-    })
+    expect(options.map((option) => option.id)).not.toContain('midnight')
   })
 
   it('marks timings over the manual timer cap unavailable', () => {
@@ -145,11 +166,11 @@ describe('salaat countdown service', () => {
     expect(maghreb).toMatchObject({
       remainingSeconds: 72000,
       status: 'too_far',
-      unavailableReason: 'Maghreb is more than 12 hours away.',
+      unavailableReason: 'Maghrib is more than 12 hours away.',
     })
     expect(createSalaatTimerDraftFromOption(maghreb!)).toEqual({
       ok: false,
-      error: 'Maghreb is more than 12 hours away.',
+      error: 'Maghrib is more than 12 hours away.',
     })
   })
 
