@@ -61,6 +61,10 @@ provider-returned timings and avoid inventing missing salaat names.
   timer.
 - R13. Existing manual timer, static announcement, playlist, and live-output
   behavior remain unchanged.
+- R14. The browser reuses prayer times it already loaded for the same exact
+  latitude, longitude, and date before it calls the same-origin API again.
+- R15. On a cache miss, the browser may prefetch a bounded future range so
+  repeated same-location lookups do not spend one provider request per day.
 
 ## Key Technical Decisions
 
@@ -115,6 +119,27 @@ provider-returned timings and avoid inventing missing salaat names.
   timer.
   Revisit trigger: if saved salaat schedule presets become first-class.
 
+- Decision: Cache normalized prayer-time days in browser `localStorage`, keyed
+  by exact normalized latitude and longitude.
+  Why: prayer times for the same coordinate/date are stable enough for repeat
+  operator lookups, and browser cache hits protect the server-side Nojumi key
+  from needless repeated calls.
+  Tradeoff: the cache is per device and can go stale if the provider corrects a
+  timetable after the first lookup.
+  Consequence: the app reads from cache first, then fetches a bounded range and
+  writes normalized app-owned days back to cache.
+  Revisit trigger: if mosque-owned schedules or workspace location settings
+  become authoritative.
+
+- Decision: Prefetch 183 days from the requested date on browser cache misses.
+  Why: this covers roughly six months while keeping `localStorage` usage small
+  and avoiding an accidental year-long payload for every operator.
+  Tradeoff: the first miss fetches more data than the single day the UI needs.
+  Consequence: repeated loads for today's location and nearby future dates can
+  stay local, but the API still caps range requests server-side.
+  Revisit trigger: if provider billing counts range size rather than requests or
+  operators need annual calendar export.
+
 ## High-Level Technical Design
 
 ```mermaid
@@ -151,6 +176,8 @@ the same active manual countdown payload it already understands.
 - Manual latitude/longitude entry.
 - Explicit browser geolocation action.
 - Local device memory for the last used prayer-time location.
+- Local device cache for normalized prayer-time days by exact coordinate/date.
+- Bounded same-origin range lookup for salaat cache prefill.
 - Daily timing picker inside Announcements timer mode.
 - Prefill into existing manual timer fields.
 - Tests for provider parsing, date math, UI states, and existing timer
@@ -387,6 +414,44 @@ Provider/user setup: no live provider key required for mocked browser validation
 one manual smoke can use the configured key after Atom 2 is deployed locally.
 
 Review risks: treating local screenshot paths as review-ready PR evidence.
+
+### Follow-Up Atom: Prayer-Time Browser Cache
+
+Goal: reduce repeated Nojumi-backed lookups for the same coordinate/date.
+
+Parent branch: `main`
+
+Files likely touched:
+
+- `apps/web/src/areas/custom-content/services/salaat-countdown.ts`
+- `apps/web/src/areas/custom-content/services/salaat-countdown.test.ts`
+- `apps/web/src/areas/custom-content/components/custom-content-panel.tsx`
+- `functions/_shared/prayer-times.ts`
+- `functions/_shared/prayer-times.test.ts`
+- `docs/plans/phase-5-4-salaat-countdown.md`
+
+Approach: read normalized days from device-local storage before fetching. On a
+miss, request a capped range from the same-origin API, cache each normalized day
+under the exact normalized coordinates, and return the requested day to the
+existing countdown picker.
+
+Tests:
+
+- cache hit skips fetch for the same coordinate/date
+- cache miss fetches a bounded range and stores returned days
+- exact coordinate changes use separate cache entries
+- malformed cache entries are ignored
+- range API forwards `startdate` and `enddate` to Nojumi
+- oversized range requests are rejected before provider fetch
+
+Validation: targeted Vitest coverage for the browser service and Pages Function
+adapter.
+
+Provider/user setup: no new setup beyond the existing server-side
+`NOJUMI_PRAYER_TIMES_KEY`.
+
+Review risks: caching future days can hide provider corrections until the cache
+schema changes or the operator clears browser storage.
 
 ## Stack Plan
 

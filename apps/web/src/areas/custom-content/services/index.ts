@@ -58,6 +58,7 @@ export {
   normalizeSalaatCountdownLocation,
   readStoredSalaatCountdownLocation,
   salaatCountdownLocationStorageKey,
+  salaatPrayerTimesCacheStorageKey,
   writeStoredSalaatCountdownLocation,
 } from './salaat-countdown'
 export type {
@@ -67,6 +68,8 @@ export type {
   SalaatPrayerTimeEntry,
   SalaatPrayerTimesDay,
   SalaatPrayerTimesLoadResult,
+  SalaatPrayerTimesLoadSource,
   SalaatPrayerTimesLocalDateTime,
+  SalaatPrayerTimesRange,
   SalaatTimerDraftResult,
 } from './salaat-countdown'

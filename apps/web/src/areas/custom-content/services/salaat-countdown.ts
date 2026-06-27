@@ -19,6 +19,17 @@ export interface SalaatPrayerTimesDay {
   timings: readonly SalaatPrayerTimeEntry[]
 }
 
+export interface SalaatPrayerTimesRange {
+  days: readonly SalaatPrayerTimesDay[]
+  provider: 'nojumi'
+  query: {
+    endDate: string
+    latitude: number
+    longitude: number
+    startDate: string
+  }
+}
+
 export interface SalaatPrayerTimesLocalDateTime {
   date: string
   daylightSavingsTime: boolean | null
@@ -45,11 +56,13 @@ export interface SalaatCountdownOption extends SalaatPrayerTimeEntry {
 }
 
 export type SalaatCountdownStatus = 'past' | 'too_far' | 'upcoming'
+export type SalaatPrayerTimesLoadSource = 'cache' | 'network'
 
 export type SalaatPrayerTimesLoadResult =
   | {
       ok: true
       day: SalaatPrayerTimesDay
+      source: SalaatPrayerTimesLoadSource
     }
   | {
       ok: false
@@ -73,7 +86,13 @@ type SalaatPrayerTimesFetch = (
 
 export const salaatCountdownLocationStorageKey =
   'wilayah-presenter:v3:salaat-countdown-location'
+export const salaatPrayerTimesCacheStorageKey =
+  'wilayah-presenter:v3:salaat-prayer-times-cache'
 
+const salaatPrayerTimesCacheSchemaVersion = 1
+const defaultSalaatPrayerTimesPrefetchDays = 183
+const maxCachedSalaatDaysPerLocation = 190
+const maxCachedSalaatLocations = 8
 const maxSalaatCountdownDurationSeconds = 12 * 60 * 60
 const defaultPrayerTimesEndpoint = '/api/prayer-times'
 const salaatCountdownTimingLabels: Record<string, string | undefined> = {
@@ -83,11 +102,13 @@ const salaatCountdownTimingLabels: Record<string, string | undefined> = {
 }
 
 export async function loadSalaatPrayerTimesDay(input: {
+  cacheStorage?: KeyValueStorage | null
   date: string
   endpoint?: string
   fetchImpl?: SalaatPrayerTimesFetch
   latitude: number
   longitude: number
+  prefetchDays?: number
 }): Promise<SalaatPrayerTimesLoadResult> {
   const coordinates = normalizeSalaatCountdownLocation({
     latitude: input.latitude,
@@ -102,10 +123,24 @@ export async function loadSalaatPrayerTimesDay(input: {
     return { ok: false, error: 'Choose a valid date.' }
   }
 
-  const params = new URLSearchParams({
+  const cachedDay = input.cacheStorage
+    ? readCachedSalaatPrayerTimesDay(input.cacheStorage, {
+        date: input.date,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+      })
+    : null
+
+  if (cachedDay) {
+    return { ok: true, day: cachedDay, source: 'cache' }
+  }
+
+  const prefetchDays = input.cacheStorage ? readPrefetchDayCount(input.prefetchDays) : 1
+  const params = createSalaatPrayerTimesSearchParams({
     date: input.date,
-    lat: String(coordinates.latitude),
-    lng: String(coordinates.longitude),
+    latitude: coordinates.latitude,
+    longitude: coordinates.longitude,
+    prefetchDays,
   })
   const endpoint = input.endpoint ?? defaultPrayerTimesEndpoint
   let response: Response
@@ -128,13 +163,24 @@ export async function loadSalaatPrayerTimesDay(input: {
     return { ok: false, error: 'Salaat timing response was not valid JSON.' }
   }
 
-  const day = readSalaatPrayerTimesDay(payload)
+  const range = readSalaatPrayerTimesRange(payload)
+  const day =
+    range?.days.find((item) => item.query.date === input.date) ??
+    readSalaatPrayerTimesDay(payload)
 
   if (!day) {
     return { ok: false, error: 'Salaat timing response was not recognized.' }
   }
 
-  return { ok: true, day }
+  if (input.cacheStorage) {
+    writeCachedSalaatPrayerTimesDays(input.cacheStorage, {
+      days: range?.days ?? [day],
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude,
+    })
+  }
+
+  return { ok: true, day, source: 'network' }
 }
 
 export function createSalaatCountdownOptions(
@@ -235,6 +281,208 @@ export function normalizeSalaatCountdownLocation(
     latitude,
     longitude,
   }
+}
+
+function createSalaatPrayerTimesSearchParams(input: {
+  date: string
+  latitude: number
+  longitude: number
+  prefetchDays: number
+}): URLSearchParams {
+  if (input.prefetchDays > 1) {
+    const params = new URLSearchParams({
+      lat: String(input.latitude),
+      lng: String(input.longitude),
+    })
+
+    params.set('startDate', input.date)
+    params.set('endDate', addDaysToIsoDate(input.date, input.prefetchDays - 1))
+
+    return params
+  }
+
+  return new URLSearchParams({
+    date: input.date,
+    lat: String(input.latitude),
+    lng: String(input.longitude),
+  })
+}
+
+function readPrefetchDayCount(value: number | undefined): number {
+  if (!value) {
+    return defaultSalaatPrayerTimesPrefetchDays
+  }
+
+  if (!Number.isFinite(value)) {
+    return defaultSalaatPrayerTimesPrefetchDays
+  }
+
+  return Math.min(Math.max(1, Math.floor(value)), maxCachedSalaatDaysPerLocation)
+}
+
+function readCachedSalaatPrayerTimesDay(
+  storage: KeyValueStorage,
+  input: { date: string; latitude: number; longitude: number },
+): SalaatPrayerTimesDay | null {
+  const cache = readSalaatPrayerTimesCache(storage)
+  const location = cache.locations.find(
+    (entry) => entry.key === createSalaatPrayerTimesLocationCacheKey(input),
+  )
+  const day = location?.days[input.date]
+
+  if (!day || !hasSalaatPrayerTimesCoordinates(day.query, input)) {
+    return null
+  }
+
+  return day
+}
+
+function writeCachedSalaatPrayerTimesDays(
+  storage: KeyValueStorage,
+  input: {
+    days: readonly SalaatPrayerTimesDay[]
+    latitude: number
+    longitude: number
+  },
+): void {
+  try {
+    const days = input.days.filter((day) =>
+      hasSalaatPrayerTimesCoordinates(day.query, input),
+    )
+
+    if (days.length === 0) {
+      return
+    }
+
+    const cache = readSalaatPrayerTimesCache(storage)
+    const key = createSalaatPrayerTimesLocationCacheKey(input)
+    const existingLocation = cache.locations.find((entry) => entry.key === key)
+    const nextDays = new Map(Object.entries(existingLocation?.days ?? {}))
+
+    for (const day of days) {
+      nextDays.set(day.query.date, day)
+    }
+
+    const prunedDays = Object.fromEntries(
+      [...nextDays.entries()]
+        .sort(([firstDate], [secondDate]) => firstDate.localeCompare(secondDate))
+        .slice(-maxCachedSalaatDaysPerLocation),
+    )
+    const nextLocation: SalaatPrayerTimesCacheLocation = {
+      days: prunedDays,
+      key,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      updatedAt: new Date().toISOString(),
+    }
+    const nextCache: SalaatPrayerTimesCache = {
+      locations: [
+        nextLocation,
+        ...cache.locations.filter((entry) => entry.key !== key),
+      ].slice(0, maxCachedSalaatLocations),
+      schemaVersion: salaatPrayerTimesCacheSchemaVersion,
+    }
+
+    storage.setItem(salaatPrayerTimesCacheStorageKey, JSON.stringify(nextCache))
+  } catch {
+    // Local storage quota or privacy-mode failures should not block countdown use.
+  }
+}
+
+interface SalaatPrayerTimesCache {
+  locations: SalaatPrayerTimesCacheLocation[]
+  schemaVersion: typeof salaatPrayerTimesCacheSchemaVersion
+}
+
+interface SalaatPrayerTimesCacheLocation {
+  days: Record<string, SalaatPrayerTimesDay>
+  key: string
+  latitude: number
+  longitude: number
+  updatedAt: string
+}
+
+function readSalaatPrayerTimesCache(storage: KeyValueStorage): SalaatPrayerTimesCache {
+  const rawValue = storage.getItem(salaatPrayerTimesCacheStorageKey)
+
+  if (!rawValue) {
+    return createEmptySalaatPrayerTimesCache()
+  }
+
+  try {
+    const value: unknown = JSON.parse(rawValue)
+
+    if (
+      !isRecord(value) ||
+      value.schemaVersion !== salaatPrayerTimesCacheSchemaVersion ||
+      !Array.isArray(value.locations)
+    ) {
+      return createEmptySalaatPrayerTimesCache()
+    }
+
+    return {
+      locations: value.locations.flatMap((entry) => {
+        const location = readSalaatPrayerTimesCacheLocation(entry)
+
+        return location ? [location] : []
+      }),
+      schemaVersion: salaatPrayerTimesCacheSchemaVersion,
+    }
+  } catch {
+    return createEmptySalaatPrayerTimesCache()
+  }
+}
+
+function readSalaatPrayerTimesCacheLocation(
+  value: unknown,
+): SalaatPrayerTimesCacheLocation | null {
+  if (!isRecord(value) || !isRecord(value.days)) {
+    return null
+  }
+
+  const latitude = readCoordinate(value.latitude, { max: 90, min: -90 })
+  const longitude = readCoordinate(value.longitude, { max: 180, min: -180 })
+
+  if (latitude === null || longitude === null) {
+    return null
+  }
+
+  const days = Object.fromEntries(
+    Object.entries(value.days).flatMap(([date, dayValue]) => {
+      const day = readSalaatPrayerTimesDay(dayValue)
+
+      return day && day.query.date === date ? [[date, day]] : []
+    }),
+  )
+
+  return {
+    days,
+    key: createSalaatPrayerTimesLocationCacheKey({ latitude, longitude }),
+    latitude,
+    longitude,
+    updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : '',
+  }
+}
+
+function createEmptySalaatPrayerTimesCache(): SalaatPrayerTimesCache {
+  return {
+    locations: [],
+    schemaVersion: salaatPrayerTimesCacheSchemaVersion,
+  }
+}
+
+function createSalaatPrayerTimesLocationCacheKey(input: {
+  latitude: number
+  longitude: number
+}): string {
+  return `${input.latitude},${input.longitude}`
+}
+
+function hasSalaatPrayerTimesCoordinates(
+  value: { latitude: number; longitude: number },
+  input: { latitude: number; longitude: number },
+): boolean {
+  return value.latitude === input.latitude && value.longitude === input.longitude
 }
 
 function createSalaatCountdownTiming(
@@ -343,6 +591,48 @@ function formatTwelveHourClock(localTime: string): string {
   const twelveHour = hours % 12 || 12
 
   return `${twelveHour}:${minutes} ${period}`
+}
+
+function readSalaatPrayerTimesRange(value: unknown): SalaatPrayerTimesRange | null {
+  if (!isRecord(value) || value.provider !== 'nojumi' || !isRecord(value.query)) {
+    return null
+  }
+
+  const startDate = typeof value.query.startDate === 'string' ? value.query.startDate : ''
+  const endDate = typeof value.query.endDate === 'string' ? value.query.endDate : ''
+  const latitude = readCoordinate(value.query.latitude, { max: 90, min: -90 })
+  const longitude = readCoordinate(value.query.longitude, { max: 180, min: -180 })
+
+  if (
+    !isIsoDate(startDate) ||
+    !isIsoDate(endDate) ||
+    latitude === null ||
+    longitude === null ||
+    !Array.isArray(value.days)
+  ) {
+    return null
+  }
+
+  const days = value.days.flatMap((dayValue) => {
+    const day = readSalaatPrayerTimesDay(dayValue)
+
+    return day ? [day] : []
+  })
+
+  if (days.length === 0) {
+    return null
+  }
+
+  return {
+    days,
+    provider: 'nojumi',
+    query: {
+      endDate,
+      latitude,
+      longitude,
+      startDate,
+    },
+  }
 }
 
 function readSalaatPrayerTimesDay(value: unknown): SalaatPrayerTimesDay | null {
