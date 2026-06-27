@@ -25,6 +25,8 @@ import { useCloudAuth } from '../../auth'
 import {
   canSnapshotManageWorkspaceMembers,
   createBrowserCloudWorkspaceRepositories,
+  createBrowserWorkspaceInvitationNotificationProvider,
+  createWorkspaceInvitationAcceptUrl,
   createWorkspaceInvitationExpiresAt,
   createWorkspaceInvitationFormState,
   createWorkspaceInvitationToken,
@@ -99,6 +101,10 @@ export function WorkspaceShellPage() {
   const auth = useCloudAuth()
   const setup = useMemo(
     () => createBrowserCloudWorkspaceRepositories(import.meta.env),
+    [],
+  )
+  const invitationNotificationSetup = useMemo(
+    () => createBrowserWorkspaceInvitationNotificationProvider(import.meta.env),
     [],
   )
   const storage = useMemo(() => getBrowserStorage(), [])
@@ -260,15 +266,30 @@ export function WorkspaceShellPage() {
       return
     }
 
+    const selectedWorkspace =
+      state.status === 'ready'
+        ? state.snapshot.workspaces.find(
+            (workspace) => workspace.id === selectedWorkspaceId,
+          )
+        : undefined
+
+    if (!selectedWorkspace) {
+      setInvitationSubmissionState({
+        status: 'error',
+        message: 'Select a workspace before creating an invite.',
+      })
+      return
+    }
+
     setInvitationSubmissionState({
       status: 'submitting',
       message: 'Creating invite...',
     })
 
     try {
-      const { tokenHash } = await createWorkspaceInvitationToken()
+      const { token, tokenHash } = await createWorkspaceInvitationToken()
 
-      await setup.workspaceRepository.createInvitation({
+      const invitation = await setup.workspaceRepository.createInvitation({
         email: normalizeWorkspaceInvitationEmail(invitationForm.email),
         expiresAt: createWorkspaceInvitationExpiresAt(),
         invitedByUserId: auth.state.session.user.id,
@@ -276,17 +297,35 @@ export function WorkspaceShellPage() {
         tokenHash,
         workspaceId: selectedWorkspaceId,
       })
+      const inviteUrl = createWorkspaceInvitationAcceptUrl({
+        origin: window.location.origin,
+        token,
+      })
+
+      if (!invitationNotificationSetup.ok) {
+        throw new Error(invitationNotificationSetup.errors.join(' '))
+      }
+
+      await invitationNotificationSetup.provider.notify({
+        accessToken: auth.state.session.accessToken,
+        invitation,
+        inviteUrl,
+        workspaceName: selectedWorkspace.name,
+      })
 
       setInvitationForm(createWorkspaceInvitationFormState())
       setInvitationSubmissionState({
         status: 'success',
-        message: 'Invite created. Email delivery is the next step.',
+        message: 'Invite created and emailed.',
       })
       await loadWorkspaceTeam(selectedWorkspaceId, setup.workspaceRepository)
     } catch (error) {
       setInvitationSubmissionState({
         status: 'error',
-        message: error instanceof Error ? error.message : 'Unable to create invite.',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Invite was created, but email delivery failed.',
       })
     }
   }
@@ -754,7 +793,7 @@ function WorkspaceTeamPanel({
           <div>
             <h3 className="text-sm font-bold">Create invite</h3>
             <p className="mt-1 text-xs font-semibold text-muted">
-              Invite records are saved now. Email delivery is coming next.
+              The invite is emailed after the pending record is created.
             </p>
           </div>
           <label className="grid gap-1.5">

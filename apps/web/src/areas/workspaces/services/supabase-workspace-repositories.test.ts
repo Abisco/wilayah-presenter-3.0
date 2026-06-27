@@ -19,6 +19,7 @@ import {
   workspaceAccessRequestRowToRequest,
   workspaceAccessRequestUpdateInputToRow,
   workspaceCreateInputToInsertRow,
+  workspaceInvitationAcceptInputToRpcArgs,
   workspaceInvitationInputToInsertRow,
   workspaceInvitationRowToInvitation,
   workspaceMembershipInputToUpsertRow,
@@ -217,6 +218,11 @@ describe('supabase workspace repository mappers', () => {
       invitedByUserId: 'admin_1',
       status: 'pending',
     })
+    expect(workspaceInvitationAcceptInputToRpcArgs({ token: 'wp_invite_token' })).toEqual(
+      {
+        p_token: 'wp_invite_token',
+      },
+    )
   })
 
   it('maps Programs, sections, entries, and content refs', () => {

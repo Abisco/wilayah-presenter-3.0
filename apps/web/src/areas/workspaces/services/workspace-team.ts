@@ -84,6 +84,19 @@ export async function createWorkspaceInvitationToken(): Promise<WorkspaceInvitat
   return { token, tokenHash }
 }
 
+export function createWorkspaceInvitationAcceptUrl({
+  origin,
+  token,
+}: {
+  origin: string
+  token: string
+}): string {
+  const url = new URL('/workspaces/invite', origin)
+  url.searchParams.set('token', token)
+
+  return url.toString()
+}
+
 export function formatWorkspaceRole(role: WorkspaceRole): string {
   switch (role) {
     case 'workspace_admin':

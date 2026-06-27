@@ -119,6 +119,10 @@ export interface CloudWorkspaceInvitationInput {
   id?: string
 }
 
+export interface CloudWorkspaceInvitationAcceptInput {
+  token: string
+}
+
 export interface CloudWorkspaceAccessRequestListInput {
   limit?: number
   status?: CloudWorkspaceAccessRequestStatus | 'all'
@@ -148,6 +152,9 @@ export interface CloudWorkspaceRepository {
   createInvitation(
     input: CloudWorkspaceInvitationInput,
   ): Promise<CloudWorkspaceInvitation>
+  acceptInvitation(
+    input: CloudWorkspaceInvitationAcceptInput,
+  ): Promise<WorkspaceMembership>
 }
 
 export interface CloudProgramCreateInput {

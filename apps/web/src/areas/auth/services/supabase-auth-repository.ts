@@ -7,7 +7,10 @@ import type {
 import type { SupabaseConfigResult } from '@wilayah/data/supabase'
 
 import { getBrowserSupabaseClient } from '../../../lib/supabase-client'
-import { parseCloudAuthCallbackUrl } from './auth-callback-url'
+import {
+  getCloudAuthCallbackNextPath,
+  parseCloudAuthCallbackUrl,
+} from './auth-callback-url'
 
 export type CloudAuthSetupResult =
   | {
@@ -160,12 +163,20 @@ export function createSupabaseAuthRepository(
   }
 }
 
-export function getCloudAuthRedirectUrl(): string | undefined {
+export function getCloudAuthRedirectUrl(
+  nextPath = getCurrentPathForAuthRedirect(),
+): string | undefined {
   if (typeof window === 'undefined') {
     return undefined
   }
 
-  return `${window.location.origin}/auth/callback`
+  const url = new URL('/auth/callback', window.location.origin)
+
+  if (nextPath) {
+    url.searchParams.set('next', nextPath)
+  }
+
+  return url.toString()
 }
 
 export function mapSupabaseConfigResult(result: SupabaseConfigResult): readonly string[] {
@@ -193,6 +204,24 @@ function getCurrentHref(): string {
   }
 
   return window.location.href
+}
+
+function getCurrentPathForAuthRedirect(): string | undefined {
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+
+  const path = `${window.location.pathname}${window.location.search}`
+
+  if (path === '/' || path.startsWith('/auth/callback')) {
+    return undefined
+  }
+
+  return (
+    getCloudAuthCallbackNextPath(
+      `${window.location.origin}/auth/callback?next=${encodeURIComponent(path)}`,
+    ) ?? undefined
+  )
 }
 
 function getAuthErrorMessage(error: unknown): string {

@@ -148,7 +148,7 @@ export function parseUploadVariantMetadata(
     throw new Error('Processed variant metadata is invalid.')
   }
 
-  return {
+  const metadata = {
     blurRadius: readFiniteNumber(value.blurRadius, 'blur radius'),
     focalPoint: parseFocalPoint(value.focalPoint),
     height: readPositiveInteger(value.height, 'height'),
@@ -158,6 +158,10 @@ export function parseUploadVariantMetadata(
     width: readPositiveInteger(value.width, 'width'),
     zoom: readFiniteNumber(value.zoom, 'zoom'),
   }
+
+  assertValidVariantMetadata(metadata)
+
+  return metadata
 }
 
 export function isSafeBackgroundAssetObjectKey(objectKey: string): boolean {

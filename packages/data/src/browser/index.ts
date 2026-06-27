@@ -44,6 +44,7 @@ export type {
   CloudWorkspaceAccessSnapshot,
   CloudWorkspaceCreateInput,
   CloudWorkspaceInvitation,
+  CloudWorkspaceInvitationAcceptInput,
   CloudWorkspaceInvitationInput,
   CloudWorkspaceInvitationStatus,
   CloudWorkspaceMembershipSaveInput,
