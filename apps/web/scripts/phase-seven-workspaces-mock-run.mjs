@@ -39,6 +39,10 @@ async function main() {
     'apps/web/src/areas/maintainer/components/maintainer-console-page.test.tsx',
   ])
 
+  await runStep('Workspace admin lifecycle smoke passes', 'pnpm', [
+    'mock-run:workspace-admin',
+  ])
+
   await runStep('Phase 7 linked Supabase migrations are up to date', 'npx', [
     '--yes',
     'supabase@latest',

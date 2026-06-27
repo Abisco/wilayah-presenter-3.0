@@ -192,6 +192,9 @@ first written to the private Supabase feedback queue or browser-local fallback;
 workspace invitations are first written as pending Supabase rows. Notification
 failure must not block the operator or live output.
 
+See `docs/workspace-admin-lifecycle.md` for the current mosque/group request,
+approval, invitation, and acceptance flow.
+
 ## Nojumi Prayer Times
 
 Use for:
