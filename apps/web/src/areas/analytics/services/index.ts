@@ -10,6 +10,7 @@ export {
 } from './analytics'
 export {
   createBrowserAnalytics,
+  createBrowserAnalyticsForEnv,
   resetBrowserAnalyticsForTests,
 } from './browser-analytics'
 export {
@@ -24,6 +25,11 @@ export {
   trackWorkspaceRequestReviewed,
   trackWorkspaceRequestSubmitted,
 } from './product-events'
+export {
+  createPostHogAnalyticsProvider,
+  createPostHogInitConfig,
+  defaultPostHogHost,
+} from './posthog-analytics-provider'
 export type {
   Analytics,
   AnalyticsEvent,
@@ -34,3 +40,10 @@ export type {
   RecordingAnalyticsProvider,
 } from './analytics'
 export type { AnalyticsSurface, AnalyticsWorkspaceReviewDecision } from './product-events'
+export type {
+  PostHogAnalyticsClient,
+  PostHogAnalyticsClientLoader,
+  PostHogAnalyticsEnv,
+  PostHogAnalyticsProviderOptions,
+  PostHogAnalyticsSetupResult,
+} from './posthog-analytics-provider'
