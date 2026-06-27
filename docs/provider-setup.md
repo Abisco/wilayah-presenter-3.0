@@ -10,7 +10,7 @@ This doc tracks providers we expect to use and what the user must create.
 | Supabase   | Current                        | Postgres database, Auth, RLS, auth email SMTP configuration                                                          | DNS, web hosting, Resend API keys, Cloudflare R2 objects                      |
 | Cloudflare | Current                        | Wilayah Presenter 3.0 Pages hosting, Pages Functions, R2 background asset storage, app runtime environment variables | DNS records while Netlify remains authoritative; Supabase database/Auth state |
 | Resend     | Current                        | Email sending domain, Supabase Auth SMTP delivery, app notification email delivery                                   | Database, DNS hosting, app runtime                                            |
-| PostHog    | Planned                        | Privacy-conscious analytics and future feature flags                                                                 | Error reporting, auth, database storage                                       |
+| PostHog    | Current                        | Privacy-conscious product analytics, future feature flags behind an app adapter                                      | Error reporting, auth, database storage, automatic session capture            |
 | Sentry     | Planned                        | Error reporting and release health                                                                                   | Product analytics, auth, database storage                                     |
 
 Netlify is still authoritative for DNS. Cloudflare runs the current app.
@@ -221,13 +221,32 @@ infer missing Asr, Isha, or iqama times from other timing fields.
 Use for:
 
 - product analytics
-- feature flags later if needed
-- session replay only if privacy policy and consent are clear
+- future feature flags behind an app-level flag adapter
 
-Phase 0 decision:
+Current setup:
 
-- analytics should be privacy-conscious
-- no default autocapture until we decide consent and retention
+- analytics is enabled only when `VITE_POSTHOG_KEY` is configured
+- browser code calls the app analytics adapter, not the PostHog SDK directly
+- the PostHog browser SDK is lazy-loaded by the analytics adapter
+- events are reviewed, hand-authored product events only
+- autocapture, automatic pageview/pageleave capture, session recording, surveys,
+  performance capture, exception capture, and feature-flag fetching are disabled
+  in the initial browser adapter
+
+Configure these Cloudflare Pages environment variables for preview/production
+when analytics should be active:
+
+```text
+VITE_POSTHOG_KEY=<public PostHog project key>
+VITE_POSTHOG_HOST=https://us.i.posthog.com
+```
+
+`VITE_POSTHOG_KEY` is a browser-visible project key, not a server secret. Do not
+put a personal API key or write-scoped provider token in a `VITE_` variable.
+
+Leave `VITE_POSTHOG_KEY` unset locally or in environments where analytics should
+no-op. Session replay should stay disabled until the privacy policy and consent
+model are explicit.
 
 Pricing reference: https://posthog.com/pricing
 

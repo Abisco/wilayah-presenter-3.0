@@ -84,6 +84,10 @@ For Supabase's newer API key model, browser code should use the publishable key.
 Older docs may refer to this as an anon key; this project uses
 `VITE_SUPABASE_PUBLISHABLE_KEY` to avoid baking legacy naming into new code.
 
+`VITE_POSTHOG_KEY` is also browser-visible. Use only the PostHog public project
+key there. Keep personal API keys, write-scoped keys, and provider management
+tokens out of Cloudflare Pages browser variables.
+
 ## Cutover Criteria
 
 Do not point `wilayahpresenter.com` at v3 until:

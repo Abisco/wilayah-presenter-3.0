@@ -1,6 +1,6 @@
 # Phase 7.4: Analytics Foundation
 
-Status: analytics boundary merged; first product events in progress
+Status: analytics boundary, first product events, and env-gated PostHog adapter in progress
 Owner scope: personal open-source project
 Last updated: 2026-06-26
 
@@ -150,9 +150,15 @@ Current slice:
 - Workspace request submission, workspace request review, invitation creation,
   Program creation, background asset submission/review, output opening, and
   presentation mode changes emit reviewed payloads.
-- The browser analytics provider still defaults to no-op. PostHog delivery is
-  intentionally left to U3 so event wiring remains reviewable before provider
-  configuration.
+- The browser analytics provider defaults to no-op when `VITE_POSTHOG_KEY` is
+  absent.
+- The PostHog adapter initializes only from `VITE_POSTHOG_KEY` and
+  `VITE_POSTHOG_HOST`.
+- The PostHog browser SDK is lazy-loaded so unconfigured or idle sessions do not
+  include the provider in the initial app path.
+- The initial PostHog configuration disables autocapture, automatic
+  pageview/pageleave capture, session recording, surveys, performance capture,
+  exception capture, and feature-flag fetching.
 
 ### U5. Analytics Closeout
 
