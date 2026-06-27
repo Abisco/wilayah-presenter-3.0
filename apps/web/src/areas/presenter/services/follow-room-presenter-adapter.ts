@@ -32,6 +32,13 @@ export interface CreateFollowRoomPublishInputInput {
   updatedByUserId: string
 }
 
+export interface CreateFollowRoomPublishKeyInput {
+  audienceNavigationMode: FollowRoomAudienceNavigationMode
+  content: ContentItem
+  presenterState: PresenterSessionState
+  previewStrip: PresenterPreviewStrip
+}
+
 export function generateFollowRoomJoinCode(
   input: GenerateFollowRoomJoinCodeInput = {},
 ): string {
@@ -81,6 +88,38 @@ export function createFollowRoomPublishInput({
           : [],
     }),
   }
+}
+
+export function createFollowRoomPublishKey({
+  audienceNavigationMode,
+  content,
+  presenterState,
+  previewStrip,
+}: CreateFollowRoomPublishKeyInput): string {
+  return JSON.stringify({
+    audienceNavigationMode,
+    contentId: content.id,
+    contentUpdatedAt: content.updatedAt,
+    mode: presenterState.mode,
+    selectedContentId: presenterState.selectedContentId,
+    activeIndex: presenterState.activeIndex,
+    activeQueueEntryId:
+      presenterState.mode === 'playlist'
+        ? presenterState.queue[presenterState.activeIndex]?.id
+        : null,
+    stripItems:
+      audienceNavigationMode === 'browse_allowed'
+        ? previewStrip.items.map((item) => ({
+            id: item.id,
+            contentId: item.contentId,
+            contentUpdatedAt: item.content?.updatedAt ?? null,
+            current: item.current,
+            sourceLabel: item.sourceLabel,
+            summary: item.summary,
+            title: item.title,
+          }))
+        : [],
+  })
 }
 
 function getRandomIndexes({

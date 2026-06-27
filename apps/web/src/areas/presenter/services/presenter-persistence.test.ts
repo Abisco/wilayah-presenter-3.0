@@ -145,6 +145,43 @@ describe('presenter session persistence', () => {
     expect(state.display.backgroundAssetId).toBe('background:uploaded:ashura-dome')
   })
 
+  it('saves and restores the output follow room invite card', () => {
+    const storage = createMemoryStorage()
+    const state = createPresenterSessionState({
+      followRoomInvite: {
+        displayMode: 'full_slide',
+        expiresAt: '2026-06-27T22:00:00.000Z',
+        joinCode: 'AB7KM9',
+        joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
+      },
+    })
+
+    savePresenterSessionState(storage, state)
+
+    expect(restorePresenterSessionState(storage).followRoomInvite).toEqual({
+      displayMode: 'full_slide',
+      expiresAt: '2026-06-27T22:00:00.000Z',
+      joinCode: 'AB7KM9',
+      joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
+    })
+  })
+
+  it('defaults restored follow room invite cards to overlay mode', () => {
+    const state = parsePresenterSessionState({
+      version: 4,
+      state: {
+        display: {},
+        followRoomInvite: {
+          expiresAt: '2026-06-27T22:00:00.000Z',
+          joinCode: 'AB7KM9',
+          joinUrl: 'https://wilayahpresenter.com/follow?code=AB7KM9',
+        },
+      },
+    })
+
+    expect(state.followRoomInvite?.displayMode).toBe('overlay')
+  })
+
   it('saves and restores the active timer content snapshot', () => {
     const storage = createMemoryStorage()
     const activeContentSnapshot = createActiveTimerAnnouncement()

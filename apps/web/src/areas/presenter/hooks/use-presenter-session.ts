@@ -23,11 +23,13 @@ import {
   restorePresenterSessionState,
   savePresenterSessionState,
   selectQueueIndex,
+  setPresenterFollowRoomInvite,
   setPresenterMode,
   updatePresenterDisplaySettings,
 } from '../services'
 import type {
   PresenterDisplaySettings,
+  PresenterFollowRoomInvite,
   PresenterHotkeyAction,
   PresenterMode,
   PresenterSessionState,
@@ -46,6 +48,7 @@ export interface UsePresenterSessionResult {
   nextContent: ContentItem | null
   setOutputLook: (look: OutputLookKind) => void
   setDisplay: (display: Partial<PresenterDisplaySettings>) => void
+  setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
   setMode: (mode: PresenterMode) => void
   presentContentNow: (content: ContentItem) => void
   addContentToQueue: (
@@ -309,6 +312,10 @@ export function usePresenterSession(
     setState((current) => updatePresenterDisplaySettings(current, display))
   }, [])
 
+  const setFollowRoomInvite = useCallback((invite: PresenterFollowRoomInvite | null) => {
+    setState((current) => setPresenterFollowRoomInvite(current, invite))
+  }, [])
+
   const setMode = useCallback(
     (mode: PresenterMode) => {
       setState((current) =>
@@ -433,6 +440,7 @@ export function usePresenterSession(
     nextContent,
     setOutputLook,
     setDisplay,
+    setFollowRoomInvite,
     setMode,
     presentContentNow,
     addContentToQueue,
@@ -501,6 +509,7 @@ function omitActiveContentSnapshot(state: PresenterSessionState): PresenterSessi
     queue: state.queue,
     activeIndex: state.activeIndex,
     display: state.display,
+    followRoomInvite: state.followRoomInvite,
     selectedContentId: state.selectedContentId,
     browseContentId: state.browseContentId,
   }

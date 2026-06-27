@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -86,7 +94,7 @@ import {
   createLocalFeedbackProvider,
   createNotifyingFeedbackProvider,
 } from '../feedback'
-import { OutputPreviewFrame, TextFitControls } from './components'
+import { FollowRoomInviteOverlay, OutputPreviewFrame, TextFitControls } from './components'
 import {
   useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
@@ -100,6 +108,7 @@ import {
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type {
+  PresenterFollowRoomInviteDisplayMode,
   PresenterPreviewStripItem,
   PresenterSearchFilter,
   PresenterSearchResult,
@@ -107,6 +116,7 @@ import type {
 import {
   buildPresenterPreviewStrip,
   createBrowserFollowRoomServices,
+  createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
@@ -120,6 +130,7 @@ import {
 import type { PresenterBackgroundAssetOption } from './services'
 
 type OperatorTheme = 'light' | 'dark'
+type AccountPrompt = 'default' | 'follow-room'
 type ToolSectionId = 'playlist' | 'display' | 'recitations' | 'announcements'
 type FollowRoomOperatorState =
   | {
@@ -210,6 +221,7 @@ const searchResultInteraction: {
 }
 const previewStripPageSize = 12
 const searchInputDebounceMs = 220
+const followRoomAutoPublishDebounceMs = 350
 const initialPreviewStripWindow = {
   afterCount: 10,
   beforeCount: 8,
@@ -273,6 +285,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
   const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('playlist')
   const [accountOpen, setAccountOpen] = useState(false)
+  const [accountPrompt, setAccountPrompt] = useState<AccountPrompt>('default')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [followRoomOpen, setFollowRoomOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -280,6 +293,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     status: 'idle',
     audienceNavigationMode: 'live_only',
   })
+  const lastFollowRoomPublishKeyRef = useRef('')
   const [chorusReturnContentId, setChorusReturnContentId] = useState<string | null>(null)
   const [previewStripWindow, setPreviewStripWindow] = useState(initialPreviewStripWindow)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
@@ -372,6 +386,36 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       }),
     [contentLibrary, presenter.state, previewStripWindow],
   )
+  const followRoomPublishKey = useMemo(
+    () =>
+      presenter.activeContent
+        ? createFollowRoomPublishKey({
+            audienceNavigationMode: followRoomState.audienceNavigationMode,
+            content: presenter.activeContent,
+            presenterState: presenter.state,
+            previewStrip,
+          })
+        : '',
+    [
+      followRoomState.audienceNavigationMode,
+      presenter.activeContent,
+      presenter.state,
+      previewStrip,
+    ],
+  )
+  const activeFollowRoomJoinUrl = isFollowRoomActiveState(followRoomState)
+    ? getFollowRoomJoinUrl(followRoomState.joinCode)
+    : ''
+  const followRoomInviteDisplayMode =
+    isFollowRoomActiveState(followRoomState) &&
+    presenter.state.followRoomInvite?.joinCode === followRoomState.joinCode
+      ? presenter.state.followRoomInvite.displayMode
+      : null
+  const followRoomInviteOverlayPlacement =
+    followRoomInviteDisplayMode === 'full_slide' ? 'frame' : 'panel'
+  const setPresenterFollowRoomInvite = presenter.setFollowRoomInvite
+  const signedInUserId =
+    cloudAuth.state.status === 'signed-in' ? cloudAuth.state.session.user.id : ''
 
   usePresenterHotkeys(presenter, {
     onSearchShortcut: (initialValue) => {
@@ -617,6 +661,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }
 
+  function requestFollowRoomSignIn(): void {
+    setFollowRoomOpen(false)
+    setHelpOpen(false)
+    setAccountPrompt('follow-room')
+    setAccountOpen(true)
+  }
+
   async function startFollowRoom(): Promise<void> {
     if (!followRoomServices.ok) {
       setFollowRoomState((current) => ({
@@ -628,7 +679,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }
 
     if (cloudAuth.state.status !== 'signed-in') {
-      setAccountOpen(true)
+      requestFollowRoomSignIn()
       setFollowRoomState((current) => ({
         ...current,
         status: 'idle',
@@ -654,6 +705,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     ).toISOString()
     const joinCode = generateFollowRoomJoinCode()
 
+    setPresenterFollowRoomInvite(null)
     setFollowRoomState({
       status: 'starting',
       audienceNavigationMode,
@@ -664,7 +716,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       const startResult = await followRoomServices.repository.startRoom({
         audienceNavigationMode,
         createdAt: createdAtIso,
-        createdByUserId: cloudAuth.state.session.user.id,
+        createdByUserId: signedInUserId,
         expiresAt,
         joinCode,
       })
@@ -677,9 +729,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           revision: 1,
           roomId: startResult.room.id,
           updatedAt: new Date().toISOString(),
-          updatedByUserId: cloudAuth.state.session.user.id,
+          updatedByUserId: signedInUserId,
         }),
       )
+      lastFollowRoomPublishKeyRef.current = followRoomPublishKey
 
       try {
         await followRoomServices.realtimeRepository.publishSnapshot(published)
@@ -716,67 +769,170 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }
   }
 
-  async function publishCurrentFollowRoom(): Promise<void> {
+  const publishCurrentFollowRoom = useCallback(
+    async (
+      options: {
+        publishKey?: string
+        trigger?: 'auto' | 'manual'
+      } = {},
+    ): Promise<void> => {
+      const trigger = options.trigger ?? 'manual'
+
+      if (
+        !followRoomServices.ok ||
+        cloudAuth.state.status !== 'signed-in' ||
+        !presenter.activeContent ||
+        !isFollowRoomActiveState(followRoomState)
+      ) {
+        return
+      }
+
+      const activeRoom = followRoomState
+
+      setFollowRoomState({
+        ...activeRoom,
+        status: 'publishing',
+        error: '',
+        message: trigger === 'auto' ? 'Updating followers.' : 'Syncing current item.',
+      })
+
+      try {
+        const published = await followRoomServices.repository.publishSnapshot(
+          createFollowRoomPublishInput({
+            audienceNavigationMode: activeRoom.audienceNavigationMode,
+            content: presenter.activeContent,
+            presenterState: presenter.state,
+            previewStrip,
+            revision: activeRoom.revision + 1,
+            roomId: activeRoom.roomId,
+            updatedAt: new Date().toISOString(),
+            updatedByUserId: signedInUserId,
+          }),
+        )
+        lastFollowRoomPublishKeyRef.current =
+          options.publishKey ?? followRoomPublishKey
+
+        try {
+          await followRoomServices.realtimeRepository.publishSnapshot(published)
+        } catch (realtimeError) {
+          setFollowRoomState({
+            ...activeRoom,
+            status: 'active',
+            error: `Current item saved, but live broadcast failed: ${getFollowRoomErrorMessage(realtimeError)}`,
+            lastPublishedAt: published.snapshot.generatedAt,
+            revision: published.snapshot.revision,
+          })
+          return
+        }
+
+        setFollowRoomState({
+          ...activeRoom,
+          status: 'active',
+          lastPublishedAt: published.snapshot.generatedAt,
+          message:
+            trigger === 'auto' ? 'Followers updated.' : 'Current item synced.',
+          revision: published.snapshot.revision,
+        })
+      } catch (error) {
+        setFollowRoomState({
+          ...activeRoom,
+          status: 'active',
+          error: getFollowRoomErrorMessage(error),
+        })
+      }
+    },
+    [
+      cloudAuth.state.status,
+      followRoomPublishKey,
+      followRoomServices,
+      followRoomState,
+      presenter.activeContent,
+      presenter.state,
+      previewStrip,
+      signedInUserId,
+    ],
+  )
+
+  useEffect(() => {
     if (
       !followRoomServices.ok ||
       cloudAuth.state.status !== 'signed-in' ||
       !presenter.activeContent ||
-      !isFollowRoomActiveState(followRoomState)
+      !followRoomPublishKey ||
+      !isFollowRoomActiveState(followRoomState) ||
+      followRoomState.status !== 'active' ||
+      lastFollowRoomPublishKeyRef.current === followRoomPublishKey
     ) {
       return
     }
 
-    const activeRoom = followRoomState
-
-    setFollowRoomState({
-      ...activeRoom,
-      status: 'publishing',
-      error: '',
-      message: 'Syncing current item.',
-    })
-
-    try {
-      const published = await followRoomServices.repository.publishSnapshot(
-        createFollowRoomPublishInput({
-          audienceNavigationMode: activeRoom.audienceNavigationMode,
-          content: presenter.activeContent,
-          presenterState: presenter.state,
-          previewStrip,
-          revision: activeRoom.revision + 1,
-          roomId: activeRoom.roomId,
-          updatedAt: new Date().toISOString(),
-          updatedByUserId: cloudAuth.state.session.user.id,
-        }),
-      )
-
-      try {
-        await followRoomServices.realtimeRepository.publishSnapshot(published)
-      } catch (realtimeError) {
-        setFollowRoomState({
-          ...activeRoom,
-          status: 'active',
-          error: `Current item saved, but live broadcast failed: ${getFollowRoomErrorMessage(realtimeError)}`,
-          lastPublishedAt: published.snapshot.generatedAt,
-          revision: published.snapshot.revision,
-        })
-        return
-      }
-
-      setFollowRoomState({
-        ...activeRoom,
-        status: 'active',
-        lastPublishedAt: published.snapshot.generatedAt,
-        message: 'Current item synced.',
-        revision: published.snapshot.revision,
+    const timeoutId = window.setTimeout(() => {
+      void publishCurrentFollowRoom({
+        publishKey: followRoomPublishKey,
+        trigger: 'auto',
       })
-    } catch (error) {
-      setFollowRoomState({
-        ...activeRoom,
-        status: 'active',
-        error: getFollowRoomErrorMessage(error),
-      })
+    }, followRoomAutoPublishDebounceMs)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [
+    cloudAuth.state.status,
+    followRoomPublishKey,
+    followRoomServices.ok,
+    followRoomState,
+    presenter.activeContent,
+    publishCurrentFollowRoom,
+  ])
+
+  useEffect(() => {
+    if (isFollowRoomActiveState(followRoomState)) {
+      return
     }
-  }
+
+    if (presenter.state.followRoomInvite) {
+      setPresenterFollowRoomInvite(null)
+    }
+  }, [
+    followRoomState,
+    presenter.state.followRoomInvite,
+    setPresenterFollowRoomInvite,
+  ])
+
+  useEffect(() => {
+    if (!isFollowRoomActiveState(followRoomState)) {
+      return
+    }
+
+    const activeRoom = followRoomState
+    const expiresAtMs = new Date(activeRoom.expiresAt).getTime()
+
+    if (!Number.isFinite(expiresAtMs)) {
+      return
+    }
+
+    function expireLocalRoom(): void {
+      setFollowRoomState((current) =>
+        isFollowRoomActiveState(current) && current.roomId === activeRoom.roomId
+          ? {
+              status: 'idle',
+              audienceNavigationMode: current.audienceNavigationMode,
+              message: 'Follow room expired.',
+            }
+          : current,
+      )
+      setPresenterFollowRoomInvite(null)
+    }
+
+    const remainingMs = expiresAtMs - Date.now()
+
+    if (remainingMs <= 0) {
+      expireLocalRoom()
+      return
+    }
+
+    const timeoutId = window.setTimeout(expireLocalRoom, remainingMs)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [followRoomState, setPresenterFollowRoomInvite])
 
   async function endFollowRoom(): Promise<void> {
     if (!followRoomServices.ok || !isFollowRoomActiveState(followRoomState)) {
@@ -803,6 +959,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         audienceNavigationMode: activeRoom.audienceNavigationMode,
         message: 'Follow room ended.',
       })
+      setPresenterFollowRoomInvite(null)
     } catch (error) {
       setFollowRoomState({
         ...activeRoom,
@@ -835,6 +992,43 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           )
         },
       )
+  }
+
+  function setFollowRoomInviteDisplayMode(
+    displayMode: PresenterFollowRoomInviteDisplayMode | null,
+  ): void {
+    if (!isFollowRoomActiveState(followRoomState)) {
+      setPresenterFollowRoomInvite(null)
+      return
+    }
+
+    if (!displayMode) {
+      setPresenterFollowRoomInvite(null)
+      setFollowRoomState((current) =>
+        isFollowRoomActiveState(current)
+          ? { ...current, message: 'Join card hidden from output.' }
+          : current,
+      )
+      return
+    }
+
+    setPresenterFollowRoomInvite({
+      displayMode,
+      expiresAt: followRoomState.expiresAt,
+      joinCode: followRoomState.joinCode,
+      joinUrl: getFollowRoomJoinUrl(followRoomState.joinCode),
+    })
+    setFollowRoomState((current) =>
+      isFollowRoomActiveState(current)
+        ? {
+            ...current,
+            message:
+              displayMode === 'full_slide'
+                ? 'Join card is taking over the output.'
+                : 'Join card shown over the output text.',
+          }
+        : current,
+    )
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -889,6 +1083,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   aria-expanded={accountOpen}
                   aria-label="Open account"
                   onClick={() => {
+                    setAccountPrompt('default')
                     setAccountOpen(true)
                     setHelpOpen(false)
                   }}
@@ -901,6 +1096,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   <AccountPopover
                     auth={cloudAuth}
                     onClose={() => setAccountOpen(false)}
+                    signInPrompt={accountPrompt}
                   />
                 ) : null}
                 <Button
@@ -955,41 +1151,84 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           </div>
           <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-2 lg:justify-self-end">
             <div className="col-start-2 row-start-1 flex items-center gap-2 self-start justify-self-end lg:order-2">
-              <Button
-                intent="success"
-                onClick={() => presenter.openOutputWindow()}
-                title="Open the live output window"
-              >
-                <MonitorPlay aria-hidden="true" size={18} />
-                Present
-              </Button>
-              <div className="relative">
-                <Button
-                  aria-expanded={followRoomOpen}
-                  intent={
-                    isFollowRoomActiveState(followRoomState) ? 'primary' : 'secondary'
-                  }
-                  onClick={() => {
-                    setFollowRoomOpen((open) => !open)
-                    setAccountOpen(false)
-                    setHelpOpen(false)
-                  }}
-                  title="Manage audience follow room"
-                >
-                  <Radio aria-hidden="true" size={17} />
-                  {isFollowRoomActiveState(followRoomState)
-                    ? followRoomState.joinCode
-                    : 'Follow'}
-                </Button>
+              <div className="relative flex items-center gap-2">
+                <div className="inline-flex items-center rounded-compact shadow-sm">
+                  <Button
+                    className="rounded-r-none border-r-0 shadow-none"
+                    intent="success"
+                    onClick={() => presenter.openOutputWindow()}
+                    title="Open the live output window"
+                  >
+                    <MonitorPlay aria-hidden="true" size={18} />
+                    Present
+                  </Button>
+                  {isFollowRoomActiveState(followRoomState) ? (
+                    <Button
+                      aria-expanded={followRoomOpen}
+                      aria-label={`Manage follow room ${followRoomState.joinCode}`}
+                      className="-ml-px max-w-[180px] rounded-l-none border-l border-l-white/35 px-2.5 shadow-none"
+                      disabled={followRoomState.status === 'ending'}
+                      intent="success"
+                      onClick={() => {
+                        setFollowRoomOpen((open) => !open)
+                        setAccountOpen(false)
+                        setHelpOpen(false)
+                      }}
+                      title="Manage audience follow room"
+                    >
+                      <Radio aria-hidden="true" size={15} />
+                      <span>Live</span>
+                      <span className="truncate font-mono">
+                        {followRoomState.joinCode}
+                      </span>
+                      <ChevronDown aria-hidden="true" size={15} />
+                    </Button>
+                  ) : (
+                    <Button
+                      aria-expanded={followRoomOpen}
+                      aria-label="Follow room options"
+                      className="-ml-px rounded-l-none border-l border-l-white/35 shadow-none"
+                      disabled={followRoomState.status === 'starting'}
+                      intent="success"
+                      onClick={() => {
+                        setFollowRoomOpen((open) => !open)
+                        setAccountOpen(false)
+                        setHelpOpen(false)
+                      }}
+                      size="icon"
+                      title="Start a follow room"
+                    >
+                      <ChevronDown aria-hidden="true" size={18} />
+                    </Button>
+                  )}
+                </div>
+                {isFollowRoomActiveState(followRoomState) ? (
+                  <Button
+                    className="border-red/30 bg-red/10 px-2.5 text-red hover:border-red hover:bg-red/10"
+                    disabled={followRoomState.status !== 'active'}
+                    onClick={() => void endFollowRoom()}
+                    size="sm"
+                    title="Stop follow room"
+                  >
+                    <Square aria-hidden="true" size={14} />
+                    Stop
+                  </Button>
+                ) : null}
                 {followRoomOpen ? (
                   <FollowRoomPanel
+                    activeJoinUrl={activeFollowRoomJoinUrl}
                     canStart={Boolean(presenter.activeContent)}
                     configured={followRoomServices.ok}
+                    inviteDisplayMode={followRoomInviteDisplayMode}
                     onAudienceNavigationModeChange={setFollowRoomAudienceNavigationMode}
                     onClose={() => setFollowRoomOpen(false)}
                     onCopyLink={copyFollowRoomLink}
                     onEnd={() => void endFollowRoom()}
-                    onPublish={() => void publishCurrentFollowRoom()}
+                    onInviteDisplayModeChange={setFollowRoomInviteDisplayMode}
+                    onPublish={() =>
+                      void publishCurrentFollowRoom({ trigger: 'manual' })
+                    }
+                    onRequestSignIn={requestFollowRoomSignIn}
                     onStart={() => void startFollowRoom()}
                     signedIn={cloudAuth.state.status === 'signed-in'}
                     state={followRoomState}
@@ -1241,6 +1480,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   display={presenter.state.display}
                   busyBackground
                   backgroundAsset={selectedBackgroundAsset}
+                  overlay={
+                    followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
+                      <FollowRoomInviteOverlay
+                        invite={presenter.state.followRoomInvite}
+                      />
+                    ) : null
+                  }
+                  overlayPlacement={followRoomInviteOverlayPlacement}
                   template={activeTemplate ?? undefined}
                 />
               ) : (
@@ -1324,24 +1571,34 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 }
 
 function FollowRoomPanel({
+  activeJoinUrl,
   canStart,
   configured,
+  inviteDisplayMode,
   onAudienceNavigationModeChange,
   onClose,
   onCopyLink,
   onEnd,
+  onInviteDisplayModeChange,
   onPublish,
+  onRequestSignIn,
   onStart,
   signedIn,
   state,
 }: {
+  activeJoinUrl: string
   canStart: boolean
   configured: boolean
+  inviteDisplayMode: PresenterFollowRoomInviteDisplayMode | null
   onAudienceNavigationModeChange: (mode: FollowRoomAudienceNavigationMode) => void
   onClose: () => void
   onCopyLink: () => void
   onEnd: () => void
+  onInviteDisplayModeChange: (
+    displayMode: PresenterFollowRoomInviteDisplayMode | null,
+  ) => void
   onPublish: () => void
+  onRequestSignIn: () => void
   onStart: () => void
   signedIn: boolean
   state: FollowRoomOperatorState
@@ -1369,16 +1626,14 @@ function FollowRoomPanel({
   return (
     <section
       aria-labelledby={titleId}
-      className="fixed left-4 right-4 top-24 z-40 rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[min(390px,calc(100vw-32px))]"
+      className="fixed left-4 right-4 top-24 z-40 rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[min(360px,calc(100vw-32px))]"
       ref={panelRef}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
-            Follow
-          </p>
+          <p className="text-xs font-bold text-muted">Follow</p>
           <h2 className="text-sm font-bold" id={titleId}>
-            {active ? 'Audience room' : 'Start room'}
+            {active ? 'Live audience room' : 'Start follow room'}
           </h2>
         </div>
         <Button
@@ -1392,43 +1647,64 @@ function FollowRoomPanel({
       </div>
 
       <div className="mt-3 grid gap-3">
-        <div className="grid grid-cols-2 gap-2 rounded-compact border border-line bg-soft p-1">
-          <Button
-            disabled={active || busy}
-            intent={
-              state.audienceNavigationMode === 'live_only' ? 'primary' : 'secondary'
-            }
-            onClick={() => onAudienceNavigationModeChange('live_only')}
-            size="sm"
-            title="Followers stay on the live item"
-          >
-            Live only
-          </Button>
-          <Button
-            disabled={active || busy}
-            intent={
-              state.audienceNavigationMode === 'browse_allowed' ? 'primary' : 'secondary'
-            }
-            onClick={() => onAudienceNavigationModeChange('browse_allowed')}
-            size="sm"
-            title="Followers can browse the visible strip"
-          >
-            Browse
-          </Button>
-        </div>
-
         {active ? (
           <div className="grid gap-3">
-            <div className="rounded-compact border border-line bg-soft p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
-                Code
-              </p>
-              <p className="mt-1 font-mono text-2xl font-bold tracking-[0.16em]">
-                {state.joinCode}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-muted">
-                Expires {formatFollowRoomTime(state.expiresAt)}
-              </p>
+            <div className="rounded-compact border border-green/30 bg-green/10 p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-green">Live now</p>
+                  <p className="mt-1 font-mono text-2xl font-bold">
+                    {state.joinCode}
+                  </p>
+                </div>
+                <p className="shrink-0 text-right text-xs font-semibold text-muted">
+                  Expires
+                  <span className="block text-ink">
+                    {formatFollowRoomTime(state.expiresAt)}
+                  </span>
+                </p>
+              </div>
+              {activeJoinUrl ? (
+                <p className="mt-2 break-all text-xs font-semibold text-muted">
+                  {formatFollowRoomJoinUrl(activeJoinUrl)}
+                </p>
+              ) : null}
+            </div>
+            <div className="rounded-compact border border-line bg-soft p-2">
+              <p className="mb-2 text-xs font-bold text-muted">Output invite</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  disabled={busy}
+                  intent={inviteDisplayMode === 'overlay' ? 'primary' : 'secondary'}
+                  onClick={() => onInviteDisplayModeChange('overlay')}
+                  size="sm"
+                  title="Show the QR join card over the current output text"
+                >
+                  <Eye aria-hidden="true" size={15} />
+                  Overlay
+                </Button>
+                <Button
+                  disabled={busy}
+                  intent={
+                    inviteDisplayMode === 'full_slide' ? 'primary' : 'secondary'
+                  }
+                  onClick={() => onInviteDisplayModeChange('full_slide')}
+                  size="sm"
+                  title="Show the QR join card as the whole output slide"
+                >
+                  <MonitorPlay aria-hidden="true" size={15} />
+                  Full
+                </Button>
+                <Button
+                  disabled={busy || !inviteDisplayMode}
+                  onClick={() => onInviteDisplayModeChange(null)}
+                  size="sm"
+                  title="Hide the QR join card from the output"
+                >
+                  <X aria-hidden="true" size={15} />
+                  Hide
+                </Button>
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -1447,7 +1723,7 @@ function FollowRoomPanel({
                 title="Sync the current preview to followers"
               >
                 <RefreshCw aria-hidden="true" size={15} />
-                Sync
+                Sync now
               </Button>
               <Button
                 className="border-red/40 text-red hover:border-red hover:bg-red/10"
@@ -1455,23 +1731,69 @@ function FollowRoomPanel({
                 intent="secondary"
                 onClick={onEnd}
                 size="sm"
-                title="End follow room"
+                title="Stop follow room"
               >
                 <Square aria-hidden="true" size={15} />
-                End
+                Stop
               </Button>
             </div>
           </div>
         ) : (
-          <Button
-            disabled={!configured || !signedIn || !canStart || busy}
-            intent="primary"
-            onClick={onStart}
-            title="Start audience follow room"
-          >
-            <Radio aria-hidden="true" size={16} />
-            {state.status === 'starting' ? 'Starting' : 'Start room'}
-          </Button>
+          <div className="grid gap-3">
+            <div className="grid grid-cols-2 gap-2 rounded-compact border border-line bg-soft p-1">
+              <Button
+                disabled={busy}
+                intent={
+                  state.audienceNavigationMode === 'live_only'
+                    ? 'primary'
+                    : 'secondary'
+                }
+                onClick={() => onAudienceNavigationModeChange('live_only')}
+                size="sm"
+                title="Followers stay on the live item"
+              >
+                Live only
+              </Button>
+              <Button
+                disabled={busy}
+                intent={
+                  state.audienceNavigationMode === 'browse_allowed'
+                    ? 'primary'
+                    : 'secondary'
+                }
+                onClick={() => onAudienceNavigationModeChange('browse_allowed')}
+                size="sm"
+                title="Followers can browse the visible strip"
+              >
+                Browse
+              </Button>
+            </div>
+            <Button
+              disabled={!configured || !canStart || busy}
+              intent="primary"
+              onClick={signedIn ? onStart : onRequestSignIn}
+              title={
+                signedIn
+                  ? 'Start audience follow room'
+                  : 'Sign in to start audience follow room'
+              }
+            >
+              {signedIn ? (
+                <Radio aria-hidden="true" size={16} />
+              ) : (
+                <UserCircle aria-hidden="true" size={16} />
+              )}
+              {state.status === 'starting'
+                ? 'Starting'
+                : signedIn
+                  ? 'Start room'
+                  : 'Sign in to start'}
+            </Button>
+            <p className="text-xs font-semibold text-muted">
+              Starts a temporary room for the current presenter view. Movement in
+              Browse or Playlist will sync automatically.
+            </p>
+          </div>
         )}
 
         {!configured ? (
@@ -1521,6 +1843,15 @@ function getFollowRoomJoinUrl(joinCode: string): string {
   url.searchParams.set('code', joinCode)
 
   return url.toString()
+}
+
+function formatFollowRoomJoinUrl(joinUrl: string): string {
+  try {
+    const url = new URL(joinUrl)
+    return `${url.host}${url.pathname}${url.search}`
+  } catch {
+    return joinUrl
+  }
 }
 
 function formatFollowRoomTime(value: string): string {

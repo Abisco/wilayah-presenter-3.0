@@ -19,6 +19,7 @@ export {
   presentTemporaryContent,
   removeQueueEntry,
   selectQueueIndex,
+  setPresenterFollowRoomInvite,
   setPresenterMode,
   updatePresenterDisplaySettings,
 } from './presenter-state'
@@ -91,9 +92,11 @@ export {
   getRemainingCountdownSeconds,
 } from './manual-timer-live-content'
 export {
+  createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
 } from './follow-room-presenter-adapter'
+export { createFollowRoomQrCodeSvgDataUrl } from './follow-room-qr-code'
 export {
   createBrowserCloudCorpusLibrary,
   createBrowserCloudCorpusRepository,
@@ -128,11 +131,15 @@ export type {
   PresenterSearchResult,
 } from './presenter-search'
 export type {
+  CreateFollowRoomPublishKeyInput,
   CreateFollowRoomPublishInputInput,
   GenerateFollowRoomJoinCodeInput,
 } from './follow-room-presenter-adapter'
+export type { CreateFollowRoomQrCodeSvgDataUrlInput } from './follow-room-qr-code'
 export type {
   PresenterDisplaySettings,
+  PresenterFollowRoomInvite,
+  PresenterFollowRoomInviteDisplayMode,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,
