@@ -28,6 +28,8 @@ export interface PresenterDisplaySettings {
   languageLayerGap: LanguageLayerGap
   textFitMode: TextFitMode
   autoResize: boolean
+  autoResizeArabic: boolean
+  autoResizeTranslation: boolean
   textFillPercent: number
   sourceTextSharePercent: number
   minimumAutoResizeFontSize: number
@@ -89,6 +91,8 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   languageLayerGap: 'normal',
   textFitMode: 'target-region-autofit',
   autoResize: true,
+  autoResizeArabic: true,
+  autoResizeTranslation: true,
   textFillPercent: 80,
   sourceTextSharePercent: 40,
   minimumAutoResizeFontSize: 12,
@@ -142,10 +146,10 @@ export function createPresenterSessionState(
     mode: input.mode ?? emptyPresenterSessionState.mode,
     queue,
     activeIndex,
-    display: {
+    display: ensureVisiblePresenterLanguages({
       ...defaultPresenterDisplaySettings,
       ...input.display,
-    },
+    }),
     followRoomInvite: input.followRoomInvite ?? null,
     selectedContentId,
     browseContentId,
@@ -349,10 +353,24 @@ export function updatePresenterDisplaySettings(
 ): PresenterSessionState {
   return {
     ...state,
-    display: {
+    display: ensureVisiblePresenterLanguages({
       ...state.display,
       ...display,
-    },
+    }),
+  }
+}
+
+export function ensureVisiblePresenterLanguages(
+  display: PresenterDisplaySettings,
+): PresenterDisplaySettings {
+  if (display.showArabic || display.showTranslation) {
+    return display
+  }
+
+  return {
+    ...display,
+    showArabic: defaultPresenterDisplaySettings.showArabic,
+    showTranslation: defaultPresenterDisplaySettings.showTranslation,
   }
 }
 

@@ -1,0 +1,432 @@
+import { spawn } from 'node:child_process'
+import fsp from 'node:fs/promises'
+import net from 'node:net'
+import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+import { chromium } from '@playwright/test'
+
+const repoRoot = path.resolve(new URL('../../..', import.meta.url).pathname)
+const preferredPort = Number(process.env.WILAYAH_DISPLAY_STABILITY_PORT ?? 5190)
+const outputDir =
+  process.env.WILAYAH_DISPLAY_STABILITY_OUTPUT_DIR ??
+  path.join('/tmp', 'wilayah-presenter-display-stability')
+const screenshots = {
+  desktop: path.join(outputDir, 'desktop-display-stability.png'),
+  mobile: path.join(outputDir, 'mobile-display-stability.png'),
+}
+const steps = []
+
+let baseUrl = ''
+let devServer
+
+async function main() {
+  await fsp.rm(outputDir, { force: true, recursive: true })
+  await fsp.mkdir(outputDir, { recursive: true })
+
+  const port = await findFreePort(preferredPort)
+  baseUrl = `http://127.0.0.1:${port}`
+  devServer = startDevServer(port)
+  await waitForHttp(baseUrl, 'Presenter dev server')
+
+  const browser = await chromium.launch()
+
+  try {
+    await runDesktopStabilityPass(browser)
+    await runMobileLayoutPass(browser)
+  } finally {
+    await browser.close()
+    stopDevServer()
+  }
+
+  await writeReport()
+  console.log(`Presenter display stability smoke passed (${steps.length} checks).`)
+  console.log(`Report: ${path.join(outputDir, 'report.json')}`)
+  Object.values(screenshots).forEach((screenshot) =>
+    console.log(`Screenshot: ${screenshot}`),
+  )
+}
+
+async function runDesktopStabilityPass(browser) {
+  const context = await browser.newContext({
+    viewport: { height: 900, width: 1440 },
+  })
+  const page = await context.newPage()
+
+  try {
+    await preparePage(page)
+    await runStep('desktop has exact preview and readable slide text', async () => {
+      await expectNoRoleButton(page, 'Readable')
+      await expectNoRoleButton(page, 'Exact')
+      await expectText(page, 'Slide text')
+      await expectText(page, 'Output languages')
+      await expectText(page, 'Both')
+      await expectText(page, 'Arabic')
+      await expectText(page, 'English')
+      await primePreviewMarker(page)
+      await assertPreviewStable(page, 'initial desktop preview')
+    })
+
+    await runStep('language output modes do not remount preview', async () => {
+      await page.getByRole('button', { name: 'Show English only on output' }).click()
+      await assertPreviewStable(page, 'English-only output')
+      await expectNoLabel(page, 'Arabic auto text fit')
+      await expectNoLabel(page, 'Arabic and translation balance')
+      await page.getByRole('button', { name: 'Show Arabic only on output' }).click()
+      await assertPreviewStable(page, 'Arabic-only output')
+      await expectNoLabel(page, 'English/readable auto text fit')
+      await expectNoLabel(page, 'Arabic and translation balance')
+      await page
+        .getByRole('button', { name: 'Show Arabic and English on output' })
+        .click()
+      await assertPreviewStable(page, 'dual-language output restored')
+      await page.getByLabel('Arabic auto text fit').waitFor({ state: 'visible' })
+      await page
+        .getByLabel('English/readable auto text fit')
+        .waitFor({ state: 'visible' })
+      await page.getByLabel('Arabic and translation balance').waitFor({
+        state: 'visible',
+      })
+    })
+
+    await runStep('text-fit controls do not remount preview', async () => {
+      await setRangeValue(page, 'Text amount', 96)
+      await assertPreviewStable(page, 'text amount changed')
+      await setRangeValue(page, 'Arabic and translation balance', 65)
+      await assertPreviewStable(page, 'balance changed')
+      await page.getByLabel('Arabic auto text fit').setChecked(false)
+      await assertPreviewStable(page, 'Arabic manual fit')
+      await page.getByLabel('Arabic auto text fit').setChecked(true)
+      await assertPreviewStable(page, 'Arabic auto fit restored')
+      await page.getByLabel('English/readable auto text fit').setChecked(false)
+      await assertPreviewStable(page, 'English/readable manual fit')
+      await page.getByLabel('English/readable auto text fit').setChecked(true)
+      await assertPreviewStable(page, 'English/readable auto fit restored')
+    })
+
+    await runStep('huge verse preview stays exact and bounded', async () => {
+      await presentSearchResult(page, '2:282', 'quran:2:282')
+      await expectText(page, 'Al-Baqarah 2:282')
+      await primePreviewMarker(page)
+      await assertPreviewStable(page, 'huge verse preview')
+      await assertOperatorSurfaceBounded(page, 'huge verse operator surface')
+    })
+
+    await page.screenshot({ fullPage: true, path: screenshots.desktop })
+  } finally {
+    await context.close()
+  }
+}
+
+async function runMobileLayoutPass(browser) {
+  const context = await browser.newContext({
+    isMobile: true,
+    viewport: { height: 844, width: 390 },
+  })
+  const page = await context.newPage()
+
+  try {
+    await preparePage(page)
+    await runStep(
+      'mobile hides preview mode toggle and keeps slide text reachable',
+      async () => {
+        await expectNoRoleButton(page, 'Readable')
+        await expectNoRoleButton(page, 'Exact')
+        await expectText(page, 'Slide text')
+        await primePreviewMarker(page)
+        await assertPreviewStable(page, 'mobile preview')
+        const geometry = await readGeometry(page)
+
+        if (geometry.document.scrollWidth > geometry.viewport.width + 2) {
+          throw new Error('Mobile operator surface has horizontal overflow.')
+        }
+
+        if (!geometry.slideText || geometry.slideText.height <= 0) {
+          throw new Error('Slide text summary was not visible on mobile.')
+        }
+      },
+    )
+
+    await page.screenshot({ fullPage: true, path: screenshots.mobile })
+  } finally {
+    await context.close()
+  }
+}
+
+async function preparePage(page) {
+  await page.goto(baseUrl)
+  await page.evaluate(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+  await page.goto(baseUrl)
+  await expectText(page, 'Al-Fatihah 1:1')
+  await page.locator('[data-output-preview-canvas="scaled"]').waitFor({
+    state: 'visible',
+  })
+}
+
+async function presentSearchResult(page, term, resultId) {
+  await page.getByLabel('Reference, title, or text').fill(term)
+  const result = page.locator(`[data-search-result-id="${resultId}"]`)
+  await result.waitFor({ state: 'visible', timeout: 10_000 })
+  await result.locator('[data-search-result-action="present"]').click()
+}
+
+async function primePreviewMarker(page) {
+  await page.evaluate(() => {
+    const frame = document.querySelector(
+      '[data-output-preview-canvas="scaled"] [aria-label^="Live output:"]',
+    )
+
+    if (!(frame instanceof HTMLElement)) {
+      throw new Error('Preview output frame was not found.')
+    }
+
+    frame.dataset.stabilityMarker = 'preview-frame-stability-marker'
+  })
+}
+
+async function assertPreviewStable(page, label) {
+  await page.waitForFunction(() => {
+    const frame = document.querySelector(
+      '[data-output-preview-canvas="scaled"] [aria-label^="Live output:"]',
+    )
+
+    return Boolean(frame?.textContent?.trim())
+  })
+  const geometry = await readGeometry(page)
+
+  if (!geometry.preview || !geometry.previewFrame || !geometry.previewCanvas) {
+    throw new Error(`${label}: preview structure was missing.`)
+  }
+
+  if (geometry.previewFrame.marker !== 'preview-frame-stability-marker') {
+    throw new Error(`${label}: preview output frame remounted.`)
+  }
+
+  if (!geometry.previewFrame.text) {
+    throw new Error(`${label}: preview output frame was blank.`)
+  }
+
+  if (geometry.preview.mode !== 'exact') {
+    throw new Error(`${label}: preview mode changed to ${geometry.preview.mode}.`)
+  }
+
+  const widthRatio = geometry.previewCanvas.width / Math.max(geometry.preview.width, 1)
+  const heightRatio = geometry.previewCanvas.height / Math.max(geometry.preview.height, 1)
+
+  if (widthRatio > 1.08 || heightRatio > 1.08) {
+    throw new Error(
+      `${label}: preview canvas is not exact (${geometry.previewCanvas.width}x${geometry.previewCanvas.height} inside ${geometry.preview.width}x${geometry.preview.height}).`,
+    )
+  }
+}
+
+async function assertOperatorSurfaceBounded(page, label) {
+  const geometry = await readGeometry(page)
+
+  if (geometry.document.scrollWidth > geometry.viewport.width + 2) {
+    throw new Error(`${label}: operator surface has horizontal overflow.`)
+  }
+
+  if (!geometry.slideText || geometry.slideText.height > 180) {
+    throw new Error(`${label}: slide text summary was not visibly bounded.`)
+  }
+}
+
+async function readGeometry(page) {
+  return page.evaluate(() => {
+    const rectOf = (element) => {
+      if (!element) {
+        return null
+      }
+
+      const rect = element.getBoundingClientRect()
+
+      return {
+        bottom: Math.round(rect.bottom),
+        height: Math.round(rect.height),
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        top: Math.round(rect.top),
+        width: Math.round(rect.width),
+      }
+    }
+    const preview = document.querySelector('[data-output-preview-canvas="scaled"]')
+    const previewCanvas = preview?.firstElementChild
+    const previewFrame = preview?.querySelector('[aria-label^="Live output:"]')
+    const slideText = document.querySelector('[data-slide-text-summary="true"]')
+
+    return {
+      document: {
+        scrollWidth: document.documentElement.scrollWidth,
+      },
+      preview: preview
+        ? {
+            ...rectOf(preview),
+            mode: preview.getAttribute('data-output-preview-mode'),
+          }
+        : null,
+      previewCanvas: rectOf(previewCanvas),
+      previewFrame: previewFrame
+        ? {
+            ...rectOf(previewFrame),
+            marker: previewFrame.dataset.stabilityMarker ?? null,
+            text: previewFrame.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+          }
+        : null,
+      slideText: rectOf(slideText),
+      viewport: {
+        height: window.innerHeight,
+        width: window.innerWidth,
+      },
+    }
+  })
+}
+
+async function setRangeValue(page, label, value) {
+  await page.getByLabel(label).evaluate((input, nextValue) => {
+    input.value = String(nextValue)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  }, value)
+}
+
+async function expectText(page, text) {
+  await page.waitForFunction(
+    (expected) => document.body.innerText.toLowerCase().includes(expected),
+    text.toLowerCase(),
+  )
+}
+
+async function expectNoRoleButton(page, name) {
+  const count = await page.getByRole('button', { name }).count()
+
+  if (count > 0) {
+    throw new Error(`Expected no visible button named ${name}.`)
+  }
+}
+
+async function expectNoLabel(page, label) {
+  const count = await page.getByLabel(label).count()
+
+  if (count > 0) {
+    throw new Error(`Expected no visible control labeled ${label}.`)
+  }
+}
+
+async function runStep(name, action) {
+  const startedAt = Date.now()
+
+  try {
+    await action()
+    steps.push({ durationMs: Date.now() - startedAt, name, status: 'passed' })
+    console.log(`PASS ${name}`)
+  } catch (error) {
+    steps.push({
+      durationMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : String(error),
+      name,
+      status: 'failed',
+    })
+    await writeReport()
+    throw error
+  }
+}
+
+function startDevServer(port) {
+  const server = spawn(
+    'pnpm',
+    ['exec', 'vite', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+    {
+      cwd: path.join(repoRoot, 'apps/web'),
+      env: { ...process.env, FORCE_COLOR: '0' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
+
+  server.stdout.on('data', (chunk) => {
+    if (process.env.WILAYAH_MOCK_RUN_VERBOSE) {
+      process.stdout.write(chunk)
+    }
+  })
+  server.stderr.on('data', (chunk) => {
+    if (process.env.WILAYAH_MOCK_RUN_VERBOSE) {
+      process.stderr.write(chunk)
+    }
+  })
+
+  return server
+}
+
+function stopDevServer() {
+  if (devServer && !devServer.killed) {
+    devServer.kill('SIGTERM')
+  }
+}
+
+async function waitForHttp(url, label) {
+  const startedAt = Date.now()
+
+  while (Date.now() - startedAt < 20_000) {
+    try {
+      const response = await fetch(url)
+
+      if (response.ok) {
+        return
+      }
+    } catch {
+      // Retry while Vite is still starting.
+    }
+
+    await delay(250)
+  }
+
+  throw new Error(`${label} did not become ready at ${url}`)
+}
+
+async function findFreePort(preferredPort) {
+  for (let port = preferredPort; port < preferredPort + 20; port += 1) {
+    if (await isPortAvailable(port)) {
+      return port
+    }
+  }
+
+  throw new Error(`No free port found starting at ${preferredPort}.`)
+}
+
+function isPortAvailable(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer()
+
+    server.once('error', () => resolve(false))
+    server.once('listening', () => {
+      server.close(() => resolve(true))
+    })
+    server.listen(port, '127.0.0.1')
+  })
+}
+
+async function writeReport() {
+  await fsp.mkdir(outputDir, { recursive: true })
+  await fsp.writeFile(
+    path.join(outputDir, 'report.json'),
+    `${JSON.stringify(
+      {
+        baseUrl,
+        generatedAt: new Date().toISOString(),
+        screenshots,
+        steps,
+      },
+      null,
+      2,
+    )}\n`,
+  )
+}
+
+main().catch((error) => {
+  stopDevServer()
+  console.error(error instanceof Error ? error.stack : error)
+  process.exitCode = 1
+})

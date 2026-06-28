@@ -180,13 +180,37 @@ export function applyPresenterHotkeyAction(
         ),
       })
     case 'toggle-arabic':
-      return updatePresenterDisplaySettings(state, {
-        showArabic: !state.display.showArabic,
-      })
+      return updatePresenterDisplaySettings(
+        state,
+        getLanguageVisibilityTogglePatch(state.display, 'arabic'),
+      )
     case 'toggle-translation':
-      return updatePresenterDisplaySettings(state, {
-        showTranslation: !state.display.showTranslation,
-      })
+      return updatePresenterDisplaySettings(
+        state,
+        getLanguageVisibilityTogglePatch(state.display, 'translation'),
+      )
+  }
+}
+
+function getLanguageVisibilityTogglePatch(
+  display: PresenterSessionState['display'],
+  language: 'arabic' | 'translation',
+): Pick<PresenterSessionState['display'], 'showArabic' | 'showTranslation'> {
+  if (language === 'arabic') {
+    const showArabic = !display.showArabic
+
+    return {
+      showArabic,
+      showTranslation:
+        showArabic || display.showTranslation ? display.showTranslation : true,
+    }
+  }
+
+  const showTranslation = !display.showTranslation
+
+  return {
+    showArabic: showTranslation || display.showArabic ? display.showArabic : true,
+    showTranslation,
   }
 }
 

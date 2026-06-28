@@ -8,6 +8,7 @@ import {
   addQueueEntry,
   createPresenterSessionState,
   createQueueEntryFromContent,
+  defaultPresenterDisplaySettings,
   getActivePlaylistEntry,
   getActiveQueueEntry,
   goToNextPresenterItem,
@@ -310,6 +311,8 @@ describe('presenter session state', () => {
       backgroundAssetId: 'background:uploaded:ashura-dome',
       outputBackgroundColor: '#00ff00',
       autoResize: false,
+      autoResizeArabic: false,
+      autoResizeTranslation: true,
       panelBackgroundColor: '#223344',
       panelBackgroundOpacity: 42,
       arabicTextColor: '#ffffff',
@@ -336,8 +339,29 @@ describe('presenter session state', () => {
       textFillPercent: 80,
       sourceTextSharePercent: 40,
       minimumAutoResizeFontSize: 12,
+      autoResizeArabic: false,
+      autoResizeTranslation: true,
       showArabic: true,
       showTranslation: true,
     })
+  })
+
+  it('keeps at least one output language visible in new and updated state', () => {
+    const createdState = createPresenterSessionState({
+      display: {
+        ...defaultPresenterDisplaySettings,
+        showArabic: false,
+        showTranslation: false,
+      },
+    })
+    const updatedState = updatePresenterDisplaySettings(createPresenterSessionState(), {
+      showArabic: false,
+      showTranslation: false,
+    })
+
+    expect(createdState.display.showArabic).toBe(true)
+    expect(createdState.display.showTranslation).toBe(true)
+    expect(updatedState.display.showArabic).toBe(true)
+    expect(updatedState.display.showTranslation).toBe(true)
   })
 })

@@ -36,6 +36,8 @@ describe('presenter session persistence', () => {
           backgroundAssetId: 'background:uploaded:ashura-dome',
           outputBackgroundColor: '#00ff00',
           autoResize: false,
+          autoResizeArabic: false,
+          autoResizeTranslation: true,
           arabicFontSize: 52,
           translationFontSize: 28,
           panelBackgroundColor: '#223344',
@@ -69,6 +71,22 @@ describe('presenter session persistence', () => {
     storage.setItem(presenterSessionStorageKey, '{not-json')
 
     expect(restorePresenterSessionState(storage)).toEqual(createPresenterSessionState())
+  })
+
+  it('restores stale language visibility settings with output text still visible', () => {
+    const state = parsePresenterSessionState({
+      version: 4,
+      state: {
+        queue: [],
+        display: {
+          showArabic: false,
+          showTranslation: false,
+        },
+      },
+    })
+
+    expect(state.display.showArabic).toBe(true)
+    expect(state.display.showTranslation).toBe(true)
   })
 
   it('drops invalid queue entries and clamps active index', () => {
@@ -117,6 +135,8 @@ describe('presenter session persistence', () => {
     expect(state.display.textPlacementZone).toBe('auto')
     expect(state.display.languageLayerGap).toBe('normal')
     expect(state.display.textFitMode).toBe('target-region-autofit')
+    expect(state.display.autoResizeArabic).toBe(true)
+    expect(state.display.autoResizeTranslation).toBe(true)
     expect(state.display.textFillPercent).toBe(100)
     expect(state.display.sourceTextSharePercent).toBe(20)
     expect(state.display.minimumAutoResizeFontSize).toBe(12)
@@ -264,6 +284,8 @@ describe('presenter session persistence', () => {
 
     expect(oldState.display.textFitMode).toBe('bounded-autofit')
     expect(newState.display.textFitMode).toBe('target-region-autofit')
+    expect(newState.display.autoResizeArabic).toBe(true)
+    expect(newState.display.autoResizeTranslation).toBe(true)
     expect(newState.display.textFillPercent).toBe(80)
     expect(newState.display.sourceTextSharePercent).toBe(40)
   })

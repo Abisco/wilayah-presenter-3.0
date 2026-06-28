@@ -259,6 +259,8 @@ export function getBoundedTextFit(
 
   const hasSourceLanguage = visibleLines.arabic.length > 0
   const hasReadableLanguage = getReadableTextDensity(visibleLines) > 0
+  const autoFitSource = display.autoResizeArabic
+  const autoFitReadable = display.autoResizeTranslation
   const density =
     getVisibleTextDensity(visibleLines) +
     getLanguageLayerGapDensity(display, hasSourceLanguage, hasReadableLanguage)
@@ -276,42 +278,48 @@ export function getBoundedTextFit(
     : 1
 
   return {
-    announcement: getLayerScale(
+    announcement: getAutoLayerScale(
+      autoFitReadable,
       preferredScale * readableScaleMultiplier,
       layoutMaximumScale,
       Math.max(display.translationFontSize + 10, 48),
       display.minimumAutoResizeFontSize,
       profile.maximumSize.announcement,
     ),
-    source: getLayerScale(
+    source: getAutoLayerScale(
+      autoFitSource,
       preferredScale * sourceScaleMultiplier,
       layoutMaximumScale,
       display.arabicFontSize,
       display.minimumAutoResizeFontSize,
       profile.maximumSize.source,
     ),
-    primary: getLayerScale(
+    primary: getAutoLayerScale(
+      autoFitReadable,
       preferredScale * readableScaleMultiplier,
       layoutMaximumScale,
       display.translationFontSize,
       display.minimumAutoResizeFontSize,
       profile.maximumSize.primary,
     ),
-    translation: getLayerScale(
+    translation: getAutoLayerScale(
+      autoFitReadable,
       preferredScale * readableScaleMultiplier,
       layoutMaximumScale,
       display.translationFontSize,
       display.minimumAutoResizeFontSize,
       profile.maximumSize.translation,
     ),
-    instruction: getLayerScale(
+    instruction: getAutoLayerScale(
+      autoFitReadable,
       preferredScale,
       Math.min(layoutMaximumScale, 1.2),
       22,
       Math.min(display.minimumAutoResizeFontSize, 14),
       profile.maximumSize.instruction,
     ),
-    metadata: getLayerScale(
+    metadata: getAutoLayerScale(
+      autoFitReadable,
       Math.min(preferredScale, 1),
       1,
       14,
@@ -335,44 +343,52 @@ function getLegacyBoundedTextFit(
     hasSourceLanguage && hasReadableLanguage ? 'dualLanguage' : 'singleLanguage'
   const preferredScale = getPreferredLayoutScale(density, profile)
   const layoutMaximumScale = profile.maximumScale[languageMode]
+  const autoFitSource = display.autoResizeArabic
+  const autoFitReadable = display.autoResizeTranslation
 
   return {
-    announcement: getLayerScale(
+    announcement: getAutoLayerScale(
+      autoFitReadable,
       preferredScale,
       layoutMaximumScale,
       Math.max(display.translationFontSize + 10, 48),
       display.minimumAutoResizeFontSize,
       profile.maximumSize.announcement,
     ),
-    source: getLayerScale(
+    source: getAutoLayerScale(
+      autoFitSource,
       preferredScale,
       layoutMaximumScale,
       display.arabicFontSize,
       display.minimumAutoResizeFontSize,
       profile.maximumSize.source,
     ),
-    primary: getLayerScale(
+    primary: getAutoLayerScale(
+      autoFitReadable,
       preferredScale,
       layoutMaximumScale,
       display.translationFontSize,
       display.minimumAutoResizeFontSize,
       profile.maximumSize.primary,
     ),
-    translation: getLayerScale(
+    translation: getAutoLayerScale(
+      autoFitReadable,
       preferredScale,
       layoutMaximumScale,
       display.translationFontSize,
       display.minimumAutoResizeFontSize,
       profile.maximumSize.translation,
     ),
-    instruction: getLayerScale(
+    instruction: getAutoLayerScale(
+      autoFitReadable,
       preferredScale,
       Math.min(layoutMaximumScale, 1.2),
       22,
       Math.min(display.minimumAutoResizeFontSize, 14),
       profile.maximumSize.instruction,
     ),
-    metadata: getLayerScale(
+    metadata: getAutoLayerScale(
+      autoFitReadable,
       Math.min(preferredScale, 1),
       1,
       14,
@@ -518,6 +534,25 @@ function getLayerScale(
     minimumScale,
     Math.max(minimumScale, Math.min(layoutMaximumScale, maximumScale)),
   )
+}
+
+function getAutoLayerScale(
+  autoFit: boolean,
+  preferredScale: number,
+  layoutMaximumScale: number,
+  baseSize: number,
+  configuredMinimum: number,
+  maximumSize: number,
+): number {
+  return autoFit
+    ? getLayerScale(
+        preferredScale,
+        layoutMaximumScale,
+        baseSize,
+        configuredMinimum,
+        maximumSize,
+      )
+    : 1
 }
 
 function clamp(value: number, min: number, max: number): number {

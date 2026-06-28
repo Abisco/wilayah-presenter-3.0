@@ -773,6 +773,78 @@ describe('OutputFrame', () => {
     )
   })
 
+  it('keeps Arabic at manual size when Arabic auto fit is disabled', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const textFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      autoResizeArabic: false,
+      sourceTextSharePercent: 65,
+      textFillPercent: 100,
+    })
+
+    expect(textFit.source).toBe(1)
+    expect(textFit.translation).not.toBe(1)
+  })
+
+  it('keeps English at manual size when English auto fit is disabled', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+    const textFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      autoResizeTranslation: false,
+      sourceTextSharePercent: 65,
+      textFillPercent: 100,
+    })
+
+    expect(textFit.translation).toBe(1)
+    expect(textFit.source).not.toBe(1)
+  })
+
+  it('keeps announcement text at manual size when English auto fit is disabled', () => {
+    const announcement: ContentItem = {
+      id: 'announcement:manual-english-fit',
+      kind: 'announcement',
+      title: 'Manual English fit',
+      segments: [
+        createTextSegment({
+          id: 'announcement:manual-english-fit:primary',
+          role: 'primary',
+          text: 'Please move your car after the program.',
+          language: 'en',
+        }),
+      ],
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-20T00:00:00.000Z',
+      updatedAt: '2026-06-20T00:00:00.000Z',
+    }
+    const frame = buildPresentationFrame({
+      content: announcement,
+      look: defaultOutputLooks['alert-banner'],
+    })
+    const autoFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      textFillPercent: 100,
+    })
+    const manualEnglishFit = getBoundedTextFit(frame, {
+      ...defaultPresenterDisplaySettings,
+      autoResizeTranslation: false,
+      textFillPercent: 100,
+    })
+
+    expect(autoFit.announcement).not.toBe(1)
+    expect(manualEnglishFit.announcement).toBe(1)
+  })
+
   it('ignores the balance preference when only one language group is visible', () => {
     const frame = buildPresentationFrame({
       content,
@@ -846,5 +918,57 @@ describe('OutputFrame', () => {
     expect(
       renderToStaticMarkup(<OutputFrame frame={frame} display={display} />),
     ).toContain(`font-size:${renderedTranslationFontSize}px`)
+  })
+
+  it('keeps huge dual-language content finite across every output look', () => {
+    const arabicText =
+      content.segments.find((segment) => segment.language === 'ar')?.text ?? ''
+    const translationText =
+      content.segments.find((segment) => segment.role === 'translation')?.text ?? ''
+    const hugeContent: ContentItem = {
+      ...content,
+      id: 'quran:huge-dual-language',
+      title: 'Huge dual-language verse',
+      segments: [
+        createTextSegment({
+          id: 'quran:huge-dual-language:arabic',
+          role: 'primary',
+          text: Array.from({ length: 30 }, () => arabicText).join(' '),
+          language: 'ar',
+        }),
+        createTextSegment({
+          id: 'quran:huge-dual-language:translation',
+          role: 'translation',
+          text: Array.from({ length: 30 }, () => translationText).join(' '),
+          language: 'en',
+        }),
+      ],
+    }
+    const looks = [
+      'full',
+      'presenter-left',
+      'lower-third',
+      'lower-third-left',
+      'transparent-key',
+      'alert-banner',
+    ] as const
+
+    for (const look of looks) {
+      const frame = buildPresentationFrame({
+        content: hugeContent,
+        look: defaultOutputLooks[look],
+      })
+      const textFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
+      const html = renderToStaticMarkup(
+        <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+      )
+
+      expect(Object.values(textFit).every((value) => Number.isFinite(value))).toBe(true)
+      expect(textFit.source).toBeGreaterThan(0)
+      expect(textFit.translation).toBeGreaterThan(0)
+      expect(html).toContain(`data-layout="${look}"`)
+      expect(html).not.toContain('NaN')
+      expect(html).not.toContain('Infinity')
+    }
   })
 })

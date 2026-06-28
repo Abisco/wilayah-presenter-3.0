@@ -226,6 +226,12 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
       : defaultPresenterDisplaySettings.textFitMode,
     autoResize:
       readBoolean(value.autoResize) ?? defaultPresenterDisplaySettings.autoResize,
+    autoResizeArabic:
+      readBoolean(value.autoResizeArabic) ??
+      defaultPresenterDisplaySettings.autoResizeArabic,
+    autoResizeTranslation:
+      readBoolean(value.autoResizeTranslation) ??
+      defaultPresenterDisplaySettings.autoResizeTranslation,
     textFillPercent:
       readNumberInRange(value.textFillPercent, 60, 100) ??
       defaultPresenterDisplaySettings.textFillPercent,
