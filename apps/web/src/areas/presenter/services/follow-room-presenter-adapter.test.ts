@@ -8,6 +8,7 @@ import {
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
 } from './follow-room-presenter-adapter'
+import { buildPresenterContentPreviewText } from './presenter-preview-text'
 import type { PresenterPreviewStrip } from './presenter-preview-strip'
 import {
   createPresenterSessionState,
@@ -184,6 +185,8 @@ function createDeterministicCrypto(values: readonly number[]): Crypto {
 }
 
 function createPreviewStrip(): PresenterPreviewStrip {
+  const content = createContentItem({ id: 'quran:1:1' })
+
   return {
     hasEarlier: false,
     hasLater: true,
@@ -197,7 +200,8 @@ function createPreviewStrip(): PresenterPreviewStrip {
         title: 'Al-Fatihah 1:1',
         type: 'playlist',
         queueIndex: 0,
-        content: createContentItem({ id: 'quran:1:1' }),
+        content,
+        previewText: buildPresenterContentPreviewText(content),
       },
     ],
   }

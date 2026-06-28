@@ -1,0 +1,110 @@
+import type { ContentItem, TextDirection, TextSegment } from '@wilayah/domain'
+
+export interface PresenterContentPreviewText {
+  originalText: string
+  originalDirection: TextDirection
+  originalLanguage: string
+  translationText: string
+  translationDirection: TextDirection
+  translationLanguage: string
+  summaryText: string
+  hoverText: string
+}
+
+export function buildPresenterContentPreviewText(
+  item: ContentItem,
+): PresenterContentPreviewText {
+  const originalSegments = getOriginalTextSegments(item)
+  const translationSegments = item.segments.filter(
+    (segment) => segment.role === 'translation',
+  )
+  const originalText = joinSegmentText(originalSegments)
+  const translationText = joinSegmentText(translationSegments)
+  const fallbackSegment =
+    originalSegments[0] ?? translationSegments[0] ?? item.segments[0]
+  const summaryText = translationText || originalText || item.title
+
+  return {
+    hoverText: buildPreviewHoverText({
+      item,
+      originalSegments,
+      originalText,
+      translationSegments,
+      translationText,
+    }),
+    originalDirection: fallbackSegment?.direction ?? 'ltr',
+    originalLanguage: fallbackSegment?.language ?? 'en',
+    originalText,
+    summaryText,
+    translationDirection: translationSegments[0]?.direction ?? 'ltr',
+    translationLanguage: translationSegments[0]?.language ?? 'en',
+    translationText,
+  }
+}
+
+function getOriginalTextSegments(item: ContentItem): readonly TextSegment[] {
+  const candidates = item.segments.filter(
+    (segment) =>
+      segment.role !== 'translation' &&
+      segment.role !== 'transliteration' &&
+      segment.role !== 'metadata',
+  )
+  const rtlSegments = candidates.filter(
+    (segment) => segment.direction === 'rtl' || segment.language === 'ar',
+  )
+
+  if (rtlSegments.length) {
+    return rtlSegments
+  }
+
+  const primarySegments = candidates.filter((segment) => segment.role === 'primary')
+
+  return primarySegments.length ? primarySegments : candidates
+}
+
+function buildPreviewHoverText({
+  item,
+  originalSegments,
+  originalText,
+  translationSegments,
+  translationText,
+}: {
+  item: ContentItem
+  originalSegments: readonly TextSegment[]
+  originalText: string
+  translationSegments: readonly TextSegment[]
+  translationText: string
+}): string {
+  const lines = [`${item.source.label}: ${item.title}`]
+
+  if (originalText) {
+    lines.push(`${getOriginalTextLabel(originalSegments)}: ${originalText}`)
+  }
+
+  if (translationText && translationText !== originalText) {
+    lines.push(`${getTranslationTextLabel(translationSegments)}: ${translationText}`)
+  }
+
+  return lines.join('\n')
+}
+
+function getOriginalTextLabel(segments: readonly TextSegment[]): string {
+  return segments.some(
+    (segment) => segment.direction === 'rtl' || segment.language === 'ar',
+  )
+    ? 'Arabic'
+    : 'Original'
+}
+
+function getTranslationTextLabel(segments: readonly TextSegment[]): string {
+  return segments.every((segment) => segment.language === 'en')
+    ? 'English'
+    : 'Translation'
+}
+
+function joinSegmentText(segments: readonly TextSegment[]): string {
+  return segments
+    .map((segment) => segment.text.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+}

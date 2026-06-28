@@ -20,6 +20,7 @@ import type {
   FollowRoomAudienceNavigationMode,
   OutputLookKind,
   ResolvedDisplayTemplate,
+  TextDirection,
   ThemePreset,
 } from '@wilayah/domain'
 import {
@@ -97,7 +98,6 @@ import {
   usePresenterSession,
 } from './hooks'
 import type { BackgroundAssetCatalogState } from './hooks'
-import { getContentSummary } from './services/phase-one-content'
 import {
   rankPresenterSearchResults,
   searchLocalPresenterContent,
@@ -112,6 +112,7 @@ import type {
   TextPlacementScope,
 } from './services'
 import {
+  buildPresenterContentPreviewText,
   buildPresenterPreviewStrip,
   createBrowserFollowRoomServices,
   createFollowRoomPublishKey,
@@ -1586,12 +1587,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                                 text={result.item.title}
                               />
                             </h2>
-                            <p className="mt-1 line-clamp-2 text-sm text-muted">
-                              <HighlightedText
-                                query={normalizedSearchTerm}
-                                text={getContentSummary(result.item)}
-                              />
-                            </p>
+                            <SearchResultPreviewText
+                              item={result.item}
+                              query={normalizedSearchTerm}
+                            />
                           </button>
                           <div className="flex gap-2 sm:justify-end">
                             <Button
@@ -2392,15 +2391,25 @@ function PreviewStepButton({
     : direction === 'previous'
       ? 'Start'
       : 'End'
+  const previewText = item ? buildPresenterContentPreviewText(item) : null
+  const originalPreview = previewText?.originalText || itemTitle
 
   return (
     <Button
-      aria-label={item ? `${label}: ${item.title}` : `${label}: no item`}
-      className="h-10 flex-1 justify-start gap-1 px-1.5 py-1 sm:w-36 sm:flex-none sm:px-2"
+      aria-label={
+        item && previewText
+          ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText}`
+          : `${label}: no item`
+      }
+      className="h-14 flex-1 justify-start gap-1 px-1.5 py-1 sm:w-44 sm:flex-none sm:px-2"
       disabled={!item}
       intent={primary ? 'primary' : 'secondary'}
       onClick={onClick}
-      title={item ? `${label}: ${item.title}` : `No ${label.toLowerCase()} item`}
+      title={
+        item && previewText
+          ? `${label}\n${previewText.hoverText}`
+          : `No ${label.toLowerCase()} item`
+      }
       type="button"
     >
       {direction === 'previous' ? (
@@ -2411,6 +2420,24 @@ function PreviewStepButton({
         <span className="block truncate text-[10px] font-bold sm:text-[11px]">
           {itemTitle}
         </span>
+        {item ? (
+          <span
+            className={[
+              'block truncate text-[10px] font-semibold opacity-75',
+              previewText && isRtlPreviewText(previewText.originalDirection)
+                ? 'font-arabic text-right'
+                : '',
+            ].join(' ')}
+            dir={
+              previewText?.originalDirection === 'auto'
+                ? undefined
+                : previewText?.originalDirection
+            }
+            lang={previewText?.originalLanguage}
+          >
+            {originalPreview}
+          </span>
+        ) : null}
       </span>
       {direction === 'next' ? (
         <ArrowRight aria-hidden="true" className="shrink-0" size={15} />
@@ -2939,7 +2966,7 @@ function PresenterPreviewStrip({
         {strip.hasEarlier ? (
           <Button
             aria-label="Load earlier preview items"
-            className="h-[76px] shrink-0 self-stretch"
+            className="h-[92px] shrink-0 self-stretch"
             onClick={onLoadEarlier}
             size="icon"
             title="Load earlier items"
@@ -2948,49 +2975,74 @@ function PresenterPreviewStrip({
             <ArrowLeft aria-hidden="true" size={17} />
           </Button>
         ) : null}
-        {strip.items.map((item) => (
-          <button
-            aria-current={item.current ? 'true' : undefined}
-            aria-label={`Show ${item.title}`}
-            className={[
-              'h-[76px] w-40 shrink-0 cursor-pointer rounded-compact border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron sm:w-44',
-              item.current
-                ? 'border-ink bg-ink text-surface shadow-sm motion-safe:animate-[presenter-preview-tile-change_260ms_ease-out]'
-                : 'border-line bg-surface text-ink hover:border-saffron hover:bg-soft',
-            ].join(' ')}
-            data-presenter-preview-strip-current={item.current ? 'true' : undefined}
-            draggable={false}
-            key={item.id}
-            onClick={(event) => handleStripItemClick(event, item)}
-            ref={item.current ? currentItemRef : undefined}
-            title={`${item.sourceLabel}: ${item.title}`}
-            type="button"
-          >
-            <span
+        {strip.items.map((item) => {
+          const originalPreview = item.previewText.originalText || item.title
+          const supportingText =
+            item.previewText.translationText || item.summary || item.sourceLabel
+
+          return (
+            <button
+              aria-current={item.current ? 'true' : undefined}
+              aria-label={`Show ${item.title}. ${originalPreview}. ${supportingText}`}
               className={[
-                'block truncate text-[10px] font-bold uppercase',
-                item.current ? 'text-surface/65' : 'text-muted',
+                'h-[92px] w-44 shrink-0 cursor-pointer rounded-compact border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron sm:w-52',
+                item.current
+                  ? 'border-ink bg-ink text-surface shadow-sm motion-safe:animate-[presenter-preview-tile-change_260ms_ease-out]'
+                  : 'border-line bg-surface text-ink hover:border-saffron hover:bg-soft',
               ].join(' ')}
+              data-presenter-preview-strip-current={item.current ? 'true' : undefined}
+              draggable={false}
+              key={item.id}
+              onClick={(event) => handleStripItemClick(event, item)}
+              ref={item.current ? currentItemRef : undefined}
+              title={item.previewText.hoverText}
+              type="button"
             >
-              {item.sourceLabel}
-            </span>
-            <span className="mt-1 block truncate text-[13px] font-bold">
-              {item.title}
-            </span>
-            <span
-              className={[
-                'mt-0.5 block truncate text-[11px] font-semibold',
-                item.current ? 'text-surface/70' : 'text-muted',
-              ].join(' ')}
-            >
-              {item.summary || item.sourceLabel}
-            </span>
-          </button>
-        ))}
+              <span
+                className={[
+                  'block truncate text-[10px] font-bold uppercase',
+                  item.current ? 'text-surface/65' : 'text-muted',
+                ].join(' ')}
+              >
+                {item.sourceLabel}
+              </span>
+              <span
+                className={[
+                  'mt-1 block line-clamp-2 min-h-[32px] text-[12px] font-bold leading-tight',
+                  isRtlPreviewText(item.previewText.originalDirection)
+                    ? 'font-arabic text-right text-[13px]'
+                    : '',
+                ].join(' ')}
+                dir={
+                  item.previewText.originalDirection === 'auto'
+                    ? undefined
+                    : item.previewText.originalDirection
+                }
+                lang={item.previewText.originalLanguage}
+              >
+                {originalPreview}
+              </span>
+              <span
+                className={[
+                  'mt-0.5 block truncate text-[11px] font-semibold',
+                  item.current ? 'text-surface/70' : 'text-muted',
+                ].join(' ')}
+                dir={
+                  item.previewText.translationDirection === 'auto'
+                    ? undefined
+                    : item.previewText.translationDirection
+                }
+                lang={item.previewText.translationLanguage}
+              >
+                {supportingText}
+              </span>
+            </button>
+          )
+        })}
         {strip.hasLater ? (
           <Button
             aria-label="Load later preview items"
-            className="h-[76px] shrink-0 self-stretch"
+            className="h-[92px] shrink-0 self-stretch"
             onClick={onLoadLater}
             size="icon"
             title="Load later items"
@@ -3419,9 +3471,7 @@ function DisplaySettingsPanel({
                   ariaLabel={option.ariaLabel}
                   key={option.value}
                   meta={option.meta}
-                  onClick={() =>
-                    presenter.setDisplay({ languageLayerGap: option.value })
-                  }
+                  onClick={() => presenter.setDisplay({ languageLayerGap: option.value })}
                   title={option.title}
                 />
               ))}
@@ -4012,8 +4062,67 @@ function SearchResultMeta({ item }: { item: ContentItem }) {
   )
 }
 
+function SearchResultPreviewText({ item, query }: { item: ContentItem; query: string }) {
+  const previewText = buildPresenterContentPreviewText(item)
+  const showTranslation = hasDistinctTranslation(previewText)
+
+  return (
+    <div className="mt-1 grid gap-0.5" title={previewText.hoverText}>
+      {previewText.originalText ? (
+        <p
+          className={[
+            'line-clamp-1 text-sm font-semibold text-ink',
+            isRtlPreviewText(previewText.originalDirection)
+              ? 'font-arabic text-right'
+              : '',
+          ].join(' ')}
+          dir={
+            previewText.originalDirection === 'auto'
+              ? undefined
+              : previewText.originalDirection
+          }
+          lang={previewText.originalLanguage}
+        >
+          <HighlightedText query={query} text={previewText.originalText} />
+        </p>
+      ) : null}
+      {showTranslation ? (
+        <p
+          className="line-clamp-2 text-sm text-muted"
+          dir={
+            previewText.translationDirection === 'auto'
+              ? undefined
+              : previewText.translationDirection
+          }
+          lang={previewText.translationLanguage}
+        >
+          <HighlightedText query={query} text={previewText.translationText} />
+        </p>
+      ) : null}
+      {!previewText.originalText && !showTranslation ? (
+        <p className="line-clamp-2 text-sm text-muted">
+          <HighlightedText query={query} text={previewText.summaryText} />
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 function getShortContentTitle(item: ContentItem): string {
   return item.title.length > 28 ? `${item.title.slice(0, 25)}...` : item.title
+}
+
+function hasDistinctTranslation(
+  previewText: ReturnType<typeof buildPresenterContentPreviewText>,
+): boolean {
+  return (
+    Boolean(previewText.translationText) &&
+    previewText.translationText !== previewText.originalText
+  )
+}
+
+function isRtlPreviewText(direction: TextDirection): boolean {
+  return direction === 'rtl'
 }
 
 function getSearchFilterOption(filter: PresenterSearchFilter): {
