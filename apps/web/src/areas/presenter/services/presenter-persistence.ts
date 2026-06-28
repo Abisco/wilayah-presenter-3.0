@@ -176,6 +176,7 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const outputLook = readString(value.outputLook)
   const templateFamilyId = readString(value.templateFamilyId)
   const backgroundAssetId = readString(value.backgroundAssetId)
+  const outputBackgroundColor = readHexColor(value.outputBackgroundColor)
   const textFitMode = readString(value.textFitMode)
   const textPlacementScope = readString(value.textPlacementScope)
   const textPlacementZone =
@@ -189,6 +190,7 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
         : defaultPresenterDisplaySettings.outputLook,
     templateFamilyId,
     backgroundAssetId,
+    outputBackgroundColor,
     showArabic:
       readBoolean(value.showArabic) ?? defaultPresenterDisplaySettings.showArabic,
     showTranslation:

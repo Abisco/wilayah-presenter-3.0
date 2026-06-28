@@ -122,6 +122,7 @@ import {
   getDeckChorusTarget,
   getPresenterBackgroundAssetOptions,
   isDeckChorusContent,
+  presenterBackgroundColorPresets,
   presenterHotkeyHelpGroups,
   resolvePresenterDisplayTemplate,
   getSelectedPresenterBackgroundAsset,
@@ -3282,6 +3283,39 @@ function DisplaySettingsPanel({
       </section>
 
       <section className="rounded-panel border border-line bg-surface p-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-sm font-bold">
+            <Square aria-hidden="true" size={16} />
+            Background color
+          </h2>
+          <p className="mt-1 text-xs font-semibold text-muted">
+            Fill the actual output page behind the text box.
+          </p>
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {presenterBackgroundColorPresets.map((preset) => (
+            <BackgroundColorChoice
+              active={
+                preset.color
+                  ? display.outputBackgroundColor === preset.color
+                  : !display.outputBackgroundColor && !display.backgroundAssetId
+              }
+              key={preset.id}
+              onClick={() =>
+                presenter.setDisplay({
+                  backgroundAssetId: null,
+                  outputBackgroundColor: preset.color,
+                })
+              }
+              preset={preset}
+              theme={activeTemplateTheme}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-panel border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-bold">
@@ -3306,9 +3340,14 @@ function DisplaySettingsPanel({
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <BackgroundAssetChoice
-            active={!display.backgroundAssetId}
+            active={!display.backgroundAssetId && !display.outputBackgroundColor}
             meta="Template default"
-            onClick={() => presenter.setDisplay({ backgroundAssetId: null })}
+            onClick={() =>
+              presenter.setDisplay({
+                backgroundAssetId: null,
+                outputBackgroundColor: null,
+              })
+            }
             theme={activeTemplateTheme}
             title="Use style background"
           />
@@ -3318,7 +3357,12 @@ function DisplaySettingsPanel({
               asset={option.asset}
               key={option.asset.id}
               meta={formatBackgroundAssetOptionMeta(option)}
-              onClick={() => presenter.setDisplay({ backgroundAssetId: option.asset.id })}
+              onClick={() =>
+                presenter.setDisplay({
+                  backgroundAssetId: option.asset.id,
+                  outputBackgroundColor: null,
+                })
+              }
               title={option.asset.title}
             />
           ))}
@@ -3679,6 +3723,50 @@ function normalizeHexColor(value: string): string | null {
   }
 
   return null
+}
+
+function BackgroundColorChoice({
+  active,
+  onClick,
+  preset,
+  theme,
+}: {
+  active: boolean
+  onClick: () => void
+  preset: (typeof presenterBackgroundColorPresets)[number]
+  theme: ThemePreset | null
+}) {
+  return (
+    <button
+      aria-label={`Use ${preset.title} output background`}
+      aria-pressed={active}
+      className={[
+        'grid min-h-[72px] cursor-pointer grid-cols-[76px_minmax(0,1fr)] items-center gap-3 rounded-compact border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+        active
+          ? 'border-saffron bg-saffron/10 text-ink'
+          : 'border-line bg-surface hover:border-saffron hover:bg-soft',
+      ].join(' ')}
+      data-output-background-color-preset={preset.id}
+      onClick={onClick}
+      type="button"
+    >
+      {preset.color ? (
+        <span
+          aria-hidden="true"
+          className="block h-10 rounded-compact border border-black/10 shadow-inner"
+          style={{ backgroundColor: preset.color }}
+        />
+      ) : (
+        <TemplateThumbnail theme={theme} />
+      )}
+      <span className="min-w-0">
+        <span className="block text-sm font-bold leading-tight">{preset.title}</span>
+        <span className="mt-1 block text-xs font-semibold leading-tight text-muted">
+          {preset.meta}
+        </span>
+      </span>
+    </button>
+  )
 }
 
 function BackgroundAssetChoice({

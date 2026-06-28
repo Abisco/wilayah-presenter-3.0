@@ -208,6 +208,49 @@ describe('OutputFrame', () => {
     expect(html).not.toContain('/backgrounds/examples/quran-geometric.svg')
   })
 
+  it('uses an output background color over template and image backgrounds', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'lower-third',
+    })
+    const backgroundAsset: BackgroundAsset = {
+      id: 'background:uploaded:ashura-dome',
+      title: 'Ashura Dome',
+      kind: 'image',
+      storage: 'admin-upload',
+      src: '/background-assets/ashura-dome/desktop.webp',
+      tags: [],
+      source: {
+        label: 'Local photographer',
+        license: 'Used with permission',
+      },
+      recommendedOverlay: 'gradient',
+      moderationState: 'approved_public',
+    }
+
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          outputBackgroundColor: '#00ff00',
+        }}
+        backgroundAsset={backgroundAsset}
+        busyBackground
+        template={template}
+      />,
+    )
+
+    expect(html).toContain('background-color:#00ff00')
+    expect(html).not.toContain('/background-assets/ashura-dome/desktop.webp')
+    expect(html).not.toContain('/backgrounds/examples/quran-geometric.svg')
+    expect(html).not.toContain('rounded-t-full')
+  })
+
   it('applies operator color overrides over resolved template colors', () => {
     const frame = buildPresentationFrame({
       content,

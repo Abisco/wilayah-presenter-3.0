@@ -34,6 +34,7 @@ describe('presenter session persistence', () => {
           outputLook: 'full',
           templateFamilyId: 'template-family:quran-calm',
           backgroundAssetId: 'background:uploaded:ashura-dome',
+          outputBackgroundColor: '#00ff00',
           autoResize: false,
           arabicFontSize: 52,
           translationFontSize: 28,
@@ -89,6 +90,7 @@ describe('presenter session persistence', () => {
           arabicFontSize: -10,
           textFillPercent: 300,
           sourceTextSharePercent: -20,
+          outputBackgroundColor: 'green',
           panelBackgroundColor: 'not-a-color',
           panelBackgroundOpacity: 300,
           arabicTextColor: '#bad',
@@ -105,6 +107,7 @@ describe('presenter session persistence', () => {
     expect(state.display.outputLook).toBe('lower-third')
     expect(state.display.templateFamilyId).toBeNull()
     expect(state.display.backgroundAssetId).toBeNull()
+    expect(state.display.outputBackgroundColor).toBeNull()
     expect(state.display.arabicFontSize).toBe(46)
     expect(state.display.panelBackgroundColor).toBeNull()
     expect(state.display.panelBackgroundOpacity).toBe(100)
@@ -161,12 +164,14 @@ describe('presenter session persistence', () => {
         display: {
           templateFamilyId: 'template-family:ziyarat-ashura-karbala',
           backgroundAssetId: 'background:uploaded:ashura-dome',
+          outputBackgroundColor: '#ffffff',
         },
       },
     })
 
     expect(state.display.templateFamilyId).toBe('template-family:ziyarat-ashura-karbala')
     expect(state.display.backgroundAssetId).toBe('background:uploaded:ashura-dome')
+    expect(state.display.outputBackgroundColor).toBe('#ffffff')
   })
 
   it('saves and restores the output follow room invite card', () => {

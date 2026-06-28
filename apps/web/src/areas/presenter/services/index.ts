@@ -81,6 +81,8 @@ export {
   getPresenterBackgroundAssetOptions,
   getSelectedPresenterBackgroundAsset,
 } from './presenter-background-assets'
+export { presenterBackgroundColorPresets } from './presenter-background-colors'
+export type { PresenterBackgroundColorPreset } from './presenter-background-colors'
 export type {
   PresenterBackgroundAssetCatalogRepository,
   PresenterBackgroundAssetCatalogSetupResult,

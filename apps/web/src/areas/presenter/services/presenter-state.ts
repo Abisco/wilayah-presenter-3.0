@@ -13,6 +13,7 @@ export interface PresenterDisplaySettings {
   outputLook: OutputLookKind
   templateFamilyId: string | null
   backgroundAssetId: string | null
+  outputBackgroundColor: string | null
   showArabic: boolean
   showTranslation: boolean
   arabicFontSize: number
@@ -73,6 +74,7 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   outputLook: 'lower-third',
   templateFamilyId: null,
   backgroundAssetId: null,
+  outputBackgroundColor: null,
   showArabic: true,
   showTranslation: true,
   arabicFontSize: 46,
@@ -92,12 +94,7 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   minimumAutoResizeFontSize: 12,
 }
 
-export const languageLayerGapKinds = [
-  'small',
-  'normal',
-  'wide',
-  'very-wide',
-] as const
+export const languageLayerGapKinds = ['small', 'normal', 'wide', 'very-wide'] as const
 
 export type LanguageLayerGap = (typeof languageLayerGapKinds)[number]
 
@@ -111,8 +108,7 @@ export const presenterTextPlacementZoneKinds = [
   'camera-safe-lower-left',
 ] as const satisfies readonly TextLayerPlacementZone[]
 
-export type PresenterTextPlacementZone =
-  (typeof presenterTextPlacementZoneKinds)[number]
+export type PresenterTextPlacementZone = (typeof presenterTextPlacementZoneKinds)[number]
 
 export const emptyPresenterSessionState: PresenterSessionState = {
   mode: 'source-browse',
@@ -387,9 +383,7 @@ export function isTextPlacementScope(value: string): value is TextPlacementScope
 export function isPresenterTextPlacementZone(
   value: string,
 ): value is PresenterTextPlacementZone {
-  return presenterTextPlacementZoneKinds.includes(
-    value as PresenterTextPlacementZone,
-  )
+  return presenterTextPlacementZoneKinds.includes(value as PresenterTextPlacementZone)
 }
 
 export function isLanguageLayerGap(value: string): value is LanguageLayerGap {
