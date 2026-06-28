@@ -325,9 +325,7 @@ describe('OutputFrame', () => {
       )
 
       expect(html).toContain(`data-language-layer-gap="${languageLayerGap}"`)
-      expect(html).toContain(
-        `data-language-layer-gap-size="${languageLayerGap}"`,
-      )
+      expect(html).toContain(`data-language-layer-gap-size="${languageLayerGap}"`)
       expect(html).toContain('data-language-layer-gap-target="readable"')
       expect(html).toContain(`margin-block-start:${marginBlockStart}`)
     },

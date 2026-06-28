@@ -3419,9 +3419,7 @@ function DisplaySettingsPanel({
                   ariaLabel={option.ariaLabel}
                   key={option.value}
                   meta={option.meta}
-                  onClick={() =>
-                    presenter.setDisplay({ languageLayerGap: option.value })
-                  }
+                  onClick={() => presenter.setDisplay({ languageLayerGap: option.value })}
                   title={option.title}
                 />
               ))}

@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
+import type { ReactNode } from 'react'
 
 import {
   createBrowserAnalytics,
@@ -6,23 +7,53 @@ import {
   trackOutputOpened,
   type AnalyticsSurface,
 } from './areas/analytics'
-import { AuthCallbackPage, hasCloudAuthCallbackDetails } from './areas/auth'
-import { MaintainerConsolePage } from './areas/maintainer'
-import { BackgroundImageEditorSmokePage } from './areas/maintainer/components/background-image-editor-smoke-page'
-import {
-  FollowRoomPage,
-  FollowRoomSmokePage,
-  PresenterApp,
-  PresenterOutput,
-} from './areas/presenter'
+import { hasCloudAuthCallbackDetails } from './areas/auth/services/auth-callback-url'
+import { PresenterApp } from './areas/presenter/presenter-app'
+import { PresenterOutput } from './areas/presenter/presenter-output'
 import type { BackgroundAssetCatalogState } from './areas/presenter/hooks'
-import {
-  ProgramPrepPage,
-  WorkspaceInvitationAcceptPage,
-  WorkspaceShellPage,
-} from './areas/workspaces'
 import { getAppRoute } from './lib/route'
 import type { AppRoute } from './lib/route'
+
+const AuthCallbackPage = lazy(() =>
+  import('./areas/auth/components/auth-callback-page').then((module) => ({
+    default: module.AuthCallbackPage,
+  })),
+)
+const BackgroundImageEditorSmokePage = lazy(() =>
+  import('./areas/maintainer/components/background-image-editor-smoke-page').then(
+    (module) => ({ default: module.BackgroundImageEditorSmokePage }),
+  ),
+)
+const FollowRoomPage = lazy(() =>
+  import('./areas/presenter/follow-room-page').then((module) => ({
+    default: module.FollowRoomPage,
+  })),
+)
+const FollowRoomSmokePage = lazy(() =>
+  import('./areas/presenter/follow-room-page').then((module) => ({
+    default: module.FollowRoomSmokePage,
+  })),
+)
+const MaintainerConsolePage = lazy(() =>
+  import('./areas/maintainer/components/maintainer-console-page').then((module) => ({
+    default: module.MaintainerConsolePage,
+  })),
+)
+const ProgramPrepPage = lazy(() =>
+  import('./areas/workspaces/components/program-prep-page').then((module) => ({
+    default: module.ProgramPrepPage,
+  })),
+)
+const WorkspaceInvitationAcceptPage = lazy(() =>
+  import('./areas/workspaces/components/workspace-invitation-accept-page').then(
+    (module) => ({ default: module.WorkspaceInvitationAcceptPage }),
+  ),
+)
+const WorkspaceShellPage = lazy(() =>
+  import('./areas/workspaces/components/workspace-shell-page').then((module) => ({
+    default: module.WorkspaceShellPage,
+  })),
+)
 
 const smokeRoutesEnabled =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_SMOKE_ROUTES === '1'
@@ -113,7 +144,7 @@ function App() {
     smokeRoutesEnabled &&
     window.location.pathname.replace(/\/+$/, '') === '/__smoke/background-image-editor'
   ) {
-    return <BackgroundImageEditorSmokePage />
+    return renderDeferredRoute(<BackgroundImageEditorSmokePage />)
   }
 
   if (
@@ -128,7 +159,7 @@ function App() {
     smokeRoutesEnabled &&
     window.location.pathname.replace(/\/+$/, '') === '/__smoke/follow-room'
   ) {
-    return <FollowRoomSmokePage />
+    return renderDeferredRoute(<FollowRoomSmokePage />)
   }
 
   if (route === 'output') {
@@ -136,33 +167,37 @@ function App() {
   }
 
   if (route === 'follow') {
-    return <FollowRoomPage />
+    return renderDeferredRoute(<FollowRoomPage />)
   }
 
   if (route === 'auth-callback' || hasCloudAuthCallbackDetails(window.location.href)) {
-    return <AuthCallbackPage />
+    return renderDeferredRoute(<AuthCallbackPage />)
   }
 
   if (route === 'maintainer') {
-    return <MaintainerConsolePage />
+    return renderDeferredRoute(<MaintainerConsolePage />)
   }
 
   if (route === 'workspaces') {
-    return <WorkspaceShellPage />
+    return renderDeferredRoute(<WorkspaceShellPage />)
   }
 
   if (route === 'workspace-invite') {
-    return <WorkspaceInvitationAcceptPage />
+    return renderDeferredRoute(<WorkspaceInvitationAcceptPage />)
   }
 
   if (route === 'programs') {
-    return <ProgramPrepPage />
+    return renderDeferredRoute(<ProgramPrepPage />)
   }
 
   return <PresenterApp />
 }
 
 export default App
+
+function renderDeferredRoute(element: ReactNode): ReactNode {
+  return <Suspense fallback={null}>{element}</Suspense>
+}
 
 function getAnalyticsSurfaceForRoute(route: AppRoute): AnalyticsSurface {
   switch (route) {

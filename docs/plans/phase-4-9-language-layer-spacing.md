@@ -1,5 +1,5 @@
 ---
-title: "feat: Add language layer spacing"
+title: 'feat: Add language layer spacing'
 type: feat
 date: 2026-06-26
 ---
