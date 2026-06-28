@@ -2,15 +2,15 @@
 
 ## Goal
 
-Make the operator preview easier to read on desktop without changing the live
-output renderer.
+Make the operator preview easier to read on desktop and mobile without changing
+the live output renderer.
 
 ## Product Decisions
 
 - Add a preview-only mode switch between exact output framing and a readable
   crop.
-- Default the desktop operator surface to readable preview for new local
-  sessions, while keeping narrow controller layouts exact by default.
+- Default the operator surface to readable preview for new local sessions on
+  desktop and mobile.
 - Persist the preference in browser storage only. It must not affect presenter
   session state, saved display settings, output windows, or follow-room
   snapshots.
@@ -33,5 +33,5 @@ output renderer.
 ## Verification
 
 - Focused presenter renderer tests cover exact and readable preview modes.
-- Desktop and narrow screenshots show the preview control and readable crop.
+- Desktop and narrow screenshots show the preview controls and readable crop.
 - `pnpm verify` passes before merge.
