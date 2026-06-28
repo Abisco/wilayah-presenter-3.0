@@ -27,6 +27,7 @@ export interface CreateFollowRoomPublishInputInput {
   presenterState: PresenterSessionState
   previewStrip: PresenterPreviewStrip
   revision: number
+  roomExpiresAt?: string
   roomId: string
   updatedAt: string
   updatedByUserId: string
@@ -62,11 +63,13 @@ export function createFollowRoomPublishInput({
   presenterState,
   previewStrip,
   revision,
+  roomExpiresAt,
   roomId,
   updatedAt,
   updatedByUserId,
 }: CreateFollowRoomPublishInputInput): CloudFollowRoomSnapshotPublishInput {
   return {
+    ...(roomExpiresAt ? { roomExpiresAt } : {}),
     state: {
       roomId,
       revision,

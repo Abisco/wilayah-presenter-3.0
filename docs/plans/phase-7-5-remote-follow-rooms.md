@@ -316,6 +316,18 @@ operator reads stay available after a room ends.
   snapshots, and events; room updates can keep the room active/unexpired or mark
   it ended; `can_read_follow_room_operator_state` remains broader.
 
+Decision: successful snapshot publishes refresh the room expiry window.
+
+- Why: an actively used room should not die mid-program, but abandoned rooms
+  should stop being readable without a separate cleanup service.
+- Tradeoff: the publish RPC owns a little room lifecycle state in addition to
+  state/snapshot writes.
+- Consequence: operator code sends a refreshed expiry with each publish and
+  trusts the returned room row. Stale clients cannot shorten `expires_at`, and
+  already expired or ended rooms remain unwritable.
+- Revisit trigger: beta rooms need explicit scheduled end times or platform
+  cleanup jobs instead of activity-based expiry.
+
 ### U4. Operator Follow Room Controls
 
 - **Goal:** Add the `Present` action menu, start/end room modal, and audience

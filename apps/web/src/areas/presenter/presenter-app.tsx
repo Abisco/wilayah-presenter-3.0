@@ -944,6 +944,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         expiresAt,
         joinCode,
       })
+      const publishedAt = new Date()
+      const publishedAtIso = publishedAt.toISOString()
       const published = await followRoomServices.repository.publishSnapshot(
         createFollowRoomPublishInput({
           audienceNavigationMode,
@@ -951,8 +953,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           presenterState: presenter.state,
           previewStrip,
           revision: 1,
+          roomExpiresAt: getFollowRoomExpiresAt(publishedAt),
           roomId: startResult.room.id,
-          updatedAt: new Date().toISOString(),
+          updatedAt: publishedAtIso,
           updatedByUserId: signedInUserId,
         }),
       )
@@ -965,7 +968,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           status: 'active',
           audienceNavigationMode,
           error: `Room started, but live broadcast failed: ${getFollowRoomErrorMessage(realtimeError)}`,
-          expiresAt,
+          expiresAt: published.room.expiresAt,
           joinCode: startResult.joinCode,
           lastPublishedAt: published.snapshot.generatedAt,
           revision: published.snapshot.revision,
@@ -977,7 +980,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       setFollowRoomState({
         status: 'active',
         audienceNavigationMode,
-        expiresAt,
+        expiresAt: published.room.expiresAt,
         joinCode: startResult.joinCode,
         lastPublishedAt: published.snapshot.generatedAt,
         message: 'Follow room started.',
@@ -1021,6 +1024,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       })
 
       try {
+        const publishedAt = new Date()
+        const publishedAtIso = publishedAt.toISOString()
         const published = await followRoomServices.repository.publishSnapshot(
           createFollowRoomPublishInput({
             audienceNavigationMode: activeRoom.audienceNavigationMode,
@@ -1028,8 +1033,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             presenterState: presenter.state,
             previewStrip,
             revision: activeRoom.revision + 1,
+            roomExpiresAt: getFollowRoomExpiresAt(publishedAt),
             roomId: activeRoom.roomId,
-            updatedAt: new Date().toISOString(),
+            updatedAt: publishedAtIso,
             updatedByUserId: signedInUserId,
           }),
         )
@@ -1043,6 +1049,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             ...activeRoom,
             status: 'active',
             error: `Current item saved, but live broadcast failed: ${getFollowRoomErrorMessage(realtimeError)}`,
+            expiresAt: published.room.expiresAt,
             lastPublishedAt: published.snapshot.generatedAt,
             revision: published.snapshot.revision,
           })
@@ -1052,6 +1059,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         setFollowRoomState({
           ...activeRoom,
           status: 'active',
+          expiresAt: published.room.expiresAt,
           lastPublishedAt: published.snapshot.generatedAt,
           message:
             trigger === 'auto' ? 'Followers updated.' : 'Current item synced.',
@@ -2067,6 +2075,12 @@ function getFollowRoomJoinUrl(joinCode: string): string {
   url.searchParams.set('code', joinCode)
 
   return url.toString()
+}
+
+function getFollowRoomExpiresAt(anchor: Date): string {
+  return new Date(
+    anchor.getTime() + followRoomExpiryHours * 60 * 60 * 1000,
+  ).toISOString()
 }
 
 function formatFollowRoomJoinUrl(joinUrl: string): string {
