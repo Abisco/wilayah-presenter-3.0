@@ -93,11 +93,17 @@ export function createIndexedDbCorpusCacheRepository(
 
   return {
     async getManifest() {
-      return withStore(options.indexedDB, databaseName, manifestStoreName, 'readonly', async (store) => {
-        const value = await requestToPromise(store.get(currentManifestKey))
+      return withStore(
+        options.indexedDB,
+        databaseName,
+        manifestStoreName,
+        'readonly',
+        async (store) => {
+          const value = await requestToPromise(store.get(currentManifestKey))
 
-        return value ? (value as CorpusManifest) : null
-      })
+          return value ? (value as CorpusManifest) : null
+        },
+      )
     },
 
     listItems,
@@ -151,7 +157,9 @@ export function createIndexedDbCorpusCacheRepository(
 
       try {
         const transaction = database.transaction(itemStoreName, 'readonly')
-        const value = await requestToPromise(transaction.objectStore(itemStoreName).get(id))
+        const value = await requestToPromise(
+          transaction.objectStore(itemStoreName).get(id),
+        )
         const item = value ? readCorpusContentItem(value) : null
 
         if (!item) {
@@ -236,7 +244,11 @@ function requestToPromise<TResult>(
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
     request.onerror = () =>
-      reject(request.error instanceof Error ? request.error : new Error('IndexedDB request failed.'))
+      reject(
+        request.error instanceof Error
+          ? request.error
+          : new Error('IndexedDB request failed.'),
+      )
   })
 }
 

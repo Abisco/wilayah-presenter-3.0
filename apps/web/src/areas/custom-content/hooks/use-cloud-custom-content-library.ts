@@ -55,8 +55,9 @@ export function useCloudCustomContentLibrary(
     () => createBrowserCloudCustomContentRepository(import.meta.env),
     [],
   )
-  const [loadedDrafts, setLoadedDrafts] =
-    useState<LoadedCloudCustomContentDrafts | null>(null)
+  const [loadedDrafts, setLoadedDrafts] = useState<LoadedCloudCustomContentDrafts | null>(
+    null,
+  )
   const [sync, setSync] = useState<CloudRecordSyncMetadata>(localOnlySyncMetadata)
   const signedInState = authState.status === 'signed-in' ? authState : null
   const signedInUserId = signedInState ? signedInState.session.user.id : null

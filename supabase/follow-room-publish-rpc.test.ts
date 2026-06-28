@@ -23,7 +23,7 @@ describe('follow room publish RPC migration', () => {
 
   it('keeps active-room authorization and live-only sanitization in the database', () => {
     expect(migrationSql).toContain('public.can_manage_active_follow_room')
-    expect(migrationSql).toContain('p_current_item_payload->>\'contentId\'')
+    expect(migrationSql).toContain("p_current_item_payload->>'contentId'")
     expect(migrationSql).toContain("when v_room.audience_navigation_mode = 'live_only'")
     expect(migrationSql).toContain("then '[]'::jsonb")
     expect(migrationSql).toContain(

@@ -22,10 +22,7 @@ import type {
 } from '../cloud/follow-room-repositories'
 import { CloudFollowRoomRepositoryError } from '../cloud/follow-room-repositories'
 
-type FollowRoomTableName =
-  | 'follow_rooms'
-  | 'follow_room_snapshots'
-  | 'follow_room_state'
+type FollowRoomTableName = 'follow_rooms' | 'follow_room_snapshots' | 'follow_room_state'
 
 interface SupabaseSingleResult {
   data: unknown
@@ -298,7 +295,8 @@ export function followRoomStartInputToInsertRow(
 export function followRoomRowToRoom(row: FollowRoomRow): FollowRoom {
   return createFollowRoom({
     id: row.id,
-    audienceNavigationMode: row.audience_navigation_mode as FollowRoomAudienceNavigationMode,
+    audienceNavigationMode:
+      row.audience_navigation_mode as FollowRoomAudienceNavigationMode,
     createdAt: row.created_at,
     createdByUserId: row.created_by_user_id,
     expiresAt: row.expires_at,
@@ -575,10 +573,7 @@ function mapPublishSnapshotError(error: SupabaseErrorLike): Error {
   }
 
   if (error.message.toLowerCase().includes('current item')) {
-    return new CloudFollowRoomRepositoryError(
-      'room_snapshot_mismatch',
-      error.message,
-    )
+    return new CloudFollowRoomRepositoryError('room_snapshot_mismatch', error.message)
   }
 
   return error

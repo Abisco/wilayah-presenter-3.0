@@ -169,10 +169,7 @@ describe('Supabase follow room repository', () => {
     const client = createQueuedClient([
       {
         data: null,
-        error: createSupabaseError(
-          '23514',
-          'Follow room snapshot revision is stale.',
-        ),
+        error: createSupabaseError('23514', 'Follow room snapshot revision is stale.'),
       },
     ])
     const repository = createSupabaseFollowRoomRepository(client)
@@ -255,9 +252,7 @@ describe('Supabase follow room repository', () => {
   })
 
   it('hashes normalized join codes with SHA-256 hex by default', async () => {
-    await expect(hashFollowRoomJoinCode('ab7-km9')).resolves.toMatch(
-      /^[a-f0-9]{64}$/,
-    )
+    await expect(hashFollowRoomJoinCode('ab7-km9')).resolves.toMatch(/^[a-f0-9]{64}$/)
     await expect(hashFollowRoomJoinCode('ab7-km9')).resolves.toBe(
       await hashFollowRoomJoinCode('AB7KM9'),
     )
@@ -334,10 +329,7 @@ function createQueuedClient(responses: QueuedResponse[]): QueuedClient {
   }
 }
 
-function createMutation(
-  operation: QueuedOperation,
-  nextResponse: () => QueuedResponse,
-) {
+function createMutation(operation: QueuedOperation, nextResponse: () => QueuedResponse) {
   return {
     select(columns: string) {
       operation.select = columns

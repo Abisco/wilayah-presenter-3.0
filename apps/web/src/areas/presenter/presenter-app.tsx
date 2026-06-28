@@ -1,12 +1,4 @@
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -93,7 +85,11 @@ import {
   createLocalFeedbackProvider,
   createNotifyingFeedbackProvider,
 } from '../feedback'
-import { FollowRoomInviteOverlay, OutputPreviewFrame, TextFitControls } from './components'
+import {
+  FollowRoomInviteOverlay,
+  OutputPreviewFrame,
+  TextFitControls,
+} from './components'
 import {
   useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
@@ -1039,8 +1035,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             updatedByUserId: signedInUserId,
           }),
         )
-        lastFollowRoomPublishKeyRef.current =
-          options.publishKey ?? followRoomPublishKey
+        lastFollowRoomPublishKeyRef.current = options.publishKey ?? followRoomPublishKey
 
         try {
           await followRoomServices.realtimeRepository.publishSnapshot(published)
@@ -1061,8 +1056,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           status: 'active',
           expiresAt: published.room.expiresAt,
           lastPublishedAt: published.snapshot.generatedAt,
-          message:
-            trigger === 'auto' ? 'Followers updated.' : 'Current item synced.',
+          message: trigger === 'auto' ? 'Followers updated.' : 'Current item synced.',
           revision: published.snapshot.revision,
         })
       } catch (error) {
@@ -1123,11 +1117,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     if (presenter.state.followRoomInvite) {
       setPresenterFollowRoomInvite(null)
     }
-  }, [
-    followRoomState,
-    presenter.state.followRoomInvite,
-    setPresenterFollowRoomInvite,
-  ])
+  }, [followRoomState, presenter.state.followRoomInvite, setPresenterFollowRoomInvite])
 
   useEffect(() => {
     if (!isFollowRoomActiveState(followRoomState)) {
@@ -1457,9 +1447,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                     onCopyLink={copyFollowRoomLink}
                     onEnd={() => void endFollowRoom()}
                     onInviteDisplayModeChange={setFollowRoomInviteDisplayMode}
-                    onPublish={() =>
-                      void publishCurrentFollowRoom({ trigger: 'manual' })
-                    }
+                    onPublish={() => void publishCurrentFollowRoom({ trigger: 'manual' })}
                     onRequestSignIn={requestFollowRoomSignIn}
                     onStart={() => void startFollowRoom()}
                     signedIn={cloudAuth.state.status === 'signed-in'}
@@ -1885,9 +1873,7 @@ function FollowRoomPanel({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-green">Live now</p>
-                  <p className="mt-1 font-mono text-2xl font-bold">
-                    {state.joinCode}
-                  </p>
+                  <p className="mt-1 font-mono text-2xl font-bold">{state.joinCode}</p>
                 </div>
                 <p className="shrink-0 text-right text-xs font-semibold text-muted">
                   Expires
@@ -1917,9 +1903,7 @@ function FollowRoomPanel({
                 </Button>
                 <Button
                   disabled={busy}
-                  intent={
-                    inviteDisplayMode === 'full_slide' ? 'primary' : 'secondary'
-                  }
+                  intent={inviteDisplayMode === 'full_slide' ? 'primary' : 'secondary'}
                   onClick={() => onInviteDisplayModeChange('full_slide')}
                   size="sm"
                   title="Show the QR join card as the whole output slide"
@@ -1976,9 +1960,7 @@ function FollowRoomPanel({
               <Button
                 disabled={busy}
                 intent={
-                  state.audienceNavigationMode === 'live_only'
-                    ? 'primary'
-                    : 'secondary'
+                  state.audienceNavigationMode === 'live_only' ? 'primary' : 'secondary'
                 }
                 onClick={() => onAudienceNavigationModeChange('live_only')}
                 size="sm"
@@ -2022,8 +2004,8 @@ function FollowRoomPanel({
                   : 'Sign in to start'}
             </Button>
             <p className="text-xs font-semibold text-muted">
-              Starts a temporary room for the current presenter view. Movement in
-              Browse or Playlist will sync automatically.
+              Starts a temporary room for the current presenter view. Movement in Browse
+              or Playlist will sync automatically.
             </p>
           </div>
         )}
@@ -2078,9 +2060,7 @@ function getFollowRoomJoinUrl(joinCode: string): string {
 }
 
 function getFollowRoomExpiresAt(anchor: Date): string {
-  return new Date(
-    anchor.getTime() + followRoomExpiryHours * 60 * 60 * 1000,
-  ).toISOString()
+  return new Date(anchor.getTime() + followRoomExpiryHours * 60 * 60 * 1000).toISOString()
 }
 
 function formatFollowRoomJoinUrl(joinUrl: string): string {

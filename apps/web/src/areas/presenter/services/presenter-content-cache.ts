@@ -75,9 +75,7 @@ export function mergePresenterContentCacheItems(
   return [...itemsById.values()].slice(-maxStoredPresenterContentItems)
 }
 
-export function isCacheablePresenterContentItem(
-  value: unknown,
-): value is ContentItem {
+export function isCacheablePresenterContentItem(value: unknown): value is ContentItem {
   if (!isRecord(value)) {
     return false
   }
@@ -102,11 +100,7 @@ function readStoredItems(value: unknown): readonly unknown[] {
     return value
   }
 
-  if (
-    isRecord(value) &&
-    value.schemaVersion === 1 &&
-    Array.isArray(value.items)
-  ) {
+  if (isRecord(value) && value.schemaVersion === 1 && Array.isArray(value.items)) {
     return value.items
   }
 
@@ -114,10 +108,7 @@ function readStoredItems(value: unknown): readonly unknown[] {
 }
 
 function isContentKind(value: unknown): value is ContentKind {
-  return (
-    typeof value === 'string' &&
-    contentKinds.includes(value as ContentKind)
-  )
+  return typeof value === 'string' && contentKinds.includes(value as ContentKind)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

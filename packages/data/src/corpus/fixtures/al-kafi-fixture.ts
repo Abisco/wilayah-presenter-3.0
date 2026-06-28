@@ -231,7 +231,12 @@ function createSegmentedHadithLines(input: {
   })
 
   return segmentation.segments.map((segment, index) => ({
-    id: createCorpusId(input.passageId, input.idPrefix, input.language, String(index + 1)),
+    id: createCorpusId(
+      input.passageId,
+      input.idPrefix,
+      input.language,
+      String(index + 1),
+    ),
     role: input.role,
     text: segment.text,
     language: input.language,

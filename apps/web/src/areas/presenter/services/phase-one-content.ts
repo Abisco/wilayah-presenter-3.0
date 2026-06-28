@@ -471,13 +471,18 @@ function getMatchedFields(
   const fields: Array<PresenterSearchResult['matchedFields'][number]> = []
 
   if (
-    matchesPresenterSearchValue(`${item.title} ${item.id.replace('quran:', '')}`, normalizedTerm)
+    matchesPresenterSearchValue(
+      `${item.title} ${item.id.replace('quran:', '')}`,
+      normalizedTerm,
+    )
   ) {
     fields.push('title')
   }
 
   if (
-    item.segments.some((segment) => matchesPresenterSearchValue(segment.text, normalizedTerm))
+    item.segments.some((segment) =>
+      matchesPresenterSearchValue(segment.text, normalizedTerm),
+    )
   ) {
     fields.push('segment')
   }

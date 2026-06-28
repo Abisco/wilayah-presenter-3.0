@@ -253,9 +253,7 @@ async function readUploadErrorMessage(response: Response): Promise<string> {
   return fallback
 }
 
-function parseBackgroundAssetUploadResult(
-  body: unknown,
-): BackgroundAssetUploadResult {
+function parseBackgroundAssetUploadResult(body: unknown): BackgroundAssetUploadResult {
   if (!isRecord(body)) {
     throw new Error('Background upload endpoint returned an invalid response.')
   }

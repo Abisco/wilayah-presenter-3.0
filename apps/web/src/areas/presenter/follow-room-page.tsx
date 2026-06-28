@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import type {
-  CloudFollowRoomAudienceSnapshotReadResult,
-} from '@wilayah/data/browser'
+import type { CloudFollowRoomAudienceSnapshotReadResult } from '@wilayah/data/browser'
 import {
   createFollowRoomAudienceViewState,
   createFollowRoomSnapshot,
@@ -18,15 +16,7 @@ import type {
   FollowRoomSnapshotStripItem,
 } from '@wilayah/domain'
 import { Badge, Button, Panel, TextField } from '@wilayah/ui/components'
-import {
-  CheckCircle2,
-  Home,
-  Radio,
-  RefreshCw,
-  Search,
-  Wifi,
-  WifiOff,
-} from 'lucide-react'
+import { CheckCircle2, Home, Radio, RefreshCw, Search, Wifi, WifiOff } from 'lucide-react'
 
 import { createBrowserFollowRoomServices } from './services'
 
@@ -171,7 +161,10 @@ export function FollowRoomPage() {
       activeRoomId,
       (publishedSnapshot) => {
         setState((current) => {
-          if (current.status !== 'ready' || current.roomId !== publishedSnapshot.room.id) {
+          if (
+            current.status !== 'ready' ||
+            current.roomId !== publishedSnapshot.room.id
+          ) {
             return current
           }
 
@@ -404,9 +397,7 @@ function FollowRoomReader({
               <Badge tone={viewState.state === 'live' ? 'success' : 'warning'}>
                 {viewState.state === 'live' ? 'Live' : 'Browsing'}
               </Badge>
-              <span className="text-xs font-semibold text-muted">
-                Code {state.code}
-              </span>
+              <span className="text-xs font-semibold text-muted">Code {state.code}</span>
             </div>
             <h2 className="text-xl font-bold leading-tight sm:text-2xl">
               {viewState.item.title}

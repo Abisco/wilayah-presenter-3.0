@@ -1,8 +1,4 @@
-import type {
-  CorpusContentItem,
-  CorpusPassage,
-  CorpusWork,
-} from '@wilayah/domain'
+import type { CorpusContentItem, CorpusPassage, CorpusWork } from '@wilayah/domain'
 
 import {
   evaluateCorpusManifest,
@@ -337,7 +333,6 @@ async function tryReadNullable<TValue>(
     return null
   }
 }
-
 
 function hasSearchResults(results: readonly CorpusSearchResult[]): boolean {
   return results.length > 0

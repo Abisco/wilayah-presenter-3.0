@@ -184,9 +184,7 @@ async function parseJsonRequest(
 
 function validateFeedbackNotificationPayload(
   value: unknown,
-):
-  | { ok: true; payload: FeedbackNotificationPayload }
-  | { ok: false; error: string } {
+): { ok: true; payload: FeedbackNotificationPayload } | { ok: false; error: string } {
   if (!isRecord(value) || !isFeedbackReport(value.report) || !isReceipt(value.receipt)) {
     return { ok: false, error: 'Feedback notification payload is invalid.' }
   }

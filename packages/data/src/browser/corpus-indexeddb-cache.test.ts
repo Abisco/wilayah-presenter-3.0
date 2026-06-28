@@ -33,7 +33,9 @@ describe('IndexedDB corpus cache repository', () => {
     await expect(repository.getManifest()).resolves.toEqual(manifest)
     await expect(repository.listItems()).resolves.toEqual([item])
     await expect(repository.getItem(item.id, guestCorpusAccess)).resolves.toEqual(item)
-    await expect(repository.search({ term: 'ashura' }, guestCorpusAccess)).resolves.toEqual([
+    await expect(
+      repository.search({ term: 'ashura' }, guestCorpusAccess),
+    ).resolves.toEqual([
       {
         item,
         matchedFields: ['title', 'source_text', 'source'],

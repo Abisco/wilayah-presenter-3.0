@@ -58,10 +58,7 @@ export function PresenterOutput() {
       return
     }
 
-    const timeoutId = window.setTimeout(
-      () => setFollowRoomInvite(null),
-      remainingMs,
-    )
+    const timeoutId = window.setTimeout(() => setFollowRoomInvite(null), remainingMs)
 
     return () => window.clearTimeout(timeoutId)
   }, [followRoomInvite, setFollowRoomInvite])

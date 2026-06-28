@@ -51,9 +51,7 @@ async function main() {
       const state = await readBrowserState()
 
       return Boolean(
-        state.hasEditor &&
-          state.hasFileInput &&
-          state.smokeState?.mode === smokeMode,
+        state.hasEditor && state.hasFileInput && state.smokeState?.mode === smokeMode,
       )
     })
 
@@ -72,11 +70,14 @@ async function main() {
     await assertCanvasPixels()
     await assertVerseOverlayVisible()
     await dragDesktopPreview()
-    await waitForBrowserCondition('desktop focal point to change after drag', async () => {
-      const nextPreview = await readPreviewState('desktop')
+    await waitForBrowserCondition(
+      'desktop focal point to change after drag',
+      async () => {
+        const nextPreview = await readPreviewState('desktop')
 
-      return nextPreview.focalY !== initialPreview.focalY
-    })
+        return nextPreview.focalY !== initialPreview.focalY
+      },
+    )
 
     await setActiveRangeValue('background-image-editor-zoom-input', '1.42')
     await waitForBrowserCondition('desktop zoom to update', async () => {
@@ -105,7 +106,11 @@ async function main() {
     await assertProcessedState()
 
     await runBrowser(['set', 'viewport', '390', '1100'])
-    await runBrowser(['screenshot', '--full', path.join(outputDir, 'mobile-exported.png')])
+    await runBrowser([
+      'screenshot',
+      '--full',
+      path.join(outputDir, 'mobile-exported.png'),
+    ])
 
     console.log(
       `Background image editor ${smokeMode} browser smoke passed on ${smokeUrl}`,
@@ -425,19 +430,15 @@ async function startPagesFunctionsDevServer(port: number): Promise<DevServerHand
     )
   }
 
-  await runCommand(
-    'corepack',
-    ['pnpm', '--filter', '@wilayah/web', 'build'],
-    {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        VITE_ENABLE_SMOKE_ROUTES: '1',
-        VITE_SUPABASE_PUBLISHABLE_KEY: webEnv.VITE_SUPABASE_PUBLISHABLE_KEY,
-        VITE_SUPABASE_URL: webEnv.VITE_SUPABASE_URL,
-      },
+  await runCommand('corepack', ['pnpm', '--filter', '@wilayah/web', 'build'], {
+    cwd: repoRoot,
+    env: {
+      ...process.env,
+      VITE_ENABLE_SMOKE_ROUTES: '1',
+      VITE_SUPABASE_PUBLISHABLE_KEY: webEnv.VITE_SUPABASE_PUBLISHABLE_KEY,
+      VITE_SUPABASE_URL: webEnv.VITE_SUPABASE_URL,
     },
-  )
+  })
 
   const logPath = path.join(outputDir, `wrangler-pages-${port}.log`)
   const logStream = createWriteStream(logPath, { flags: 'a' })
@@ -527,11 +528,7 @@ async function stopDevServer(server: DevServerHandle) {
   })
 }
 
-async function waitForHttp(
-  url: string,
-  server: DevServerHandle,
-  timeoutMs: number,
-) {
+async function waitForHttp(url: string, server: DevServerHandle, timeoutMs: number) {
   const startedAt = Date.now()
 
   while (Date.now() - startedAt < timeoutMs) {
@@ -625,8 +622,7 @@ async function readWebEnvironment(): Promise<{
   VITE_SUPABASE_URL?: string
 }> {
   const env = {
-    VITE_SUPABASE_PUBLISHABLE_KEY:
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(),
+    VITE_SUPABASE_PUBLISHABLE_KEY: process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim(),
     VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL?.trim(),
   }
   const envPaths = [
@@ -640,8 +636,7 @@ async function readWebEnvironment(): Promise<{
     const parsed = parseEnvFile(await readFileIfExists(envPath))
 
     env.VITE_SUPABASE_URL ||= parsed.VITE_SUPABASE_URL
-    env.VITE_SUPABASE_PUBLISHABLE_KEY ||=
-      parsed.VITE_SUPABASE_PUBLISHABLE_KEY
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||= parsed.VITE_SUPABASE_PUBLISHABLE_KEY
   }
 
   return env

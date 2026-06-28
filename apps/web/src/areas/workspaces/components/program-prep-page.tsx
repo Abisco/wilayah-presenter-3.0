@@ -835,10 +835,10 @@ async function readProgramStructure(
 }> {
   const sections = await repository.listProgramSections(programId)
   const entryPairs = await Promise.all(
-    sections.map(async (section) => [
-      section.id,
-      await repository.listProgramSectionEntries(section.id),
-    ] as const),
+    sections.map(
+      async (section) =>
+        [section.id, await repository.listProgramSectionEntries(section.id)] as const,
+    ),
   )
   const entriesBySectionId: Record<string, readonly ProgramSectionEntry[]> = {}
 

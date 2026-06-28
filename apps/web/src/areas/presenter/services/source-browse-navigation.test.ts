@@ -89,18 +89,8 @@ describe('source Browse navigation', () => {
       ...library,
       items: [
         ...quranItems,
-        createSequenceItem(
-          'dua:kumayl:passage:025',
-          'Line 25',
-          'dua:kumayl',
-          '025',
-        ),
-        createSequenceItem(
-          'dua:kumayl:passage:158',
-          'Line 158',
-          'dua:kumayl',
-          '158',
-        ),
+        createSequenceItem('dua:kumayl:passage:025', 'Line 25', 'dua:kumayl', '025'),
+        createSequenceItem('dua:kumayl:passage:158', 'Line 158', 'dua:kumayl', '158'),
       ],
     }
 
@@ -139,16 +129,10 @@ describe('source Browse navigation', () => {
     }
 
     expect(
-      getNextSourceBrowseContentId(
-        'dua:jawshan-kabeer:passage:999',
-        jawshanLibrary,
-      ),
+      getNextSourceBrowseContentId('dua:jawshan-kabeer:passage:999', jawshanLibrary),
     ).toBe('dua:jawshan-kabeer:passage:1000')
     expect(
-      getPreviousSourceBrowseContentId(
-        'dua:jawshan-kabeer:passage:1000',
-        jawshanLibrary,
-      ),
+      getPreviousSourceBrowseContentId('dua:jawshan-kabeer:passage:1000', jawshanLibrary),
     ).toBe('dua:jawshan-kabeer:passage:999')
   })
 
