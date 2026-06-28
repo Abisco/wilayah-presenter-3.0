@@ -14,8 +14,8 @@ import {
   getNextSourceBrowseContentId,
   getPreviousSourceBrowseContentId,
   getSequentialSourceBrowseContentId,
-  goToNextQueueItem,
-  goToPreviousQueueItem,
+  goToNextPresenterItem,
+  goToPreviousPresenterItem,
   presentSourceBrowseContent,
   presentTemporaryContent,
   presenterSessionStorageKey,
@@ -86,6 +86,7 @@ export function usePresenterSession(
   const [hydratedContentItems, setHydratedContentItems] = useState<
     readonly ContentItem[]
   >([])
+  const stateRef = useRef(state)
   const hasHydrated = useRef(false)
   const rememberHydratedContentItems = useCallback((items: readonly ContentItem[]) => {
     setHydratedContentItems((currentItems) =>
@@ -98,6 +99,13 @@ export function usePresenterSession(
         [...contentLibrary.items, ...hydratedContentItems].map((item) => [item.id, item]),
       ),
     [contentLibrary.items, hydratedContentItems],
+  )
+  const navigationContentLibrary = useMemo(
+    () => ({
+      ...contentLibrary,
+      items: [...contentLibrary.items, ...hydratedContentItems],
+    }),
+    [contentLibrary, hydratedContentItems],
   )
   const getCachedContentItem = useCallback(
     (contentId: string) =>
@@ -130,56 +138,14 @@ export function usePresenterSession(
     },
     [fetchContentItem, rememberHydratedContentItems],
   )
-  const hydrateSequentialSourceContentItem = useCallback(
-    async (contentId: string, offset: 1 | -1) => {
-      const candidateContentId = getSequentialSourceBrowseContentId(contentId, offset)
-
-      if (!candidateContentId) {
-        return null
-      }
-
-      return (
-        getCachedContentItem(candidateContentId) ?? hydrateContentItem(candidateContentId)
-      )
-    },
-    [getCachedContentItem, hydrateContentItem],
-  )
-  const resolveAdjacentSourceBrowseContentId = useCallback(
-    async (contentId: string, direction: 'next' | 'previous') => {
-      const sequentialContent = await hydrateSequentialSourceContentItem(
-        contentId,
-        direction === 'next' ? 1 : -1,
-      )
-
-      if (sequentialContent) {
-        return sequentialContent.id
-      }
-
-      return direction === 'next'
-        ? getNextSourceBrowseContentId(contentId, contentLibrary)
-        : getPreviousSourceBrowseContentId(contentId, contentLibrary)
-    },
-    [contentLibrary, hydrateSequentialSourceContentItem],
-  )
-  const navigateSourceBrowse = useCallback(
-    (startingContentId: string, direction: 'next' | 'previous') => {
-      void resolveAdjacentSourceBrowseContentId(startingContentId, direction).then(
-        (contentId) => {
-          setState((current) =>
-            current.mode === 'source-browse' &&
-            current.browseContentId === startingContentId
-              ? presentSourceBrowseContent(current, contentId)
-              : current,
-          )
-        },
-      )
-    },
-    [resolveAdjacentSourceBrowseContentId],
-  )
   const withSelectedContentSnapshot = useLiveContentSnapshotSelector({
     contentById,
     contentLibrary,
   })
+
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   useEffect(() => {
     hasHydrated.current = true
@@ -270,6 +236,69 @@ export function usePresenterSession(
     state.browseContentId,
     state.mode,
   ])
+  const hydrateSequentialSourceContentItem = useCallback(
+    async (contentId: string, offset: 1 | -1) => {
+      const candidateContentId = getSequentialSourceBrowseContentId(contentId, offset)
+
+      if (!candidateContentId) {
+        return null
+      }
+
+      return (
+        getCachedContentItem(candidateContentId) ?? hydrateContentItem(candidateContentId)
+      )
+    },
+    [getCachedContentItem, hydrateContentItem],
+  )
+  const requestSparseSourceBrowseHydration = useCallback(
+    (direction: 'next' | 'previous') => {
+      const current = stateRef.current
+
+      if (current.mode !== 'source-browse') {
+        return
+      }
+
+      const adjacentContentId =
+        direction === 'next'
+          ? getNextSourceBrowseContentId(
+              current.browseContentId,
+              navigationContentLibrary,
+            )
+          : getPreviousSourceBrowseContentId(
+              current.browseContentId,
+              navigationContentLibrary,
+            )
+
+      if (adjacentContentId !== current.browseContentId) {
+        return
+      }
+
+      const startingContentId = current.browseContentId
+
+      void hydrateSequentialSourceContentItem(
+        startingContentId,
+        direction === 'next' ? 1 : -1,
+      ).then((content) => {
+        if (!content) {
+          return
+        }
+
+        setState((latest) =>
+          latest.mode === 'source-browse' && latest.browseContentId === startingContentId
+            ? withSelectedContentSnapshot(
+                presentSourceBrowseContent(latest, content.id),
+                latest,
+              )
+            : latest,
+        )
+      })
+    },
+    [
+      hydrateSequentialSourceContentItem,
+      navigationContentLibrary,
+      withSelectedContentSnapshot,
+    ],
+  )
 
   const activeContent = getPresenterContentItem(
     state.selectedContentId,
@@ -282,11 +311,11 @@ export function usePresenterSession(
   const previousContentId =
     state.mode === 'playlist'
       ? state.queue[state.activeIndex - 1]?.contentId
-      : getPreviousSourceBrowseContentId(state.browseContentId, contentLibrary)
+      : getPreviousSourceBrowseContentId(state.browseContentId, navigationContentLibrary)
   const nextContentId =
     state.mode === 'playlist'
       ? state.queue[state.activeIndex + 1]?.contentId
-      : getNextSourceBrowseContentId(state.browseContentId, contentLibrary)
+      : getNextSourceBrowseContentId(state.browseContentId, navigationContentLibrary)
   const previousContent =
     previousContentId && previousContentId !== state.selectedContentId
       ? getPresenterContentItem(previousContentId, contentLibrary, contentById)
@@ -367,34 +396,40 @@ export function usePresenterSession(
   )
 
   const next = useCallback(() => {
-    if (state.mode === 'playlist') {
-      setState((current) =>
-        withSelectedContentSnapshot(goToNextQueueItem(current), current),
-      )
-      return
-    }
-
-    navigateSourceBrowse(state.browseContentId, 'next')
+    requestSparseSourceBrowseHydration('next')
+    setState((current) =>
+      withSelectedContentSnapshot(
+        goToNextPresenterItem(current, {
+          getNextContentId: (contentId) =>
+            getNextSourceBrowseContentId(contentId, navigationContentLibrary),
+          getPreviousContentId: (contentId) =>
+            getPreviousSourceBrowseContentId(contentId, navigationContentLibrary),
+        }),
+        current,
+      ),
+    )
   }, [
-    navigateSourceBrowse,
-    state.browseContentId,
-    state.mode,
+    navigationContentLibrary,
+    requestSparseSourceBrowseHydration,
     withSelectedContentSnapshot,
   ])
 
   const previous = useCallback(() => {
-    if (state.mode === 'playlist') {
-      setState((current) =>
-        withSelectedContentSnapshot(goToPreviousQueueItem(current), current),
-      )
-      return
-    }
-
-    navigateSourceBrowse(state.browseContentId, 'previous')
+    requestSparseSourceBrowseHydration('previous')
+    setState((current) =>
+      withSelectedContentSnapshot(
+        goToPreviousPresenterItem(current, {
+          getNextContentId: (contentId) =>
+            getNextSourceBrowseContentId(contentId, navigationContentLibrary),
+          getPreviousContentId: (contentId) =>
+            getPreviousSourceBrowseContentId(contentId, navigationContentLibrary),
+        }),
+        current,
+      ),
+    )
   }, [
-    navigateSourceBrowse,
-    state.browseContentId,
-    state.mode,
+    navigationContentLibrary,
+    requestSparseSourceBrowseHydration,
     withSelectedContentSnapshot,
   ])
 

@@ -52,9 +52,9 @@ const panelChrome: Record<OutputLookKind, string> = {
   'presenter-left':
     'w-full max-w-[980px] rounded-panel border border-white/10 bg-black/55 px-7 py-6 shadow-2xl md:w-[68%]',
   'lower-third':
-    'grid min-h-[28%] w-full place-items-center border-y border-white/15 bg-black/85 px-6 py-4 text-center shadow-2xl',
+    'grid h-[28%] w-full place-items-center overflow-hidden border-y border-white/15 bg-black/85 px-6 py-4 text-center shadow-2xl',
   'lower-third-left':
-    'grid min-h-[28%] w-full max-w-[1080px] items-center rounded-panel border border-white/15 bg-black/85 px-6 py-4 text-left shadow-2xl md:w-[72%]',
+    'grid h-[28%] w-full max-w-[1080px] items-center overflow-hidden rounded-panel border border-white/15 bg-black/85 px-6 py-4 text-left shadow-2xl md:w-[72%]',
   'transparent-key':
     'w-full px-6 py-5 text-center text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)]',
   'alert-banner':
