@@ -7,7 +7,11 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { BackgroundAsset, ResolvedDisplayTemplate } from '@wilayah/domain'
+import type {
+  BackgroundAsset,
+  OutputLookKind,
+  ResolvedDisplayTemplate,
+} from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
@@ -17,8 +21,59 @@ import { OutputFrame } from './output-frame'
 // Layout on the same 16:9 canvas as output, then scale the whole renderer.
 const previewCanvasWidth = 1920
 const previewCanvasHeight = 1080
+const readablePreviewModeZoom = 1.78
 
 const usePreviewLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+export type OutputPreviewMode = 'exact' | 'readable'
+
+interface OutputReadablePreviewCrop {
+  anchorX: number
+  anchorY: number
+  destinationX: number
+  destinationY: number
+  zoom?: number
+}
+
+const readablePreviewCrops: Record<OutputLookKind, OutputReadablePreviewCrop> = {
+  full: {
+    anchorX: 0.5,
+    anchorY: 0.5,
+    destinationX: 0.5,
+    destinationY: 0.5,
+  },
+  'presenter-left': {
+    anchorX: 0.34,
+    anchorY: 0.52,
+    destinationX: 0.42,
+    destinationY: 0.5,
+    zoom: 1.62,
+  },
+  'lower-third': {
+    anchorX: 0.5,
+    anchorY: 0.84,
+    destinationX: 0.5,
+    destinationY: 0.74,
+  },
+  'lower-third-left': {
+    anchorX: 0.36,
+    anchorY: 0.84,
+    destinationX: 0.42,
+    destinationY: 0.74,
+  },
+  'transparent-key': {
+    anchorX: 0.5,
+    anchorY: 0.78,
+    destinationX: 0.5,
+    destinationY: 0.72,
+  },
+  'alert-banner': {
+    anchorX: 0.5,
+    anchorY: 0.84,
+    destinationX: 0.5,
+    destinationY: 0.74,
+  },
+}
 
 export interface OutputPreviewFrameProps {
   frame: PresentationFrame
@@ -26,6 +81,7 @@ export interface OutputPreviewFrameProps {
   busyBackground?: boolean
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
+  mode?: OutputPreviewMode | undefined
   overlay?: ReactNode
   overlayPlacement?: 'frame' | 'panel'
   template?: ResolvedDisplayTemplate | undefined
@@ -37,6 +93,7 @@ export function OutputPreviewFrame({
   busyBackground = false,
   className,
   backgroundAsset,
+  mode = 'exact',
   overlay,
   overlayPlacement,
   template,
@@ -74,9 +131,29 @@ export function OutputPreviewFrame({
     return () => observer.disconnect()
   }, [])
 
+  const readableCrop = mode === 'readable' ? readablePreviewCrops[frame.look.kind] : null
+  const zoom = readableCrop?.zoom ?? (readableCrop ? readablePreviewModeZoom : 1)
+  const displayScale = scale * zoom
+  const offsetX = readableCrop
+    ? roundPreviewPixel(
+        previewCanvasWidth *
+          scale *
+          (readableCrop.destinationX - readableCrop.anchorX * zoom),
+      )
+    : 0
+  const offsetY = readableCrop
+    ? roundPreviewPixel(
+        previewCanvasHeight *
+          scale *
+          (readableCrop.destinationY - readableCrop.anchorY * zoom),
+      )
+    : 0
+
   const canvasStyle: CSSProperties = {
     height: `${previewCanvasHeight}px`,
-    transform: `scale(${scale})`,
+    left: `${offsetX}px`,
+    top: `${offsetY}px`,
+    transform: `scale(${displayScale})`,
     width: `${previewCanvasWidth}px`,
   }
 
@@ -87,12 +164,10 @@ export function OutputPreviewFrame({
         className,
       )}
       data-output-preview-canvas="scaled"
+      data-output-preview-mode={mode}
       ref={viewportRef}
     >
-      <div
-        className="absolute left-0 top-0 origin-top-left pointer-events-none"
-        style={canvasStyle}
-      >
+      <div className="pointer-events-none absolute origin-top-left" style={canvasStyle}>
         <OutputFrame
           busyBackground={busyBackground}
           className="h-[1080px] min-h-0 w-[1920px] max-w-none"
@@ -106,4 +181,8 @@ export function OutputPreviewFrame({
       </div>
     </div>
   )
+}
+
+function roundPreviewPixel(value: number): number {
+  return Math.round(value * 1000) / 1000
 }

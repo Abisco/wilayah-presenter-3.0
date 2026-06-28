@@ -599,12 +599,37 @@ describe('OutputFrame', () => {
     )
 
     expect(previewHtml).toContain('data-output-preview-canvas="scaled"')
+    expect(previewHtml).toContain('data-output-preview-mode="exact"')
     expect(previewHtml).toContain('width:1920px')
     expect(previewHtml).toContain('height:1080px')
+    expect(previewHtml).toContain('left:0px')
+    expect(previewHtml).toContain('top:0px')
     expect(previewHtml).toContain('h-[1080px] min-h-0 w-[1920px]')
     expect(previewHtml).not.toContain('--output-preview-scale')
     expect(outputHtml).toContain('min-h-[320px]')
     expect(outputHtml).not.toContain('--output-preview-scale')
+  })
+
+  it('can crop operator preview around the active readable area', () => {
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['lower-third'],
+    })
+
+    const previewHtml = renderToStaticMarkup(
+      <OutputPreviewFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        mode="readable"
+      />,
+    )
+
+    expect(previewHtml).toContain('data-output-preview-canvas="scaled"')
+    expect(previewHtml).toContain('data-output-preview-mode="readable"')
+    expect(previewHtml).toContain('transform:scale(1.78)')
+    expect(previewHtml).toContain('left:-748.8px')
+    expect(previewHtml).toContain('top:-815.616px')
+    expect(previewHtml).toContain('data-layout="lower-third"')
   })
 
   it('filters Arabic and translation lines from display settings', () => {

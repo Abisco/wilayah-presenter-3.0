@@ -1,5 +1,5 @@
 ---
-title: "feat: Add layer placement safe areas"
+title: 'feat: Add layer placement safe areas'
 type: feat
 date: 2026-06-26
 ---

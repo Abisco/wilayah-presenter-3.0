@@ -62,6 +62,9 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-7-2-workspace-account-clarity.md`: planned account and mosque/group
   settings copy pass that explains shared access and admin routing without
   exposing grant internals to ordinary users.
+- `phase-7-2-readable-operator-preview.md`: planned operator preview mode that
+  keeps exact output framing available while defaulting the operator view to a
+  readable crop.
 - `phase-7-4-analytics-foundation.md`: planned PostHog analytics foundation with
   an app-level adapter, no default autocapture, and strict private-content
   payload rules.
