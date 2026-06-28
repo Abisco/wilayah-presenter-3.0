@@ -308,6 +308,7 @@ describe('presenter session state', () => {
     const state = updatePresenterDisplaySettings(createPresenterSessionState(), {
       outputLook: 'full',
       backgroundAssetId: 'background:uploaded:ashura-dome',
+      outputBackgroundColor: '#00ff00',
       autoResize: false,
       panelBackgroundColor: '#223344',
       panelBackgroundOpacity: 42,
@@ -322,6 +323,7 @@ describe('presenter session state', () => {
     expect(state.display).toMatchObject({
       outputLook: 'full',
       backgroundAssetId: 'background:uploaded:ashura-dome',
+      outputBackgroundColor: '#00ff00',
       autoResize: false,
       panelBackgroundColor: '#223344',
       panelBackgroundOpacity: 42,

@@ -84,6 +84,7 @@ export function OutputFrame({
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
   const themeStyles = createThemeStyles(theme, display, backgroundAsset ?? null)
+  const hasOutputBackgroundColor = Boolean(display.outputBackgroundColor)
   const renderNow = useCountdownNow({
     enabled: visibleLines.countdowns.length > 0,
     ...(now ? { now } : {}),
@@ -108,7 +109,9 @@ export function OutputFrame({
       data-template-source={template?.source}
       style={themeStyles?.background}
     >
-      {busyBackground || theme ? <BusyBackgroundOrnament /> : null}
+      {!hasOutputBackgroundColor && (busyBackground || theme) ? (
+        <BusyBackgroundOrnament />
+      ) : null}
       <div
         className={cn(
           'relative z-10',
@@ -582,7 +585,12 @@ function createThemeStyles(
 } | null {
   const panelOverride = createPanelBackgroundOverride(display)
 
-  if (!theme && !selectedBackgroundAsset && Object.keys(panelOverride).length === 0) {
+  if (
+    !theme &&
+    !selectedBackgroundAsset &&
+    !display.outputBackgroundColor &&
+    Object.keys(panelOverride).length === 0
+  ) {
     return null
   }
 
@@ -591,13 +599,16 @@ function createThemeStyles(
         (candidate) => candidate.id === theme.background.assetId,
       )
     : null
-  const backgroundImage = selectedBackgroundAsset
-    ? createSelectedBackgroundImage(selectedBackgroundAsset)
-    : createThemeBackgroundImage(theme, asset ?? null)
+  const backgroundImage = display.outputBackgroundColor
+    ? undefined
+    : selectedBackgroundAsset
+      ? createSelectedBackgroundImage(selectedBackgroundAsset)
+      : createThemeBackgroundImage(theme, asset ?? null)
 
   return {
     background: {
-      backgroundColor: theme?.palette.background ?? '#000000',
+      backgroundColor:
+        display.outputBackgroundColor ?? theme?.palette.background ?? '#000000',
       ...(backgroundImage
         ? {
             backgroundImage,
