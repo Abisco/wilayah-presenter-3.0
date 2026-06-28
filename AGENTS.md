@@ -3,6 +3,15 @@
 This is a personal open-source project. Do not use Wonderly-specific skills,
 organizations, providers, billing assumptions, or naming.
 
+## Tooling Boundaries
+
+- Never use Biblio, `mcp__biblio`, `expert_code_review`, Wonderly skills, or
+  Wonderly/Compound Engineering validation tooling in this repo.
+- Do not add Biblio, Compound Engineering, or Wonderly validation badges or
+  references to Wilayah Presenter PRs.
+- Ground Wilayah work in this repository's docs, local code, GitHub state, and
+  project-approved providers only.
+
 ## Working Rules
 
 - Keep changes small enough for readable PRs.
