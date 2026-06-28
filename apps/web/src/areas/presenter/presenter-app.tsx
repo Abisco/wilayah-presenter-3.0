@@ -2401,7 +2401,7 @@ function PreviewStepButton({
           ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText}`
           : `${label}: no item`
       }
-      className="h-14 flex-1 justify-start gap-1 px-1.5 py-1 sm:w-44 sm:flex-none sm:px-2"
+      className="h-14 min-w-0 flex-1 justify-start gap-1 overflow-hidden px-1.5 py-1 sm:w-44 sm:flex-none sm:px-2"
       disabled={!item}
       intent={primary ? 'primary' : 'secondary'}
       onClick={onClick}
@@ -2415,15 +2415,17 @@ function PreviewStepButton({
       {direction === 'previous' ? (
         <ArrowLeft aria-hidden="true" className="shrink-0" size={15} />
       ) : null}
-      <span className="min-w-0 flex-1 text-left leading-tight">
-        <span className="block text-[9px] font-bold uppercase opacity-65">{label}</span>
-        <span className="block truncate text-[10px] font-bold sm:text-[11px]">
+      <span className="min-w-0 max-w-full flex-1 overflow-hidden text-left leading-tight">
+        <span className="block max-w-full truncate text-[9px] font-bold uppercase opacity-65">
+          {label}
+        </span>
+        <span className="block max-w-full truncate text-[10px] font-bold sm:text-[11px]">
           {itemTitle}
         </span>
         {item ? (
           <span
             className={[
-              'block truncate text-[10px] font-semibold opacity-75',
+              'block max-w-full truncate text-[10px] font-semibold opacity-75',
               previewText && isRtlPreviewText(previewText.originalDirection)
                 ? 'font-arabic text-right'
                 : '',
@@ -2985,7 +2987,7 @@ function PresenterPreviewStrip({
               aria-current={item.current ? 'true' : undefined}
               aria-label={`Show ${item.title}. ${originalPreview}. ${supportingText}`}
               className={[
-                'h-[92px] w-44 shrink-0 cursor-pointer rounded-compact border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron sm:w-52',
+                'h-[92px] w-44 min-w-0 shrink-0 cursor-pointer overflow-hidden rounded-compact border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron sm:w-52',
                 item.current
                   ? 'border-ink bg-ink text-surface shadow-sm motion-safe:animate-[presenter-preview-tile-change_260ms_ease-out]'
                   : 'border-line bg-surface text-ink hover:border-saffron hover:bg-soft',
@@ -3000,7 +3002,7 @@ function PresenterPreviewStrip({
             >
               <span
                 className={[
-                  'block truncate text-[10px] font-bold uppercase',
+                  'block max-w-full truncate text-[10px] font-bold uppercase',
                   item.current ? 'text-surface/65' : 'text-muted',
                 ].join(' ')}
               >
@@ -3008,7 +3010,7 @@ function PresenterPreviewStrip({
               </span>
               <span
                 className={[
-                  'mt-1 block line-clamp-2 min-h-[32px] text-[12px] font-bold leading-tight',
+                  'mt-1 block h-[34px] max-w-full overflow-hidden text-ellipsis break-words text-[12px] font-bold leading-tight line-clamp-2',
                   isRtlPreviewText(item.previewText.originalDirection)
                     ? 'font-arabic text-right text-[13px]'
                     : '',
@@ -3024,7 +3026,7 @@ function PresenterPreviewStrip({
               </span>
               <span
                 className={[
-                  'mt-0.5 block truncate text-[11px] font-semibold',
+                  'mt-0.5 block max-w-full truncate text-[11px] font-semibold',
                   item.current ? 'text-surface/70' : 'text-muted',
                 ].join(' ')}
                 dir={
