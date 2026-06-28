@@ -62,6 +62,7 @@ export {
   searchLocalPresenterContent,
   searchPresenterContentLibrary,
 } from './presenter-content-search'
+export { buildPresenterContentPreviewText } from './presenter-preview-text'
 export {
   isCacheablePresenterContentItem,
   mergePresenterContentCacheItems,
@@ -114,6 +115,7 @@ export type {
   SupabaseFollowRoomServicesClient,
 } from './supabase-follow-room-services'
 export type { PresenterContentSearchLibrary } from './presenter-content-search'
+export type { PresenterContentPreviewText } from './presenter-preview-text'
 export type {
   CloudCorpusRepositorySetupResult,
   CloudCorpusSetupResult,

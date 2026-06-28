@@ -65,6 +65,16 @@ describe('presenter preview strip', () => {
       queueItems[2]?.title,
       queueItems[3]?.title,
     ])
+    expect(strip.items.map((item) => item.previewText.originalText)).toEqual([
+      'آية 1:7',
+      'آية 2:1',
+      'آية 2:2',
+    ])
+    expect(strip.items.map((item) => item.previewText.translationText)).toEqual([
+      'Translation 1:7',
+      'Translation 2:1',
+      'Translation 2:2',
+    ])
     expect(strip.items.map((item) => item.current)).toEqual([false, true, false])
     expect(strip.items[1]).toMatchObject({
       content: queueItems[2],
@@ -96,6 +106,16 @@ describe('presenter preview strip', () => {
       'Quran 2:Bismillah',
       'Quran 2:1',
       'Quran 2:2',
+    ])
+    expect(strip.items.map((item) => item.previewText.originalText)).toEqual([
+      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+      'آية 2:1',
+      'آية 2:2',
+    ])
+    expect(strip.items.map((item) => item.previewText.translationText)).toEqual([
+      'In the Name of Allah, the All-beneficent, the All-merciful.',
+      'Translation 2:1',
+      'Translation 2:2',
     ])
     expect(strip.items.map((item) => item.current)).toEqual([false, true, false])
   })

@@ -1,10 +1,14 @@
 import type { ContentItem } from '@wilayah/domain'
 
-import { getContentSummary, getPhaseOneContentItem } from './phase-one-content'
+import { getPhaseOneContentItem } from './phase-one-content'
 import {
   parseQuranVerseContentId,
   parseVirtualBismillahContentId,
 } from './phase-one-content'
+import {
+  buildPresenterContentPreviewText,
+  type PresenterContentPreviewText,
+} from './presenter-preview-text'
 import type { SourceBrowseContentLibrary } from './source-browse-navigation'
 import {
   getNextSourceBrowseContentId,
@@ -23,6 +27,7 @@ export interface PresenterPreviewStripSourceItem {
   title: string
   sourceLabel: string
   summary: string
+  previewText: PresenterContentPreviewText
   current: boolean
   content: ContentItem
 }
@@ -34,6 +39,7 @@ export interface PresenterPreviewStripPlaylistItem {
   title: string
   sourceLabel: string
   summary: string
+  previewText: PresenterContentPreviewText
   current: boolean
   queueIndex: number
   content?: ContentItem
@@ -80,8 +86,8 @@ function buildPlaylistPreviewStrip({
   activeIndex,
   afterCount,
   beforeCount,
-  contentLibrary,
   queue,
+  contentLibrary,
 }: {
   activeIndex: number
   afterCount: number
@@ -246,13 +252,16 @@ function createSourceStripItem(
   content: ContentItem,
   current: boolean,
 ): PresenterPreviewStripSourceItem {
+  const previewText = buildPresenterContentPreviewText(content)
+
   return {
     content,
     contentId: content.id,
     current,
     id: `source:${content.id}`,
+    previewText,
     sourceLabel: getPreviewStripSourceLabel(content),
-    summary: getContentSummary(content),
+    summary: previewText.summaryText,
     title: content.title,
     type: 'source-browse',
   }
@@ -271,15 +280,19 @@ function createPlaylistStripItem({
 }): PresenterPreviewStripPlaylistItem {
   const content =
     entry.contentSnapshot ?? getPreviewStripContent(entry.contentId, contentLibrary)
+  const previewText = content
+    ? buildPresenterContentPreviewText(content)
+    : createFallbackPlaylistPreviewText(entry)
 
   return {
     ...(content ? { content } : {}),
     contentId: entry.contentId,
     current: queueIndex === activeIndex,
     id: `playlist:${entry.id}`,
+    previewText,
     queueIndex,
     sourceLabel: entry.sourceLabel ?? entry.contentKind,
-    summary: entry.sourceLabel ?? '',
+    summary: previewText.summaryText,
     title: entry.title,
     type: 'playlist',
   }
@@ -299,4 +312,21 @@ function getPreviewStripSourceLabel(content: ContentItem): string {
   }
 
   return content.source.label
+}
+
+function createFallbackPlaylistPreviewText(
+  entry: PresenterQueueEntry,
+): PresenterContentPreviewText {
+  const sourceLabel = entry.sourceLabel ?? entry.contentKind
+
+  return {
+    hoverText: `${sourceLabel}: ${entry.title}`,
+    originalDirection: 'ltr',
+    originalLanguage: 'en',
+    originalText: '',
+    summaryText: sourceLabel,
+    translationDirection: 'ltr',
+    translationLanguage: 'en',
+    translationText: '',
+  }
 }
