@@ -79,6 +79,34 @@ describe('OutputFrame', () => {
     }
   })
 
+  it('keeps lower-third output panels in a fixed overlay slot', () => {
+    const lowerThirdHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={buildPresentationFrame({
+          content,
+          look: defaultOutputLooks['lower-third'],
+        })}
+        display={defaultPresenterDisplaySettings}
+      />,
+    )
+    const lowerThirdLeftHtml = renderToStaticMarkup(
+      <OutputFrame
+        frame={buildPresentationFrame({
+          content,
+          look: defaultOutputLooks['lower-third-left'],
+        })}
+        display={defaultPresenterDisplaySettings}
+      />,
+    )
+
+    expect(lowerThirdHtml).toContain('h-[28%]')
+    expect(lowerThirdHtml).toContain('overflow-hidden')
+    expect(lowerThirdHtml).not.toContain('min-h-[28%]')
+    expect(lowerThirdLeftHtml).toContain('h-[28%]')
+    expect(lowerThirdLeftHtml).toContain('overflow-hidden')
+    expect(lowerThirdLeftHtml).not.toContain('min-h-[28%]')
+  })
+
   it('renders an output overlay above the frame content', () => {
     const frame = buildPresentationFrame({
       content,
@@ -325,9 +353,7 @@ describe('OutputFrame', () => {
       )
 
       expect(html).toContain(`data-language-layer-gap="${languageLayerGap}"`)
-      expect(html).toContain(
-        `data-language-layer-gap-size="${languageLayerGap}"`,
-      )
+      expect(html).toContain(`data-language-layer-gap-size="${languageLayerGap}"`)
       expect(html).toContain('data-language-layer-gap-target="readable"')
       expect(html).toContain(`margin-block-start:${marginBlockStart}`)
     },
@@ -466,7 +492,7 @@ describe('OutputFrame', () => {
     expect(completeHtml).toContain('Starting Soon')
   })
 
-  it('keeps full output fixed while allowing lower-third panels to grow', () => {
+  it('keeps full output and lower-third output regions fixed', () => {
     const fullFrame = buildPresentationFrame({
       content,
       look: defaultOutputLooks.full,
@@ -484,8 +510,8 @@ describe('OutputFrame', () => {
     )
 
     expect(fullHtml).toContain('grid h-full w-full max-w-none')
-    expect(lowerThirdHtml).toContain('grid min-h-[28%] w-full')
-    expect(lowerThirdHtml).not.toContain('grid h-[28%]')
+    expect(lowerThirdHtml).toContain('grid h-[28%] w-full')
+    expect(lowerThirdHtml).not.toContain('grid min-h-[28%]')
   })
 
   it('can opt into mobile scaled scrolling without changing the default renderer', () => {

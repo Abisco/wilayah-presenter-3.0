@@ -107,6 +107,33 @@ describe('PresenterOutput', () => {
     expect(html).toContain('max-lg:[--presenter-output-font-scale:0.72]')
     expect(html).toContain('font-size:calc(')
   })
+
+  it('keeps lower-third output in a fixed overlay slot', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    savePresenterSessionState(
+      storage,
+      createPresenterSessionState({
+        selectedContentId: item.id,
+        browseContentId: item.id,
+        display: {
+          ...defaultPresenterDisplaySettings,
+          outputLook: 'lower-third',
+        },
+      }),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('data-layout="lower-third"')
+    expect(html).toContain('grid h-[28%] w-full')
+    expect(html).toContain('overflow-hidden')
+    expect(html).not.toContain('grid min-h-[28%] w-full')
+  })
 })
 
 function createCorpusContentItem(): ContentItem {

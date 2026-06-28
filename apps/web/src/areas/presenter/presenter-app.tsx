@@ -1688,10 +1688,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               />
             </div>
 
-            <div
-              className="presenter-preview-stage mt-3 shrink-0"
-              key={presenter.activeContent?.id ?? 'ready'}
-            >
+            <div className="presenter-preview-stage mt-3 shrink-0">
               {activeFrame ? (
                 <OutputPreviewFrame
                   className="w-full"
