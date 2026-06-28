@@ -8,6 +8,6 @@ export {
   getVisibleLines,
 } from './output-frame-utils'
 export type { OutputFrameProps } from './output-frame'
-export type { OutputPreviewFrameProps } from './output-preview-frame'
+export type { OutputPreviewFrameProps, OutputPreviewMode } from './output-preview-frame'
 export type { TextFitControlsProps } from './text-fit-controls'
 export type { BoundedTextFit, VisibleOutputLines } from './output-frame-utils'

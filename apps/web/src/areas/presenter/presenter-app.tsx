@@ -90,6 +90,7 @@ import {
   FollowRoomInviteOverlay,
   OutputPreviewFrame,
   TextFitControls,
+  type OutputPreviewMode,
 } from './components'
 import {
   useBackgroundAssetCatalog,
@@ -152,6 +153,7 @@ type FollowRoomOperatorState =
     }
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
+const operatorPreviewModeStorageKey = 'wilayah-presenter:v3:operator-preview-mode'
 const searchFilterOptions: ReadonlyArray<{
   label: string
   value: PresenterSearchFilter
@@ -349,7 +351,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Preview',
         description:
-          'Preview shows the operator view of the current item before you send it to the room.',
+          'Preview can zoom into the current text for reading or show the exact full output frame.',
       },
       {
         title: 'Browse',
@@ -497,6 +499,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchInteractionRef = useRef<HTMLDivElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
+  const operatorPreviewModeOverride = useMemo(readOperatorPreviewModeOverride, [])
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
   const [searchFilter, setSearchFilter] = useState<PresenterSearchFilter>('all')
@@ -521,6 +524,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
+  const [operatorPreviewMode, setOperatorPreviewMode] = useState<OutputPreviewMode>(() =>
+    readPersistedOperatorPreviewMode(storage, operatorPreviewModeOverride),
+  )
+  const skipInitialPreviewModePersistRef = useRef(Boolean(operatorPreviewModeOverride))
   const feedbackService = useMemo(() => {
     const localFeedbackProvider = createLocalFeedbackProvider(storage)
     const cloudFeedback = createBrowserCloudFeedbackProvider(import.meta.env)
@@ -652,6 +659,15 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   useEffect(() => {
     storage?.setItem(operatorThemeStorageKey, operatorTheme)
   }, [operatorTheme, storage])
+
+  useEffect(() => {
+    if (skipInitialPreviewModePersistRef.current) {
+      skipInitialPreviewModePersistRef.current = false
+      return
+    }
+
+    storage?.setItem(operatorPreviewModeStorageKey, operatorPreviewMode)
+  }, [operatorPreviewMode, storage])
 
   useEffect(() => {
     if (!searchFilterMenuOpen) {
@@ -1681,12 +1697,18 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
                 </h2>
               </div>
-              <PreviewNavigationControls
-                nextContent={presenter.nextContent}
-                onNext={presenter.next}
-                onPrevious={presenter.previous}
-                previousContent={presenter.previousContent}
-              />
+              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-start">
+                <PreviewModeToggle
+                  mode={operatorPreviewMode}
+                  onModeChange={setOperatorPreviewMode}
+                />
+                <PreviewNavigationControls
+                  nextContent={presenter.nextContent}
+                  onNext={presenter.next}
+                  onPrevious={presenter.previous}
+                  previousContent={presenter.previousContent}
+                />
+              </div>
             </div>
 
             <div className="presenter-preview-stage mt-3 shrink-0">
@@ -1695,6 +1717,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   className="w-full"
                   frame={activeFrame}
                   display={presenter.state.display}
+                  mode={operatorPreviewMode}
                   busyBackground
                   backgroundAsset={selectedBackgroundAsset}
                   overlay={
@@ -2131,6 +2154,65 @@ function ModeToggle({
                 : temporaryBrowseReturn
                   ? 'border-saffron/55 bg-saffron/15 text-ink hover:bg-saffron/20'
                   : 'border-transparent text-muted hover:bg-soft hover:text-ink',
+            ].join(' ')}
+            key={option.mode}
+            onClick={() => onModeChange(option.mode)}
+            title={option.title}
+            type="button"
+          >
+            {option.icon}
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function PreviewModeToggle({
+  mode,
+  onModeChange,
+}: {
+  mode: OutputPreviewMode
+  onModeChange: (mode: OutputPreviewMode) => void
+}) {
+  const options: ReadonlyArray<{
+    icon: ReactNode
+    label: string
+    mode: OutputPreviewMode
+    title: string
+  }> = [
+    {
+      icon: <Eye aria-hidden="true" size={13} />,
+      label: 'Readable',
+      mode: 'readable',
+      title: 'Zoom into the active text area in the operator preview',
+    },
+    {
+      icon: <MonitorPlay aria-hidden="true" size={13} />,
+      label: 'Exact',
+      mode: 'exact',
+      title: 'Show the exact full output frame in the operator preview',
+    },
+  ]
+
+  return (
+    <div
+      aria-label="Preview view"
+      className="hidden h-8 shrink-0 rounded-compact border border-line bg-surface p-0.5 sm:inline-flex"
+      role="group"
+    >
+      {options.map((option) => {
+        const active = option.mode === mode
+
+        return (
+          <button
+            aria-pressed={active}
+            className={[
+              'inline-flex h-7 cursor-pointer items-center gap-1 rounded-compact border px-2 text-xs font-semibold transition-colors',
+              active
+                ? 'border-blue/45 bg-blue/15 text-ink'
+                : 'border-transparent text-muted hover:bg-soft hover:text-ink',
             ].join(' ')}
             key={option.mode}
             onClick={() => onModeChange(option.mode)}
@@ -4345,4 +4427,35 @@ function readPersistedOperatorTheme(
   }
 
   return storage?.getItem(operatorThemeStorageKey) === 'dark' ? 'dark' : 'light'
+}
+
+function readPersistedOperatorPreviewMode(
+  storage: ReturnType<typeof getBrowserStorage>,
+  override: OutputPreviewMode | null,
+): OutputPreviewMode {
+  if (override) {
+    return override
+  }
+
+  const persistedMode = storage?.getItem(operatorPreviewModeStorageKey)
+
+  if (persistedMode === 'exact' || persistedMode === 'readable') {
+    return persistedMode
+  }
+
+  return typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
+    ? 'readable'
+    : 'exact'
+}
+
+function readOperatorPreviewModeOverride(): OutputPreviewMode | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+
+  const requestedMode = new URLSearchParams(window.location.search).get(
+    'operatorPreviewMode',
+  )
+
+  return requestedMode === 'exact' || requestedMode === 'readable' ? requestedMode : null
 }
