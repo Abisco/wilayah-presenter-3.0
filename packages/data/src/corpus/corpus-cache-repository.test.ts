@@ -60,9 +60,7 @@ describe('corpus cache repository', () => {
 
     const results = await repository.search({ term: 'ashura' }, guestCorpusAccess)
 
-    expect(results.map((result) => result.item.work.title)).toEqual([
-      'Cached Ashura',
-    ])
+    expect(results.map((result) => result.item.work.title)).toEqual(['Cached Ashura'])
   })
 
   it('falls back when a fresh cache misses a requested item', async () => {
@@ -84,7 +82,9 @@ describe('corpus cache repository', () => {
       fallback: createInMemoryCorpusRepository({ items: [staticItem] }),
     })
 
-    await expect(repository.search({ term: 'static only' }, guestCorpusAccess)).resolves.toEqual([
+    await expect(
+      repository.search({ term: 'static only' }, guestCorpusAccess),
+    ).resolves.toEqual([
       {
         item: staticItem,
         matchedFields: ['source_text'],
@@ -170,7 +170,9 @@ describe('corpus cache repository', () => {
       now: () => new Date('2026-06-23T01:00:00.000Z'),
     })
 
-    await expect(repository.search({ term: 'backend text' }, guestCorpusAccess)).resolves.toEqual([
+    await expect(
+      repository.search({ term: 'backend text' }, guestCorpusAccess),
+    ).resolves.toEqual([
       {
         item: backendItem,
         matchedFields: ['source_text'],
@@ -204,7 +206,9 @@ describe('corpus cache repository', () => {
       staticFallback: createInMemoryCorpusRepository({ items: [staticItem] }),
     })
 
-    await expect(repository.search({ term: 'cached ashura' }, guestCorpusAccess)).resolves.toEqual([
+    await expect(
+      repository.search({ term: 'cached ashura' }, guestCorpusAccess),
+    ).resolves.toEqual([
       {
         item: cachedItem,
         matchedFields: ['title', 'source_text'],

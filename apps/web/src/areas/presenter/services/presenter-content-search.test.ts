@@ -10,15 +10,18 @@ import {
 } from './presenter-content-search'
 import { createReviewPresenterCorpusLibrary } from './presenter-corpus-library'
 
-const quran = createPhaseOneQuranLibraryFromItems([], [
-  {
-    number: 36,
-    nameArabic: 'يس',
-    nameTransliteration: 'Ya-Sin',
-    nameEnglish: 'Ya Sin',
-    totalVerses: 83,
-  },
-])
+const quran = createPhaseOneQuranLibraryFromItems(
+  [],
+  [
+    {
+      number: 36,
+      nameArabic: 'يس',
+      nameTransliteration: 'Ya-Sin',
+      nameEnglish: 'Ya Sin',
+      totalVerses: 83,
+    },
+  ],
+)
 const reviewCorpusOnlyLibrary = createReviewPresenterCorpusLibrary({
   includeQuran: false,
 })

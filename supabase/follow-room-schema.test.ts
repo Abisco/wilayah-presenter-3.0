@@ -14,16 +14,12 @@ describe('follow room schema migration', () => {
       'grant execute on function public.read_follow_room_snapshot_by_code',
     )
     expect(migrationSql).toContain("room_code_hash ~ '^[a-f0-9]+$'")
-    expect(migrationSql).toContain(
-      'room_code_hash = lower(btrim(room_code_hash))',
-    )
+    expect(migrationSql).toContain('room_code_hash = lower(btrim(room_code_hash))')
     expect(migrationSql).toContain(
       "v_normalized_hash := lower(btrim(coalesce(p_room_code_hash, '')))",
     )
     expect(migrationSql).toContain("select 'invalid_code'::text, null::uuid")
-    expect(migrationSql).toContain(
-      'room_code_hash = v_normalized_hash',
-    )
+    expect(migrationSql).toContain('room_code_hash = v_normalized_hash')
     expect(migrationSql).not.toMatch(/grant\s+select[^;]+follow_rooms\s+to\s+anon/i)
     expect(migrationSql).not.toMatch(
       /grant\s+select[^;]+follow_room_snapshots\s+to\s+anon/i,
@@ -38,9 +34,7 @@ describe('follow room schema migration', () => {
     expect(migrationSql).toContain('public.has_workspace_role')
     expect(migrationSql).toContain('workspace_id is not null')
     expect(migrationSql).toContain('from public.programs program')
-    expect(migrationSql).toContain(
-      'program.workspace_id = follow_rooms.workspace_id',
-    )
+    expect(migrationSql).toContain('program.workspace_id = follow_rooms.workspace_id')
     expect(migrationSql).toContain('program_id is null or workspace_id is not null')
     expect(migrationSql).toContain('public.enforce_follow_room_program_workspace')
     expect(migrationSql).toContain('Follow room program does not exist.')
@@ -79,15 +73,9 @@ describe('follow room schema migration', () => {
   })
 
   it('returns room identifiers only with readable audience snapshots', () => {
-    expect(migrationSql).toContain(
-      "return query select 'ended'::text, null::uuid",
-    )
-    expect(migrationSql).toContain(
-      "return query select 'expired'::text, null::uuid",
-    )
-    expect(migrationSql).toContain(
-      "return query select 'no_snapshot'::text, null::uuid",
-    )
+    expect(migrationSql).toContain("return query select 'ended'::text, null::uuid")
+    expect(migrationSql).toContain("return query select 'expired'::text, null::uuid")
+    expect(migrationSql).toContain("return query select 'no_snapshot'::text, null::uuid")
     expect(migrationSql).toContain('v_room.id,\n    v_snapshot.revision')
   })
 

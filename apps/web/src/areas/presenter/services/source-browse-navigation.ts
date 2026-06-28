@@ -1,6 +1,9 @@
 import type { ContentItem } from '@wilayah/domain'
 
-import { getNextQuranBrowseContentId, getPreviousQuranBrowseContentId } from './quran-navigation'
+import {
+  getNextQuranBrowseContentId,
+  getPreviousQuranBrowseContentId,
+} from './quran-navigation'
 import type { PhaseOneQuranLibrary } from './phase-one-content'
 import {
   parseQuranVerseContentId,

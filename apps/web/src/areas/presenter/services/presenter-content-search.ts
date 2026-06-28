@@ -226,10 +226,7 @@ function normalizePresenterSearchTerm(term: string): string {
 }
 
 function getPresenterFieldScore(result: PresenterSearchResult): number {
-  return Math.max(
-    ...result.matchedFields.map((field) => presenterFieldWeights[field]),
-    0,
-  )
+  return Math.max(...result.matchedFields.map((field) => presenterFieldWeights[field]), 0)
 }
 
 function getPresenterKindRank(kind: ContentItem['kind']): number {

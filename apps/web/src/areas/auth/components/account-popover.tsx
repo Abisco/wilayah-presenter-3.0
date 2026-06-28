@@ -52,10 +52,7 @@ export function AccountPopover({
   const state = auth.state
   const shouldLoadWorkspaceAccess =
     state.status === 'signed-in' && !workspaceAccessSnapshot
-  const detectedWorkspaceAccess = useWorkspaceAccess(
-    state,
-    shouldLoadWorkspaceAccess,
-  )
+  const detectedWorkspaceAccess = useWorkspaceAccess(state, shouldLoadWorkspaceAccess)
   const workspaceAccess =
     workspaceAccessSnapshot && state.status === 'signed-in'
       ? {
@@ -68,8 +65,7 @@ export function AccountPopover({
     workspaceAccess.status === 'ready'
       ? createAccountWorkspaceSummary(workspaceAccess.snapshot)
       : null
-  const shouldShowAdminLink =
-    hasAdminAccess ?? workspaceSummary?.platformAdmin ?? false
+  const shouldShowAdminLink = hasAdminAccess ?? workspaceSummary?.platformAdmin ?? false
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent): void {
@@ -206,9 +202,7 @@ function getAccountTitle(
   return 'Sign in'
 }
 
-function getSignedOutAccountCopy(
-  signInPrompt: AccountPopoverSignInPrompt,
-): string {
+function getSignedOutAccountCopy(signInPrompt: AccountPopoverSignInPrompt): string {
   if (signInPrompt === 'follow-room') {
     return 'Follow rooms are shared live sessions, so they need an account. You can still search, browse, and present as a guest.'
   }

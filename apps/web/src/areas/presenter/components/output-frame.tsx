@@ -423,10 +423,7 @@ function createFontSizeStyle(
   const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
   const layerStyle = template?.variant.layerStyles[layer]
   const fontScale = layerStyle?.fontScale ?? 1
-  const fontSize = Math.max(
-    safeMinimumSize,
-    Math.round(baseSize * textScale * fontScale),
-  )
+  const fontSize = Math.max(safeMinimumSize, Math.round(baseSize * textScale * fontScale))
 
   return {
     ...createLayerStyle(template, display, layer, lineStyle),

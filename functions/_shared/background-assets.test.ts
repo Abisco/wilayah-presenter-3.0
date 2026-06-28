@@ -119,9 +119,7 @@ describe('background asset Pages Function helpers', () => {
         'background-assets/background-uploaded-majlis-pattern-20260626120000/desktop.webp',
       ),
     ).toBe(true)
-    expect(isSafeBackgroundAssetObjectKey('background-assets/../secret.webp')).toBe(
-      false,
-    )
+    expect(isSafeBackgroundAssetObjectKey('background-assets/../secret.webp')).toBe(false)
     expect(isSafeBackgroundAssetObjectKey('other/background.webp')).toBe(false)
   })
 })

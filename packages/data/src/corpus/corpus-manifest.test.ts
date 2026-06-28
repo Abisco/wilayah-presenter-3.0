@@ -71,9 +71,7 @@ describe('corpus manifest contract', () => {
   })
 
   it('throws a compact error when callers require a manifest', () => {
-    expect(() => readCorpusManifest({ coverage: [] })).toThrow(
-      'Invalid corpus manifest:',
-    )
+    expect(() => readCorpusManifest({ coverage: [] })).toThrow('Invalid corpus manifest:')
   })
 
   it('marks missing, stale, unsupported, and fresh manifest states', () => {

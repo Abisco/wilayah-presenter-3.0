@@ -24,9 +24,7 @@ export function createSyncedMetadata(
   }
 }
 
-export function createCloudSyncErrorMetadata(
-  error: unknown,
-): CloudRecordSyncMetadata {
+export function createCloudSyncErrorMetadata(error: unknown): CloudRecordSyncMetadata {
   return {
     status: 'error',
     errorMessage: error instanceof Error ? error.message : 'Sync failed.',

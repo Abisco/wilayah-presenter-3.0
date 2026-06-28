@@ -95,10 +95,7 @@ export function usePresenterSession(
   const contentById = useMemo(
     () =>
       new Map(
-        [...contentLibrary.items, ...hydratedContentItems].map((item) => [
-          item.id,
-          item,
-        ]),
+        [...contentLibrary.items, ...hydratedContentItems].map((item) => [item.id, item]),
       ),
     [contentLibrary.items, hydratedContentItems],
   )
@@ -142,8 +139,7 @@ export function usePresenterSession(
       }
 
       return (
-        getCachedContentItem(candidateContentId) ??
-        hydrateContentItem(candidateContentId)
+        getCachedContentItem(candidateContentId) ?? hydrateContentItem(candidateContentId)
       )
     },
     [getCachedContentItem, hydrateContentItem],

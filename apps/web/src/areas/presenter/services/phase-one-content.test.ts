@@ -106,15 +106,18 @@ describe('phase one presenter content', () => {
   })
 
   it('creates virtual Bismillah content without a fake verse reference', () => {
-    const library = createPhaseOneQuranLibraryFromItems([], [
-      {
-        number: 36,
-        nameArabic: 'يس',
-        nameTransliteration: 'Ya-Sin',
-        nameEnglish: 'Ya Sin',
-        totalVerses: 83,
-      },
-    ])
+    const library = createPhaseOneQuranLibraryFromItems(
+      [],
+      [
+        {
+          number: 36,
+          nameArabic: 'يس',
+          nameTransliteration: 'Ya-Sin',
+          nameEnglish: 'Ya Sin',
+          totalVerses: 83,
+        },
+      ],
+    )
 
     expect(getPhaseOneContentItem('quran:bismillah:36', library)).toMatchObject({
       title: 'Surah Yasin',

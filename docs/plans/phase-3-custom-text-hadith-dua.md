@@ -60,7 +60,7 @@ Before implementation starts:
 Needed before or during implementation:
 
 - starter announcement templates, such as `Please move forward`, `Maintain
-  silence`, `Parking/towing notice`, `Ladies section`, or `Program will begin`
+silence`, `Parking/towing notice`, `Ladies section`, or `Program will begin`
 - preferred default look for announcements: `alert-banner`, `lower-third`, or a
   dedicated preset per template
 - whether custom text should allow Arabic/Urdu/Farsi right away or just treat

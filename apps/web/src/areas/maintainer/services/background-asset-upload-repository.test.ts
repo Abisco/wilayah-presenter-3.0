@@ -168,9 +168,7 @@ describe('background asset upload repository boundary', () => {
     expect(requestInit?.body).toBeInstanceOf(FormData)
 
     const body = requestInit?.body as FormData
-    expect(body.get('assetId')).toBe(
-      'background:uploaded:majlis-pattern:20260626120000',
-    )
+    expect(body.get('assetId')).toBe('background:uploaded:majlis-pattern:20260626120000')
     expect(body.get('variant:desktop')).toBeInstanceOf(Blob)
     const variantsValue = body.get('variants')
 

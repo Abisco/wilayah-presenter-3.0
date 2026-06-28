@@ -15,9 +15,7 @@ export type AnalyticsEventName = (typeof analyticsEventNames)[number]
 
 export type AnalyticsPropertyValue = string | number | boolean | null
 
-export type AnalyticsEventProperties = Readonly<
-  Record<string, AnalyticsPropertyValue>
->
+export type AnalyticsEventProperties = Readonly<Record<string, AnalyticsPropertyValue>>
 
 export interface AnalyticsEvent {
   name: AnalyticsEventName
@@ -29,10 +27,7 @@ export interface AnalyticsProvider {
 }
 
 export interface Analytics {
-  track(
-    name: AnalyticsEventName,
-    properties?: Record<string, unknown>,
-  ): Promise<void>
+  track(name: AnalyticsEventName, properties?: Record<string, unknown>): Promise<void>
 }
 
 export interface RecordingAnalyticsProvider extends AnalyticsProvider {
@@ -127,10 +122,7 @@ function assertAnalyticsEventName(name: string): asserts name is AnalyticsEventN
   }
 }
 
-function sanitizeAnalyticsProperty(
-  key: string,
-  value: unknown,
-): AnalyticsPropertyValue {
+function sanitizeAnalyticsProperty(key: string, value: unknown): AnalyticsPropertyValue {
   assertSafeAnalyticsPropertyKey(key)
 
   if (typeof value === 'string') {
@@ -151,16 +143,12 @@ function sanitizeAnalyticsProperty(
     return value
   }
 
-  throw new AnalyticsPayloadError(
-    `Analytics property ${key} must be a primitive value.`,
-  )
+  throw new AnalyticsPayloadError(`Analytics property ${key} must be a primitive value.`)
 }
 
 function assertSafeAnalyticsPropertyKey(key: string): void {
   if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key)) {
-    throw new AnalyticsPayloadError(
-      `Analytics property ${key} must use camelCase.`,
-    )
+    throw new AnalyticsPayloadError(`Analytics property ${key} must use camelCase.`)
   }
 
   if (unsafePropertyKeyPattern.test(key)) {

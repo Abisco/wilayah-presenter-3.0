@@ -2300,8 +2300,7 @@ function BackgroundAssetRuleForm({
       }),
     [assets, assetSearchTerm],
   )
-  const selectedAsset =
-    approvedAssets.find((asset) => asset.id === form.assetId) ?? null
+  const selectedAsset = approvedAssets.find((asset) => asset.id === form.assetId) ?? null
   const assetOptions =
     selectedAsset && !searchedAssets.some((asset) => asset.id === selectedAsset.id)
       ? [selectedAsset, ...searchedAssets]
@@ -2583,9 +2582,7 @@ function SelectedBackgroundAssetSummary({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold">{asset.title}</h4>
-            <p className="mt-1 text-xs font-semibold text-muted">
-              {asset.source.label}
-            </p>
+            <p className="mt-1 text-xs font-semibold text-muted">{asset.source.label}</p>
           </div>
           <span className="rounded-compact border border-line bg-soft px-2 py-1 text-xs font-semibold text-muted">
             {formatMaintainerOptionLabel(asset.recommendedOverlay)}

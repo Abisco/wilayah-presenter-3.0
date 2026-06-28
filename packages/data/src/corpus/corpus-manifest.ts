@@ -88,11 +88,7 @@ export function parseCorpusManifest(input: unknown): CorpusManifestParseResult {
     return { ok: false, errors: ['manifest must be an object'] }
   }
 
-  const schemaVersion = readPositiveInteger(
-    input.schemaVersion,
-    'schemaVersion',
-    errors,
-  )
+  const schemaVersion = readPositiveInteger(input.schemaVersion, 'schemaVersion', errors)
   const datasetVersion = readNonEmptyString(
     input.datasetVersion,
     'datasetVersion',
@@ -131,9 +127,7 @@ export function parseCorpusManifest(input: unknown): CorpusManifestParseResult {
       totalItemCount,
       coverage,
       ...(checksum ? { checksum } : {}),
-      ...(minimumAppSchemaVersion
-        ? { minimumAppSchemaVersion }
-        : {}),
+      ...(minimumAppSchemaVersion ? { minimumAppSchemaVersion } : {}),
     },
   }
 }
@@ -167,8 +161,7 @@ export function evaluateCorpusManifest(
     }
   }
 
-  const appSchemaVersion =
-    options.appSchemaVersion ?? currentCorpusManifestSchemaVersion
+  const appSchemaVersion = options.appSchemaVersion ?? currentCorpusManifestSchemaVersion
 
   if (
     manifest.minimumAppSchemaVersion !== undefined &&
@@ -232,11 +225,7 @@ function readCoverageEntries(
       `${path}.workKind`,
       errors,
     )
-    const itemCount = readNonNegativeInteger(
-      entry.itemCount,
-      `${path}.itemCount`,
-      errors,
-    )
+    const itemCount = readNonNegativeInteger(entry.itemCount, `${path}.itemCount`, errors)
 
     if (!sourceKind || !workKind || itemCount === null) {
       return []

@@ -83,11 +83,7 @@ describe('corpus vocabulary', () => {
 
   it('supports optional semantic markup for hadith imports', () => {
     expect(corpusLineSemanticRoles).toEqual(['hadith_attribution', 'hadith_body'])
-    expect(corpusLineSemanticMethods).toEqual([
-      'manual',
-      'deterministic',
-      'ai_assisted',
-    ])
+    expect(corpusLineSemanticMethods).toEqual(['manual', 'deterministic', 'ai_assisted'])
   })
 
   it('creates human-readable stable ids with a source prefix', () => {
