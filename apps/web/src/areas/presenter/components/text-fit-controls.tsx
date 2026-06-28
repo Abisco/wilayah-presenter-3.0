@@ -2,6 +2,10 @@ import { Button } from '@wilayah/ui/components'
 import { ChevronDown } from 'lucide-react'
 
 import type { PresenterDisplaySettings } from '../services'
+import {
+  getNextTextFitAutoResizeSettings,
+  type TextFitLanguage,
+} from './text-fit-control-state'
 
 export interface TextFitControlsProps {
   display: PresenterDisplaySettings
@@ -19,7 +23,16 @@ export function TextFitControls({
   const textFillPercent = clamp(display.textFillPercent, 60, 100)
   const sourceTextSharePercent = clamp(display.sourceTextSharePercent, 20, 80)
   const translationTextSharePercent = 100 - sourceTextSharePercent
-  const showBalance = display.autoResize && hasVisibleSourceText && hasVisibleReadableText
+  const autoResizeArabic = display.autoResize && display.autoResizeArabic
+  const autoResizeTranslation = display.autoResize && display.autoResizeTranslation
+  const hasAnyAutoResize = autoResizeArabic || autoResizeTranslation
+  const showBalance = hasAnyAutoResize && hasVisibleSourceText && hasVisibleReadableText
+  const showManualArabic = hasVisibleSourceText && !autoResizeArabic
+  const showManualTranslation = hasVisibleReadableText && !autoResizeTranslation
+
+  function setLanguageAutoResize(language: TextFitLanguage, checked: boolean): void {
+    onChange(getNextTextFitAutoResizeSettings(display, language, checked))
+  }
 
   return (
     <section
@@ -28,22 +41,26 @@ export function TextFitControls({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-bold">Text fit</h2>
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-bold">
-          <input
-            checked={display.autoResize}
-            onChange={(event) =>
-              onChange({
-                autoResize: event.target.checked,
-                textFitMode: event.target.checked ? 'target-region-autofit' : 'fixed',
-              })
-            }
-            type="checkbox"
-          />
-          Auto
-        </label>
       </div>
 
-      {display.autoResize ? (
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {hasVisibleSourceText ? (
+          <AutoFitToggle
+            checked={autoResizeArabic}
+            label="Arabic"
+            onChange={(checked) => setLanguageAutoResize('arabic', checked)}
+          />
+        ) : null}
+        {hasVisibleReadableText ? (
+          <AutoFitToggle
+            checked={autoResizeTranslation}
+            label="English/readable"
+            onChange={(checked) => setLanguageAutoResize('translation', checked)}
+          />
+        ) : null}
+      </div>
+
+      {hasAnyAutoResize ? (
         <div className="mt-3 grid gap-3">
           <label className="grid gap-1.5">
             <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
@@ -72,7 +89,7 @@ export function TextFitControls({
               <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
                 <span>Balance</span>
                 <span className="text-right normal-case tracking-normal">
-                  Arabic {sourceTextSharePercent}% / Translation{' '}
+                  Arabic {sourceTextSharePercent}% / English/readable{' '}
                   {translationTextSharePercent}%
                 </span>
               </span>
@@ -129,21 +146,58 @@ export function TextFitControls({
             </div>
           </details>
         </div>
-      ) : (
+      ) : null}
+
+      {showManualArabic || showManualTranslation ? (
         <div className="mt-3 grid gap-3 rounded-compact border border-line bg-soft p-2.5">
-          <FontStepper
-            label="Arabic"
-            onChange={(value) => onChange({ arabicFontSize: value })}
-            value={display.arabicFontSize}
-          />
-          <FontStepper
-            label="Translation"
-            onChange={(value) => onChange({ translationFontSize: value })}
-            value={display.translationFontSize}
-          />
+          {showManualArabic ? (
+            <FontStepper
+              label="Arabic"
+              onChange={(value) => onChange({ arabicFontSize: value })}
+              value={display.arabicFontSize}
+            />
+          ) : null}
+          {showManualTranslation ? (
+            <FontStepper
+              label="English/readable"
+              onChange={(value) => onChange({ translationFontSize: value })}
+              value={display.translationFontSize}
+            />
+          ) : null}
         </div>
-      )}
+      ) : null}
+
+      {!hasAnyAutoResize && !showManualArabic && !showManualTranslation ? (
+        <p className="mt-3 rounded-compact border border-line bg-soft p-2.5 text-sm font-semibold text-muted">
+          No slide text is visible for the current content.
+        </p>
+      ) : null}
     </section>
+  )
+}
+
+function AutoFitToggle({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean
+  label: string
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-compact border border-line bg-soft px-3 py-2 text-sm font-bold">
+      <span>{label}</span>
+      <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-muted">
+        Auto
+        <input
+          aria-label={`${label} auto text fit`}
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          type="checkbox"
+        />
+      </span>
+    </label>
   )
 }
 

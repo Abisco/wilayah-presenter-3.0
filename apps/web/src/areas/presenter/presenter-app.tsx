@@ -90,7 +90,7 @@ import {
   FollowRoomInviteOverlay,
   OutputPreviewFrame,
   TextFitControls,
-  type OutputPreviewMode,
+  getVisibleLines,
 } from './components'
 import {
   useBackgroundAssetCatalog,
@@ -105,6 +105,7 @@ import {
 } from './services/presenter-content-search'
 import type {
   LanguageLayerGap,
+  PresenterDisplaySettings,
   PresenterFollowRoomInviteDisplayMode,
   PresenterPreviewStripItem,
   PresenterTextPlacementZone,
@@ -153,7 +154,6 @@ type FollowRoomOperatorState =
     }
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
-const operatorPreviewModeStorageKey = 'wilayah-presenter:v3:operator-preview-mode'
 const searchFilterOptions: ReadonlyArray<{
   label: string
   value: PresenterSearchFilter
@@ -499,7 +499,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchInteractionRef = useRef<HTMLDivElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
-  const operatorPreviewModeOverride = useMemo(readOperatorPreviewModeOverride, [])
   const [searchTerm, setSearchTerm] = useState('')
   const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
   const [searchFilter, setSearchFilter] = useState<PresenterSearchFilter>('all')
@@ -524,10 +523,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
-  const [operatorPreviewMode, setOperatorPreviewMode] = useState<OutputPreviewMode>(() =>
-    readPersistedOperatorPreviewMode(storage, operatorPreviewModeOverride),
-  )
-  const skipInitialPreviewModePersistRef = useRef(Boolean(operatorPreviewModeOverride))
   const feedbackService = useMemo(() => {
     const localFeedbackProvider = createLocalFeedbackProvider(storage)
     const cloudFeedback = createBrowserCloudFeedbackProvider(import.meta.env)
@@ -659,15 +654,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   useEffect(() => {
     storage?.setItem(operatorThemeStorageKey, operatorTheme)
   }, [operatorTheme, storage])
-
-  useEffect(() => {
-    if (skipInitialPreviewModePersistRef.current) {
-      skipInitialPreviewModePersistRef.current = false
-      return
-    }
-
-    storage?.setItem(operatorPreviewModeStorageKey, operatorPreviewMode)
-  }, [operatorPreviewMode, storage])
 
   useEffect(() => {
     if (!searchFilterMenuOpen) {
@@ -1692,23 +1678,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           >
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase text-muted">Preview</p>
-                  <PreviewModeToggle
-                    mode={operatorPreviewMode}
-                    onModeChange={setOperatorPreviewMode}
-                    variant="compact"
-                  />
-                </div>
+                <p className="mb-1 text-xs font-bold uppercase text-muted">Preview</p>
                 <h2 className="truncate text-base font-bold text-ink sm:text-lg">
                   {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
                 </h2>
               </div>
-              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-start">
-                <PreviewModeToggle
-                  mode={operatorPreviewMode}
-                  onModeChange={setOperatorPreviewMode}
-                />
+              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto">
                 <PreviewNavigationControls
                   nextContent={presenter.nextContent}
                   onNext={presenter.next}
@@ -1724,7 +1699,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   className="w-full"
                   frame={activeFrame}
                   display={presenter.state.display}
-                  mode={operatorPreviewMode}
                   busyBackground
                   backgroundAsset={selectedBackgroundAsset}
                   overlay={
@@ -1745,44 +1719,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             </div>
 
             <div className="mt-2 shrink-0 rounded-panel border border-line bg-soft p-2">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  intent={presenter.state.display.showArabic ? 'primary' : 'secondary'}
-                  onClick={() =>
-                    presenter.setDisplay({
-                      showArabic: !presenter.state.display.showArabic,
-                    })
-                  }
-                  title={
-                    presenter.state.display.showArabic
-                      ? 'Hide Arabic text'
-                      : 'Show Arabic text'
-                  }
-                  size="sm"
-                >
-                  <Languages aria-hidden="true" size={16} />
-                  Arabic
-                </Button>
-                <Button
-                  intent={
-                    presenter.state.display.showTranslation ? 'primary' : 'secondary'
-                  }
-                  onClick={() =>
-                    presenter.setDisplay({
-                      showTranslation: !presenter.state.display.showTranslation,
-                    })
-                  }
-                  title={
-                    presenter.state.display.showTranslation
-                      ? 'Hide translation'
-                      : 'Show translation'
-                  }
-                  size="sm"
-                >
-                  <Eye aria-hidden="true" size={16} />
-                  Translation
-                </Button>
-              </div>
+              <SlideTextSummary display={presenter.state.display} frame={activeFrame} />
               <PreviewRailActions
                 chorusContent={chorusTargetContent}
                 onReturnFromChorus={returnFromDeckChorus}
@@ -2176,68 +2113,91 @@ function ModeToggle({
   )
 }
 
-function PreviewModeToggle({
-  mode,
-  onModeChange,
-  variant = 'labeled',
+function SlideTextSummary({
+  display,
+  frame,
 }: {
-  mode: OutputPreviewMode
-  onModeChange: (mode: OutputPreviewMode) => void
-  variant?: 'compact' | 'labeled'
+  display: PresenterDisplaySettings
+  frame: PresentationFrame | null
 }) {
-  const compact = variant === 'compact'
-  const options: ReadonlyArray<{
-    icon: ReactNode
-    label: string
-    mode: OutputPreviewMode
-    title: string
-  }> = [
-    {
-      icon: <Eye aria-hidden="true" size={13} />,
-      label: 'Readable',
-      mode: 'readable',
-      title: 'Zoom into the active text area in the operator preview',
-    },
-    {
-      icon: <MonitorPlay aria-hidden="true" size={13} />,
-      label: 'Exact',
-      mode: 'exact',
-      title: 'Show the exact full output frame in the operator preview',
-    },
+  const visibleLines = frame ? getVisibleLines(frame.blocks, display) : null
+  const arabicLines = visibleLines?.arabic ?? []
+  const readableLines = [
+    ...(visibleLines?.announcements ?? []),
+    ...(visibleLines?.primary ?? []),
+    ...(visibleLines?.translations ?? []),
+    ...(visibleLines?.instructions ?? []),
   ]
+  const maximumSummaryLines = 4
+  let visibleArabicLines = arabicLines.slice(
+    0,
+    readableLines.length > 0 ? 2 : maximumSummaryLines,
+  )
+  const visibleReadableLines = readableLines.slice(
+    0,
+    maximumSummaryLines - visibleArabicLines.length,
+  )
+  const unusedSummaryLineCount =
+    maximumSummaryLines - visibleArabicLines.length - visibleReadableLines.length
+
+  if (unusedSummaryLineCount > 0 && arabicLines.length > visibleArabicLines.length) {
+    visibleArabicLines = arabicLines.slice(
+      0,
+      visibleArabicLines.length + unusedSummaryLineCount,
+    )
+  }
+
+  const hiddenSummaryLineCount =
+    arabicLines.length +
+    readableLines.length -
+    visibleArabicLines.length -
+    visibleReadableLines.length
 
   return (
     <div
-      aria-label="Preview view"
-      className={[
-        'shrink-0 rounded-compact border border-line bg-surface p-0.5',
-        compact ? 'inline-flex h-7 sm:hidden' : 'hidden h-8 sm:inline-flex',
-      ].join(' ')}
-      role="group"
+      className="grid gap-2 overflow-hidden rounded-compact border border-line bg-surface p-2"
+      data-slide-text-summary="true"
     >
-      {options.map((option) => {
-        const active = option.mode === mode
-
-        return (
-          <button
-            aria-pressed={active}
-            className={[
-              'inline-flex cursor-pointer items-center rounded-compact border text-xs font-semibold transition-colors',
-              compact ? 'h-6 w-7 justify-center' : 'h-7 gap-1 px-2',
-              active
-                ? 'border-blue/45 bg-blue/15 text-ink'
-                : 'border-transparent text-muted hover:bg-soft hover:text-ink',
-            ].join(' ')}
-            key={option.mode}
-            onClick={() => onModeChange(option.mode)}
-            title={option.title}
-            type="button"
-          >
-            {option.icon}
-            {compact ? <span className="sr-only">{option.label}</span> : option.label}
-          </button>
-        )
-      })}
+      <p className="text-xs font-bold uppercase text-muted">Slide text</p>
+      {arabicLines.length || readableLines.length ? (
+        <div className="grid gap-1.5">
+          {visibleArabicLines.map((line) => (
+            <p
+              className="line-clamp-2 font-arabic text-base font-semibold leading-snug text-ink"
+              dir="rtl"
+              key={line.id}
+              lang={line.language}
+            >
+              {line.text}
+              {line.referenceMarker ? (
+                <span className="mr-2 text-[0.72em] text-muted">
+                  {line.referenceMarker}
+                </span>
+              ) : null}
+            </p>
+          ))}
+          {visibleReadableLines.map((line) => (
+            <p
+              className="line-clamp-2 text-sm font-semibold leading-snug text-ink"
+              dir={line.direction === 'auto' ? undefined : line.direction}
+              key={line.id}
+              lang={line.language}
+            >
+              {line.text}
+              {'referenceLabel' in line && line.referenceLabel ? (
+                <span className="ml-1 text-xs text-muted">{line.referenceLabel}</span>
+              ) : null}
+            </p>
+          ))}
+          {hiddenSummaryLineCount > 0 ? (
+            <p className="text-xs font-semibold text-muted">
+              +{hiddenSummaryLineCount} more slide lines
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <p className="text-sm font-semibold text-muted">No slide text visible.</p>
+      )}
     </div>
   )
 }
@@ -3619,6 +3579,8 @@ function DisplaySettingsPanel({
         </div>
       </section>
 
+      <DisplayLanguageControls display={display} onChange={presenter.setDisplay} />
+
       <TextFitControls
         display={display}
         hasVisibleReadableText={textFitGroups.hasVisibleReadableText}
@@ -3627,6 +3589,104 @@ function DisplaySettingsPanel({
       />
     </div>
   )
+}
+
+function DisplayLanguageControls({
+  display,
+  onChange,
+}: {
+  display: PresenterDisplaySettings
+  onChange: (display: Partial<PresenterDisplaySettings>) => void
+}) {
+  const activeMode = getLanguageOutputMode(display)
+
+  return (
+    <section className="rounded-panel border border-line bg-surface p-3">
+      <h2 className="flex items-center gap-2 text-sm font-bold">
+        <Languages aria-hidden="true" size={16} />
+        Output languages
+      </h2>
+      <div
+        aria-label="Output languages"
+        className="mt-3 grid grid-cols-3 rounded-compact border border-line bg-soft p-0.5"
+        role="group"
+      >
+        {languageOutputOptions.map((option) => {
+          const active = option.mode === activeMode
+
+          return (
+            <button
+              aria-label={option.ariaLabel}
+              aria-pressed={active}
+              className={[
+                'grid min-h-11 cursor-pointer content-center rounded-compact border px-2 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
+                active
+                  ? 'border-saffron bg-surface text-ink shadow-sm'
+                  : 'border-transparent text-muted hover:bg-surface hover:text-ink',
+              ].join(' ')}
+              key={option.mode}
+              onClick={() => onChange(getLanguageOutputDisplayPatch(option.mode))}
+              type="button"
+            >
+              <span className="text-sm font-bold">{option.label}</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.08em]">
+                {option.meta}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+type LanguageOutputMode = 'both' | 'arabic' | 'english'
+
+const languageOutputOptions: ReadonlyArray<{
+  ariaLabel: string
+  label: string
+  meta: string
+  mode: LanguageOutputMode
+}> = [
+  {
+    ariaLabel: 'Show Arabic and English on output',
+    label: 'Both',
+    meta: 'Arabic + English',
+    mode: 'both',
+  },
+  {
+    ariaLabel: 'Show Arabic only on output',
+    label: 'Arabic',
+    meta: 'Source only',
+    mode: 'arabic',
+  },
+  {
+    ariaLabel: 'Show English only on output',
+    label: 'English',
+    meta: 'Readable only',
+    mode: 'english',
+  },
+]
+
+function getLanguageOutputMode(display: PresenterDisplaySettings): LanguageOutputMode {
+  if (display.showArabic && !display.showTranslation) {
+    return 'arabic'
+  }
+
+  if (!display.showArabic && display.showTranslation) {
+    return 'english'
+  }
+
+  return 'both'
+}
+
+function getLanguageOutputDisplayPatch(
+  mode: LanguageOutputMode,
+): Pick<PresenterDisplaySettings, 'showArabic' | 'showTranslation'> {
+  return {
+    showArabic: mode !== 'english',
+    showTranslation: mode !== 'arabic',
+  }
 }
 
 function getTextFitGroupVisibility(
@@ -4441,33 +4501,4 @@ function readPersistedOperatorTheme(
   }
 
   return storage?.getItem(operatorThemeStorageKey) === 'dark' ? 'dark' : 'light'
-}
-
-function readPersistedOperatorPreviewMode(
-  storage: ReturnType<typeof getBrowserStorage>,
-  override: OutputPreviewMode | null,
-): OutputPreviewMode {
-  if (override) {
-    return override
-  }
-
-  const persistedMode = storage?.getItem(operatorPreviewModeStorageKey)
-
-  if (persistedMode === 'exact' || persistedMode === 'readable') {
-    return persistedMode
-  }
-
-  return 'readable'
-}
-
-function readOperatorPreviewModeOverride(): OutputPreviewMode | null {
-  if (typeof window === 'undefined') {
-    return null
-  }
-
-  const requestedMode = new URLSearchParams(window.location.search).get(
-    'operatorPreviewMode',
-  )
-
-  return requestedMode === 'exact' || requestedMode === 'readable' ? requestedMode : null
 }

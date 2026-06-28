@@ -119,6 +119,37 @@ describe('presenter hotkeys', () => {
     ).toBe(60)
   })
 
+  it('keeps hotkey language toggles from hiding all slide languages', () => {
+    const arabicOnlyState = createPresenterSessionState({
+      display: {
+        ...defaultPresenterDisplaySettings,
+        showArabic: true,
+        showTranslation: false,
+      },
+    })
+    const englishOnlyState = createPresenterSessionState({
+      display: {
+        ...defaultPresenterDisplaySettings,
+        showArabic: false,
+        showTranslation: true,
+      },
+    })
+
+    expect(
+      applyPresenterHotkeyAction(arabicOnlyState, 'toggle-arabic', navigation).display,
+    ).toMatchObject({
+      showArabic: false,
+      showTranslation: true,
+    })
+    expect(
+      applyPresenterHotkeyAction(englishOnlyState, 'toggle-translation', navigation)
+        .display,
+    ).toMatchObject({
+      showArabic: true,
+      showTranslation: false,
+    })
+  })
+
   it('navigates Browse Mode without requiring playlist items', () => {
     expect(
       applyPresenterHotkeyAction(createPresenterSessionState(), 'next', navigation),
