@@ -1692,7 +1692,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           >
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="mb-1 text-xs font-bold uppercase text-muted">Preview</p>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase text-muted">Preview</p>
+                  <PreviewModeToggle
+                    mode={operatorPreviewMode}
+                    onModeChange={setOperatorPreviewMode}
+                    variant="compact"
+                  />
+                </div>
                 <h2 className="truncate text-base font-bold text-ink sm:text-lg">
                   {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
                 </h2>
@@ -2172,10 +2179,13 @@ function ModeToggle({
 function PreviewModeToggle({
   mode,
   onModeChange,
+  variant = 'labeled',
 }: {
   mode: OutputPreviewMode
   onModeChange: (mode: OutputPreviewMode) => void
+  variant?: 'compact' | 'labeled'
 }) {
+  const compact = variant === 'compact'
   const options: ReadonlyArray<{
     icon: ReactNode
     label: string
@@ -2199,7 +2209,10 @@ function PreviewModeToggle({
   return (
     <div
       aria-label="Preview view"
-      className="hidden h-8 shrink-0 rounded-compact border border-line bg-surface p-0.5 sm:inline-flex"
+      className={[
+        'shrink-0 rounded-compact border border-line bg-surface p-0.5',
+        compact ? 'inline-flex h-7 sm:hidden' : 'hidden h-8 sm:inline-flex',
+      ].join(' ')}
       role="group"
     >
       {options.map((option) => {
@@ -2209,7 +2222,8 @@ function PreviewModeToggle({
           <button
             aria-pressed={active}
             className={[
-              'inline-flex h-7 cursor-pointer items-center gap-1 rounded-compact border px-2 text-xs font-semibold transition-colors',
+              'inline-flex cursor-pointer items-center rounded-compact border text-xs font-semibold transition-colors',
+              compact ? 'h-6 w-7 justify-center' : 'h-7 gap-1 px-2',
               active
                 ? 'border-blue/45 bg-blue/15 text-ink'
                 : 'border-transparent text-muted hover:bg-soft hover:text-ink',
@@ -2220,7 +2234,7 @@ function PreviewModeToggle({
             type="button"
           >
             {option.icon}
-            {option.label}
+            {compact ? <span className="sr-only">{option.label}</span> : option.label}
           </button>
         )
       })}
@@ -4443,9 +4457,7 @@ function readPersistedOperatorPreviewMode(
     return persistedMode
   }
 
-  return typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
-    ? 'readable'
-    : 'exact'
+  return 'readable'
 }
 
 function readOperatorPreviewModeOverride(): OutputPreviewMode | null {
