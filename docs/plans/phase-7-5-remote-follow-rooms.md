@@ -1,8 +1,8 @@
 # Phase 7.5: Remote Follow Rooms
 
-Status: follow-room contracts shipped; repository boundary in progress
+Status: follow-room contracts, UI, and realtime adapters shipped; smoke closeout in progress
 Owner scope: personal open-source project
-Last updated: 2026-06-25
+Last updated: 2026-06-27
 
 ## Goal
 
@@ -347,6 +347,18 @@ Decision: successful snapshot publishes refresh the room expiry window.
   room updates.
 - **Verification:** `pnpm verify`, Phase 7 mock-run, follow-room mock-run, and
   multi-client browser smoke.
+
+Current closeout slice:
+
+- `pnpm mock-run:phase7.5` runs follow-room domain, cloud, Supabase adapter,
+  presenter-service, and route tests.
+- The data package exposes in-memory operator/follower QA clients for
+  repository-plus-realtime publish/subscribe smoke tests without Supabase
+  credentials.
+- The mock run launches the smoke follow route in Chromium and captures
+  browse-allowed plus live-only follower screenshots.
+- Linked Supabase migration smoke remains separate because it depends on the
+  developer's local Supabase auth/project state.
 
 ## Validation
 

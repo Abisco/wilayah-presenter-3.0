@@ -110,6 +110,25 @@ If a phone is expected to remote-control an output in a future phase, mock runs
 must also prove the controller can switch content without relying on desktop
 keyboard shortcuts.
 
+Phase 7.5 follow-room mock run:
+
+```bash
+pnpm mock-run:phase7.5
+```
+
+Output is written to:
+
+```text
+/tmp/wilayah-presenter-phase-7-5-follow-rooms
+```
+
+The Phase 7.5 mock run is credential-free. It runs follow-room domain, cloud,
+Supabase adapter, presenter-service, and route tests, then launches the smoke
+route in Chromium to verify browse-allowed and live-only follower states with
+screenshots. It also exercises the in-memory operator/follower QA clients so
+future tests can prove realtime publish/subscribe behavior without Supabase
+credentials.
+
 ## Required Commands
 
 ```bash
@@ -119,6 +138,7 @@ pnpm test
 pnpm build
 pnpm mock-run:phase1
 pnpm mock-run:mobile
+pnpm mock-run:phase7.5
 pnpm verify
 ```
 
