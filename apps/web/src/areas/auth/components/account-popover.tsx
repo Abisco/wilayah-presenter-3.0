@@ -116,7 +116,8 @@ export function AccountPopover({
           <div className="rounded-compact border border-line bg-soft p-3 text-sm text-muted">
             <p className="font-bold text-ink">Personal saves are on.</p>
             <p className="mt-1">
-              Use a mosque or group when you want shared Programs for a community.
+              Private presenter work stays with your account. Use a mosque or group when
+              you want shared Programs for a community.
             </p>
           </div>
           <WorkspaceAccessSummaryPanel
@@ -207,7 +208,7 @@ function getSignedOutAccountCopy(signInPrompt: AccountPopoverSignInPrompt): stri
     return 'Follow rooms are shared live sessions, so they need an account. You can still search, browse, and present as a guest.'
   }
 
-  return 'You can search, browse, and present without an account. Sign in when you want cloud saves.'
+  return 'You can search, browse, and present without an account. Sign in for personal cloud saves, mosque or group settings, admin access, and follow rooms.'
 }
 
 function getAccountMessage(state: UseCloudAuthResult['state']): string {
@@ -268,7 +269,7 @@ function WorkspaceAccessSummaryPanel({
     <div className="rounded-compact border border-line bg-surface p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-bold text-ink">Mosque &amp; group access</p>
-        {summary.platformAdmin ? <Badge tone="success">Platform admin</Badge> : null}
+        {summary.platformAdmin ? <Badge tone="success">Admin page access</Badge> : null}
       </div>
       {summary.workspaces.length > 0 ? (
         <ul className="mt-2 grid gap-2">
@@ -286,7 +287,8 @@ function WorkspaceAccessSummaryPanel({
         </ul>
       ) : (
         <p className="mt-2 text-sm text-muted">
-          You can review workspace requests and maintain shared data.
+          You can open the admin page to review mosque and group requests, feedback, and
+          shared data.
         </p>
       )}
       {summary.hiddenWorkspaceCount > 0 ? (

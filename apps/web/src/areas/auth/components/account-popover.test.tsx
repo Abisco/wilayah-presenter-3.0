@@ -32,6 +32,7 @@ describe('AccountPopover', () => {
 
     expect(html).toContain('abz.siwjee@gmail.com')
     expect(html).toContain('Personal saves are on')
+    expect(html).toContain('Private presenter work stays with your account')
     expect(html).toContain('Mosque &amp; group settings')
     expect(html).not.toContain('Guest mode can still')
     expect(html).not.toContain('Signed in</h2>')
@@ -82,7 +83,7 @@ describe('AccountPopover', () => {
     expect(html).not.toContain('Friday Program Team')
   })
 
-  it('shows platform admin access in the signed-in summary', () => {
+  it('shows admin page access in the signed-in summary', () => {
     const html = renderToStaticMarkup(
       <AccountPopover
         auth={createSignedInAuth()}
@@ -93,9 +94,10 @@ describe('AccountPopover', () => {
       />,
     )
 
-    expect(html).toContain('Platform admin')
+    expect(html).toContain('Admin page access')
     expect(html).toContain('Admin page')
-    expect(html).toContain('review workspace requests')
+    expect(html).toContain('review mosque and group requests')
+    expect(html).not.toContain('Platform admin')
   })
 
   it('explains when the signed-in user has no mosque or group yet', () => {
@@ -150,6 +152,8 @@ describe('AccountPopover', () => {
 
     expect(html).toContain('Sign in')
     expect(html).toContain('You can search, browse, and present without an account')
+    expect(html).toContain('personal cloud saves')
+    expect(html).toContain('mosque or group settings')
   })
 
   it('can explain that follow rooms require sign-in', () => {
