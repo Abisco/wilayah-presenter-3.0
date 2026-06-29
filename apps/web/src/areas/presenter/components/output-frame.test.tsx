@@ -5,6 +5,7 @@ import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
 import {
   activateManualCountdownTimer,
   createManualCountdownTimerSpec,
+  createPresentationTextDocument,
   createTextSegment,
   type BackgroundAsset,
   type ContentItem,
@@ -53,6 +54,65 @@ describe('OutputFrame', () => {
     expect(html).toContain('pb-10')
     expect(html).toContain('absolute inset-x-6 bottom-3')
     expect(html).not.toContain('Ali Quli Qara')
+  })
+
+  it('renders presentation text annotations as safe inline spans', () => {
+    const presentationText = createPresentationTextDocument({
+      plainText: 'Please move forward.',
+      spans: [
+        {
+          id: 'span:highlight',
+          start: 7,
+          end: 11,
+          marks: ['bold', 'highlight'],
+          highlightColor: '#ffe08a',
+        },
+        {
+          id: 'span:underline',
+          start: 12,
+          end: 19,
+          marks: ['underline'],
+        },
+      ],
+    }).document
+    const frame = buildPresentationFrame({
+      content: {
+        id: 'announcement:move-forward',
+        kind: 'announcement',
+        title: 'Move forward',
+        segments: [
+          createTextSegment({
+            id: 'announcement:move-forward:primary',
+            role: 'primary',
+            text: 'Please move forward to make room.',
+            language: 'en',
+            ...(presentationText ? { presentationText } : {}),
+          }),
+        ],
+        source: {
+          sourceKind: 'manual',
+          label: 'Manual local entry',
+        },
+        tags: [],
+        moderationState: 'private',
+        createdAt: '2026-06-28T00:00:00.000Z',
+        updatedAt: '2026-06-28T00:00:00.000Z',
+      },
+      look: defaultOutputLooks['alert-banner'],
+    })
+
+    const html = renderToStaticMarkup(
+      <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+    )
+
+    expect(html).toContain('Please ')
+    expect(html).toContain('data-presentation-text-run="true"')
+    expect(html).toContain('data-presentation-text-marks="bold highlight"')
+    expect(html).toContain('background-color:#ffe08a')
+    expect(html).toContain('color:#101418')
+    expect(html).toContain('data-presentation-text-marks="underline"')
+    expect(html).not.toContain('to make room')
+    expect(html).not.toContain('dangerouslySetInnerHTML')
   })
 
   it('supports every Phase 1 output look without loading markup', () => {
