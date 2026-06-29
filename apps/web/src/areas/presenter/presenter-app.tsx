@@ -90,6 +90,7 @@ import {
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
   OutputPreviewFrame,
+  PresentationTextControls,
   TextFitControls,
   getVisibleLines,
 } from './components'
@@ -411,6 +412,11 @@ const operatorHelpDetailSections: ReadonlyArray<{
         title: 'Arabic and Translation',
         description:
           'Hide either text layer when the room needs a simpler view or only one language.',
+      },
+      {
+        title: 'Prepared text',
+        description:
+          'Style or locally adjust the current slide text without changing the source record.',
       },
       {
         title: 'Colors',
@@ -3638,6 +3644,12 @@ function DisplaySettingsPanel({
       </section>
 
       <DisplayLanguageControls display={display} onChange={presenter.setDisplay} />
+
+      <PresentationTextControls
+        content={presenter.activeContent}
+        display={display}
+        onChange={presenter.updateActiveContent}
+      />
 
       <TextFitControls
         display={display}

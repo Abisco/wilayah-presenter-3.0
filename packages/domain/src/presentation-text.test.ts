@@ -4,8 +4,10 @@ import {
   createPresentationTextDocument,
   defaultPresentationHighlightColor,
   getPresentationTextGraphemes,
+  getPresentationTextRangeFromCodeUnitSelection,
   getPresentationTextRuns,
   parsePresentationTextDocument,
+  togglePresentationTextMark,
 } from './presentation-text'
 
 describe('presentation text documents', () => {
@@ -79,6 +81,80 @@ describe('presentation text documents', () => {
         spanIds: ['span:first-word'],
       },
     ])
+  })
+
+  it('maps code-unit selections onto whole graphemes', () => {
+    const text = 'بِسْمِ'
+
+    expect(getPresentationTextRangeFromCodeUnitSelection(text, 1, 4)).toEqual({
+      start: 0,
+      end: 2,
+    })
+    expect(getPresentationTextRangeFromCodeUnitSelection(text, 3, 3)).toBeNull()
+  })
+
+  it('toggles marks on and off across a selected range', () => {
+    const result = createPresentationTextDocument({
+      plainText: 'Knowledge gives life',
+    })
+    const marked = togglePresentationTextMark({
+      document: result.document!,
+      range: { start: 0, end: 9 },
+      mark: 'bold',
+    })
+    const unmarked = togglePresentationTextMark({
+      document: marked,
+      range: { start: 0, end: 9 },
+      mark: 'bold',
+    })
+
+    expect(marked.spans).toEqual([
+      {
+        id: 'span:bold:1',
+        start: 0,
+        end: 9,
+        marks: ['bold'],
+      },
+    ])
+    expect(unmarked.spans).toEqual([])
+  })
+
+  it('can recolor or remove selected highlights without conflicting spans', () => {
+    const result = createPresentationTextDocument({
+      plainText: 'Knowledge gives life',
+      spans: [
+        {
+          id: 'span:highlight',
+          start: 0,
+          end: 9,
+          marks: ['highlight'],
+          highlightColor: '#fff2a8',
+        },
+      ],
+    })
+    const recolored = togglePresentationTextMark({
+      document: result.document!,
+      range: { start: 0, end: 9 },
+      mark: 'highlight',
+      highlightColor: '#bde0fe',
+    })
+    const removed = togglePresentationTextMark({
+      document: recolored,
+      range: { start: 0, end: 9 },
+      mark: 'highlight',
+      highlightColor: '#bde0fe',
+    })
+
+    expect(recolored.spans).toEqual([
+      {
+        id: 'span:highlight:1',
+        start: 0,
+        end: 9,
+        marks: ['highlight'],
+        highlightColor: '#bde0fe',
+      },
+    ])
+    expect(removed.spans).toEqual([])
   })
 
   it('rejects empty, out-of-range, and unknown mark spans while keeping valid spans', () => {

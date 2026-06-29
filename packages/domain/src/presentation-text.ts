@@ -24,6 +24,16 @@ export interface PresentationTextRun {
   spanIds: readonly string[]
 }
 
+export interface PresentationTextRange {
+  start: number
+  end: number
+}
+
+interface PresentationTextGraphemeStyle {
+  marks: Set<PresentationTextMark>
+  highlightColor?: string
+}
+
 export interface PresentationTextParseResult {
   document: PresentationTextDocument | null
   errors: readonly string[]
@@ -104,6 +114,80 @@ export function getPresentationTextRuns(
   })
 
   return runs
+}
+
+export function getPresentationTextRangeFromCodeUnitSelection(
+  plainText: string,
+  selectionStart: number,
+  selectionEnd: number,
+): PresentationTextRange | null {
+  const normalizedStart = clampCodeUnitOffset(
+    Math.min(selectionStart, selectionEnd),
+    plainText,
+  )
+  const normalizedEnd = clampCodeUnitOffset(
+    Math.max(selectionStart, selectionEnd),
+    plainText,
+  )
+
+  if (normalizedStart === normalizedEnd) {
+    return null
+  }
+
+  const graphemes = getPresentationTextGraphemes(plainText)
+  const start = getGraphemeIndexForCodeUnitStart(graphemes, normalizedStart)
+  const end = getGraphemeIndexForCodeUnitEnd(graphemes, normalizedEnd)
+
+  return end > start ? { start, end } : null
+}
+
+export function togglePresentationTextMark(input: {
+  document: PresentationTextDocument
+  range: PresentationTextRange
+  mark: PresentationTextMark
+  highlightColor?: string
+}): PresentationTextDocument {
+  const graphemes = getPresentationTextGraphemes(input.document.plainText)
+  const range = normalizePresentationTextRange(input.range, graphemes.length)
+
+  if (!range) {
+    return input.document
+  }
+
+  const graphemeStyles = createPresentationTextGraphemeStyles(input.document)
+  const highlightColor =
+    input.mark === 'highlight'
+      ? (readHexColor(input.highlightColor) ?? defaultPresentationHighlightColor)
+      : undefined
+  const removeMark = rangeHasPresentationTextMark({
+    graphemeStyles,
+    highlightColor,
+    mark: input.mark,
+    range,
+  })
+
+  for (let index = range.start; index < range.end; index += 1) {
+    const style = graphemeStyles[index]
+
+    if (!style) {
+      continue
+    }
+
+    if (removeMark) {
+      style.marks.delete(input.mark)
+      if (input.mark === 'highlight') {
+        delete style.highlightColor
+      }
+      continue
+    }
+
+    style.marks.add(input.mark)
+    if (highlightColor) {
+      style.highlightColor = highlightColor
+    }
+  }
+
+  return createDocumentFromGraphemeStyles(input.document.plainText, graphemeStyles)
 }
 
 export function isPresentationTextMark(value: string): value is PresentationTextMark {
@@ -258,6 +342,181 @@ function presentationTextRunsCanMerge(
 
 function spansOverlap(left: PresentationTextSpan, right: PresentationTextSpan): boolean {
   return left.start < right.end && right.start < left.end
+}
+
+function normalizePresentationTextRange(
+  range: PresentationTextRange,
+  graphemeCount: number,
+): PresentationTextRange | null {
+  const start = Math.max(0, Math.min(range.start, range.end, graphemeCount))
+  const end = Math.max(0, Math.min(Math.max(range.start, range.end), graphemeCount))
+
+  return end > start ? { start, end } : null
+}
+
+function clampCodeUnitOffset(offset: number, plainText: string): number {
+  if (!Number.isFinite(offset)) {
+    return 0
+  }
+
+  return Math.max(0, Math.min(Math.round(offset), plainText.length))
+}
+
+function getGraphemeIndexForCodeUnitStart(
+  graphemes: readonly string[],
+  codeUnitOffset: number,
+): number {
+  let offset = 0
+
+  for (let index = 0; index < graphemes.length; index += 1) {
+    const nextOffset = offset + (graphemes[index]?.length ?? 0)
+
+    if (codeUnitOffset < nextOffset) {
+      return index
+    }
+
+    offset = nextOffset
+  }
+
+  return graphemes.length
+}
+
+function getGraphemeIndexForCodeUnitEnd(
+  graphemes: readonly string[],
+  codeUnitOffset: number,
+): number {
+  let offset = 0
+
+  for (let index = 0; index < graphemes.length; index += 1) {
+    const grapheme = graphemes[index] ?? ''
+    const nextOffset = offset + grapheme.length
+
+    if (codeUnitOffset <= offset) {
+      return index
+    }
+
+    if (codeUnitOffset <= nextOffset) {
+      return index + 1
+    }
+
+    offset = nextOffset
+  }
+
+  return graphemes.length
+}
+
+function createPresentationTextGraphemeStyles(
+  document: PresentationTextDocument,
+): PresentationTextGraphemeStyle[] {
+  const graphemes = getPresentationTextGraphemes(document.plainText)
+  const styles: PresentationTextGraphemeStyle[] = graphemes.map(() => ({
+    marks: new Set<PresentationTextMark>(),
+  }))
+
+  document.spans.forEach((span) => {
+    for (
+      let index = Math.max(0, span.start);
+      index < Math.min(span.end, styles.length);
+      index += 1
+    ) {
+      const style = styles[index]
+
+      if (!style) {
+        continue
+      }
+
+      span.marks.forEach((mark) => style.marks.add(mark))
+      if (span.marks.includes('highlight')) {
+        style.highlightColor = getHighlightColor(span)
+      }
+    }
+  })
+
+  return styles
+}
+
+function rangeHasPresentationTextMark(input: {
+  graphemeStyles: readonly {
+    marks: ReadonlySet<PresentationTextMark>
+    highlightColor?: string
+  }[]
+  highlightColor: string | undefined
+  mark: PresentationTextMark
+  range: PresentationTextRange
+}): boolean {
+  for (let index = input.range.start; index < input.range.end; index += 1) {
+    const style = input.graphemeStyles[index]
+
+    if (!style?.marks.has(input.mark)) {
+      return false
+    }
+
+    if (
+      input.mark === 'highlight' &&
+      input.highlightColor &&
+      style.highlightColor !== input.highlightColor
+    ) {
+      return false
+    }
+  }
+
+  return true
+}
+
+function createDocumentFromGraphemeStyles(
+  plainText: string,
+  graphemeStyles: readonly {
+    marks: ReadonlySet<PresentationTextMark>
+    highlightColor?: string
+  }[],
+): PresentationTextDocument {
+  const spans: PresentationTextSpan[] = []
+
+  presentationTextMarks.forEach((mark) => {
+    let start: number | null = null
+    let highlightColor: string | undefined
+
+    for (let index = 0; index <= graphemeStyles.length; index += 1) {
+      const style = graphemeStyles[index]
+      const active = Boolean(style?.marks.has(mark))
+      const activeHighlightColor =
+        mark === 'highlight' && active
+          ? (style?.highlightColor ?? defaultPresentationHighlightColor)
+          : undefined
+      const shouldContinue =
+        active &&
+        start !== null &&
+        (mark !== 'highlight' || activeHighlightColor === highlightColor)
+
+      if (shouldContinue) {
+        continue
+      }
+
+      if (start !== null) {
+        spans.push({
+          id: `span:${mark}:${spans.length + 1}`,
+          start,
+          end: index,
+          marks: [mark],
+          ...(highlightColor ? { highlightColor } : {}),
+        })
+        start = null
+        highlightColor = undefined
+      }
+
+      if (active) {
+        start = index
+        highlightColor = activeHighlightColor
+      }
+    }
+  })
+
+  return (
+    createPresentationTextDocument({
+      plainText,
+      spans,
+    }).document ?? { plainText, spans: [] }
+  )
 }
 
 function getHighlightColor(span: PresentationTextSpan): string {
