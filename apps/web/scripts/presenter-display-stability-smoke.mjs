@@ -68,17 +68,24 @@ async function runDesktopStabilityPass(browser) {
     })
 
     await runStep('language output modes do not remount preview', async () => {
-      await page.getByRole('button', { name: 'Show English only on output' }).click()
+      await assertPreviewStableDuring(page, 'rapid language output changes', async () => {
+        await clickLanguageOutputMode(page, 'english')
+        await page.waitForTimeout(80)
+        await clickLanguageOutputMode(page, 'both')
+        await page.waitForTimeout(80)
+        await clickLanguageOutputMode(page, 'arabic')
+        await page.waitForTimeout(80)
+        await clickLanguageOutputMode(page, 'both')
+      })
+      await clickLanguageOutputMode(page, 'english')
       await assertPreviewStable(page, 'English-only output')
-      await expectNoLabel(page, 'Arabic auto text fit')
-      await expectNoLabel(page, 'Arabic and translation balance')
-      await page.getByRole('button', { name: 'Show Arabic only on output' }).click()
+      await expectLabelDisabled(page, 'Arabic auto text fit')
+      await expectLabelDisabled(page, 'Arabic and translation balance')
+      await clickLanguageOutputMode(page, 'arabic')
       await assertPreviewStable(page, 'Arabic-only output')
-      await expectNoLabel(page, 'English/readable auto text fit')
-      await expectNoLabel(page, 'Arabic and translation balance')
-      await page
-        .getByRole('button', { name: 'Show Arabic and English on output' })
-        .click()
+      await expectLabelDisabled(page, 'English/readable auto text fit')
+      await expectLabelDisabled(page, 'Arabic and translation balance')
+      await clickLanguageOutputMode(page, 'both')
       await assertPreviewStable(page, 'dual-language output restored')
       await page.getByLabel('Arabic auto text fit').waitFor({ state: 'visible' })
       await page
@@ -90,6 +97,15 @@ async function runDesktopStabilityPass(browser) {
     })
 
     await runStep('text-fit controls do not remount preview', async () => {
+      await assertPreviewStableDuring(page, 'rapid text-fit changes', async () => {
+        await setRangeValue(page, 'Text amount', 96)
+        await page.waitForTimeout(80)
+        await setRangeValue(page, 'Arabic and translation balance', 65)
+        await page.waitForTimeout(80)
+        await setRangeValue(page, 'Text amount', 78)
+        await page.waitForTimeout(80)
+        await setRangeValue(page, 'Arabic and translation balance', 42)
+      })
       await setRangeValue(page, 'Text amount', 96)
       await assertPreviewStable(page, 'text amount changed')
       await setRangeValue(page, 'Arabic and translation balance', 65)
@@ -223,6 +239,87 @@ async function assertPreviewStable(page, label) {
   }
 }
 
+async function assertPreviewStableDuring(page, label, action) {
+  await page.evaluate(() => {
+    window.__wilayahPreviewStabilitySamples = []
+    window.__wilayahPreviewStabilityActive = true
+
+    function samplePreviewFrame() {
+      const preview = document.querySelector('[data-output-preview-canvas="scaled"]')
+      const canvas = preview?.firstElementChild
+      const frame = preview?.querySelector('[aria-label^="Live output:"]')
+      const rectOf = (element) => {
+        if (!element) {
+          return null
+        }
+
+        const rect = element.getBoundingClientRect()
+
+        return {
+          height: Math.round(rect.height),
+          width: Math.round(rect.width),
+        }
+      }
+
+      window.__wilayahPreviewStabilitySamples.push({
+        canvas: rectOf(canvas),
+        frame: rectOf(frame),
+        marker: frame?.dataset.stabilityMarker ?? null,
+        text: frame?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      })
+
+      if (window.__wilayahPreviewStabilityActive) {
+        window.requestAnimationFrame(samplePreviewFrame)
+      }
+    }
+
+    window.requestAnimationFrame(samplePreviewFrame)
+  })
+
+  await action()
+  await page.waitForTimeout(120)
+
+  const samples = await page.evaluate(() => {
+    window.__wilayahPreviewStabilityActive = false
+    return window.__wilayahPreviewStabilitySamples ?? []
+  })
+
+  if (samples.length < 3) {
+    throw new Error(`${label}: preview stability sampling did not run.`)
+  }
+
+  const missingSamples = samples.filter((sample) => !sample.frame || !sample.canvas)
+
+  if (missingSamples.length > 0) {
+    throw new Error(`${label}: preview structure disappeared during update.`)
+  }
+
+  const blankSamples = samples.filter((sample) => !sample.text)
+
+  if (blankSamples.length > 0) {
+    throw new Error(`${label}: preview text went blank during update.`)
+  }
+
+  const remountedSamples = samples.filter(
+    (sample) => sample.marker !== 'preview-frame-stability-marker',
+  )
+
+  if (remountedSamples.length > 0) {
+    throw new Error(`${label}: preview output frame remounted during update.`)
+  }
+
+  const widths = samples.map((sample) => sample.canvas.width)
+  const heights = samples.map((sample) => sample.canvas.height)
+  const widthDelta = Math.max(...widths) - Math.min(...widths)
+  const heightDelta = Math.max(...heights) - Math.min(...heights)
+
+  if (widthDelta > 4 || heightDelta > 4) {
+    throw new Error(
+      `${label}: preview canvas jumped by ${widthDelta}x${heightDelta}px during update.`,
+    )
+  }
+}
+
 async function assertOperatorSurfaceBounded(page, label) {
   const geometry = await readGeometry(page)
 
@@ -293,6 +390,10 @@ async function setRangeValue(page, label, value) {
   }, value)
 }
 
+async function clickLanguageOutputMode(page, mode) {
+  await page.locator(`[data-language-output-mode="${mode}"]`).click()
+}
+
 async function expectText(page, text) {
   await page.waitForFunction(
     (expected) => document.body.innerText.toLowerCase().includes(expected),
@@ -308,11 +409,13 @@ async function expectNoRoleButton(page, name) {
   }
 }
 
-async function expectNoLabel(page, label) {
-  const count = await page.getByLabel(label).count()
+async function expectLabelDisabled(page, label) {
+  const control = page.getByLabel(label)
 
-  if (count > 0) {
-    throw new Error(`Expected no visible control labeled ${label}.`)
+  await control.waitFor({ state: 'visible' })
+
+  if (!(await control.isDisabled())) {
+    throw new Error(`Expected ${label} to be disabled.`)
   }
 }
 

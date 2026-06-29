@@ -26,7 +26,7 @@ export function TextFitControls({
   const autoResizeArabic = display.autoResize && display.autoResizeArabic
   const autoResizeTranslation = display.autoResize && display.autoResizeTranslation
   const hasAnyAutoResize = autoResizeArabic || autoResizeTranslation
-  const showBalance = hasAnyAutoResize && hasVisibleSourceText && hasVisibleReadableText
+  const enableBalance = hasAnyAutoResize && hasVisibleSourceText && hasVisibleReadableText
   const showManualArabic = hasVisibleSourceText && !autoResizeArabic
   const showManualTranslation = hasVisibleReadableText && !autoResizeTranslation
 
@@ -44,20 +44,18 @@ export function TextFitControls({
       </div>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {hasVisibleSourceText ? (
-          <AutoFitToggle
-            checked={autoResizeArabic}
-            label="Arabic"
-            onChange={(checked) => setLanguageAutoResize('arabic', checked)}
-          />
-        ) : null}
-        {hasVisibleReadableText ? (
-          <AutoFitToggle
-            checked={autoResizeTranslation}
-            label="English/readable"
-            onChange={(checked) => setLanguageAutoResize('translation', checked)}
-          />
-        ) : null}
+        <AutoFitToggle
+          checked={autoResizeArabic}
+          disabled={!hasVisibleSourceText}
+          label="Arabic"
+          onChange={(checked) => setLanguageAutoResize('arabic', checked)}
+        />
+        <AutoFitToggle
+          checked={autoResizeTranslation}
+          disabled={!hasVisibleReadableText}
+          label="English/readable"
+          onChange={(checked) => setLanguageAutoResize('translation', checked)}
+        />
       </div>
 
       {hasAnyAutoResize ? (
@@ -84,34 +82,38 @@ export function TextFitControls({
             </span>
           </label>
 
-          {showBalance ? (
-            <label className="grid gap-1.5">
-              <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
-                <span>Balance</span>
-                <span className="text-right normal-case tracking-normal">
-                  Arabic {sourceTextSharePercent}% / English/readable{' '}
-                  {translationTextSharePercent}%
-                </span>
+          <label
+            className={['grid gap-1.5', enableBalance ? '' : 'opacity-55']
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <span className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-muted">
+              <span>Balance</span>
+              <span className="text-right normal-case tracking-normal">
+                {enableBalance
+                  ? `Arabic ${sourceTextSharePercent}% / English/readable ${translationTextSharePercent}%`
+                  : 'Available when both are visible'}
               </span>
-              <input
-                aria-label="Arabic and translation balance"
-                className="w-full accent-saffron"
-                max={80}
-                min={20}
-                onChange={(event) =>
-                  onChange({
-                    sourceTextSharePercent: clamp(Number(event.target.value), 20, 80),
-                  })
-                }
-                type="range"
-                value={sourceTextSharePercent}
-              />
-              <span className="flex justify-between text-xs font-semibold text-muted">
-                <span>Arabic focus</span>
-                <span>Translation focus</span>
-              </span>
-            </label>
-          ) : null}
+            </span>
+            <input
+              aria-label="Arabic and translation balance"
+              className="w-full accent-saffron disabled:cursor-not-allowed"
+              disabled={!enableBalance}
+              max={80}
+              min={20}
+              onChange={(event) =>
+                onChange({
+                  sourceTextSharePercent: clamp(Number(event.target.value), 20, 80),
+                })
+              }
+              type="range"
+              value={sourceTextSharePercent}
+            />
+            <span className="flex justify-between text-xs font-semibold text-muted">
+              <span>Arabic focus</span>
+              <span>Translation focus</span>
+            </span>
+          </label>
 
           <details className="group rounded-compact border border-line bg-soft p-2.5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
@@ -178,21 +180,36 @@ export function TextFitControls({
 
 function AutoFitToggle({
   checked,
+  disabled = false,
   label,
   onChange,
 }: {
   checked: boolean
+  disabled?: boolean
   label: string
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-compact border border-line bg-soft px-3 py-2 text-sm font-bold">
-      <span>{label}</span>
+    <label
+      className={[
+        'flex min-h-11 items-center justify-between gap-3 rounded-compact border border-line bg-soft px-3 py-2 text-sm font-bold',
+        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+      ].join(' ')}
+    >
+      <span className="min-w-0">
+        <span className="block truncate">{label}</span>
+        {disabled ? (
+          <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+            Hidden
+          </span>
+        ) : null}
+      </span>
       <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-muted">
         Auto
         <input
           aria-label={`${label} auto text fit`}
           checked={checked}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
           type="checkbox"
         />

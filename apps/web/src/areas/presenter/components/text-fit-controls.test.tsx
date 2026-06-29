@@ -70,7 +70,7 @@ describe('TextFitControls', () => {
     expect(html).toContain('data-font-stepper="English/readable"')
   })
 
-  it('hides the balance slider when only one text group is visible', () => {
+  it('keeps hidden language controls mounted and disabled when one group is visible', () => {
     const html = renderToStaticMarkup(
       <TextFitControls
         display={defaultPresenterDisplaySettings}
@@ -81,8 +81,12 @@ describe('TextFitControls', () => {
     )
 
     expect(html).toContain('Text amount')
-    expect(html).not.toContain('Arabic 40% / English/readable')
-    expect(html).not.toContain('Arabic focus')
+    expect(html).toContain('Arabic auto text fit')
+    expect(html).toContain('English/readable auto text fit')
+    expect(html).toContain('Hidden')
+    expect(html).toContain('Available when both are visible')
+    expect(html).toContain('Arabic focus')
+    expect(html).toContain('disabled=""')
   })
 
   it('shows manual font steppers when fixed-size mode disables both language autos', () => {
