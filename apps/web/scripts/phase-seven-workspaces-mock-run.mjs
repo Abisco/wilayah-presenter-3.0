@@ -43,15 +43,7 @@ async function main() {
     'mock-run:workspace-admin',
   ])
 
-  await runStep('Phase 7 linked Supabase migrations are up to date', 'npx', [
-    '--yes',
-    'supabase@latest',
-    'db',
-    'push',
-    '--linked',
-    '--dry-run',
-    '--yes',
-  ])
+  await runLinkedSupabaseMigrationCheck()
 
   await runStep('Phase 6 and backend smoke still pass', 'pnpm', ['mock-run:phase6'])
 
@@ -84,6 +76,32 @@ async function runStep(name, command, args) {
       cause: error,
     })
   }
+}
+
+async function runLinkedSupabaseMigrationCheck() {
+  const name = 'Phase 7 linked Supabase migrations are up to date'
+
+  if (process.env.WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK !== '1') {
+    stepResults.push({
+      name,
+      status: 'skipped',
+      durationMs: 0,
+      reason:
+        'Set WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1 to run the linked Supabase dry-run.',
+    })
+    console.log(`SKIP ${name}`)
+    return
+  }
+
+  await runStep(name, 'npx', [
+    '--yes',
+    'supabase@latest',
+    'db',
+    'push',
+    '--linked',
+    '--dry-run',
+    '--yes',
+  ])
 }
 
 function runCommand(command, args) {

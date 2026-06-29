@@ -129,6 +129,23 @@ screenshots. It also exercises the in-memory operator/follower QA clients so
 future tests can prove realtime publish/subscribe behavior without Supabase
 credentials.
 
+Phase 7 workspace/admin mock run:
+
+```bash
+pnpm mock-run:phase7
+```
+
+The default Phase 7 mock run is credential-free. It records the linked Supabase
+migration dry-run as skipped unless explicitly enabled:
+
+```bash
+WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1 pnpm mock-run:phase7
+```
+
+Use the linked check when validating the configured development Supabase project.
+If it reports remote migration drift, repair or pull the linked migration
+history before treating the provider smoke as complete.
+
 ## Required Commands
 
 ```bash
