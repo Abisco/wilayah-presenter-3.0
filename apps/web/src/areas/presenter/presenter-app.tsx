@@ -39,7 +39,6 @@ import {
   Eye,
   FilePlus2,
   ImageIcon,
-  Languages,
   ListMusic,
   MessageSquareText,
   MonitorPlay,
@@ -87,6 +86,7 @@ import {
   createNotifyingFeedbackProvider,
 } from '../feedback'
 import {
+  DisplayLanguageControls,
   FollowRoomInviteOverlay,
   OutputPreviewFrame,
   TextFitControls,
@@ -3589,104 +3589,6 @@ function DisplaySettingsPanel({
       />
     </div>
   )
-}
-
-function DisplayLanguageControls({
-  display,
-  onChange,
-}: {
-  display: PresenterDisplaySettings
-  onChange: (display: Partial<PresenterDisplaySettings>) => void
-}) {
-  const activeMode = getLanguageOutputMode(display)
-
-  return (
-    <section className="rounded-panel border border-line bg-surface p-3">
-      <h2 className="flex items-center gap-2 text-sm font-bold">
-        <Languages aria-hidden="true" size={16} />
-        Output languages
-      </h2>
-      <div
-        aria-label="Output languages"
-        className="mt-3 grid grid-cols-3 rounded-compact border border-line bg-soft p-0.5"
-        role="group"
-      >
-        {languageOutputOptions.map((option) => {
-          const active = option.mode === activeMode
-
-          return (
-            <button
-              aria-label={option.ariaLabel}
-              aria-pressed={active}
-              className={[
-                'grid min-h-11 cursor-pointer content-center rounded-compact border px-2 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-                active
-                  ? 'border-saffron bg-surface text-ink shadow-sm'
-                  : 'border-transparent text-muted hover:bg-surface hover:text-ink',
-              ].join(' ')}
-              key={option.mode}
-              onClick={() => onChange(getLanguageOutputDisplayPatch(option.mode))}
-              type="button"
-            >
-              <span className="text-sm font-bold">{option.label}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em]">
-                {option.meta}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-type LanguageOutputMode = 'both' | 'arabic' | 'english'
-
-const languageOutputOptions: ReadonlyArray<{
-  ariaLabel: string
-  label: string
-  meta: string
-  mode: LanguageOutputMode
-}> = [
-  {
-    ariaLabel: 'Show Arabic and English on output',
-    label: 'Both',
-    meta: 'Arabic + English',
-    mode: 'both',
-  },
-  {
-    ariaLabel: 'Show Arabic only on output',
-    label: 'Arabic',
-    meta: 'Source only',
-    mode: 'arabic',
-  },
-  {
-    ariaLabel: 'Show English only on output',
-    label: 'English',
-    meta: 'Readable only',
-    mode: 'english',
-  },
-]
-
-function getLanguageOutputMode(display: PresenterDisplaySettings): LanguageOutputMode {
-  if (display.showArabic && !display.showTranslation) {
-    return 'arabic'
-  }
-
-  if (!display.showArabic && display.showTranslation) {
-    return 'english'
-  }
-
-  return 'both'
-}
-
-function getLanguageOutputDisplayPatch(
-  mode: LanguageOutputMode,
-): Pick<PresenterDisplaySettings, 'showArabic' | 'showTranslation'> {
-  return {
-    showArabic: mode !== 'english',
-    showTranslation: mode !== 'arabic',
-  }
 }
 
 function getTextFitGroupVisibility(
