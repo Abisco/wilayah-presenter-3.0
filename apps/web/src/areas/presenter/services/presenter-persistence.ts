@@ -2,6 +2,7 @@ import {
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   isContentKind,
+  isPresenterBackgroundAssetMode,
   isLanguageLayerGap,
   isOutputLookKind,
   isPresenterTextPlacementZone,
@@ -176,6 +177,7 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const outputLook = readString(value.outputLook)
   const templateFamilyId = readString(value.templateFamilyId)
   const backgroundAssetId = readString(value.backgroundAssetId)
+  const backgroundAssetMode = readString(value.backgroundAssetMode)
   const outputBackgroundColor = readHexColor(value.outputBackgroundColor)
   const textFitMode = readString(value.textFitMode)
   const textPlacementScope = readString(value.textPlacementScope)
@@ -189,6 +191,12 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
         ? outputLook
         : defaultPresenterDisplaySettings.outputLook,
     templateFamilyId,
+    backgroundAssetMode:
+      backgroundAssetMode && isPresenterBackgroundAssetMode(backgroundAssetMode)
+        ? backgroundAssetMode
+        : backgroundAssetId
+          ? 'manual'
+          : defaultPresenterDisplaySettings.backgroundAssetMode,
     backgroundAssetId,
     outputBackgroundColor,
     showArabic:

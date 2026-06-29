@@ -12,6 +12,7 @@ import { defaultQuranBrowseContentId } from './quran-navigation'
 export interface PresenterDisplaySettings {
   outputLook: OutputLookKind
   templateFamilyId: string | null
+  backgroundAssetMode: PresenterBackgroundAssetMode
   backgroundAssetId: string | null
   outputBackgroundColor: string | null
   showArabic: boolean
@@ -36,6 +37,10 @@ export interface PresenterDisplaySettings {
 }
 
 export type PresenterFollowRoomInviteDisplayMode = 'overlay' | 'full_slide'
+
+export const presenterBackgroundAssetModes = ['automatic', 'manual', 'style'] as const
+
+export type PresenterBackgroundAssetMode = (typeof presenterBackgroundAssetModes)[number]
 
 export interface PresenterFollowRoomInvite {
   displayMode: PresenterFollowRoomInviteDisplayMode
@@ -75,6 +80,7 @@ export interface PresenterSessionState {
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   outputLook: 'lower-third',
   templateFamilyId: null,
+  backgroundAssetMode: 'automatic',
   backgroundAssetId: null,
   outputBackgroundColor: null,
   showArabic: true,
@@ -146,7 +152,7 @@ export function createPresenterSessionState(
     mode: input.mode ?? emptyPresenterSessionState.mode,
     queue,
     activeIndex,
-    display: ensureVisiblePresenterLanguages({
+    display: normalizePresenterDisplaySettings({
       ...defaultPresenterDisplaySettings,
       ...input.display,
     }),
@@ -353,11 +359,17 @@ export function updatePresenterDisplaySettings(
 ): PresenterSessionState {
   return {
     ...state,
-    display: ensureVisiblePresenterLanguages({
+    display: normalizePresenterDisplaySettings({
       ...state.display,
       ...display,
     }),
   }
+}
+
+export function normalizePresenterDisplaySettings(
+  display: PresenterDisplaySettings,
+): PresenterDisplaySettings {
+  return ensureVisiblePresenterLanguages(normalizeBackgroundAssetSelection(display))
 }
 
 export function ensureVisiblePresenterLanguages(
@@ -406,6 +418,39 @@ export function isPresenterTextPlacementZone(
 
 export function isLanguageLayerGap(value: string): value is LanguageLayerGap {
   return languageLayerGapKinds.includes(value as LanguageLayerGap)
+}
+
+export function isPresenterBackgroundAssetMode(
+  value: string,
+): value is PresenterBackgroundAssetMode {
+  return presenterBackgroundAssetModes.includes(value as PresenterBackgroundAssetMode)
+}
+
+function normalizeBackgroundAssetSelection(
+  display: PresenterDisplaySettings,
+): PresenterDisplaySettings {
+  if (display.backgroundAssetMode === 'style') {
+    return {
+      ...display,
+      backgroundAssetId: null,
+    }
+  }
+
+  if (display.backgroundAssetId) {
+    return {
+      ...display,
+      backgroundAssetMode: 'manual',
+    }
+  }
+
+  if (display.backgroundAssetMode === 'manual') {
+    return {
+      ...display,
+      backgroundAssetMode: defaultPresenterDisplaySettings.backgroundAssetMode,
+    }
+  }
+
+  return display
 }
 
 function getDefaultActiveIndex(queue: readonly PresenterQueueEntry[]): number {

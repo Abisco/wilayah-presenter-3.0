@@ -10,6 +10,7 @@ import {
 
 import { createBrowserBackgroundAssetRepository } from '../../background-assets/services'
 import { getPresenterTemplateWorkId } from './presenter-display-template'
+import type { PresenterDisplaySettings } from './presenter-state'
 
 export type PresenterBackgroundAssetCatalogSetupResult =
   | {
@@ -115,6 +116,44 @@ export function getSelectedPresenterBackgroundAsset({
         assetIsApproved(asset) &&
         assetCanRenderForOutputLook(asset, outputLook),
     ) ?? null
+  )
+}
+
+export function getEffectivePresenterBackgroundAsset({
+  catalog,
+  content,
+  display,
+}: {
+  catalog: BackgroundAssetCatalog | null
+  content: ContentItem | null
+  display: PresenterDisplaySettings
+}): BackgroundAsset | null {
+  if (
+    !catalog ||
+    display.outputBackgroundColor ||
+    display.backgroundAssetMode === 'style'
+  ) {
+    return null
+  }
+
+  if (display.backgroundAssetMode === 'manual') {
+    return getSelectedPresenterBackgroundAsset({
+      assetId: display.backgroundAssetId,
+      catalog,
+      outputLook: display.outputLook,
+    })
+  }
+
+  if (!content) {
+    return null
+  }
+
+  return (
+    getPresenterBackgroundAssetOptions({
+      catalog,
+      content,
+      outputLook: display.outputLook,
+    }).find((option) => option.recommendation)?.asset ?? null
   )
 }
 

@@ -325,6 +325,7 @@ describe('presenter session state', () => {
 
     expect(state.display).toMatchObject({
       outputLook: 'full',
+      backgroundAssetMode: 'manual',
       backgroundAssetId: 'background:uploaded:ashura-dome',
       outputBackgroundColor: '#00ff00',
       autoResize: false,
@@ -363,5 +364,25 @@ describe('presenter session state', () => {
     expect(createdState.display.showTranslation).toBe(true)
     expect(updatedState.display.showArabic).toBe(true)
     expect(updatedState.display.showTranslation).toBe(true)
+  })
+
+  it('normalizes background asset mode from display updates', () => {
+    const defaultState = createPresenterSessionState()
+    const styleState = updatePresenterDisplaySettings(defaultState, {
+      backgroundAssetMode: 'style',
+      backgroundAssetId: 'background:uploaded:ashura-dome',
+    })
+    const emptyManualState = updatePresenterDisplaySettings(defaultState, {
+      backgroundAssetMode: 'manual',
+    })
+    const manualState = updatePresenterDisplaySettings(defaultState, {
+      backgroundAssetId: 'background:uploaded:ashura-dome',
+    })
+
+    expect(defaultState.display.backgroundAssetMode).toBe('automatic')
+    expect(styleState.display.backgroundAssetMode).toBe('style')
+    expect(styleState.display.backgroundAssetId).toBeNull()
+    expect(emptyManualState.display.backgroundAssetMode).toBe('automatic')
+    expect(manualState.display.backgroundAssetMode).toBe('manual')
   })
 })

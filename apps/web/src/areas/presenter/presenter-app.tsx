@@ -49,6 +49,7 @@ import {
   RefreshCw,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Square,
   Sun,
   Trash2,
@@ -122,6 +123,7 @@ import {
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
   getDeckChorusTarget,
+  getEffectivePresenterBackgroundAsset,
   getPresenterBackgroundAssetOptions,
   isDeckChorusContent,
   presenterBackgroundColorPresets,
@@ -588,6 +590,19 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       presenter.state.display.backgroundAssetId,
       presenter.state.display.outputLook,
     ],
+  )
+  const effectiveBackgroundAsset = useMemo(
+    () =>
+      getEffectivePresenterBackgroundAsset({
+        catalog: backgroundAssetCatalog.catalog,
+        content: presenter.activeContent,
+        display: presenter.state.display,
+      }),
+    [backgroundAssetCatalog.catalog, presenter.activeContent, presenter.state.display],
+  )
+  const automaticBackgroundAsset = useMemo(
+    () => backgroundAssetOptions.find((option) => option.recommendation)?.asset ?? null,
+    [backgroundAssetOptions],
   )
   const chorusTargetContent = useMemo(
     () => getDeckChorusTarget(presenter.activeContent, contentLibrary.items),
@@ -1641,6 +1656,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 activeSection={activeToolSection}
                 activeTemplate={activeTemplate}
                 automaticTemplate={automaticTemplate}
+                automaticBackgroundAsset={automaticBackgroundAsset}
                 backgroundAssetCatalog={backgroundAssetCatalog}
                 backgroundAssetOptions={backgroundAssetOptions}
                 customContentTemplates={customContentTemplates.templates}
@@ -1700,7 +1716,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   frame={activeFrame}
                   display={presenter.state.display}
                   busyBackground
-                  backgroundAsset={selectedBackgroundAsset}
+                  backgroundAsset={effectiveBackgroundAsset}
                   overlay={
                     followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
                       <FollowRoomInviteOverlay
@@ -2572,6 +2588,7 @@ function OperatorToolsPanel({
   activeFrame,
   activeSection,
   activeTemplate,
+  automaticBackgroundAsset,
   automaticTemplate,
   backgroundAssetCatalog,
   backgroundAssetOptions,
@@ -2605,6 +2622,7 @@ function OperatorToolsPanel({
   activeFrame: PresentationFrame | null
   activeSection: ToolSectionId
   activeTemplate: ResolvedDisplayTemplate | null
+  automaticBackgroundAsset: BackgroundAsset | null
   automaticTemplate: ResolvedDisplayTemplate | null
   backgroundAssetCatalog: BackgroundAssetCatalogState
   backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
@@ -2772,6 +2790,7 @@ function OperatorToolsPanel({
           >
             <DisplaySettingsPanel
               activeFrame={activeFrame}
+              automaticBackgroundAsset={automaticBackgroundAsset}
               automaticTemplate={automaticTemplate}
               backgroundAssetCatalog={backgroundAssetCatalog}
               backgroundAssetOptions={backgroundAssetOptions}
@@ -3182,6 +3201,7 @@ function PlaylistPanel({
 
 function DisplaySettingsPanel({
   activeFrame,
+  automaticBackgroundAsset,
   automaticTemplate,
   backgroundAssetCatalog,
   backgroundAssetOptions,
@@ -3190,6 +3210,7 @@ function DisplaySettingsPanel({
   template,
 }: {
   activeFrame: PresentationFrame | null
+  automaticBackgroundAsset: BackgroundAsset | null
   automaticTemplate: ResolvedDisplayTemplate | null
   backgroundAssetCatalog: BackgroundAssetCatalogState
   backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
@@ -3355,12 +3376,11 @@ function DisplaySettingsPanel({
               active={
                 preset.color
                   ? display.outputBackgroundColor === preset.color
-                  : !display.outputBackgroundColor && !display.backgroundAssetId
+                  : !display.outputBackgroundColor
               }
               key={preset.id}
               onClick={() =>
                 presenter.setDisplay({
-                  backgroundAssetId: null,
                   outputBackgroundColor: preset.color,
                 })
               }
@@ -3382,25 +3402,56 @@ function DisplaySettingsPanel({
               Approved assets from the background catalog.
             </p>
           </div>
-          {display.backgroundAssetId ? (
+          {display.backgroundAssetMode !== 'automatic' || display.backgroundAssetId ? (
             <Button
               intent="quiet"
-              onClick={() => presenter.setDisplay({ backgroundAssetId: null })}
+              onClick={() =>
+                presenter.setDisplay({
+                  backgroundAssetId: null,
+                  backgroundAssetMode: 'automatic',
+                })
+              }
               size="sm"
             >
-              <X aria-hidden="true" size={15} />
-              Clear
+              <Sparkles aria-hidden="true" size={15} />
+              Auto
             </Button>
           ) : null}
         </div>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <BackgroundAssetChoice
-            active={!display.backgroundAssetId && !display.outputBackgroundColor}
+            active={
+              !display.outputBackgroundColor &&
+              display.backgroundAssetMode === 'automatic'
+            }
+            asset={automaticBackgroundAsset ?? undefined}
+            dataKey="automatic"
+            meta={
+              automaticBackgroundAsset
+                ? `Now: ${automaticBackgroundAsset.title}`
+                : 'Falls back to style'
+            }
+            onClick={() =>
+              presenter.setDisplay({
+                backgroundAssetId: null,
+                backgroundAssetMode: 'automatic',
+                outputBackgroundColor: null,
+              })
+            }
+            theme={activeTemplateTheme}
+            title="Automatic"
+          />
+          <BackgroundAssetChoice
+            active={
+              !display.outputBackgroundColor && display.backgroundAssetMode === 'style'
+            }
+            dataKey="style"
             meta="Template default"
             onClick={() =>
               presenter.setDisplay({
                 backgroundAssetId: null,
+                backgroundAssetMode: 'style',
                 outputBackgroundColor: null,
               })
             }
@@ -3409,13 +3460,18 @@ function DisplaySettingsPanel({
           />
           {backgroundAssetOptions.map((option) => (
             <BackgroundAssetChoice
-              active={option.asset.id === display.backgroundAssetId}
+              active={
+                !display.outputBackgroundColor &&
+                display.backgroundAssetMode === 'manual' &&
+                option.asset.id === display.backgroundAssetId
+              }
               asset={option.asset}
               key={option.asset.id}
               meta={formatBackgroundAssetOptionMeta(option)}
               onClick={() =>
                 presenter.setDisplay({
                   backgroundAssetId: option.asset.id,
+                  backgroundAssetMode: 'manual',
                   outputBackgroundColor: null,
                 })
               }
@@ -3427,7 +3483,9 @@ function DisplaySettingsPanel({
         <BackgroundAssetCatalogMessage
           backgroundAssetCatalog={backgroundAssetCatalog}
           backgroundAssetOptions={backgroundAssetOptions}
-          selectedAssetId={display.backgroundAssetId}
+          selectedAssetId={
+            display.backgroundAssetMode === 'manual' ? display.backgroundAssetId : null
+          }
           selectedBackgroundAsset={selectedBackgroundAsset}
         />
       </section>
@@ -3830,6 +3888,7 @@ function BackgroundColorChoice({
 function BackgroundAssetChoice({
   active,
   asset,
+  dataKey,
   meta,
   onClick,
   theme,
@@ -3837,6 +3896,7 @@ function BackgroundAssetChoice({
 }: {
   active: boolean
   asset?: BackgroundAsset | undefined
+  dataKey?: string | undefined
   meta: string
   onClick: () => void
   theme?: ThemePreset | null | undefined
@@ -3852,7 +3912,7 @@ function BackgroundAssetChoice({
           ? 'border-saffron bg-saffron/10 text-ink'
           : 'border-line bg-surface hover:border-saffron hover:bg-soft',
       ].join(' ')}
-      data-background-asset-choice={asset?.id ?? 'template-default'}
+      data-background-asset-choice={asset?.id ?? dataKey ?? 'template-default'}
       onClick={onClick}
       type="button"
     >
@@ -3862,8 +3922,8 @@ function BackgroundAssetChoice({
         <TemplateThumbnail theme={theme ?? null} />
       )}
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold">{title}</span>
-        <span className="mt-1 block truncate text-xs font-semibold text-muted">
+        <span className="block text-sm font-bold leading-tight">{title}</span>
+        <span className="mt-1 block text-xs font-semibold leading-tight text-muted">
           {meta}
         </span>
       </span>
