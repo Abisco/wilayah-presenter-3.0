@@ -891,6 +891,34 @@ Success criteria:
 - the follow surface reuses presenter navigation concepts without turning into
   public publishing or a second operator
 
+### Phase 7.6: Text Annotations And Rich Editing
+
+Goal: let operators emphasize prepared presentation text with highlighting,
+bold, italic, underline, and per-item text overrides while preserving canonical
+religious source text.
+
+Phase plan: `docs/plans/phase-7-6-text-annotations-rich-editing.md`.
+
+Must ship:
+
+- structured annotation contracts for plain text plus validated spans
+- renderer support for highlighted/emphasized Arabic/source and
+  English/readable text
+- editing controls for prepared text, custom text, announcements, and Program
+  entries
+- persistence through personal/workspace prepared item boundaries, not direct
+  edits to public corpus rows
+- long Arabic/English, BiDi, and output stability tests
+
+Success criteria:
+
+- operators can style specific words or phrases before presenting
+- source text remains auditable and reversible
+- live output and follow-room snapshots receive sanitized presentation metadata
+  only
+- analytics and provider payloads never include rich text bodies or religious
+  source text
+
 ### Phase 8: Desktop And Offline
 
 Goal: distribute a reliable booth app.
