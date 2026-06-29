@@ -135,14 +135,18 @@ function segmentToRenderBlock(
   contentKind: ContentItem['kind'],
   referenceMetadata: ReferenceMetadata,
 ): RenderBlock {
+  const text = segment.presentationText?.plainText ?? segment.text
+  const presentationText = segment.presentationText
+
   if (segment.role === 'transliteration') {
     return {
       type: 'transliterationLine',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: segment.direction,
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
@@ -150,10 +154,11 @@ function segmentToRenderBlock(
     return {
       type: 'chorusLine',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: segment.direction,
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
@@ -161,10 +166,11 @@ function segmentToRenderBlock(
     return {
       type: 'announcementText',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: segment.direction,
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
@@ -172,13 +178,14 @@ function segmentToRenderBlock(
     return {
       type: 'arabicLine',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: 'rtl',
       ...(referenceMetadata.arabicReferenceMarker
         ? { referenceMarker: referenceMetadata.arabicReferenceMarker }
         : {}),
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
@@ -186,10 +193,11 @@ function segmentToRenderBlock(
     return {
       type: 'primaryLine',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: segment.direction,
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
@@ -197,13 +205,14 @@ function segmentToRenderBlock(
     return {
       type: 'translationLine',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: segment.direction,
       ...(referenceMetadata.translationReferenceLabel
         ? { referenceLabel: referenceMetadata.translationReferenceLabel }
         : {}),
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
@@ -211,20 +220,22 @@ function segmentToRenderBlock(
     return {
       type: 'instruction',
       id: segment.id,
-      text: segment.text,
+      text,
       language: segment.language,
       direction: segment.direction,
       ...(segment.style ? { style: segment.style } : {}),
+      ...(presentationText ? { presentationText } : {}),
     }
   }
 
   return {
     type: 'metadata',
     id: segment.id,
-    text: segment.text,
+    text,
     language: segment.language,
     direction: segment.direction,
     ...(segment.style ? { style: segment.style } : {}),
+    ...(presentationText ? { presentationText } : {}),
   }
 }
 
