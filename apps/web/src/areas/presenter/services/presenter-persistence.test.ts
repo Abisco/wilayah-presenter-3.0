@@ -33,6 +33,7 @@ describe('presenter session persistence', () => {
         display: {
           outputLook: 'full',
           templateFamilyId: 'template-family:quran-calm',
+          backgroundAssetMode: 'manual',
           backgroundAssetId: 'background:uploaded:ashura-dome',
           outputBackgroundColor: '#00ff00',
           autoResize: false,
@@ -124,6 +125,7 @@ describe('presenter session persistence', () => {
     expect(state.activeIndex).toBe(0)
     expect(state.display.outputLook).toBe('lower-third')
     expect(state.display.templateFamilyId).toBeNull()
+    expect(state.display.backgroundAssetMode).toBe('automatic')
     expect(state.display.backgroundAssetId).toBeNull()
     expect(state.display.outputBackgroundColor).toBeNull()
     expect(state.display.arabicFontSize).toBe(46)
@@ -190,8 +192,25 @@ describe('presenter session persistence', () => {
     })
 
     expect(state.display.templateFamilyId).toBe('template-family:ziyarat-ashura-karbala')
+    expect(state.display.backgroundAssetMode).toBe('manual')
     expect(state.display.backgroundAssetId).toBe('background:uploaded:ashura-dome')
     expect(state.display.outputBackgroundColor).toBe('#ffffff')
+  })
+
+  it('restores an explicit style background without keeping stale asset ids', () => {
+    const state = parsePresenterSessionState({
+      version: 4,
+      state: {
+        queue: [],
+        display: {
+          backgroundAssetMode: 'style',
+          backgroundAssetId: 'background:uploaded:ashura-dome',
+        },
+      },
+    })
+
+    expect(state.display.backgroundAssetMode).toBe('style')
+    expect(state.display.backgroundAssetId).toBeNull()
   })
 
   it('saves and restores the output follow room invite card', () => {

@@ -12,7 +12,7 @@ import {
   usePresenterSession,
 } from './hooks'
 import {
-  getSelectedPresenterBackgroundAsset,
+  getEffectivePresenterBackgroundAsset,
   resolvePresenterDisplayTemplate,
 } from './services'
 
@@ -83,10 +83,10 @@ export function PresenterOutput() {
     outputLook: presenter.state.display.outputLook,
     templateFamilyId: presenter.state.display.templateFamilyId,
   })
-  const selectedBackgroundAsset = getSelectedPresenterBackgroundAsset({
-    assetId: presenter.state.display.backgroundAssetId,
+  const effectiveBackgroundAsset = getEffectivePresenterBackgroundAsset({
     catalog: backgroundAssetCatalog.catalog,
-    outputLook: presenter.state.display.outputLook,
+    content: activeContent,
+    display: presenter.state.display,
   })
 
   return (
@@ -96,7 +96,7 @@ export function PresenterOutput() {
         frame={frame}
         display={presenter.state.display}
         busyBackground
-        backgroundAsset={selectedBackgroundAsset}
+        backgroundAsset={effectiveBackgroundAsset}
         mobileOutputMode="scaled-scroll"
         overlay={
           followRoomInvite ? <FollowRoomInviteOverlay invite={followRoomInvite} /> : null

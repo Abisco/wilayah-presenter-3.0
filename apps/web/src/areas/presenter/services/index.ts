@@ -78,6 +78,7 @@ export {
 } from './presenter-display-template'
 export {
   createBrowserPresenterBackgroundAssetCatalogRepository,
+  getEffectivePresenterBackgroundAsset,
   getPresenterBackgroundAssetOptions,
   getSelectedPresenterBackgroundAsset,
 } from './presenter-background-assets'
