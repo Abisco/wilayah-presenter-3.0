@@ -241,7 +241,8 @@ Required checks before Phase 7 is considered complete:
 - `pnpm mock-run:phase5.2:backend`
 - `pnpm mock-run:phase6`
 - new `pnpm mock-run:phase7`
-- Supabase linked-dev migration smoke
+- Supabase linked-dev migration smoke with
+  `WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1 pnpm mock-run:phase7`
 - desktop and narrow browser smoke for visible UI atoms
 - `/output` route smoke for every UI-affecting admin/workspace PR
 
