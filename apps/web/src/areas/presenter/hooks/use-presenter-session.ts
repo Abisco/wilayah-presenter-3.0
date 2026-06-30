@@ -51,6 +51,7 @@ export interface UsePresenterSessionResult {
   setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
   setMode: (mode: PresenterMode) => void
   presentContentNow: (content: ContentItem) => void
+  updateActiveContent: (content: ContentItem) => void
   addContentToQueue: (
     content: ContentItem,
     options?: { outputLookOverride?: OutputLookKind },
@@ -364,6 +365,34 @@ export function usePresenterSession(
     [rememberHydratedContentItems],
   )
 
+  const updateActiveContent = useCallback(
+    (content: ContentItem) => {
+      rememberHydratedContentItems([content])
+      setState((current) => {
+        if (current.selectedContentId !== content.id) {
+          return current
+        }
+
+        const contentSnapshot = createLiveContentSnapshot(content)
+        const queue =
+          current.mode === 'playlist'
+            ? current.queue.map((entry, index) =>
+                index === current.activeIndex && entry.contentId === content.id
+                  ? { ...entry, contentSnapshot }
+                  : entry,
+              )
+            : current.queue
+
+        return {
+          ...current,
+          queue,
+          activeContentSnapshot: contentSnapshot,
+        }
+      })
+    },
+    [rememberHydratedContentItems],
+  )
+
   const addContentToQueue = useCallback(
     (content: ContentItem, options: { outputLookOverride?: OutputLookKind } = {}) => {
       rememberHydratedContentItems([content])
@@ -474,6 +503,7 @@ export function usePresenterSession(
     setFollowRoomInvite,
     setMode,
     presentContentNow,
+    updateActiveContent,
     addContentToQueue,
     removeEntry,
     selectEntry,
