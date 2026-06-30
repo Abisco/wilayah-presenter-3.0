@@ -5,10 +5,14 @@ import {
   builtInThemePresets,
   type BackgroundAsset,
   type OutputLookKind,
+  type PresentationTextDocument,
+  type PresentationTextRun,
   type ResolvedDisplayTemplate,
   type TextLayerAlignment,
   type TextLayerPlacementZone,
   type TextStyle,
+  defaultPresentationHighlightColor,
+  getPresentationTextRuns,
 } from '@wilayah/domain'
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
@@ -184,7 +188,7 @@ function OutputLines({
           )}
           {...createLayerPlacementAttributes(template, display, 'announcement')}
         >
-          {line.text}
+          {renderPresentationText(line)}
         </p>
       ))}
 
@@ -264,7 +268,7 @@ function OutputLines({
           )}
           {...createLayerPlacementAttributes(template, display, 'source')}
         >
-          <span>{line.text}</span>
+          <span>{renderPresentationText(line)}</span>
           {line.referenceMarker ? (
             <span className="mr-3 inline-block text-[0.72em] font-bold text-white/85">
               {line.referenceMarker}
@@ -297,7 +301,7 @@ function OutputLines({
             {...createLayerPlacementAttributes(template, display, 'primary')}
             {...createLanguageLayerGapAttributes(languageLayerGap)}
           >
-            {line.text}
+            {renderPresentationText(line)}
           </p>
         )
       })}
@@ -328,7 +332,7 @@ function OutputLines({
             {...createLayerPlacementAttributes(template, display, 'translation')}
             {...createLanguageLayerGapAttributes(languageLayerGap)}
           >
-            <span>{line.text}</span>
+            <span>{renderPresentationText(line)}</span>
             {line.referenceLabel ? (
               <span className="ml-2 inline-block text-[0.78em] text-[#f6e7bc]/85">
                 {line.referenceLabel}
@@ -356,7 +360,7 @@ function OutputLines({
           )}
           {...createLayerPlacementAttributes(template, display, 'instruction')}
         >
-          {line.text}
+          {renderPresentationText(line)}
         </p>
       ))}
 
@@ -376,7 +380,7 @@ function OutputLines({
           )}
           {...createLayerPlacementAttributes(template, display, 'metadata')}
         >
-          {line.text}
+          {renderPresentationText(line)}
         </p>
       ))}
     </div>
@@ -428,6 +432,56 @@ function OutputWorkIdentityFooter({
       ))}
     </div>
   )
+}
+
+function renderPresentationText(line: {
+  text: string
+  presentationText?: PresentationTextDocument
+}): ReactNode {
+  if (!line.presentationText || line.presentationText.spans.length === 0) {
+    return line.text
+  }
+
+  return getPresentationTextRuns(line.presentationText).map((run, index) => {
+    if (run.marks.length === 0) {
+      return <Fragment key={`${index}:${run.text}`}>{run.text}</Fragment>
+    }
+
+    return (
+      <span
+        className={getPresentationTextRunClassName(run)}
+        data-presentation-text-marks={run.marks.join(' ')}
+        data-presentation-text-run="true"
+        key={`${index}:${run.text}`}
+        style={getPresentationTextRunStyle(run)}
+      >
+        {run.text}
+      </span>
+    )
+  })
+}
+
+function getPresentationTextRunClassName(run: PresentationTextRun): string {
+  return cn(
+    run.marks.includes('bold') && 'font-black',
+    run.marks.includes('italic') && 'italic',
+    run.marks.includes('underline') &&
+      'underline decoration-[0.08em] underline-offset-[0.12em]',
+    run.marks.includes('highlight') && 'rounded-[0.1em] px-[0.08em]',
+  )
+}
+
+function getPresentationTextRunStyle(
+  run: PresentationTextRun,
+): CSSProperties | undefined {
+  if (!run.marks.includes('highlight')) {
+    return undefined
+  }
+
+  return {
+    backgroundColor: run.highlightColor ?? defaultPresentationHighlightColor,
+    color: '#101418',
+  }
 }
 
 function useCountdownNow(input: { enabled: boolean; now?: Date }): Date {
