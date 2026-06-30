@@ -242,13 +242,15 @@ still routes through a prepared copy and is not part of this slice.
   its `presentationText` is never re-validated on restore. Instead of persisting
   whole content snapshots (which would store canonical religious text and risk
   going stale against the corpus), add a dedicated session field holding only
-  the user-authored overlay, keyed by content id + segment identity:
+  the user-authored overlay, keyed by content id + segment id:
 
   ```ts
   // presenter-state.ts — PresenterSessionState
   preparedTextAnnotations?: Record<string, PresentationTextDocument>
-  // key: `${contentId}:${segmentId}` (fall back to segment index if segments
-  // lack a stable id — see Open Question 6)
+  // key: `${contentId}:${segmentId}` — segment ids are stable (resolved
+  // question 6): `TextSegment.id` is the corpus line id
+  // (corpus-presenter-adapter.ts) or `${content.id}:source`, never randomly
+  // generated, so the key survives reload and corpus re-resolution.
   ```
 
   On save, derive this map from the active snapshot and queue snapshots and
@@ -313,8 +315,10 @@ Required checks before this phase is considered complete:
    line/stanza-level styling for noha/marsiya content immediately?
 5. Should editing use a browser selection toolbar, a side panel, or both?
 6. (U5) Do `TextSegment`s carry a stable id across reloads/corpus refresh that
-   can key the overlay map, or do we key by segment index and accept that a
-   corpus reorder would drop an overlay? Confirm before implementing U5.
+   can key the overlay map? **Resolved: yes.** `TextSegment.id` is derived from
+   the corpus line id (`corpus-presenter-adapter.ts`) or `${content.id}:source`,
+   with no `randomUUID`/`Math.random`/`Date.now` in any segment-id path, so
+   `${contentId}:${segmentId}` is a stable key. No segment-index fallback needed.
 
 ## Deferred
 
