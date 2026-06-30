@@ -1,0 +1,218 @@
+# Phase 7.6: Text Annotations And Rich Editing
+
+Status: planned after workspace clarity, follow-room closeout, and background
+recommendation/content follow-ups
+Owner scope: personal open-source project
+Last updated: 2026-06-28
+
+## Goal
+
+Let operators emphasize parts of presented text with highlighting, bold, italic,
+underline, and per-item text overrides while preserving the original religious
+source text.
+
+This phase should make slide preparation more expressive for Programs,
+announcements, duas, ziyarat, hadith, noha, marsiya, matam, and qasida content
+without turning canonical corpus records into a free-form rich text editor.
+
+## Product Shape
+
+- Source/corpus text remains visible as the trusted original.
+- Rich styling is presentation metadata on a prepared item, Program entry, or
+  personal/workspace copy.
+- Operators can apply emphasis to selected text spans before presenting.
+- Highlighting is visually obvious in the operator/editor surface and tasteful
+  in the output renderer.
+- Arabic/source and English/readable text can be edited or styled separately.
+- Output remains stable: no contenteditable surface or editing state appears in
+  `/output` or follow-room snapshots.
+
+## Scope
+
+### Must Ship
+
+- Domain model for presentation text documents:
+  - plain source text
+  - ordered annotation spans
+  - supported marks: highlight, bold, italic, underline
+  - optional presentation-only text override
+- Validation helpers for span ranges, overlapping marks, empty ranges, and
+  unknown marks.
+- Renderer support for annotated Arabic/source and English/readable segments.
+- Editor UI for applying/removing marks with toolbar buttons and highlight
+  swatches.
+- A safe edit flow for custom text, announcements, and Program entries.
+- Persistence format that can be stored with personal/workspace content without
+  changing public corpus rows.
+- Tests for long Arabic text, long translations, BiDi text, overlapping marks,
+  persistence parsing, and output rendering.
+
+### Must Not Ship
+
+- No direct edits to canonical Quran, hadith, dua, or ziyarat corpus rows.
+- No AI-generated text, automatic markup, or automatic translation changes.
+- No service-role browser code.
+- No rich text payloads in analytics events.
+- No dependence on a provider-specific editor library inside domain packages.
+- No editing controls in live output or audience follow views.
+
+## Architecture Decisions
+
+### Annotations Are Presentation Metadata
+
+Decision: emphasis and local wording changes belong to prepared presentation
+records, not canonical source records.
+
+- Why: religious text needs a stable source of truth and a reversible
+  presentation layer.
+- Tradeoff: an operator may need to save a prepared copy before editing corpus
+  text styling.
+- Consequence: imports and public corpus rows keep plain trusted text, while
+  Programs and personal/workspace libraries can carry annotation metadata.
+- Revisit trigger: platform-admin reviewed corrections to public corpus text
+  need their own audited editorial workflow.
+
+### Store Structured Spans, Not HTML
+
+Decision: store rich text as plain text plus structured spans rather than raw
+HTML.
+
+- Why: structured spans are easier to validate, sanitize, render in React,
+  export to follow-room snapshots, and test for private-content boundaries.
+- Tradeoff: the editor needs conversion logic between browser selections and
+  persisted spans.
+- Consequence: output renderers own the final HTML/React element generation and
+  can enforce allowed marks.
+- Revisit trigger: the app needs embedded links, footnotes, ruby annotations, or
+  complex poem stanza layout that exceeds simple inline spans.
+
+### Validate By Grapheme-Aware Ranges
+
+Decision: range validation must avoid splitting combined characters and
+diacritics.
+
+- Why: Arabic and transliterated text often use combining marks; broken ranges
+  can make the output unreadable or visually wrong.
+- Tradeoff: helpers need `Intl.Segmenter` or a small fallback for environments
+  without full grapheme support.
+- Consequence: tests should include Arabic with harakat and mixed English/Arabic
+  content before UI work is considered stable.
+- Revisit trigger: browser/runtime support makes a simpler native-only path
+  reliable across all supported targets.
+
+### Keep Editing Out Of The Live Renderer
+
+Decision: the live renderer receives already-validated annotation data and never
+owns editing state.
+
+- Why: the live output is sacred and must not flicker, focus, select text, or
+  expose editing controls during presentation.
+- Tradeoff: editor previews need to share rendering helpers with output instead
+  of reusing output components wholesale.
+- Consequence: renderer tests must cover annotated text independently from the
+  editor UI tests.
+
+## Data Model Direction
+
+Initial domain shape:
+
+```ts
+type PresentationTextMark = 'bold' | 'italic' | 'underline' | 'highlight'
+
+interface PresentationTextSpan {
+  readonly id: string
+  readonly start: number
+  readonly end: number
+  readonly marks: readonly PresentationTextMark[]
+  readonly highlightColor?: string
+}
+
+interface PresentationTextDocument {
+  readonly plainText: string
+  readonly spans: readonly PresentationTextSpan[]
+}
+```
+
+Implementation may refine the names, but the persisted contract should keep the
+same boundary: plain text plus validated spans.
+
+Per-item records can carry separate annotation documents for:
+
+- source/Arabic text
+- translation/readable text
+- optional title/subtitle
+- announcement body
+
+## PR Atoms
+
+### U1. Phase Plan And Status Updates
+
+- **Goal:** Check in this plan and refresh phase status docs.
+- **Parent:** `main`.
+- **Verification:** docs formatting and review.
+
+### U2. Domain Contracts And Renderer Helpers
+
+- **Goal:** Add structured text annotation contracts, validation, normalization,
+  and React rendering helpers without UI editing controls.
+- **Verification:** unit tests for range validation, overlapping spans,
+  grapheme-safe slicing, long Arabic text, and renderer output.
+
+### U3. Presenter Output Support
+
+- **Goal:** Render annotations in operator preview and `/output` when a prepared
+  item supplies validated annotation documents.
+- **Verification:** output-frame tests and screenshot smoke with long annotated
+  Arabic/English content.
+
+### U4. Editing UI For Prepared Text
+
+- **Goal:** Add toolbar controls for bold, italic, underline, and highlight in
+  the prepared-item/custom-text editing flow.
+- **Verification:** component tests for toolbar state, applying/removing marks,
+  keyboard/focus behavior, and no live-output remounts.
+
+### U5. Program And Workspace Persistence
+
+- **Goal:** Persist annotation documents with personal/workspace prepared items
+  and Program entries through repository boundaries.
+- **Verification:** repository mapping tests, RLS/smoke checks where relevant,
+  and migration tests if schema changes are needed.
+
+### U6. Closeout Smoke And Docs
+
+- **Goal:** Add a repeatable smoke path using large Arabic/English content and
+  update operator help/docs.
+- **Verification:** `pnpm verify`, focused browser smoke, desktop/narrow
+  screenshots, and output route screenshot.
+
+## Validation
+
+Required checks before this phase is considered complete:
+
+- focused domain tests for annotation contracts
+- focused renderer tests with long Arabic and English text
+- component tests for editing controls
+- persistence/repository tests for saved annotations
+- browser smoke proving preview/output do not flicker while editing
+- desktop, narrow, and output screenshots
+- `pnpm verify`
+
+## Open Questions For Review
+
+1. Should corpus items require an explicit "Save as prepared copy" step before
+   styling, or can styling create that copy implicitly?
+2. Should highlight colors be limited to a small preset palette at first?
+3. Should underline be available on Arabic/source text by default, or hidden
+   unless beta users ask for it?
+4. Should per-word styling be enough for the first slice, or do we need
+   line/stanza-level styling for noha/marsiya content immediately?
+5. Should editing use a browser selection toolbar, a side panel, or both?
+
+## Deferred
+
+- Links, footnotes, tafsir notes, ruby/transliteration alignment, and comments.
+- AI-generated emphasis or slide-break suggestions.
+- Collaborative rich-text editing.
+- Full WYSIWYG HTML import/export.
+- Public corpus correction workflow.

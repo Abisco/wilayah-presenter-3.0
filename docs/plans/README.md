@@ -62,19 +62,27 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-7-2-workspace-account-clarity.md`: planned account and mosque/group
   settings copy pass that explains shared access and admin routing without
   exposing grant internals to ordinary users.
-- `phase-7-2-readable-operator-preview.md`: planned operator preview mode that
-  keeps exact output framing available while defaulting the operator view to a
-  readable crop.
-- `phase-7-4-analytics-foundation.md`: planned PostHog analytics foundation with
-  an app-level adapter, no default autocapture, and strict private-content
-  payload rules.
-- `phase-7-5-remote-follow-rooms.md`: planned short-lived audience follow rooms
-  with room codes, read-only live snapshots, follower scrub/go-live behavior,
-  and realtime adapter boundaries after Phase 7 workspace foundations.
+- `phase-7-2-readable-operator-preview.md`: superseded by
+  `phase-7-2-preview-display-control-stability.md`; the operator preview now
+  keeps exact output framing and uses a bounded slide-text summary for
+  readability.
+- `phase-7-2-text-fit-intent.md`: implemented intent-based text amount,
+  source/readable balance, and language-aware auto-fit controls.
+- `phase-7-2-preview-display-control-stability.md`: implemented display
+  control stability, exclusive output language selection, long-verse coverage,
+  and preview-remount smoke validation.
+- `phase-7-4-analytics-foundation.md`: implemented the analytics boundary,
+  env-gated lazy PostHog adapter, and first privacy-reviewed product events;
+  closeout docs/status cleanup and configured-env smoke remain.
+- `phase-7-5-remote-follow-rooms.md`: implemented follow-room contracts,
+  Supabase schema/repositories, operator controls, audience routes, and mock
+  run; closeout validation and UX hardening remain.
+- `phase-7-6-text-annotations-rich-editing.md`: planned presentation-safe
+  highlighting, bold, italic, underline, and per-item text override model.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.
-- `phase-8-tauri-shell-spike.md`: planned thin Tauri v2 shell spike for
+- `phase-8-tauri-shell-spike.md`: initial Tauri shell scaffold exists for
   parallel desktop feasibility work; full desktop/offline remains later.
 
 ## Required Flow
