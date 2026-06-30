@@ -81,8 +81,9 @@ Every phase must have a checked-in plan before implementation starts.
   `WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1`); audience-view UX hardening remains.
 - `phase-7-6-text-annotations-rich-editing.md`: partially implemented —
   annotation contracts (U2), `/output` rendering (U3), and session-local editing
-  controls (U4) are merged; workspace/Program persistence (U5) and closeout
-  smoke/docs (U6) remain.
+  controls (U4) are merged. Next is U5 local-first persistence (tier 2) so
+  styling survives reload via the localStorage layer, then U6 closeout;
+  backend/workspace persistence (tier 3) is deferred.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.

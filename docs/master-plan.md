@@ -913,10 +913,13 @@ Phase plan: `docs/plans/phase-7-6-text-annotations-rich-editing.md`.
 Current status: partially implemented. Merged: structured annotation contracts
 with grapheme-aware validation (atom U2), `/output` and operator-preview
 rendering of bold/italic/underline/highlight without raw HTML (U3), and
-session-local prepared-text editing controls in Display settings (U4). Pending:
-persistence of annotation documents through personal/workspace/Program
-repository boundaries (U5) — styling is currently session-local only — and the
-closeout smoke plus operator help/docs with long Arabic/English content (U6).
+session-local prepared-text editing controls in Display settings (U4). Next:
+U5 local-first persistence (tier 2) so prepared styling survives reload/relaunch
+on the booth machine via the existing localStorage layer — storing only the
+user-authored overlay, not canonical source text — plus the U6 closeout smoke
+and operator help/docs. Backend/workspace persistence and the corpus "save as
+prepared copy" flow (tier 3) are deferred until a cross-device or sharing signal
+exists. Styling is session-local only until U5 lands.
 
 Must ship:
 

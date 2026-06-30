@@ -2,8 +2,9 @@
 
 Status: partially implemented — atoms U1-U4 merged (plan/status, domain
 contracts and renderer helpers, presenter/`/output` rendering, and
-session-local editing controls); atoms U5 (workspace/Program persistence) and
-U6 (closeout smoke and docs) remain
+session-local editing controls). Next: U5 local-first persistence of prepared
+annotations (tier 2) and U6 closeout. Backend/workspace persistence (tier 3) is
+deferred until a real cross-device or sharing signal exists.
 Owner scope: personal open-source project
 Last updated: 2026-06-30
 
@@ -114,6 +115,23 @@ owns editing state.
 - Consequence: renderer tests must cover annotated text independently from the
   editor UI tests.
 
+### Persist The Overlay, Not The Content Snapshot
+
+Decision: local persistence (U5) stores only the user-authored annotation
+overlay keyed by content/segment, and re-resolves canonical text from the
+corpus on restore, rather than persisting whole content snapshots.
+
+- Why: the overlay is the only part that cannot be re-derived; canonical text
+  can. Persisting the overlay alone keeps religious source text out of
+  localStorage, avoids snapshots going stale when the corpus updates, and is the
+  reason `omitActiveContentSnapshot` strips the active snapshot today.
+- Tradeoff: restore must re-resolve content and re-apply overlays by stable key,
+  which needs a reliable content/segment identity.
+- Consequence: the persisted shape is small and bounded; the same overlay map
+  later maps cleanly onto a tier-3 backend record without re-storing corpus rows.
+- Revisit trigger: a content/segment lacks a stable id across reloads, or
+  prepared copies of corpus text become first-class saved records (tier 3).
+
 ## Data Model Direction
 
 Initial domain shape:
@@ -145,6 +163,38 @@ Per-item records can carry separate annotation documents for:
 - optional title/subtitle
 - announcement body
 
+## Persistence Approach (Tiered)
+
+Persistence is not one decision. The annotations attach to two very different
+kinds of content, and "save it" can mean three different things. Splitting them
+avoids bundling a cheap win with the hard, slow part.
+
+What the annotations attach to:
+
+- **User-authored text** (announcements, recitation/noha decks, Program entries):
+  the user's own content. Persisting styling here raises no moderation question.
+- **Canonical corpus text** (Quran, hadith, dua, ziyarat): cannot be mutated, so
+  styling requires a "save as prepared copy" flow. This is where the schema and
+  moderation weight lives (see Open Question 1).
+
+The three tiers:
+
+1. **Session-local (shipped in U4).** Edits live on the in-memory active content
+   snapshot and are lost on reload. Good enough to validate the interaction, too
+   fragile for real prep — an accidental reload mid-preparation loses the work.
+2. **Local-first persistence (this plan, U5).** Prepared annotations survive
+   reload and relaunch on the same booth machine using the existing
+   `presenter-persistence` localStorage layer. No backend, no schema, no RLS, no
+   moderation question. Matches the app's "local-first booth computer" value.
+3. **Backend/workspace persistence (deferred, tier 3).** Annotations sync across
+   devices and users and into Programs through repository/RLS boundaries, plus
+   the corpus "save as prepared copy" flow. Carries schema, migration, RLS, and
+   moderation cost.
+
+Decision: ship tier 2 next; defer tier 3 until there is a concrete cross-device
+or workspace-sharing signal. Regardless of tier, canonical corpus text styling
+still routes through a prepared copy and is not part of this slice.
+
 ## PR Atoms
 
 ### U1. Phase Plan And Status Updates — Done
@@ -174,20 +224,69 @@ Per-item records can carry separate annotation documents for:
 - **Verification:** component tests for toolbar state, applying/removing marks,
   keyboard/focus behavior, and no live-output remounts.
 - **Note:** shipped as session-local prepared-text controls in Display settings.
-  Prepared edits are temporary until U5 adds persistence, which deliberately
-  defers the moderation/publishing questions that durable edits would raise.
+  Prepared edits are temporary until U5 adds local-first persistence (tier 2).
 
-### U5. Program And Workspace Persistence — Pending
+### U5. Local-First Persistence Of Prepared Annotations — Pending (tier 2, next)
 
-- **Goal:** Persist annotation documents with personal/workspace prepared items
-  and Program entries through repository boundaries.
-- **Verification:** repository mapping tests, RLS/smoke checks where relevant,
-  and migration tests if schema changes are needed.
+- **Goal:** Make prepared annotations survive reload and relaunch on the same
+  machine via the existing `presenter-persistence` localStorage layer, for both
+  the active item (including religious content) and queued items, without
+  persisting canonical religious source text or introducing backend schema.
+
+- **Parent:** `main`.
+
+- **Approach — persist the overlay, not the snapshot:** today
+  `activeContentSnapshot` is deliberately stripped on save by
+  `omitActiveContentSnapshot` (`hooks/use-presenter-session.ts`), so active-item
+  edits are dropped; non-religious queue `contentSnapshot` already persists but
+  its `presentationText` is never re-validated on restore. Instead of persisting
+  whole content snapshots (which would store canonical religious text and risk
+  going stale against the corpus), add a dedicated session field holding only
+  the user-authored overlay, keyed by content id + segment identity:
+
+  ```ts
+  // presenter-state.ts — PresenterSessionState
+  preparedTextAnnotations?: Record<string, PresentationTextDocument>
+  // key: `${contentId}:${segmentId}` (fall back to segment index if segments
+  // lack a stable id — see Open Question 6)
+  ```
+
+  On save, derive this map from the active snapshot and queue snapshots and
+  include it in the persisted state. On restore, re-resolve canonical content as
+  usual (from `selectedContentId`/`browseContentId`/queue), then re-apply each
+  validated overlay onto the matching segment's `presentationText`. The renderer
+  already prefers `presentationText.plainText`, so no renderer changes are
+  needed.
+
+- **Files likely touched:**
+  - `apps/web/src/areas/presenter/services/presenter-state.ts` — add
+    `preparedTextAnnotations` to `PresenterSessionState`; init in
+    `createPresenterSessionState`.
+  - `apps/web/src/areas/presenter/services/presenter-persistence.ts` — bump
+    persisted `version` to 5; serialize the field; parse + validate each
+    document on restore with `parsePresentationTextDocument` from
+    `@wilayah/domain`, dropping invalid entries; also validate
+    `segment.presentationText` inside `parseContentItem` for the existing queue
+    path.
+  - `apps/web/src/areas/presenter/hooks/use-presenter-session.ts` — include the
+    field in `omitActiveContentSnapshot`’s output; build the overlay map on
+    change; re-apply overlays after restore; clear an entry when an override is
+    reset.
+
+- **Bounded retention:** on save, prune overlays not referenced by the active
+  item or any queue entry so the map cannot grow unbounded.
+
+- **Verification:** persistence round-trip unit tests (save → restore →
+  annotations re-applied); invalid/garbage overlay is dropped not thrown;
+  version-4 → version-5 migration leaves old sessions intact; reset removes the
+  persisted override; a religious active item keeps its styling across reload
+  while canonical text is re-derived (not read) from storage.
 
 ### U6. Closeout Smoke And Docs — Pending
 
-- **Goal:** Add a repeatable smoke path using large Arabic/English content and
-  update operator help/docs.
+- **Goal:** Add a repeatable smoke path using large Arabic/English content,
+  prove persisted styling survives a reload in the browser smoke, and update
+  operator help/docs.
 - **Verification:** `pnpm verify`, focused browser smoke, desktop/narrow
   screenshots, and output route screenshot.
 
@@ -213,9 +312,18 @@ Required checks before this phase is considered complete:
 4. Should per-word styling be enough for the first slice, or do we need
    line/stanza-level styling for noha/marsiya content immediately?
 5. Should editing use a browser selection toolbar, a side panel, or both?
+6. (U5) Do `TextSegment`s carry a stable id across reloads/corpus refresh that
+   can key the overlay map, or do we key by segment index and accept that a
+   corpus reorder would drop an overlay? Confirm before implementing U5.
 
 ## Deferred
 
+- **Tier-3 backend/workspace persistence:** persist annotation documents with
+  personal/workspace prepared items and Program entries through repository
+  boundaries (schema, migration, RLS, mapping tests), plus the corpus
+  "save as prepared copy" flow. Deferred until a concrete cross-device or
+  workspace-sharing signal exists; the U5 overlay map is designed to map onto a
+  backend record without re-storing corpus rows.
 - Links, footnotes, tafsir notes, ruby/transliteration alignment, and comments.
 - AI-generated emphasis or slide-break suggestions.
 - Collaborative rich-text editing.
