@@ -1,9 +1,10 @@
 # Phase 7.1: Beta Content And Background Asset Intake
 
-Status: implemented through first operator background picker slice; automatic
-recommendation defaults remain follow-up work
+Status: implemented, including the automatic background recommendation defaults
+that earlier remained follow-up work (automatic/manual/style background modes
+applied in operator preview and live output)
 Owner scope: personal open-source project
-Last updated: 2026-06-26
+Last updated: 2026-06-30
 
 ## Goal
 

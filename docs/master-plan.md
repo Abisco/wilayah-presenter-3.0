@@ -1,8 +1,8 @@
 # Wilayah Presenter 3.0 Master Plan
 
-Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin foundations merged; Phase 7.1 beta content and background asset intake planned; Phase 7.5 follow-room contracts seeded
+Status: Phase 5.2/6 backend foundations implemented; Phase 7 workspace/admin foundations merged; Phase 7.1 beta content and background asset intake implemented through automatic background recommendations; Phase 7.2 workspace/account clarity copy implemented; Phase 7.5 remote follow rooms implemented through closeout smoke; Phase 7.6 text annotations implemented through session-local editing controls (workspace persistence and closeout smoke pending)
 Owner scope: personal open-source project
-Last updated: 2026-06-25
+Last updated: 2026-06-30
 
 ## Product Thesis
 
@@ -828,6 +828,11 @@ full remote follow-room experience.
 
 Phase plan: `docs/plans/phase-7-1-beta-content-asset-intake.md`.
 
+Current status: implemented. Content/background intake, review/upload, the
+operator background picker, and automatic background recommendation defaults
+(automatic/manual/style modes that apply approved recommended backgrounds in
+preview and live output) are all merged.
+
 Must ship:
 
 - public content import/review contracts for duas, hadith, ziyarat, noha,
@@ -868,6 +873,12 @@ it, and return to live.
 
 Phase plan: `docs/plans/phase-7-5-remote-follow-rooms.md`.
 
+Current status: implemented. Follow-room contracts, Supabase
+schema/repositories, operator controls, the `/follow` audience route, realtime
+adapters, and the multi-client closeout smoke (now gating the linked Supabase
+check behind `WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1`) are merged. Remaining
+work is audience-view UX hardening, not core room behavior.
+
 Must ship:
 
 - operator `Present` action group with local output and start follow room
@@ -898,6 +909,14 @@ bold, italic, underline, and per-item text overrides while preserving canonical
 religious source text.
 
 Phase plan: `docs/plans/phase-7-6-text-annotations-rich-editing.md`.
+
+Current status: partially implemented. Merged: structured annotation contracts
+with grapheme-aware validation (atom U2), `/output` and operator-preview
+rendering of bold/italic/underline/highlight without raw HTML (U3), and
+session-local prepared-text editing controls in Display settings (U4). Pending:
+persistence of annotation documents through personal/workspace/Program
+repository boundaries (U5) — styling is currently session-local only — and the
+closeout smoke plus operator help/docs with long Arabic/English content (U6).
 
 Must ship:
 

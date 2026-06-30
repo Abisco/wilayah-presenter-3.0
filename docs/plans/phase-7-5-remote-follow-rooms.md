@@ -1,8 +1,10 @@
 # Phase 7.5: Remote Follow Rooms
 
-Status: follow-room contracts, UI, and realtime adapters shipped; smoke closeout in progress
+Status: follow-room contracts, UI, realtime adapters, and the multi-client
+closeout smoke shipped (linked Supabase check is now explicit behind
+`WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1`); audience-view UX hardening remains
 Owner scope: personal open-source project
-Last updated: 2026-06-27
+Last updated: 2026-06-30
 
 ## Goal
 

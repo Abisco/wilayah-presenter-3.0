@@ -1,9 +1,11 @@
 # Phase 7.6: Text Annotations And Rich Editing
 
-Status: planned after workspace clarity, follow-room closeout, and background
-recommendation/content follow-ups
+Status: partially implemented — atoms U1-U4 merged (plan/status, domain
+contracts and renderer helpers, presenter/`/output` rendering, and
+session-local editing controls); atoms U5 (workspace/Program persistence) and
+U6 (closeout smoke and docs) remain
 Owner scope: personal open-source project
-Last updated: 2026-06-28
+Last updated: 2026-06-30
 
 ## Goal
 
@@ -145,41 +147,44 @@ Per-item records can carry separate annotation documents for:
 
 ## PR Atoms
 
-### U1. Phase Plan And Status Updates
+### U1. Phase Plan And Status Updates — Done
 
 - **Goal:** Check in this plan and refresh phase status docs.
 - **Parent:** `main`.
 - **Verification:** docs formatting and review.
 
-### U2. Domain Contracts And Renderer Helpers
+### U2. Domain Contracts And Renderer Helpers — Done
 
 - **Goal:** Add structured text annotation contracts, validation, normalization,
   and React rendering helpers without UI editing controls.
 - **Verification:** unit tests for range validation, overlapping spans,
   grapheme-safe slicing, long Arabic text, and renderer output.
 
-### U3. Presenter Output Support
+### U3. Presenter Output Support — Done
 
 - **Goal:** Render annotations in operator preview and `/output` when a prepared
   item supplies validated annotation documents.
 - **Verification:** output-frame tests and screenshot smoke with long annotated
   Arabic/English content.
 
-### U4. Editing UI For Prepared Text
+### U4. Editing UI For Prepared Text — Done (session-local)
 
 - **Goal:** Add toolbar controls for bold, italic, underline, and highlight in
   the prepared-item/custom-text editing flow.
 - **Verification:** component tests for toolbar state, applying/removing marks,
   keyboard/focus behavior, and no live-output remounts.
+- **Note:** shipped as session-local prepared-text controls in Display settings.
+  Prepared edits are temporary until U5 adds persistence, which deliberately
+  defers the moderation/publishing questions that durable edits would raise.
 
-### U5. Program And Workspace Persistence
+### U5. Program And Workspace Persistence — Pending
 
 - **Goal:** Persist annotation documents with personal/workspace prepared items
   and Program entries through repository boundaries.
 - **Verification:** repository mapping tests, RLS/smoke checks where relevant,
   and migration tests if schema changes are needed.
 
-### U6. Closeout Smoke And Docs
+### U6. Closeout Smoke And Docs — Pending
 
 - **Goal:** Add a repeatable smoke path using large Arabic/English content and
   update operator help/docs.
