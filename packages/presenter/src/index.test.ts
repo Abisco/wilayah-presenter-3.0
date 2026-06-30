@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   activateManualCountdownTimer,
   createManualCountdownTimerSpec,
+  createPresentationTextDocument,
   createTextSegment,
 } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
@@ -89,6 +90,66 @@ describe('presenter frame builder', () => {
       'primaryLine',
       'sourceCitation',
     ])
+  })
+
+  it('passes presentation text documents through render blocks', () => {
+    const presentationText = createPresentationTextDocument({
+      plainText: 'Please move forward.',
+      spans: [
+        {
+          id: 'span:highlight',
+          start: 7,
+          end: 11,
+          marks: ['bold', 'highlight'],
+          highlightColor: '#ffe08a',
+        },
+      ],
+    }).document
+    const content: ContentItem = {
+      id: 'announcement:move-forward',
+      kind: 'announcement',
+      title: 'Move forward',
+      segments: [
+        createTextSegment({
+          id: 'primary',
+          role: 'primary',
+          text: 'Please move forward to make room.',
+          language: 'en',
+          ...(presentationText ? { presentationText } : {}),
+        }),
+      ],
+      source: {
+        sourceKind: 'manual',
+        label: 'Manual local entry',
+      },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-28T00:00:00.000Z',
+      updatedAt: '2026-06-28T00:00:00.000Z',
+    }
+
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks['alert-banner'],
+    })
+
+    expect(frame.blocks[0]).toMatchObject({
+      type: 'announcementText',
+      id: 'primary',
+      text: 'Please move forward.',
+      presentationText: {
+        plainText: 'Please move forward.',
+        spans: [
+          {
+            id: 'span:highlight',
+            start: 7,
+            end: 11,
+            marks: ['bold', 'highlight'],
+            highlightColor: '#ffe08a',
+          },
+        ],
+      },
+    })
   })
 
   it('renders active manual timers as countdown render blocks', () => {

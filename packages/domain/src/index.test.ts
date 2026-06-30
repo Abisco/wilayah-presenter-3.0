@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   activateManualCountdownTimer,
   createManualCountdownTimerSpec,
+  createPresentationTextDocument,
   createTextSegment,
   getDefaultDirection,
   hasPlatformSuperAdminGrant,
@@ -32,6 +33,44 @@ describe('domain primitives', () => {
       text: 'السلام عليكم',
       language: 'ar',
       direction: 'rtl',
+    })
+  })
+
+  it('keeps presentation text metadata separate from plain segment text', () => {
+    const presentationText = createPresentationTextDocument({
+      plainText: 'Please move forward.',
+      spans: [
+        {
+          id: 'span:emphasis',
+          start: 7,
+          end: 11,
+          marks: ['bold', 'highlight'],
+        },
+      ],
+    }).document
+
+    expect(
+      createTextSegment({
+        id: 'seg_1',
+        role: 'primary',
+        text: 'Please move forward to make room.',
+        language: 'en',
+        ...(presentationText ? { presentationText } : {}),
+      }),
+    ).toMatchObject({
+      id: 'seg_1',
+      text: 'Please move forward to make room.',
+      presentationText: {
+        plainText: 'Please move forward.',
+        spans: [
+          {
+            id: 'span:emphasis',
+            start: 7,
+            end: 11,
+            marks: ['bold', 'highlight'],
+          },
+        ],
+      },
     })
   })
 

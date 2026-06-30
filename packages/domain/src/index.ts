@@ -1,4 +1,5 @@
 import type { CorpusLineSemanticMethod, CorpusLineSemanticRole } from './corpus'
+import type { PresentationTextDocument } from './presentation-text'
 
 export const contentKinds = [
   'quran_verse',
@@ -105,6 +106,7 @@ export interface TextSegment {
   semanticConfidence?: number
   semanticMethod?: CorpusLineSemanticMethod
   style?: TextStyle
+  presentationText?: PresentationTextDocument
 }
 
 export interface SourceCitation {
@@ -199,6 +201,7 @@ export type RenderBlock =
       direction: 'rtl'
       referenceMarker?: string
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'primaryLine'
@@ -207,6 +210,7 @@ export type RenderBlock =
       language: string
       direction: TextDirection
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'translationLine'
@@ -216,6 +220,7 @@ export type RenderBlock =
       direction: TextDirection
       referenceLabel?: string
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'transliterationLine'
@@ -224,6 +229,7 @@ export type RenderBlock =
       language: string
       direction: TextDirection
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'instruction'
@@ -232,6 +238,7 @@ export type RenderBlock =
       language: string
       direction: TextDirection
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'chorusLine'
@@ -240,6 +247,7 @@ export type RenderBlock =
       language: string
       direction: TextDirection
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'announcementText'
@@ -248,6 +256,7 @@ export type RenderBlock =
       language: string
       direction: TextDirection
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'countdownTimer'
@@ -268,6 +277,7 @@ export type RenderBlock =
       language: string
       direction: TextDirection
       style?: TextStyle
+      presentationText?: PresentationTextDocument
     }
   | {
       type: 'sourceCitation'
@@ -306,6 +316,7 @@ export function createTextSegment(input: {
   text: string
   language: string
   style?: TextStyle
+  presentationText?: PresentationTextDocument
 }): TextSegment {
   return {
     id: input.id,
@@ -314,6 +325,7 @@ export function createTextSegment(input: {
     language: input.language,
     direction: getDefaultDirection(input.language),
     ...(input.style ? { style: input.style } : {}),
+    ...(input.presentationText ? { presentationText: input.presentationText } : {}),
   }
 }
 
@@ -378,6 +390,7 @@ export * from './audit-events'
 export * from './content-intake'
 export * from './corpus'
 export * from './follow-rooms'
+export * from './presentation-text'
 export * from './programs'
 export * from './presentation-template-presets'
 export * from './presentation-templates'
