@@ -56,12 +56,13 @@ Every phase must have a checked-in plan before implementation starts.
   workspace-admin lifecycle merged for accounts, mosque/group workspaces,
   Programs, request approval, invitations, platform-admin foundations, and audit
   events.
-- `phase-7-1-beta-content-asset-intake.md`: implemented through content intake,
-  background asset review/upload, and first operator background picker slice;
-  automatic recommendation defaults remain follow-up work.
-- `phase-7-2-workspace-account-clarity.md`: planned account and mosque/group
-  settings copy pass that explains shared access and admin routing without
-  exposing grant internals to ordinary users.
+- `phase-7-1-beta-content-asset-intake.md`: implemented end to end, including
+  content intake, background asset review/upload, the operator background
+  picker, and the automatic background recommendation defaults that earlier
+  remained follow-up work.
+- `phase-7-2-workspace-account-clarity.md`: implemented account and mosque/group
+  copy pass that explains shared access and admin-page routing without exposing
+  grant internals to ordinary users.
 - `phase-7-2-readable-operator-preview.md`: superseded by
   `phase-7-2-preview-display-control-stability.md`; the operator preview now
   keeps exact output framing and uses a bounded slide-text summary for
@@ -75,10 +76,14 @@ Every phase must have a checked-in plan before implementation starts.
   env-gated lazy PostHog adapter, and first privacy-reviewed product events;
   closeout docs/status cleanup and configured-env smoke remain.
 - `phase-7-5-remote-follow-rooms.md`: implemented follow-room contracts,
-  Supabase schema/repositories, operator controls, audience routes, and mock
-  run; closeout validation and UX hardening remain.
-- `phase-7-6-text-annotations-rich-editing.md`: planned presentation-safe
-  highlighting, bold, italic, underline, and per-item text override model.
+  Supabase schema/repositories, operator controls, audience routes, mock run,
+  and the closeout smoke (linked Supabase check now explicit behind
+  `WILAYAH_PHASE_7_LINKED_SUPABASE_CHECK=1`); audience-view UX hardening remains.
+- `phase-7-6-text-annotations-rich-editing.md`: partially implemented —
+  annotation contracts (U2), `/output` rendering (U3), and session-local editing
+  controls (U4) are merged. Next is U5 local-first persistence (tier 2) so
+  styling survives reload via the localStorage layer, then U6 closeout;
+  backend/workspace persistence (tier 3) is deferred.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.

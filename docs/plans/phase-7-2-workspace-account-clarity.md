@@ -1,5 +1,11 @@
 # Phase 7.2: Workspace Account Clarity
 
+Status: implemented — account popover copy now distinguishes personal saves from
+mosque/group workspaces, and the admin badge reads "Admin page access" so it
+does not imply workspace ownership
+Owner scope: personal open-source project
+Last updated: 2026-06-30
+
 ## Goal
 
 Make the signed-in account and shared mosque/group surfaces explain what the
