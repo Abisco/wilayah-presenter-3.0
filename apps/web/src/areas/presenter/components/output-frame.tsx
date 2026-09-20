@@ -173,6 +173,7 @@ function OutputLines({
       {lines.announcements.map((line) => (
         <p
           className="font-bold leading-tight text-ink"
+          data-output-line-id={line.id}
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
@@ -253,6 +254,7 @@ function OutputLines({
       {lines.arabic.map((line) => (
         <p
           className="font-arabic font-semibold leading-tight"
+          data-output-line-id={line.id}
           dir="rtl"
           key={line.id}
           lang={line.language}
@@ -284,6 +286,7 @@ function OutputLines({
         return (
           <p
             className="font-bold leading-snug text-[#f6e7bc]"
+            data-output-line-id={line.id}
             dir={line.direction === 'auto' ? undefined : line.direction}
             key={line.id}
             lang={line.language}
@@ -315,6 +318,7 @@ function OutputLines({
         return (
           <p
             className="font-bold leading-snug text-[#f6e7bc]"
+            data-output-line-id={line.id}
             dir={line.direction === 'auto' ? undefined : line.direction}
             key={line.id}
             lang={line.language}

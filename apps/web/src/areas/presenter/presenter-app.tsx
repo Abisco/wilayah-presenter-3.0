@@ -5,6 +5,7 @@ import type {
   MouseEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
+  RefObject,
   WheelEvent,
 } from 'react'
 
@@ -12,6 +13,7 @@ import {
   builtInBackgroundAssets,
   builtInDisplayTemplateCatalog,
   builtInThemePresets,
+  defaultPresentationHighlightColor,
 } from '@wilayah/domain'
 import type {
   BackgroundAsset,
@@ -19,6 +21,7 @@ import type {
   DisplayTemplateFamily,
   FollowRoomAudienceNavigationMode,
   OutputLookKind,
+  PresentationTextMark,
   ResolvedDisplayTemplate,
   TextDirection,
   ThemePreset,
@@ -32,13 +35,16 @@ import { Button, Panel, SectionHeading, TextField } from '@wilayah/ui/components
 import {
   ArrowLeft,
   ArrowRight,
+  Bold,
   BookOpen,
   ChevronDown,
   CircleHelp,
   Copy,
   Eye,
   FilePlus2,
+  Highlighter,
   ImageIcon,
+  Italic,
   ListMusic,
   MessageSquareText,
   MonitorPlay,
@@ -47,6 +53,7 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -54,6 +61,7 @@ import {
   Sun,
   Trash2,
   Type,
+  Underline,
   UserCircle,
   X,
 } from 'lucide-react'
@@ -89,11 +97,16 @@ import {
 import {
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
+  OutputFrame,
   OutputPreviewFrame,
   PresentationTextControls,
   TextFitControls,
   getVisibleLines,
 } from './components'
+import {
+  clearPresentationTextLayerMarks,
+  togglePresentationTextLayerMark,
+} from './components/presentation-text-controls-state'
 import {
   useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
@@ -610,6 +623,28 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     () => backgroundAssetOptions.find((option) => option.recommendation)?.asset ?? null,
     [backgroundAssetOptions],
   )
+  const [inlineEditPrototypeVariant, setInlineEditPrototypeVariant] =
+    useInlineEditPrototypeVariant()
+  const [inlineEditActiveLineId, setInlineEditActiveLineId] = useState<string | null>(null)
+  const [inlineEditModeOn, setInlineEditModeOn] = useState(false)
+  const [inlineEditBackgroundPickerOpen, setInlineEditBackgroundPickerOpen] =
+    useState(false)
+  const inlineEditCanvasRef = useRef<HTMLDivElement>(null)
+  const inlineEditEnabled =
+    inlineEditPrototypeVariant !== 'off' &&
+    (inlineEditPrototypeVariant !== 'c' || inlineEditModeOn)
+  const inlineEditToolbar = useInlineEditSelectionToolbar({
+    canvasRef: inlineEditCanvasRef,
+    content: presenter.activeContent,
+    enabled: inlineEditEnabled,
+    onContentChange: presenter.updateActiveContent,
+  })
+  function clearInlineEditActiveLine(): void {
+    const targetLineId = inlineEditToolbar.selection?.lineId ?? inlineEditActiveLineId
+    if (targetLineId) {
+      inlineEditToolbar.clearLine(targetLineId)
+    }
+  }
   const chorusTargetContent = useMemo(
     () => getDeckChorusTarget(presenter.activeContent, contentLibrary.items),
     [contentLibrary.items, presenter.activeContent],
@@ -1669,7 +1704,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 canSaveCustomContent={customContentLibrary.canSave}
                 customContentSaveMessage={customContentLibrary.message}
                 createTemporaryCustomContent={customContentLibrary.createTemporaryContent}
+                inlineEditActiveLineId={inlineEditActiveLineId}
+                inlineEditBackgroundPickerOpen={inlineEditBackgroundPickerOpen}
+                inlineEditPrototypeVariant={inlineEditPrototypeVariant}
                 mode={presenter.state.mode}
+                onInlineEditClear={clearInlineEditActiveLine}
+                onToggleInlineEditBackgroundPicker={() =>
+                  setInlineEditBackgroundPickerOpen((open) => !open)
+                }
                 onAddCustomContentToPlaylist={addCustomContentToPlaylist}
                 onAddDeckSetToPlaylist={addDeckSetToPlaylist}
                 onDeleteCustomContent={customContentLibrary.deleteContent}
@@ -1717,22 +1759,48 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
             <div className="presenter-preview-stage mt-3 shrink-0">
               {activeFrame ? (
-                <OutputPreviewFrame
-                  className="w-full"
-                  frame={activeFrame}
-                  display={presenter.state.display}
-                  busyBackground
-                  backgroundAsset={effectiveBackgroundAsset}
-                  overlay={
-                    followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
-                      <FollowRoomInviteOverlay
-                        invite={presenter.state.followRoomInvite}
-                      />
-                    ) : null
-                  }
-                  overlayPlacement={followRoomInviteOverlayPlacement}
-                  template={activeTemplate ?? undefined}
-                />
+                inlineEditPrototypeVariant === 'off' ? (
+                  <OutputPreviewFrame
+                    className="w-full"
+                    frame={activeFrame}
+                    display={presenter.state.display}
+                    busyBackground
+                    backgroundAsset={effectiveBackgroundAsset}
+                    overlay={
+                      followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
+                        <FollowRoomInviteOverlay
+                          invite={presenter.state.followRoomInvite}
+                        />
+                      ) : null
+                    }
+                    overlayPlacement={followRoomInviteOverlayPlacement}
+                    template={activeTemplate ?? undefined}
+                  />
+                ) : (
+                  <InlineEditPrototypeCanvas
+                    activeLineId={inlineEditActiveLineId}
+                    automaticBackgroundAsset={automaticBackgroundAsset}
+                    backgroundAsset={effectiveBackgroundAsset}
+                    backgroundAssetOptions={backgroundAssetOptions}
+                    backgroundPickerOpen={inlineEditBackgroundPickerOpen}
+                    canvasRef={inlineEditCanvasRef}
+                    display={presenter.state.display}
+                    editingEnabled={inlineEditEnabled}
+                    frame={activeFrame}
+                    modeOn={inlineEditModeOn}
+                    onBackgroundClick={() =>
+                      setInlineEditBackgroundPickerOpen((open) => !open)
+                    }
+                    onDisplayChange={presenter.setDisplay}
+                    onLineClick={setInlineEditActiveLineId}
+                    onToggleMode={() => setInlineEditModeOn((on) => !on)}
+                    selection={inlineEditToolbar.selection}
+                    onApplyMark={inlineEditToolbar.applyMark}
+                    onClear={clearInlineEditActiveLine}
+                    template={activeTemplate ?? undefined}
+                    variant={inlineEditPrototypeVariant}
+                  />
+                )
               ) : (
                 <div className="grid aspect-video w-full place-items-center rounded-panel bg-ink text-surface">
                   Ready to present
@@ -1770,6 +1838,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           feedbackService={feedbackService}
           onClose={() => setFeedbackOpen(false)}
           open
+        />
+      ) : null}
+      {import.meta.env.DEV ? (
+        <InlineEditPrototypeSwitcher
+          onChange={setInlineEditPrototypeVariant}
+          variant={inlineEditPrototypeVariant}
         />
       ) : null}
     </main>
@@ -2604,10 +2678,14 @@ function OperatorToolsPanel({
   createTemporaryDeckResult,
   customContentTemplates,
   customContentSaveMessage,
+  inlineEditActiveLineId,
+  inlineEditBackgroundPickerOpen,
+  inlineEditPrototypeVariant,
   mode,
   onAddDeckSetToPlaylist,
   onDeleteCustomContent,
   onAddCustomContentToPlaylist,
+  onInlineEditClear,
   onPresentCustomContentNow,
   onPresentDeckSetNow,
   onRemove,
@@ -2617,6 +2695,7 @@ function OperatorToolsPanel({
   onSaveCustomTemplate,
   onSectionChange,
   onSelect,
+  onToggleInlineEditBackgroundPicker,
   presenter,
   queue,
   savedCustomContent,
@@ -2638,6 +2717,9 @@ function OperatorToolsPanel({
   createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
   customContentTemplates: readonly CustomContentTemplate[]
   customContentSaveMessage: string
+  inlineEditActiveLineId: string | null
+  inlineEditBackgroundPickerOpen: boolean
+  inlineEditPrototypeVariant: InlineEditPrototypeVariant
   mode: 'playlist' | 'source-browse'
   onAddDeckSetToPlaylist: (
     items: readonly ContentItem[],
@@ -2649,6 +2731,7 @@ function OperatorToolsPanel({
   ) => void
   onDeleteCustomContent: (id: string) => Promise<void> | void
   onDeleteCustomTemplate: (id: string) => void
+  onInlineEditClear: () => void
   onPresentCustomContentNow: (
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
@@ -2670,6 +2753,7 @@ function OperatorToolsPanel({
   ) => CustomContentTemplate
   onSectionChange: (section: ToolSectionId) => void
   onSelect: (index: number) => void
+  onToggleInlineEditBackgroundPicker: () => void
   presenter: ReturnType<typeof usePresenterSession>
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
   savedCustomContent: readonly CustomContentDraft[]
@@ -2794,16 +2878,31 @@ function OperatorToolsPanel({
             }}
             title="Display"
           >
-            <DisplaySettingsPanel
-              activeFrame={activeFrame}
-              automaticBackgroundAsset={automaticBackgroundAsset}
-              automaticTemplate={automaticTemplate}
-              backgroundAssetCatalog={backgroundAssetCatalog}
-              backgroundAssetOptions={backgroundAssetOptions}
-              presenter={presenter}
-              selectedBackgroundAsset={selectedBackgroundAsset}
-              template={activeTemplate}
-            />
+            {inlineEditPrototypeVariant === 'off' ? (
+              <DisplaySettingsPanel
+                activeFrame={activeFrame}
+                automaticBackgroundAsset={automaticBackgroundAsset}
+                automaticTemplate={automaticTemplate}
+                backgroundAssetCatalog={backgroundAssetCatalog}
+                backgroundAssetOptions={backgroundAssetOptions}
+                presenter={presenter}
+                selectedBackgroundAsset={selectedBackgroundAsset}
+                template={activeTemplate}
+              />
+            ) : (
+              <InlineEditPrototypeToolsPanel
+                activeLineId={inlineEditActiveLineId}
+                automaticBackgroundAsset={automaticBackgroundAsset}
+                backgroundAssetOptions={backgroundAssetOptions}
+                backgroundPickerOpen={inlineEditBackgroundPickerOpen}
+                display={presenter.state.display}
+                onClear={onInlineEditClear}
+                onDisplayChange={presenter.setDisplay}
+                onSetOutputLook={presenter.setOutputLook}
+                onToggleBackgroundPicker={onToggleInlineEditBackgroundPicker}
+                variant={inlineEditPrototypeVariant}
+              />
+            )}
           </ToolSection>
 
           <ToolSection
@@ -3660,6 +3759,785 @@ function DisplaySettingsPanel({
     </div>
   )
 }
+
+// ============================================================================
+// PROTOTYPE (wayfinder #178): inline on-canvas text/background editing.
+// Throwaway UI exploration, gated behind ?inlineEditVariant=a|b|c and dev-only.
+// Answers "what should click-to-edit-on-canvas text/background editing look
+// like?" — not for production. Capture the decision, then delete this block.
+// ============================================================================
+
+type InlineEditPrototypeVariant = 'off' | 'a' | 'b' | 'c'
+
+const inlineEditPrototypeVariantOrder: readonly InlineEditPrototypeVariant[] = [
+  'off',
+  'a',
+  'b',
+  'c',
+]
+
+const inlineEditPrototypeVariantLabels: Record<InlineEditPrototypeVariant, string> = {
+  off: 'Off — current panel',
+  a: 'A — Ambient canvas',
+  b: 'B — Toolbar + drawer',
+  c: 'C — Edit-design mode',
+}
+
+function readInlineEditPrototypeVariant(): InlineEditPrototypeVariant {
+  if (typeof window === 'undefined') {
+    return 'off'
+  }
+
+  const raw = new URLSearchParams(window.location.search).get('inlineEditVariant')
+
+  return raw === 'a' || raw === 'b' || raw === 'c' ? raw : 'off'
+}
+
+function useInlineEditPrototypeVariant(): [
+  InlineEditPrototypeVariant,
+  (next: InlineEditPrototypeVariant) => void,
+] {
+  const [variant, setVariantState] = useState<InlineEditPrototypeVariant>(
+    readInlineEditPrototypeVariant,
+  )
+
+  const setVariant = useCallback((next: InlineEditPrototypeVariant) => {
+    const url = new URL(window.location.href)
+
+    if (next === 'off') {
+      url.searchParams.delete('inlineEditVariant')
+    } else {
+      url.searchParams.set('inlineEditVariant', next)
+    }
+
+    window.history.replaceState(null, '', url)
+    setVariantState(next)
+  }, [])
+
+  return [variant, setVariant]
+}
+
+function InlineEditPrototypeSwitcher({
+  onChange,
+  variant,
+}: {
+  onChange: (variant: InlineEditPrototypeVariant) => void
+  variant: InlineEditPrototypeVariant
+}) {
+  const index = inlineEditPrototypeVariantOrder.indexOf(variant)
+
+  function cycle(delta: number): void {
+    const length = inlineEditPrototypeVariantOrder.length
+    const nextIndex = (index + delta + length) % length
+    const next = inlineEditPrototypeVariantOrder[nextIndex]
+
+    if (next) {
+      onChange(next)
+    }
+  }
+
+  return (
+    <div className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-ink px-3 py-2 text-surface shadow-2xl">
+      <button
+        aria-label="Previous prototype variant"
+        className="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-white/10"
+        onClick={() => cycle(-1)}
+        type="button"
+      >
+        ←
+      </button>
+      <span className="text-xs font-bold uppercase tracking-[0.08em]">
+        #178 prototype: {inlineEditPrototypeVariantLabels[variant]}
+      </span>
+      <button
+        aria-label="Next prototype variant"
+        className="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-white/10"
+        onClick={() => cycle(1)}
+        type="button"
+      >
+        →
+      </button>
+    </div>
+  )
+}
+
+interface InlineEditSelectionState {
+  lineId: string
+  start: number
+  end: number
+  rect: DOMRect
+}
+
+function useInlineEditSelectionToolbar(input: {
+  canvasRef: RefObject<HTMLDivElement | null>
+  content: ContentItem | null
+  enabled: boolean
+  onContentChange: (content: ContentItem) => void
+}): {
+  selection: InlineEditSelectionState | null
+  applyMark: (mark: PresentationTextMark, highlightColor?: string) => void
+  clearLine: (lineId: string) => void
+} {
+  const [rawSelection, setSelection] = useState<InlineEditSelectionState | null>(null)
+  const selection = input.enabled ? rawSelection : null
+
+  useEffect(() => {
+    if (!input.enabled) {
+      return undefined
+    }
+
+    function handleSelectionChange(): void {
+      const canvas = input.canvasRef.current
+      const domSelection = window.getSelection()
+
+      if (
+        !canvas ||
+        !domSelection ||
+        domSelection.isCollapsed ||
+        domSelection.rangeCount === 0
+      ) {
+        setSelection(null)
+        return
+      }
+
+      const range = domSelection.getRangeAt(0)
+
+      if (!canvas.contains(range.commonAncestorContainer)) {
+        setSelection(null)
+        return
+      }
+
+      const lineElement = getEnclosingLineElement(range.commonAncestorContainer, canvas)
+
+      if (!lineElement?.dataset.outputLineId) {
+        setSelection(null)
+        return
+      }
+
+      const start = getPlainTextOffsetWithinElement(
+        lineElement,
+        range.startContainer,
+        range.startOffset,
+      )
+      const end = getPlainTextOffsetWithinElement(
+        lineElement,
+        range.endContainer,
+        range.endOffset,
+      )
+
+      if (start === end) {
+        setSelection(null)
+        return
+      }
+
+      setSelection({
+        lineId: lineElement.dataset.outputLineId,
+        start: Math.min(start, end),
+        end: Math.max(start, end),
+        rect: range.getBoundingClientRect(),
+      })
+    }
+
+    document.addEventListener('selectionchange', handleSelectionChange)
+    return () => document.removeEventListener('selectionchange', handleSelectionChange)
+  }, [input.enabled, input.canvasRef])
+
+  function applyMark(mark: PresentationTextMark, highlightColor?: string): void {
+    if (!selection || !input.content) {
+      return
+    }
+
+    const nextContent = togglePresentationTextLayerMark({
+      codeUnitSelectionEnd: selection.end,
+      codeUnitSelectionStart: selection.start,
+      content: input.content,
+      ...(highlightColor ? { highlightColor } : {}),
+      mark,
+      segmentId: selection.lineId,
+    })
+
+    input.onContentChange(nextContent)
+    setSelection(null)
+    window.getSelection()?.removeAllRanges()
+  }
+
+  function clearLine(lineId: string): void {
+    if (!input.content) {
+      return
+    }
+
+    input.onContentChange(
+      clearPresentationTextLayerMarks({ content: input.content, segmentId: lineId }),
+    )
+    setSelection(null)
+    window.getSelection()?.removeAllRanges()
+  }
+
+  return { selection, applyMark, clearLine }
+}
+
+function getEnclosingLineElement(node: Node, root: HTMLElement): HTMLElement | null {
+  let current: Node | null = node.nodeType === Node.TEXT_NODE ? node.parentElement : node
+
+  while (current && current !== root) {
+    if (current instanceof HTMLElement && current.dataset.outputLineId) {
+      return current
+    }
+
+    current = current.parentElement
+  }
+
+  return null
+}
+
+function getPlainTextOffsetWithinElement(root: Node, node: Node, offset: number): number {
+  const range = document.createRange()
+  range.selectNodeContents(root)
+  range.setEnd(node, offset)
+  return range.toString().length
+}
+
+const inlineEditHighlightSwatches = [
+  defaultPresentationHighlightColor,
+  '#fff2a8',
+  '#bde0fe',
+  '#c7f9cc',
+] as const
+
+function InlineTextFormatToolbar({
+  onApplyMark,
+  onClear,
+  rect,
+}: {
+  onApplyMark: (mark: PresentationTextMark, highlightColor?: string) => void
+  onClear: () => void
+  rect: DOMRect
+}) {
+  const markControls: ReadonlyArray<{
+    icon: typeof Bold
+    label: string
+    mark: PresentationTextMark
+  }> = [
+    { icon: Bold, label: 'Bold', mark: 'bold' },
+    { icon: Italic, label: 'Italic', mark: 'italic' },
+    { icon: Underline, label: 'Underline', mark: 'underline' },
+  ]
+
+  return (
+    <div
+      className="fixed z-40 flex items-center gap-1 rounded-compact border border-line bg-surface px-1.5 py-1 shadow-2xl"
+      style={{
+        left: rect.left + rect.width / 2,
+        top: rect.top - 10,
+        transform: 'translate(-50%, -100%)',
+      }}
+    >
+      {markControls.map((control) => (
+        <button
+          aria-label={control.label}
+          className="grid size-7 cursor-pointer place-items-center rounded-compact text-ink hover:bg-soft"
+          key={control.mark}
+          onClick={() => onApplyMark(control.mark)}
+          onMouseDown={(event) => event.preventDefault()}
+          title={control.label}
+          type="button"
+        >
+          <control.icon aria-hidden="true" size={14} />
+        </button>
+      ))}
+      <div className="mx-0.5 flex items-center gap-1 border-l border-line pl-1">
+        <Highlighter aria-hidden="true" className="text-muted" size={13} />
+        {inlineEditHighlightSwatches.map((swatch) => (
+          <button
+            aria-label={`Highlight ${swatch}`}
+            className="size-5 cursor-pointer rounded-full border border-line"
+            key={swatch}
+            onClick={() => onApplyMark('highlight', swatch)}
+            onMouseDown={(event) => event.preventDefault()}
+            style={{ backgroundColor: swatch }}
+            title={`Highlight ${swatch}`}
+            type="button"
+          />
+        ))}
+      </div>
+      <button
+        aria-label="Clear formatting"
+        className="ml-0.5 grid size-7 cursor-pointer place-items-center rounded-compact text-muted hover:bg-soft hover:text-ink"
+        onClick={onClear}
+        onMouseDown={(event) => event.preventDefault()}
+        title="Clear formatting"
+        type="button"
+      >
+        <RotateCcw aria-hidden="true" size={14} />
+      </button>
+    </div>
+  )
+}
+
+function InlineEditBackgroundChoices({
+  automaticBackgroundAsset,
+  backgroundAssetOptions,
+  display,
+  layout = 'grid',
+  onDisplayChange,
+}: {
+  automaticBackgroundAsset: BackgroundAsset | null
+  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
+  display: PresenterDisplaySettings
+  layout?: 'grid' | 'row'
+  onDisplayChange: (display: Partial<PresenterDisplaySettings>) => void
+}) {
+  const isAutomatic =
+    !display.outputBackgroundColor && display.backgroundAssetMode === 'automatic'
+
+  return (
+    <div
+      className={
+        layout === 'row'
+          ? 'flex items-center gap-2 overflow-x-auto pb-1'
+          : 'grid grid-cols-4 gap-2'
+      }
+    >
+      <button
+        className={[
+          'shrink-0 rounded-compact border px-2 py-1.5 text-[11px] font-bold uppercase',
+          isAutomatic
+            ? 'border-saffron bg-saffron/15 text-ink'
+            : 'border-line bg-surface text-muted',
+        ].join(' ')}
+        onClick={() =>
+          onDisplayChange({
+            backgroundAssetId: null,
+            backgroundAssetMode: 'automatic',
+            outputBackgroundColor: null,
+          })
+        }
+        title={
+          automaticBackgroundAsset ? `Now: ${automaticBackgroundAsset.title}` : 'Automatic'
+        }
+        type="button"
+      >
+        Auto
+      </button>
+      {presenterBackgroundColorPresets.map((preset) => (
+        <button
+          aria-label={preset.title}
+          className={[
+            'size-8 shrink-0 rounded-full border-2',
+            display.outputBackgroundColor === preset.color
+              ? 'border-saffron'
+              : 'border-line',
+          ].join(' ')}
+          key={preset.id}
+          onClick={() => onDisplayChange({ outputBackgroundColor: preset.color })}
+          style={
+            preset.color
+              ? { backgroundColor: preset.color }
+              : { backgroundColor: '#1c2226' }
+          }
+          title={preset.title}
+          type="button"
+        />
+      ))}
+      {backgroundAssetOptions.slice(0, 6).map((option) => (
+        <button
+          aria-label={option.asset.title}
+          className={[
+            'h-9 w-14 shrink-0 rounded-compact border-2 bg-cover bg-center',
+            display.backgroundAssetMode === 'manual' &&
+            display.backgroundAssetId === option.asset.id
+              ? 'border-saffron'
+              : 'border-line',
+          ].join(' ')}
+          key={option.asset.id}
+          onClick={() =>
+            onDisplayChange({
+              backgroundAssetId: option.asset.id,
+              backgroundAssetMode: 'manual',
+              outputBackgroundColor: null,
+            })
+          }
+          style={{ backgroundImage: `url(${option.asset.src})` }}
+          title={option.asset.title}
+          type="button"
+        />
+      ))}
+    </div>
+  )
+}
+
+function InlineEditAdvancedLayout({
+  display,
+  onSetOutputLook,
+}: {
+  display: PresenterDisplaySettings
+  onSetOutputLook: (look: OutputLookKind) => void
+}) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="rounded-panel border border-dashed border-line p-3">
+      <button
+        className="flex w-full cursor-pointer items-center justify-between text-xs font-bold uppercase tracking-[0.1em] text-muted"
+        onClick={() => setOpen((value) => !value)}
+        type="button"
+      >
+        Advanced layout
+        <ChevronDown
+          aria-hidden="true"
+          className={open ? 'rotate-180 transition-transform' : 'transition-transform'}
+          size={14}
+        />
+      </button>
+      {open ? (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {displayLayoutKinds.map((kind) => (
+            <button
+              aria-pressed={kind === display.outputLook}
+              className={[
+                'rounded-compact border px-2 py-1.5 text-left text-xs font-bold',
+                kind === display.outputLook
+                  ? 'border-saffron bg-saffron/10 text-ink'
+                  : 'border-line bg-surface text-muted',
+              ].join(' ')}
+              key={kind}
+              onClick={() => onSetOutputLook(kind)}
+              type="button"
+            >
+              {layoutCopy[kind].title}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function InlineEditPrototypeToolsPanel({
+  activeLineId,
+  automaticBackgroundAsset,
+  backgroundAssetOptions,
+  backgroundPickerOpen,
+  display,
+  onClear,
+  onDisplayChange,
+  onSetOutputLook,
+  onToggleBackgroundPicker,
+  variant,
+}: {
+  activeLineId: string | null
+  automaticBackgroundAsset: BackgroundAsset | null
+  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
+  backgroundPickerOpen: boolean
+  display: PresenterDisplaySettings
+  onClear: () => void
+  onDisplayChange: (display: Partial<PresenterDisplaySettings>) => void
+  onSetOutputLook: (look: OutputLookKind) => void
+  onToggleBackgroundPicker: () => void
+  variant: InlineEditPrototypeVariant
+}) {
+  return (
+    <div className="space-y-3">
+      {variant === 'a' ? (
+        <section className="rounded-panel border border-line bg-surface p-3">
+          <h2 className="text-sm font-bold">Design controls moved to the preview</h2>
+          <p className="mt-1 text-xs font-semibold text-muted">
+            Click any text on the live preview to format it. Click the background to change
+            it.
+          </p>
+          <Button
+            className="mt-3"
+            disabled={!activeLineId}
+            intent="quiet"
+            onClick={onClear}
+            size="sm"
+          >
+            <RotateCcw aria-hidden="true" size={14} />
+            Clear formatting
+          </Button>
+        </section>
+      ) : null}
+
+      {variant === 'b' ? (
+        <section className="rounded-panel border border-line bg-surface p-3">
+          <h2 className="text-sm font-bold">Text: click on the preview</h2>
+          <p className="mt-1 text-xs font-semibold text-muted">
+            Select words on the live preview for a formatting toolbar.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button intent="secondary" onClick={onToggleBackgroundPicker} size="sm">
+              <ImageIcon aria-hidden="true" size={14} />
+              Background &amp; style
+            </Button>
+            <Button disabled={!activeLineId} intent="quiet" onClick={onClear} size="sm">
+              <RotateCcw aria-hidden="true" size={14} />
+              Clear formatting
+            </Button>
+          </div>
+          {backgroundPickerOpen ? (
+            <div className="fixed inset-y-0 right-0 z-50 w-72 overflow-y-auto border-l border-line bg-surface p-4 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold">Background &amp; style</h3>
+                <Button intent="quiet" onClick={onToggleBackgroundPicker} size="sm">
+                  <X aria-hidden="true" size={14} />
+                </Button>
+              </div>
+              <InlineEditBackgroundChoices
+                automaticBackgroundAsset={automaticBackgroundAsset}
+                backgroundAssetOptions={backgroundAssetOptions}
+                display={display}
+                onDisplayChange={onDisplayChange}
+              />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {variant === 'c' ? (
+        <section className="rounded-panel border border-line bg-surface p-3">
+          <h2 className="text-sm font-bold">Edit design mode</h2>
+          <p className="mt-1 text-xs font-semibold text-muted">
+            Use the &quot;Edit design&quot; toggle above the preview to format text and
+            change the background. The preview stays read-only otherwise.
+          </p>
+        </section>
+      ) : null}
+
+      <InlineEditAdvancedLayout display={display} onSetOutputLook={onSetOutputLook} />
+    </div>
+  )
+}
+
+function InlineEditFrame({
+  backgroundAsset,
+  canvasRef,
+  display,
+  editingEnabled,
+  frame,
+  onCanvasClick,
+  template,
+}: {
+  backgroundAsset: BackgroundAsset | null | undefined
+  canvasRef: RefObject<HTMLDivElement | null>
+  display: PresenterDisplaySettings
+  editingEnabled: boolean
+  frame: PresentationFrame
+  onCanvasClick: (event: MouseEvent<HTMLDivElement>) => void
+  template: ResolvedDisplayTemplate | undefined
+}) {
+  const [scale, setScale] = useState(1)
+
+  useEffect(() => {
+    const viewport = canvasRef.current
+
+    if (!viewport || typeof ResizeObserver === 'undefined') {
+      return undefined
+    }
+
+    function updateScale(): void {
+      const width = viewport?.getBoundingClientRect().width ?? 0
+
+      if (width > 0) {
+        setScale(width / 1920)
+      }
+    }
+
+    updateScale()
+
+    const observer = new ResizeObserver(updateScale)
+    observer.observe(viewport)
+
+    return () => observer.disconnect()
+  }, [canvasRef])
+
+  return (
+    <div
+      className="relative aspect-video w-full overflow-hidden rounded-panel bg-ink"
+      onClick={onCanvasClick}
+      ref={canvasRef}
+    >
+      <div
+        className={['absolute origin-top-left', editingEnabled ? 'cursor-text' : ''].join(
+          ' ',
+        )}
+        style={{ height: '1080px', width: '1920px', transform: `scale(${scale})` }}
+      >
+        <OutputFrame
+          backgroundAsset={backgroundAsset}
+          busyBackground
+          className="h-[1080px] min-h-0 w-[1920px] max-w-none"
+          display={display}
+          frame={frame}
+          template={template}
+        />
+      </div>
+    </div>
+  )
+}
+
+function InlineEditPrototypeCanvas({
+  activeLineId,
+  automaticBackgroundAsset,
+  backgroundAsset,
+  backgroundAssetOptions,
+  backgroundPickerOpen,
+  canvasRef,
+  display,
+  editingEnabled,
+  frame,
+  modeOn,
+  onApplyMark,
+  onBackgroundClick,
+  onClear,
+  onDisplayChange,
+  onLineClick,
+  onToggleMode,
+  selection,
+  template,
+  variant,
+}: {
+  activeLineId: string | null
+  automaticBackgroundAsset: BackgroundAsset | null
+  backgroundAsset: BackgroundAsset | null | undefined
+  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
+  backgroundPickerOpen: boolean
+  canvasRef: RefObject<HTMLDivElement | null>
+  display: PresenterDisplaySettings
+  editingEnabled: boolean
+  frame: PresentationFrame
+  modeOn: boolean
+  onApplyMark: (mark: PresentationTextMark, highlightColor?: string) => void
+  onBackgroundClick: () => void
+  onClear: () => void
+  onDisplayChange: (display: Partial<PresenterDisplaySettings>) => void
+  onLineClick: (lineId: string | null) => void
+  onToggleMode: () => void
+  selection: InlineEditSelectionState | null
+  template: ResolvedDisplayTemplate | undefined
+  variant: InlineEditPrototypeVariant
+}) {
+  function handleCanvasClick(event: MouseEvent<HTMLDivElement>): void {
+    const target = event.target instanceof HTMLElement ? event.target : null
+    const lineElement = target?.closest<HTMLElement>('[data-output-line-id]')
+
+    if (lineElement?.dataset.outputLineId) {
+      onLineClick(lineElement.dataset.outputLineId)
+      return
+    }
+
+    onLineClick(null)
+    onBackgroundClick()
+  }
+
+  return (
+    <div className="space-y-2">
+      {variant === 'c' ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-panel border border-line bg-soft px-3 py-2">
+          <Button intent={modeOn ? 'primary' : 'secondary'} onClick={onToggleMode} size="sm">
+            <Type aria-hidden="true" size={14} />
+            {modeOn ? 'Done editing' : 'Edit design'}
+          </Button>
+          {modeOn ? (
+            <div className="flex items-center gap-1">
+              <button
+                aria-label="Bold"
+                className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-surface disabled:opacity-40"
+                disabled={!selection}
+                onClick={() => onApplyMark('bold')}
+                onMouseDown={(event) => event.preventDefault()}
+                type="button"
+              >
+                <Bold aria-hidden="true" size={14} />
+              </button>
+              <button
+                aria-label="Italic"
+                className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-surface disabled:opacity-40"
+                disabled={!selection}
+                onClick={() => onApplyMark('italic')}
+                onMouseDown={(event) => event.preventDefault()}
+                type="button"
+              >
+                <Italic aria-hidden="true" size={14} />
+              </button>
+              <button
+                aria-label="Underline"
+                className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-surface disabled:opacity-40"
+                disabled={!selection}
+                onClick={() => onApplyMark('underline')}
+                onMouseDown={(event) => event.preventDefault()}
+                type="button"
+              >
+                <Underline aria-hidden="true" size={14} />
+              </button>
+              <button
+                aria-label="Highlight"
+                className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-surface disabled:opacity-40"
+                disabled={!selection}
+                onClick={() => onApplyMark('highlight')}
+                onMouseDown={(event) => event.preventDefault()}
+                type="button"
+              >
+                <Highlighter aria-hidden="true" size={14} />
+              </button>
+              <Button disabled={!activeLineId} intent="quiet" onClick={onClear} size="sm">
+                <RotateCcw aria-hidden="true" size={14} />
+                Clear
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="relative">
+        <InlineEditFrame
+          backgroundAsset={backgroundAsset}
+          canvasRef={canvasRef}
+          display={display}
+          editingEnabled={editingEnabled}
+          frame={frame}
+          onCanvasClick={handleCanvasClick}
+          template={template}
+        />
+        {editingEnabled && selection && (variant === 'a' || variant === 'b') ? (
+          <InlineTextFormatToolbar
+            onApplyMark={onApplyMark}
+            onClear={onClear}
+            rect={selection.rect}
+          />
+        ) : null}
+        {editingEnabled && variant === 'a' && backgroundPickerOpen ? (
+          <div className="absolute right-2 top-2 z-30 w-64 rounded-panel border border-line bg-surface p-3 shadow-2xl">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-muted">
+              Background
+            </p>
+            <InlineEditBackgroundChoices
+              automaticBackgroundAsset={automaticBackgroundAsset}
+              backgroundAssetOptions={backgroundAssetOptions}
+              display={display}
+              onDisplayChange={onDisplayChange}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {variant === 'c' && modeOn ? (
+        <div className="rounded-panel border border-line bg-surface p-2">
+          <InlineEditBackgroundChoices
+            automaticBackgroundAsset={automaticBackgroundAsset}
+            backgroundAssetOptions={backgroundAssetOptions}
+            display={display}
+            layout="row"
+            onDisplayChange={onDisplayChange}
+          />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// ============================================================================
+// End prototype block (wayfinder #178).
+// ============================================================================
 
 function getTextFitGroupVisibility(
   frame: PresentationFrame | null,
