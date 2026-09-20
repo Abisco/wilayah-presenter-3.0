@@ -22,8 +22,12 @@ organizations, providers, billing assumptions, or naming.
   component patterns.
 - Follow `docs/stacked-pr-workflow.md` for stacked PRs. Use `gt` for stack
   tracking, restacking, and PR submission when available.
-- Every implementation phase starts with a checked-in phase plan under
-  `docs/plans/`.
+- Every implementation effort starts as a decision ticket on the wayfinder map
+  (a GitHub issue; see `docs/agents/issue-tracker.md`), resolved into a spec
+  before implementation begins.
+- Consult `docs/product-thesis.md` for product philosophy and boundaries, and
+  `CONTEXT.md` for domain vocabulary, before proposing product or naming
+  decisions.
 - When adding or changing a user-visible feature, check whether the operator
   help menu needs new or revised copy. Update it in the same PR when the feature
   changes what operators can do or need to understand; otherwise state that no
@@ -52,3 +56,20 @@ organizations, providers, billing assumptions, or naming.
 - Add tests for domain rules, adapters, render contracts, and permissions.
 - Document any provider setup the user must do before the phase starts.
 - Use conventional commit messages in the format `type(area): message`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `Abisco/wilayah-presenter-3.0`. See
+`docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five canonical roles (`needs-triage`, `needs-info`, `ready-for-agent`,
+`ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See
+`docs/agents/domain.md`.

@@ -11,15 +11,18 @@ This project should be easy for future agents to work on without guessing.
 
 ## Phase Process
 
-Every phase starts with:
+Every implementation effort starts with:
 
-1. Write a phase plan under `docs/plans/`.
-2. Review the phase plan against the master plan.
-3. Check in the phase plan as its own doc.
-4. Break the phase into small PR atoms.
+1. A decision ticket on the wayfinder map (a GitHub issue; see
+   `docs/agents/issue-tracker.md`).
+2. Review the ticket's resulting spec against `docs/product-thesis.md` and
+   `CONTEXT.md`.
+3. Resolve the ticket, recording the spec as its closing comment.
+4. Break the spec into small PR atoms.
 5. For each PR atom, define tests, validation, provider setup, and user inputs.
 
-Do not start broad implementation for a phase until its phase plan exists.
+Do not start broad implementation until the decision ticket is resolved into a
+spec.
 
 ## PR Process
 
