@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: [
+      '*.test.ts',
       'packages/**/*.test.ts',
       'apps/**/*.test.{ts,tsx}',
       'functions/**/*.test.ts',

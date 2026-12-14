@@ -133,6 +133,31 @@ New files and folders should use `kebab-case` where possible. TypeScript symbols
 should use idiomatic `PascalCase` for types/components and `camelCase` for
 functions, variables, and properties.
 
+## File and module size
+
+`pnpm lint` fails when a `.ts` or `.tsx` file has more than 500 lines. Blank
+lines and comments do not count. Test files count. `.d.ts` files, `*.test-data.ts`
+snapshots, and the corpus fixtures in `packages/data/src/corpus/fixtures/` are
+exempt.
+
+- Decision: ESLint `max-lines` caps each source file at 500 counted lines. The 18
+  files that were already longer are listed in `grandfatheredMaxLines` in
+  `eslint-file-length.config.js`, each at its size when the cap landed.
+- Why: `presenter-app.tsx` reached 4,478 lines across many small PRs. A small PR
+  does not stop one file from growing PR after PR. Neither a person nor an agent
+  can read a file that size in one pass.
+- Tradeoff: a change that adds lines to a file at its limit must first move code
+  out of that file, so the PR grows. Each listed limit is exact, so a PR that
+  shrinks a listed file also edits its entry.
+- Consequence: split a file by responsibility before it reaches 500 lines. When
+  you shrink a listed file, `pnpm test` fails in
+  `eslint-file-length.config.test.ts` and prints the new count. Set the entry to
+  that count. Delete the entry once the file is at 500 lines or fewer. Do not
+  raise an entry or add a new one. Add generated files and data snapshots to the
+  exempt patterns in `eslint-file-length.config.js` instead.
+- Revisit trigger: an exempt pattern starts to hide hand-written code, or the
+  cap forces splits that make code harder to follow.
+
 ## Decision Rationale
 
 When an agent makes or changes an architecture, tooling, naming, provider,
@@ -183,9 +208,32 @@ A PR is not ready until:
 - mandatory review findings are fixed
 - remaining questions for the user are listed plainly
 
+## Continuous Integration
+
+`.github/workflows/verify.yml` runs `pnpm verify` (lint, typecheck, test,
+build) on every pull request and on every push to `main`. The check is named
+`pnpm verify`.
+
+- Decision: one GitHub Actions job runs the same `pnpm verify` agents run
+  locally, on Node 22 with the pnpm version from `packageManager`. It caches
+  the pnpm store and TypeScript incremental output (`packages/*/dist` and the
+  `*.tsbuildinfo` files).
+- Why: the "`pnpm verify` before ready" rule was honour-system only. One job
+  that mirrors the local script means a red check reproduces with one local
+  command.
+- Tradeoff: lint, typecheck, test, and build run serially in one job, so a lint
+  failure hides later failures until it is fixed. Pushes to `main` run the job
+  again, because Actions only shares a cache across pull requests when it was
+  saved on `main`.
+- Consequence: new checks belong in `pnpm verify` so local and CI stay the
+  same. Checks that need a browser, such as `mock-run:display-stability`, get
+  their own job.
+- Revisit trigger: the job takes long enough that parallel jobs would pay for
+  their extra install time.
+
 ## Import Boundaries
 
-`eslint.boundaries.config.js` turns the layer rules into lint errors, so
+`eslint-import-boundaries.config.js` turns the layer rules into lint errors, so
 `pnpm verify` fails when a layer leaks. Each error names the layer to go
 through instead.
 
@@ -222,7 +270,7 @@ Test files are exempt.
 landed. Fix the file, then delete its entry. Never add one.
 
 - Decision: `@typescript-eslint/no-restricted-imports`, one regex block per
-  layer folder, in `eslint.boundaries.config.js`.
+  layer folder, in `eslint-import-boundaries.config.js`.
 - Why: typescript-eslint is already installed and its version of the rule
   allows type-only imports, so components can name repository contracts
   without calling adapters. No new dependency.
