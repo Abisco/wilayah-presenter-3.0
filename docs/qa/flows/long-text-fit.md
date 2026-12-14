@@ -61,9 +61,10 @@ All nine steps pass. In every screenshot, the last line of English sits fully
 inside the frame and above the footer, Arabic stays readable, and nothing
 touches an edge.
 
-On `main` at 2026-12-14, steps 4, 5, 8 and 9 fail: English is pinned at 12px
-and runs past the bottom edge and under the footer at 1280x720 and 1024x768.
-Auto-fit work in #202 and #180 targets this.
+On `main` at 7b0486c (2026-12-14, after auto-fit), steps 4, 5, 8 and 9 fail.
+Nothing clips, but Arabic and English shrink to 9 to 11px at 1280x720 and
+1024x768, and the console warns that the text is under the 12px minimum. #217
+decides whether that result is a bug or the expected outcome.
 
 ## Evidence
 
