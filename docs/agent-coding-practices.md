@@ -133,6 +133,31 @@ New files and folders should use `kebab-case` where possible. TypeScript symbols
 should use idiomatic `PascalCase` for types/components and `camelCase` for
 functions, variables, and properties.
 
+## File and module size
+
+`pnpm lint` fails when a `.ts` or `.tsx` file has more than 500 lines. Blank
+lines and comments do not count. Test files count. `.d.ts` files, `*.test-data.ts`
+snapshots, and the corpus fixtures in `packages/data/src/corpus/fixtures/` are
+exempt.
+
+- Decision: ESLint `max-lines` caps each source file at 500 counted lines. The 18
+  files that were already longer are listed in `grandfatheredMaxLines` in
+  `eslint-file-length.config.js`, each at its size when the cap landed.
+- Why: `presenter-app.tsx` reached 4,478 lines across many small PRs. A small PR
+  does not stop one file from growing PR after PR. Neither a person nor an agent
+  can read a file that size in one pass.
+- Tradeoff: a change that adds lines to a file at its limit must first move code
+  out of that file, so the PR grows. Each listed limit is exact, so a PR that
+  shrinks a listed file also edits its entry.
+- Consequence: split a file by responsibility before it reaches 500 lines. When
+  you shrink a listed file, `pnpm test` fails in
+  `eslint-file-length.config.test.ts` and prints the new count. Set the entry to
+  that count. Delete the entry once the file is at 500 lines or fewer. Do not
+  raise an entry or add a new one. Add generated files and data snapshots to the
+  exempt patterns in `eslint-file-length.config.js` instead.
+- Revisit trigger: an exempt pattern starts to hide hand-written code, or the
+  cap forces splits that make code harder to follow.
+
 ## Decision Rationale
 
 When an agent makes or changes an architecture, tooling, naming, provider,
