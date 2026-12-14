@@ -182,3 +182,26 @@ A PR is not ready until:
   in the PR body
 - mandatory review findings are fixed
 - remaining questions for the user are listed plainly
+
+## Continuous Integration
+
+`.github/workflows/verify.yml` runs `pnpm verify` (lint, typecheck, test,
+build) on every pull request and on every push to `main`. The check is named
+`pnpm verify`.
+
+- Decision: one GitHub Actions job runs the same `pnpm verify` agents run
+  locally, on Node 22 with the pnpm version from `packageManager`. It caches
+  the pnpm store and TypeScript incremental output (`packages/*/dist` and the
+  `*.tsbuildinfo` files).
+- Why: the "`pnpm verify` before ready" rule was honour-system only. One job
+  that mirrors the local script means a red check reproduces with one local
+  command.
+- Tradeoff: lint, typecheck, test, and build run serially in one job, so a lint
+  failure hides later failures until it is fixed. Pushes to `main` run the job
+  again, because Actions only shares a cache across pull requests when it was
+  saved on `main`.
+- Consequence: new checks belong in `pnpm verify` so local and CI stay the
+  same. Checks that need a browser, such as `mock-run:display-stability`, get
+  their own job.
+- Revisit trigger: the job takes long enough that parallel jobs would pay for
+  their extra install time.
