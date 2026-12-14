@@ -15,14 +15,12 @@ import type {
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
+import { useReportedOutputViewport } from '../hooks'
 import { textFitAtMaximum } from '../services'
 import type { PresenterDisplaySettings, TextFitResult } from '../services'
 import { OutputFrame } from './output-frame'
 import { TextFitNotice } from './text-fit-notice'
 
-// Layout on the same 16:9 canvas as output, then scale the whole renderer.
-const previewCanvasWidth = 1920
-const previewCanvasHeight = 1080
 const readablePreviewModeZoom = 1.78
 
 const usePreviewLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -101,6 +99,7 @@ export function OutputPreviewFrame({
   template,
 }: OutputPreviewFrameProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const canvas = useReportedOutputViewport()
   const [scale, setScale] = useState(1)
   const [textFit, setTextFit] = useState<TextFitResult>(textFitAtMaximum)
 
@@ -117,7 +116,7 @@ export function OutputPreviewFrame({
       const width = activeViewport.getBoundingClientRect().width
 
       if (width > 0) {
-        setScale(width / previewCanvasWidth)
+        setScale(width / canvas.width)
       }
     }
 
@@ -132,48 +131,42 @@ export function OutputPreviewFrame({
     observer.observe(activeViewport)
 
     return () => observer.disconnect()
-  }, [])
+  }, [canvas.width])
 
   const readableCrop = mode === 'readable' ? readablePreviewCrops[frame.look.kind] : null
   const zoom = readableCrop?.zoom ?? (readableCrop ? readablePreviewModeZoom : 1)
   const displayScale = scale * zoom
   const offsetX = readableCrop
     ? roundPreviewPixel(
-        previewCanvasWidth *
-          scale *
-          (readableCrop.destinationX - readableCrop.anchorX * zoom),
+        canvas.width * scale * (readableCrop.destinationX - readableCrop.anchorX * zoom),
       )
     : 0
   const offsetY = readableCrop
     ? roundPreviewPixel(
-        previewCanvasHeight *
-          scale *
-          (readableCrop.destinationY - readableCrop.anchorY * zoom),
+        canvas.height * scale * (readableCrop.destinationY - readableCrop.anchorY * zoom),
       )
     : 0
 
   const canvasStyle: CSSProperties = {
-    height: `${previewCanvasHeight}px`,
+    height: `${canvas.height}px`,
     left: `${offsetX}px`,
     top: `${offsetY}px`,
     transform: `scale(${displayScale})`,
-    width: `${previewCanvasWidth}px`,
+    width: `${canvas.width}px`,
   }
 
   return (
     <div
-      className={cn(
-        'relative aspect-video w-full overflow-hidden rounded-panel bg-ink',
-        className,
-      )}
+      className={cn('relative w-full overflow-hidden rounded-panel bg-ink', className)}
       data-output-preview-canvas="scaled"
       data-output-preview-mode={mode}
       ref={viewportRef}
+      style={{ aspectRatio: `${canvas.width} / ${canvas.height}` }}
     >
       <div className="pointer-events-none absolute origin-top-left" style={canvasStyle}>
         <OutputFrame
           busyBackground={busyBackground}
-          className="h-[1080px] min-h-0 w-[1920px] max-w-none"
+          className="h-full min-h-0 w-full max-w-none md:min-h-0"
           display={display}
           frame={frame}
           backgroundAsset={backgroundAsset}

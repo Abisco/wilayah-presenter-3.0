@@ -639,7 +639,7 @@ describe('OutputFrame', () => {
     expect(mobileHtml).toContain('max-lg:static')
   })
 
-  it('renders operator preview as a scaled fixed output canvas', () => {
+  it('renders operator preview on a 1920x1080 canvas until an output reports its size', () => {
     const frame = buildPresentationFrame({
       content,
       look: defaultOutputLooks['lower-third'],
@@ -658,7 +658,7 @@ describe('OutputFrame', () => {
     expect(previewHtml).toContain('height:1080px')
     expect(previewHtml).toContain('left:0px')
     expect(previewHtml).toContain('top:0px')
-    expect(previewHtml).toContain('h-[1080px] min-h-0 w-[1920px]')
+    expect(previewHtml).toContain('aspect-ratio:1920 / 1080')
     expect(previewHtml).not.toContain('--output-preview-scale')
     expect(outputHtml).toContain('min-h-[320px]')
     expect(outputHtml).not.toContain('--output-preview-scale')

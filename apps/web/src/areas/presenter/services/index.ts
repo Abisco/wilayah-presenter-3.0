@@ -27,6 +27,13 @@ export {
   updatePresenterDisplaySettings,
 } from './presenter-state'
 export {
+  defaultOutputViewport,
+  outputViewportStorageKey,
+  restoreOutputViewport,
+  saveOutputViewport,
+} from './output-viewport'
+export type { OutputViewport } from './output-viewport'
+export {
   fitText,
   getFittedFontSize,
   textFitAtMaximum,
