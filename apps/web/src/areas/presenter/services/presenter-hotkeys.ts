@@ -1,13 +1,19 @@
 import {
   goToNextPresenterItem,
   goToPreviousPresenterItem,
+  stepTextMaxFontSize,
   updatePresenterDisplaySettings,
 } from './presenter-state'
-import type { PresenterSessionState, PresenterSourceNavigation } from './presenter-state'
+import type {
+  PresenterSessionState,
+  PresenterSourceNavigation,
+  TextFitLanguage,
+} from './presenter-state'
 
 export type PresenterHotkeyAction =
   | 'next'
   | 'previous'
+  | TextSizeHotkeyAction
   | 'toggle-arabic'
   | 'toggle-translation'
   | 'open-output'
@@ -54,7 +60,28 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
       { label: 'Toggle translation', keys: ['Shift', 'E'] },
     ],
   },
+  {
+    title: 'Text size',
+    items: [
+      { label: 'Larger Arabic', keys: ['Alt', 'Q'] },
+      { label: 'Smaller Arabic', keys: ['Alt', 'W'] },
+      { label: 'Larger translation', keys: ['Alt', 'E'] },
+      { label: 'Smaller translation', keys: ['Alt', 'R'] },
+    ],
+  },
 ]
+
+const textSizeHotkeys = {
+  'arabic-size-up': { key: 'q', language: 'arabic', direction: 1 },
+  'arabic-size-down': { key: 'w', language: 'arabic', direction: -1 },
+  'translation-size-up': { key: 'e', language: 'translation', direction: 1 },
+  'translation-size-down': { key: 'r', language: 'translation', direction: -1 },
+} as const satisfies Record<
+  string,
+  { key: string; language: TextFitLanguage; direction: 1 | -1 }
+>
+
+type TextSizeHotkeyAction = keyof typeof textSizeHotkeys
 
 export function getPresenterHotkeyAction(
   descriptor: PresenterKeyboardDescriptor,
@@ -64,6 +91,16 @@ export function getPresenterHotkeyAction(
   }
 
   const key = getShortcutKey(descriptor)
+
+  if (descriptor.altKey) {
+    const textSizeAction = (Object.keys(textSizeHotkeys) as TextSizeHotkeyAction[]).find(
+      (action) => textSizeHotkeys[action].key === key,
+    )
+
+    if (textSizeAction) {
+      return textSizeAction
+    }
+  }
 
   if (descriptor.shiftKey) {
     if (key === 'q') {
@@ -113,6 +150,17 @@ export function applyPresenterHotkeyAction(
       return goToNextPresenterItem(state, navigation)
     case 'previous':
       return goToPreviousPresenterItem(state, navigation)
+    case 'arabic-size-up':
+    case 'arabic-size-down':
+    case 'translation-size-up':
+    case 'translation-size-down': {
+      const { language, direction } = textSizeHotkeys[action]
+
+      return updatePresenterDisplaySettings(
+        state,
+        stepTextMaxFontSize(state.display, language, direction),
+      )
+    }
     case 'toggle-arabic':
       return updatePresenterDisplaySettings(
         state,

@@ -406,7 +406,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Text size',
         description:
-          'Set the largest size for Arabic and English. Longer text shrinks to fit the output, and the preview warns you if it must go under 12px.',
+          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output, and the preview warns you if it must go under 12px.',
       },
       {
         title: 'Arabic and Translation',
