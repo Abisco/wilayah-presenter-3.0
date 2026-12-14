@@ -1,8 +1,13 @@
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 
 import {
-  builtInBackgroundAssets,
-  builtInThemePresets,
   type BackgroundAsset,
   type OutputLookKind,
   type PresentationTextDocument,
@@ -22,8 +27,15 @@ import type {
   PresenterDisplaySettings,
   TextPlacementScope,
 } from '../services'
-import { getCountdownTimerDisplay } from '../services'
-import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
+import { useOutputTextFit } from '../hooks'
+import {
+  getCountdownTimerDisplay,
+  getFittedFontSize,
+  textFitFloorPx,
+  type TextFitResult,
+} from '../services'
+import { createThemeStyles, getTemplateTheme } from './output-frame-theme'
+import { getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
 
 type TemplateLayer = keyof ResolvedDisplayTemplate['variant']['layerStyles']
@@ -39,6 +51,7 @@ export interface OutputFrameProps {
   overlay?: ReactNode
   overlayPlacement?: 'frame' | 'panel'
   template?: ResolvedDisplayTemplate | undefined
+  onTextFitChange?: (textFit: TextFitResult) => void
 }
 
 const layoutChrome: Record<OutputLookKind, string> = {
@@ -82,9 +95,15 @@ export function OutputFrame({
   overlay,
   overlayPlacement = 'frame',
   template,
+  onTextFitChange,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
-  const textFit = getBoundedTextFit(frame, display)
+  const usesMobileScaledScroll = mobileOutputMode === 'scaled-scroll'
+  const frameRef = useRef<HTMLElement>(null)
+  const textFit = useOutputTextFit(
+    frameRef,
+    getOutputFontSizeFormatter(usesMobileScaledScroll),
+  )
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
   const themeStyles = createThemeStyles(theme, display, backgroundAsset ?? null)
@@ -93,7 +112,8 @@ export function OutputFrame({
     enabled: visibleLines.countdowns.length > 0,
     ...(now ? { now } : {}),
   })
-  const usesMobileScaledScroll = mobileOutputMode === 'scaled-scroll'
+
+  useEffect(() => onTextFitChange?.(textFit), [onTextFitChange, textFit])
 
   return (
     <section
@@ -111,6 +131,8 @@ export function OutputFrame({
       data-mobile-output-mode={mobileOutputMode}
       data-template-family={template?.family.id}
       data-template-source={template?.source}
+      data-text-fit-status={textFit.kind}
+      ref={frameRef}
       style={themeStyles?.background}
     >
       {!hasOutputBackgroundColor && (busyBackground || theme) ? (
@@ -123,6 +145,7 @@ export function OutputFrame({
           usesMobileScaledScroll && mobileScaledScrollPanelChrome,
           visibleLines.workIdentity.length > 0 && 'pb-10',
         )}
+        data-text-fit-panel="true"
         style={themeStyles?.panel}
       >
         <OutputLines
@@ -159,7 +182,7 @@ function OutputLines({
   lines: VisibleOutputLines
   display: PresenterDisplaySettings
   now: Date
-  textFit: ReturnType<typeof getBoundedTextFit>
+  textFit: TextFitResult
   template?: ResolvedDisplayTemplate | undefined
   usesMobileScaledScroll: boolean
 }) {
@@ -176,10 +199,10 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(
-            Math.max(display.translationFontSize + 10, 48),
-            textFit.announcement,
-            display.minimumAutoResizeFontSize,
+          {...createFittedTextProps(
+            Math.max(display.translationMaxFontSize + 10, 48),
+            textFitFloorPx,
+            textFit,
             template,
             display,
             'announcement',
@@ -201,10 +224,10 @@ function OutputLines({
         >
           <p
             className="font-bold leading-tight"
-            style={createFontSizeStyle(
-              Math.max(display.translationFontSize + 8, 42),
-              textFit.announcement,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              Math.max(display.translationMaxFontSize + 8, 42),
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'announcement',
@@ -217,10 +240,10 @@ function OutputLines({
           <p
             className="font-black leading-none tracking-normal tabular-nums"
             data-countdown-display="true"
-            style={createFontSizeStyle(
-              Math.max(display.translationFontSize + 28, 58),
-              textFit.announcement,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              Math.max(display.translationMaxFontSize + 28, 58),
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'announcement',
@@ -233,10 +256,10 @@ function OutputLines({
           {line.supportingText ? (
             <p
               className="font-semibold leading-tight opacity-85"
-              style={createFontSizeStyle(
-                Math.max(display.translationFontSize, 26),
-                textFit.announcement,
-                display.minimumAutoResizeFontSize,
+              {...createFittedTextProps(
+                Math.max(display.translationMaxFontSize, 26),
+                textFitFloorPx,
+                textFit,
                 template,
                 display,
                 'announcement',
@@ -256,10 +279,10 @@ function OutputLines({
           dir="rtl"
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(
-            display.arabicFontSize,
-            textFit.source,
-            display.minimumAutoResizeFontSize,
+          {...createFittedTextProps(
+            display.arabicMaxFontSize,
+            textFitFloorPx,
+            textFit,
             template,
             display,
             'source',
@@ -287,10 +310,10 @@ function OutputLines({
             dir={line.direction === 'auto' ? undefined : line.direction}
             key={line.id}
             lang={line.language}
-            style={createFontSizeStyle(
-              display.translationFontSize,
-              textFit.primary,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              display.translationMaxFontSize,
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'primary',
@@ -318,10 +341,10 @@ function OutputLines({
             dir={line.direction === 'auto' ? undefined : line.direction}
             key={line.id}
             lang={line.language}
-            style={createFontSizeStyle(
-              display.translationFontSize,
-              textFit.translation,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              display.translationMaxFontSize,
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'translation',
@@ -348,10 +371,10 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(
+          {...createFittedTextProps(
             22,
-            textFit.instruction,
-            Math.min(display.minimumAutoResizeFontSize, 14),
+            textFitFloorPx,
+            textFit,
             template,
             display,
             'instruction',
@@ -368,10 +391,10 @@ function OutputLines({
         <p
           className="font-semibold text-white/70"
           key={line.id}
-          style={createFontSizeStyle(
+          {...createFittedTextProps(
             14,
-            textFit.metadata,
             10,
+            textFit,
             template,
             display,
             'metadata',
@@ -502,27 +525,35 @@ function useCountdownNow(input: { enabled: boolean; now?: Date }): Date {
   return input.now ?? currentNow
 }
 
-function createFontSizeStyle(
-  baseSize: number,
-  textScale: number,
-  minimumSize: number,
+function createFittedTextProps(
+  maxPx: number,
+  floorPx: number,
+  textFit: TextFitResult,
   template: ResolvedDisplayTemplate | undefined,
   display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
   usesMobileScaledScroll = false,
   languageLayerGap: LanguageLayerGap | null = null,
-): CSSProperties {
-  const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
-  const layerStyle = template?.variant.layerStyles[layer]
-  const fontScale = layerStyle?.fontScale ?? 1
-  const fontSize = Math.max(safeMinimumSize, Math.round(baseSize * textScale * fontScale))
+): {
+  style: CSSProperties
+  'data-text-fit-max-px': number
+  'data-text-fit-floor-px': number
+} {
+  const fontScale = template?.variant.layerStyles[layer]?.fontScale ?? 1
+  const element = { maxPx: Math.round(maxPx * fontScale), floorPx }
 
   return {
-    ...createLayerStyle(template, display, layer, lineStyle),
-    ...createLayerPlacementStyle(template, display, layer),
-    ...createLanguageLayerGapStyle(languageLayerGap),
-    fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
+    'data-text-fit-max-px': element.maxPx,
+    'data-text-fit-floor-px': element.floorPx,
+    style: {
+      ...createLayerStyle(template, display, layer, lineStyle),
+      ...createLayerPlacementStyle(template, display, layer),
+      ...createLanguageLayerGapStyle(languageLayerGap),
+      fontSize: getOutputFontSizeFormatter(usesMobileScaledScroll)(
+        getFittedFontSize(element, textFit),
+      ),
+    },
   }
 }
 
@@ -540,19 +571,20 @@ function createScaledFontSizeStyle(
   return {
     ...(layer && display ? createLayerStyle(template, display, layer, lineStyle) : {}),
     ...(layer && display ? createLayerPlacementStyle(template, display, layer) : {}),
-    fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
+    fontSize: getOutputFontSizeFormatter(usesMobileScaledScroll)(fontSize),
   }
 }
 
-function createOutputFontSizeValue(
-  fontSize: number,
-  usesMobileScaledScroll: boolean,
-): string {
-  if (!usesMobileScaledScroll) {
-    return `${fontSize}px`
-  }
+function formatFixedFontSize(px: number): string {
+  return `${px}px`
+}
 
-  return `calc(${fontSize}px * var(--presenter-output-font-scale, 1))`
+function formatScaledScrollFontSize(px: number): string {
+  return `calc(${px}px * var(--presenter-output-font-scale, 1))`
+}
+
+function getOutputFontSizeFormatter(usesMobileScaledScroll: boolean) {
+  return usesMobileScaledScroll ? formatScaledScrollFontSize : formatFixedFontSize
 }
 
 function getActiveLanguageLayerGap(
@@ -619,110 +651,6 @@ function createLayerStyle(
     ...(lineStyle?.color ? { color: lineStyle.color } : {}),
     ...(lineStyle?.backgroundColor ? { backgroundColor: lineStyle.backgroundColor } : {}),
   }
-}
-
-function getTemplateTheme(template: ResolvedDisplayTemplate | undefined) {
-  if (!template?.family.themeId) {
-    return null
-  }
-
-  return builtInThemePresets.find((theme) => theme.id === template.family.themeId) ?? null
-}
-
-function createThemeStyles(
-  theme: (typeof builtInThemePresets)[number] | null,
-  display: PresenterDisplaySettings,
-  selectedBackgroundAsset: BackgroundAsset | null,
-): {
-  background: CSSProperties
-  panel: CSSProperties
-} | null {
-  const panelOverride = createPanelBackgroundOverride(display)
-
-  if (
-    !theme &&
-    !selectedBackgroundAsset &&
-    !display.outputBackgroundColor &&
-    Object.keys(panelOverride).length === 0
-  ) {
-    return null
-  }
-
-  const asset = theme?.background.assetId
-    ? builtInBackgroundAssets.find(
-        (candidate) => candidate.id === theme.background.assetId,
-      )
-    : null
-  const backgroundImage = display.outputBackgroundColor
-    ? undefined
-    : selectedBackgroundAsset
-      ? createSelectedBackgroundImage(selectedBackgroundAsset)
-      : createThemeBackgroundImage(theme, asset ?? null)
-
-  return {
-    background: {
-      backgroundColor:
-        display.outputBackgroundColor ?? theme?.palette.background ?? '#000000',
-      ...(backgroundImage
-        ? {
-            backgroundImage,
-            backgroundPosition: 'center',
-            backgroundSize: 'cover',
-          }
-        : {}),
-    },
-    panel: {
-      ...(theme?.palette.surface ? { backgroundColor: theme.palette.surface } : {}),
-      ...panelOverride,
-    },
-  }
-}
-
-function createThemeBackgroundImage(
-  theme: (typeof builtInThemePresets)[number] | null,
-  asset: (typeof builtInBackgroundAssets)[number] | null,
-): string | undefined {
-  if (!theme) {
-    return undefined
-  }
-
-  if (theme.background.style === 'image' && asset) {
-    return `${theme.background.cssValue}, url("${asset.src}")`
-  }
-
-  if (theme.background.style === 'gradient') {
-    return theme.background.cssValue
-  }
-
-  return undefined
-}
-
-function createSelectedBackgroundImage(asset: BackgroundAsset): string {
-  return `${createBackgroundAssetOverlay(asset)}, url("${asset.src}")`
-}
-
-function createBackgroundAssetOverlay(asset: BackgroundAsset): string {
-  const opacity = clampOverlayOpacity(
-    asset.readability?.recommendedOverlayOpacity ?? 0.48,
-  )
-
-  switch (asset.recommendedOverlay) {
-    case 'light':
-      return `linear-gradient(rgba(255,255,255,${opacity}), rgba(255,255,255,${opacity}))`
-    case 'gradient':
-      return `linear-gradient(135deg, rgba(0,0,0,${opacity}), rgba(17,24,39,${Math.max(opacity - 0.12, 0)}))`
-    case 'solid-panel':
-    case 'dark':
-      return `linear-gradient(rgba(0,0,0,${opacity}), rgba(0,0,0,${opacity}))`
-  }
-}
-
-function clampOverlayOpacity(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 0.48
-  }
-
-  return Math.min(Math.max(value, 0), 1)
 }
 
 function getDisplayLayerColorOverride(
@@ -880,29 +808,6 @@ function getTextAlignmentStyle(align: TextLayerAlignment): CSSProperties {
   }
 
   return { textAlign: align }
-}
-
-function createPanelBackgroundOverride(display: PresenterDisplaySettings): CSSProperties {
-  if (!display.panelBackgroundColor && display.panelBackgroundOpacity === 85) {
-    return {}
-  }
-
-  return {
-    backgroundColor: hexToRgba(
-      display.panelBackgroundColor ?? '#000000',
-      display.panelBackgroundOpacity / 100,
-    ),
-  }
-}
-
-function hexToRgba(hexColor: string, opacity: number): string {
-  const hex = hexColor.replace('#', '')
-  const red = Number.parseInt(hex.slice(0, 2), 16)
-  const green = Number.parseInt(hex.slice(2, 4), 16)
-  const blue = Number.parseInt(hex.slice(4, 6), 16)
-  const safeOpacity = Math.min(Math.max(opacity, 0), 1)
-
-  return `rgba(${red}, ${green}, ${blue}, ${safeOpacity})`
 }
 
 function BusyBackgroundOrnament() {

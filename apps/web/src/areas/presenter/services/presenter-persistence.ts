@@ -179,7 +179,6 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const backgroundAssetId = readString(value.backgroundAssetId)
   const backgroundAssetMode = readString(value.backgroundAssetMode)
   const outputBackgroundColor = readHexColor(value.outputBackgroundColor)
-  const textFitMode = readString(value.textFitMode)
   const textPlacementScope = readString(value.textPlacementScope)
   const textPlacementZone =
     readString(value.textPlacementZone) ?? readString(value.readableTextPlacement)
@@ -204,12 +203,14 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
     showTranslation:
       readBoolean(value.showTranslation) ??
       defaultPresenterDisplaySettings.showTranslation,
-    arabicFontSize:
+    arabicMaxFontSize:
+      readPositiveNumber(value.arabicMaxFontSize) ??
       readPositiveNumber(value.arabicFontSize) ??
-      defaultPresenterDisplaySettings.arabicFontSize,
-    translationFontSize:
+      defaultPresenterDisplaySettings.arabicMaxFontSize,
+    translationMaxFontSize:
+      readPositiveNumber(value.translationMaxFontSize) ??
       readPositiveNumber(value.translationFontSize) ??
-      defaultPresenterDisplaySettings.translationFontSize,
+      defaultPresenterDisplaySettings.translationMaxFontSize,
     panelBackgroundColor: readHexColor(value.panelBackgroundColor),
     panelBackgroundOpacity:
       readPercentage(value.panelBackgroundOpacity) ??
@@ -229,26 +230,6 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
       languageLayerGap && isLanguageLayerGap(languageLayerGap)
         ? languageLayerGap
         : defaultPresenterDisplaySettings.languageLayerGap,
-    textFitMode: isTextFitMode(textFitMode)
-      ? textFitMode
-      : defaultPresenterDisplaySettings.textFitMode,
-    autoResize:
-      readBoolean(value.autoResize) ?? defaultPresenterDisplaySettings.autoResize,
-    autoResizeArabic:
-      readBoolean(value.autoResizeArabic) ??
-      defaultPresenterDisplaySettings.autoResizeArabic,
-    autoResizeTranslation:
-      readBoolean(value.autoResizeTranslation) ??
-      defaultPresenterDisplaySettings.autoResizeTranslation,
-    textFillPercent:
-      readNumberInRange(value.textFillPercent, 60, 100) ??
-      defaultPresenterDisplaySettings.textFillPercent,
-    sourceTextSharePercent:
-      readNumberInRange(value.sourceTextSharePercent, 20, 80) ??
-      defaultPresenterDisplaySettings.sourceTextSharePercent,
-    minimumAutoResizeFontSize:
-      readPositiveNumber(value.minimumAutoResizeFontSize) ??
-      defaultPresenterDisplaySettings.minimumAutoResizeFontSize,
   }
 }
 
@@ -305,14 +286,6 @@ function readPercentage(value: unknown): number | null {
   return Math.min(Math.max(Math.round(value), 0), 100)
 }
 
-function readNumberInRange(value: unknown, min: number, max: number): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return null
-  }
-
-  return Math.min(Math.max(Math.round(value), min), max)
-}
-
 function readHexColor(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null
@@ -321,12 +294,4 @@ function readHexColor(value: unknown): string | null {
   const normalizedValue = value.trim()
 
   return /^#[0-9a-fA-F]{6}$/.test(normalizedValue) ? normalizedValue : null
-}
-
-function isTextFitMode(
-  value: string | null,
-): value is PresenterDisplaySettings['textFitMode'] {
-  return (
-    value === 'fixed' || value === 'bounded-autofit' || value === 'target-region-autofit'
-  )
 }
