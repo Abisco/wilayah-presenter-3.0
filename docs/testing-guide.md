@@ -66,36 +66,19 @@ failures that unit tests miss: wrong default live content, confusing presenter
 mode, broken hotkeys, drawer controls that no longer work, page-level scroll,
 and output routes that show loading or blank content.
 
-Phase 1 mock run:
+User flows live in [`docs/qa/`](qa/README.md). Each flow says who uses it, how
+to set it up, its steps, and what good looks like. Scripted flows drive the app
+with agent-browser on Linux or macOS and write numbered screenshots plus
+`report.json` to `tmp/qa/<flow>/`:
 
 ```bash
-pnpm mock-run:phase1
-```
-
-Output is written to:
-
-```text
-/tmp/wilayah-presenter-phase-1-mock-run
+pnpm qa:server start --port 5173
+pnpm qa:flow dual-monitor --port 5173
+pnpm qa:server stop --port 5173
 ```
 
 The generated screenshots are review evidence for the session or PR body. Do
 not commit routine mock-run screenshots to the repository.
-
-Mobile operator mock run:
-
-```bash
-pnpm mock-run:mobile
-```
-
-Output is written to:
-
-```text
-/tmp/wilayah-presenter-mobile-mock-run
-```
-
-The Phase 4.6 mobile mock run records geometry observations in `report.json`,
-captures phone/foldable/desktop screenshots, and fails when it finds preview
-overlap, horizontal overflow, or other controller-blocking geometry issues.
 
 Mobile mock runs must be treated as real operator rehearsals, not decorative
 responsive screenshots. At minimum, a mobile mock run should cover:
@@ -153,8 +136,7 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm mock-run:phase1
-pnpm mock-run:mobile
+pnpm qa:flow dual-monitor
 pnpm mock-run:phase7.5
 pnpm verify
 ```
