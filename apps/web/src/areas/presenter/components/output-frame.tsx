@@ -1,4 +1,11 @@
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 
 import {
   type BackgroundAsset,
@@ -20,9 +27,15 @@ import type {
   PresenterDisplaySettings,
   TextPlacementScope,
 } from '../services'
-import { getCountdownTimerDisplay } from '../services'
+import { useOutputTextFit } from '../hooks'
+import {
+  getCountdownTimerDisplay,
+  getFittedFontSize,
+  textFitFloorPx,
+  type TextFitResult,
+} from '../services'
 import { createThemeStyles, getTemplateTheme } from './output-frame-theme'
-import { getBoundedTextFit, getVisibleLines } from './output-frame-utils'
+import { getVisibleLines } from './output-frame-utils'
 import type { VisibleOutputLines } from './output-frame-utils'
 
 type TemplateLayer = keyof ResolvedDisplayTemplate['variant']['layerStyles']
@@ -38,6 +51,7 @@ export interface OutputFrameProps {
   overlay?: ReactNode
   overlayPlacement?: 'frame' | 'panel'
   template?: ResolvedDisplayTemplate | undefined
+  onTextFitChange?: (textFit: TextFitResult) => void
 }
 
 const layoutChrome: Record<OutputLookKind, string> = {
@@ -81,9 +95,15 @@ export function OutputFrame({
   overlay,
   overlayPlacement = 'frame',
   template,
+  onTextFitChange,
 }: OutputFrameProps) {
   const visibleLines = getVisibleLines(frame.blocks, display)
-  const textFit = getBoundedTextFit(frame, display)
+  const usesMobileScaledScroll = mobileOutputMode === 'scaled-scroll'
+  const frameRef = useRef<HTMLElement>(null)
+  const textFit = useOutputTextFit(
+    frameRef,
+    getOutputFontSizeFormatter(usesMobileScaledScroll),
+  )
   const look = frame.look.kind
   const theme = getTemplateTheme(template)
   const themeStyles = createThemeStyles(theme, display, backgroundAsset ?? null)
@@ -92,7 +112,8 @@ export function OutputFrame({
     enabled: visibleLines.countdowns.length > 0,
     ...(now ? { now } : {}),
   })
-  const usesMobileScaledScroll = mobileOutputMode === 'scaled-scroll'
+
+  useEffect(() => onTextFitChange?.(textFit), [onTextFitChange, textFit])
 
   return (
     <section
@@ -110,6 +131,8 @@ export function OutputFrame({
       data-mobile-output-mode={mobileOutputMode}
       data-template-family={template?.family.id}
       data-template-source={template?.source}
+      data-text-fit-status={textFit.kind}
+      ref={frameRef}
       style={themeStyles?.background}
     >
       {!hasOutputBackgroundColor && (busyBackground || theme) ? (
@@ -122,6 +145,7 @@ export function OutputFrame({
           usesMobileScaledScroll && mobileScaledScrollPanelChrome,
           visibleLines.workIdentity.length > 0 && 'pb-10',
         )}
+        data-text-fit-panel="true"
         style={themeStyles?.panel}
       >
         <OutputLines
@@ -158,7 +182,7 @@ function OutputLines({
   lines: VisibleOutputLines
   display: PresenterDisplaySettings
   now: Date
-  textFit: ReturnType<typeof getBoundedTextFit>
+  textFit: TextFitResult
   template?: ResolvedDisplayTemplate | undefined
   usesMobileScaledScroll: boolean
 }) {
@@ -175,10 +199,10 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(
-            Math.max(display.translationFontSize + 10, 48),
-            textFit.announcement,
-            display.minimumAutoResizeFontSize,
+          {...createFittedTextProps(
+            Math.max(display.translationMaxFontSize + 10, 48),
+            textFitFloorPx,
+            textFit,
             template,
             display,
             'announcement',
@@ -200,10 +224,10 @@ function OutputLines({
         >
           <p
             className="font-bold leading-tight"
-            style={createFontSizeStyle(
-              Math.max(display.translationFontSize + 8, 42),
-              textFit.announcement,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              Math.max(display.translationMaxFontSize + 8, 42),
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'announcement',
@@ -216,10 +240,10 @@ function OutputLines({
           <p
             className="font-black leading-none tracking-normal tabular-nums"
             data-countdown-display="true"
-            style={createFontSizeStyle(
-              Math.max(display.translationFontSize + 28, 58),
-              textFit.announcement,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              Math.max(display.translationMaxFontSize + 28, 58),
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'announcement',
@@ -232,10 +256,10 @@ function OutputLines({
           {line.supportingText ? (
             <p
               className="font-semibold leading-tight opacity-85"
-              style={createFontSizeStyle(
-                Math.max(display.translationFontSize, 26),
-                textFit.announcement,
-                display.minimumAutoResizeFontSize,
+              {...createFittedTextProps(
+                Math.max(display.translationMaxFontSize, 26),
+                textFitFloorPx,
+                textFit,
                 template,
                 display,
                 'announcement',
@@ -255,10 +279,10 @@ function OutputLines({
           dir="rtl"
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(
-            display.arabicFontSize,
-            textFit.source,
-            display.minimumAutoResizeFontSize,
+          {...createFittedTextProps(
+            display.arabicMaxFontSize,
+            textFitFloorPx,
+            textFit,
             template,
             display,
             'source',
@@ -286,10 +310,10 @@ function OutputLines({
             dir={line.direction === 'auto' ? undefined : line.direction}
             key={line.id}
             lang={line.language}
-            style={createFontSizeStyle(
-              display.translationFontSize,
-              textFit.primary,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              display.translationMaxFontSize,
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'primary',
@@ -317,10 +341,10 @@ function OutputLines({
             dir={line.direction === 'auto' ? undefined : line.direction}
             key={line.id}
             lang={line.language}
-            style={createFontSizeStyle(
-              display.translationFontSize,
-              textFit.translation,
-              display.minimumAutoResizeFontSize,
+            {...createFittedTextProps(
+              display.translationMaxFontSize,
+              textFitFloorPx,
+              textFit,
               template,
               display,
               'translation',
@@ -347,10 +371,10 @@ function OutputLines({
           dir={line.direction === 'auto' ? undefined : line.direction}
           key={line.id}
           lang={line.language}
-          style={createFontSizeStyle(
+          {...createFittedTextProps(
             22,
-            textFit.instruction,
-            Math.min(display.minimumAutoResizeFontSize, 14),
+            textFitFloorPx,
+            textFit,
             template,
             display,
             'instruction',
@@ -367,10 +391,10 @@ function OutputLines({
         <p
           className="font-semibold text-white/70"
           key={line.id}
-          style={createFontSizeStyle(
+          {...createFittedTextProps(
             14,
-            textFit.metadata,
             10,
+            textFit,
             template,
             display,
             'metadata',
@@ -501,27 +525,35 @@ function useCountdownNow(input: { enabled: boolean; now?: Date }): Date {
   return input.now ?? currentNow
 }
 
-function createFontSizeStyle(
-  baseSize: number,
-  textScale: number,
-  minimumSize: number,
+function createFittedTextProps(
+  maxPx: number,
+  floorPx: number,
+  textFit: TextFitResult,
   template: ResolvedDisplayTemplate | undefined,
   display: PresenterDisplaySettings,
   layer: keyof ResolvedDisplayTemplate['variant']['layerStyles'],
   lineStyle: TextStyle | undefined,
   usesMobileScaledScroll = false,
   languageLayerGap: LanguageLayerGap | null = null,
-): CSSProperties {
-  const safeMinimumSize = Math.min(Math.max(minimumSize, 8), baseSize)
-  const layerStyle = template?.variant.layerStyles[layer]
-  const fontScale = layerStyle?.fontScale ?? 1
-  const fontSize = Math.max(safeMinimumSize, Math.round(baseSize * textScale * fontScale))
+): {
+  style: CSSProperties
+  'data-text-fit-max-px': number
+  'data-text-fit-floor-px': number
+} {
+  const fontScale = template?.variant.layerStyles[layer]?.fontScale ?? 1
+  const element = { maxPx: Math.round(maxPx * fontScale), floorPx }
 
   return {
-    ...createLayerStyle(template, display, layer, lineStyle),
-    ...createLayerPlacementStyle(template, display, layer),
-    ...createLanguageLayerGapStyle(languageLayerGap),
-    fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
+    'data-text-fit-max-px': element.maxPx,
+    'data-text-fit-floor-px': element.floorPx,
+    style: {
+      ...createLayerStyle(template, display, layer, lineStyle),
+      ...createLayerPlacementStyle(template, display, layer),
+      ...createLanguageLayerGapStyle(languageLayerGap),
+      fontSize: getOutputFontSizeFormatter(usesMobileScaledScroll)(
+        getFittedFontSize(element, textFit),
+      ),
+    },
   }
 }
 
@@ -539,19 +571,20 @@ function createScaledFontSizeStyle(
   return {
     ...(layer && display ? createLayerStyle(template, display, layer, lineStyle) : {}),
     ...(layer && display ? createLayerPlacementStyle(template, display, layer) : {}),
-    fontSize: createOutputFontSizeValue(fontSize, usesMobileScaledScroll),
+    fontSize: getOutputFontSizeFormatter(usesMobileScaledScroll)(fontSize),
   }
 }
 
-function createOutputFontSizeValue(
-  fontSize: number,
-  usesMobileScaledScroll: boolean,
-): string {
-  if (!usesMobileScaledScroll) {
-    return `${fontSize}px`
-  }
+function formatFixedFontSize(px: number): string {
+  return `${px}px`
+}
 
-  return `calc(${fontSize}px * var(--presenter-output-font-scale, 1))`
+function formatScaledScrollFontSize(px: number): string {
+  return `calc(${px}px * var(--presenter-output-font-scale, 1))`
+}
+
+function getOutputFontSizeFormatter(usesMobileScaledScroll: boolean) {
+  return usesMobileScaledScroll ? formatScaledScrollFontSize : formatFixedFontSize
 }
 
 function getActiveLanguageLayerGap(

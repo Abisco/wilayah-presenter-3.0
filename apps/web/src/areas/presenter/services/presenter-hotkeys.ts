@@ -8,10 +8,6 @@ import type { PresenterSessionState, PresenterSourceNavigation } from './present
 export type PresenterHotkeyAction =
   | 'next'
   | 'previous'
-  | 'source-balance-up'
-  | 'source-balance-down'
-  | 'text-amount-up'
-  | 'text-amount-down'
   | 'toggle-arabic'
   | 'toggle-translation'
   | 'open-output'
@@ -58,19 +54,7 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
       { label: 'Toggle translation', keys: ['Shift', 'E'] },
     ],
   },
-  {
-    title: 'Text fit',
-    items: [
-      { label: 'More Arabic balance', keys: ['Alt', 'Q'] },
-      { label: 'More translation balance', keys: ['Alt', 'W'] },
-      { label: 'Increase text amount', keys: ['Alt', 'E'] },
-      { label: 'Decrease text amount', keys: ['Alt', 'R'] },
-    ],
-  },
 ]
-
-const textAmountStep = 5
-const balanceStep = 5
 
 export function getPresenterHotkeyAction(
   descriptor: PresenterKeyboardDescriptor,
@@ -80,24 +64,6 @@ export function getPresenterHotkeyAction(
   }
 
   const key = getShortcutKey(descriptor)
-
-  if (descriptor.altKey) {
-    if (key === 'q') {
-      return 'source-balance-up'
-    }
-
-    if (key === 'w') {
-      return 'source-balance-down'
-    }
-
-    if (key === 'e') {
-      return 'text-amount-up'
-    }
-
-    if (key === 'r') {
-      return 'text-amount-down'
-    }
-  }
 
   if (descriptor.shiftKey) {
     if (key === 'q') {
@@ -147,38 +113,6 @@ export function applyPresenterHotkeyAction(
       return goToNextPresenterItem(state, navigation)
     case 'previous':
       return goToPreviousPresenterItem(state, navigation)
-    case 'source-balance-up':
-      return updatePresenterDisplaySettings(state, {
-        sourceTextSharePercent: clampValue(
-          state.display.sourceTextSharePercent + balanceStep,
-          20,
-          80,
-        ),
-      })
-    case 'source-balance-down':
-      return updatePresenterDisplaySettings(state, {
-        sourceTextSharePercent: clampValue(
-          state.display.sourceTextSharePercent - balanceStep,
-          20,
-          80,
-        ),
-      })
-    case 'text-amount-up':
-      return updatePresenterDisplaySettings(state, {
-        textFillPercent: clampValue(
-          state.display.textFillPercent + textAmountStep,
-          60,
-          100,
-        ),
-      })
-    case 'text-amount-down':
-      return updatePresenterDisplaySettings(state, {
-        textFillPercent: clampValue(
-          state.display.textFillPercent - textAmountStep,
-          60,
-          100,
-        ),
-      })
     case 'toggle-arabic':
       return updatePresenterDisplaySettings(
         state,
@@ -242,8 +176,4 @@ function isTypingTarget(descriptor: PresenterKeyboardDescriptor): boolean {
   const tagName = descriptor.targetTagName?.toLowerCase()
 
   return tagName === 'input' || tagName === 'textarea' || tagName === 'select'
-}
-
-function clampValue(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
 }

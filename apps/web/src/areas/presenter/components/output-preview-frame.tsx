@@ -15,8 +15,10 @@ import type {
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type { PresenterDisplaySettings } from '../services'
+import { textFitAtMaximum } from '../services'
+import type { PresenterDisplaySettings, TextFitResult } from '../services'
 import { OutputFrame } from './output-frame'
+import { TextFitNotice } from './text-fit-notice'
 
 // Layout on the same 16:9 canvas as output, then scale the whole renderer.
 const previewCanvasWidth = 1920
@@ -100,6 +102,7 @@ export function OutputPreviewFrame({
 }: OutputPreviewFrameProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  const [textFit, setTextFit] = useState<TextFitResult>(textFitAtMaximum)
 
   usePreviewLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -174,11 +177,13 @@ export function OutputPreviewFrame({
           display={display}
           frame={frame}
           backgroundAsset={backgroundAsset}
+          onTextFitChange={setTextFit}
           overlay={overlay}
           {...(overlayPlacement ? { overlayPlacement } : {})}
           template={template}
         />
       </div>
+      <TextFitNotice textFit={textFit} />
     </div>
   )
 }

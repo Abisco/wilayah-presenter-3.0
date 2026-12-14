@@ -9,6 +9,7 @@ import type { ContentItem } from '@wilayah/domain'
 import {
   addQueueEntry,
   createPresenterSessionState,
+  defaultPresenterDisplaySettings,
   parsePresenterSessionState,
   presenterSessionStorageKey,
   restorePresenterSessionState,
@@ -36,11 +37,8 @@ describe('presenter session persistence', () => {
           backgroundAssetMode: 'manual',
           backgroundAssetId: 'background:uploaded:ashura-dome',
           outputBackgroundColor: '#00ff00',
-          autoResize: false,
-          autoResizeArabic: false,
-          autoResizeTranslation: true,
-          arabicFontSize: 52,
-          translationFontSize: 28,
+          arabicMaxFontSize: 52,
+          translationMaxFontSize: 28,
           panelBackgroundColor: '#223344',
           panelBackgroundOpacity: 42,
           arabicTextColor: '#ffffff',
@@ -51,10 +49,6 @@ describe('presenter session persistence', () => {
           languageLayerGap: 'very-wide',
           showArabic: true,
           showTranslation: false,
-          textFitMode: 'fixed',
-          textFillPercent: 88,
-          sourceTextSharePercent: 35,
-          minimumAutoResizeFontSize: 18,
         },
       }),
       quranEntry,
@@ -106,9 +100,8 @@ describe('presenter session persistence', () => {
         activeIndex: 20,
         display: {
           outputLook: 'not-real',
-          arabicFontSize: -10,
-          textFillPercent: 300,
-          sourceTextSharePercent: -20,
+          arabicMaxFontSize: -10,
+          translationMaxFontSize: 400,
           outputBackgroundColor: 'green',
           panelBackgroundColor: 'not-a-color',
           panelBackgroundOpacity: 300,
@@ -128,7 +121,8 @@ describe('presenter session persistence', () => {
     expect(state.display.backgroundAssetMode).toBe('automatic')
     expect(state.display.backgroundAssetId).toBeNull()
     expect(state.display.outputBackgroundColor).toBeNull()
-    expect(state.display.arabicFontSize).toBe(46)
+    expect(state.display.arabicMaxFontSize).toBe(46)
+    expect(state.display.translationMaxFontSize).toBe(120)
     expect(state.display.panelBackgroundColor).toBeNull()
     expect(state.display.panelBackgroundOpacity).toBe(100)
     expect(state.display.arabicTextColor).toBeNull()
@@ -136,12 +130,6 @@ describe('presenter session persistence', () => {
     expect(state.display.textPlacementScope).toBe('translation')
     expect(state.display.textPlacementZone).toBe('auto')
     expect(state.display.languageLayerGap).toBe('normal')
-    expect(state.display.textFitMode).toBe('target-region-autofit')
-    expect(state.display.autoResizeArabic).toBe(true)
-    expect(state.display.autoResizeTranslation).toBe(true)
-    expect(state.display.textFillPercent).toBe(100)
-    expect(state.display.sourceTextSharePercent).toBe(20)
-    expect(state.display.minimumAutoResizeFontSize).toBe(12)
   })
 
   it('migrates the legacy readable text placement setting', () => {
@@ -283,30 +271,28 @@ describe('presenter session persistence', () => {
     })
   })
 
-  it('restores old bounded-autofit sessions while defaulting new sessions to target-region autofit', () => {
-    const oldState = parsePresenterSessionState({
-      version: 3,
+  it('carries saved slider-era font sizes over as the maximum sizes and drops the sliders', () => {
+    const state = parsePresenterSessionState({
+      version: 4,
       state: {
         queue: [],
         display: {
-          textFitMode: 'bounded-autofit',
+          arabicFontSize: 58,
+          translationFontSize: 36,
+          textFitMode: 'fixed',
+          autoResize: false,
+          textFillPercent: 100,
+          sourceTextSharePercent: 70,
+          minimumAutoResizeFontSize: 20,
         },
       },
     })
-    const newState = parsePresenterSessionState({
-      version: 3,
-      state: {
-        queue: [],
-        display: {},
-      },
-    })
 
-    expect(oldState.display.textFitMode).toBe('bounded-autofit')
-    expect(newState.display.textFitMode).toBe('target-region-autofit')
-    expect(newState.display.autoResizeArabic).toBe(true)
-    expect(newState.display.autoResizeTranslation).toBe(true)
-    expect(newState.display.textFillPercent).toBe(80)
-    expect(newState.display.sourceTextSharePercent).toBe(40)
+    expect(state.display).toEqual({
+      ...defaultPresenterDisplaySettings,
+      arabicMaxFontSize: 58,
+      translationMaxFontSize: 36,
+    })
   })
 })
 

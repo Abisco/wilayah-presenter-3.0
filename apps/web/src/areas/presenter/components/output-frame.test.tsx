@@ -12,13 +12,7 @@ import {
 } from '@wilayah/domain'
 import { buildPresentationFrame, defaultOutputLooks } from '@wilayah/presenter'
 
-import {
-  OutputFrame,
-  OutputPreviewFrame,
-  getBoundedTextFit,
-  getBoundedTextScale,
-  getVisibleLines,
-} from './index'
+import { OutputFrame, OutputPreviewFrame, getVisibleLines } from './index'
 import {
   defaultPresenterDisplaySettings,
   resolvePresenterDisplayTemplate,
@@ -640,7 +634,7 @@ describe('OutputFrame', () => {
     expect(mobileHtml).toContain('max-lg:[--presenter-output-font-scale:0.72]')
     expect(mobileHtml).toContain('max-lg:overflow-visible')
     expect(mobileHtml).toContain(
-      'font-size:calc(72px * var(--presenter-output-font-scale, 1))',
+      'font-size:calc(46px * var(--presenter-output-font-scale, 1))',
     )
     expect(mobileHtml).toContain('max-lg:static')
   })
@@ -712,272 +706,72 @@ describe('OutputFrame', () => {
     ).toHaveLength(0)
   })
 
-  it('reduces text scale only when bounded auto-resize is enabled', () => {
-    const longContent = {
-      ...content,
-      segments: content.segments.map((segment) =>
-        segment.role === 'translation'
-          ? {
-              ...segment,
-              text: `${segment.text} ${segment.text} ${segment.text} ${segment.text}`,
-            }
-          : segment,
-      ),
-    }
+  it('renders each language at its maximum until the frame is measured', () => {
     const frame = buildPresentationFrame({
-      content: longContent,
+      content,
       look: defaultOutputLooks['lower-third'],
     })
-
-    expect(getBoundedTextScale(frame, defaultPresenterDisplaySettings)).toBeLessThan(1)
-    expect(
-      getBoundedTextScale(frame, {
-        ...defaultPresenterDisplaySettings,
-        autoResize: false,
-      }),
-    ).toBe(1)
-  })
-
-  it('grows short full-screen text while respecting layout caps', () => {
-    const shortContent: ContentItem = {
-      ...content,
-      id: 'quran:short',
-      title: 'Short ayah',
-      segments: [
-        createTextSegment({
-          id: 'quran:short:arabic',
-          role: 'primary',
-          text: 'يس',
-          language: 'ar',
-        }),
-        createTextSegment({
-          id: 'quran:short:translation',
-          role: 'translation',
-          text: 'Ya Seen.',
-          language: 'en',
-        }),
-      ],
-    }
-    const frame = buildPresentationFrame({
-      content: shortContent,
-      look: defaultOutputLooks.full,
-    })
-    const textFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
     const html = renderToStaticMarkup(
-      <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
+      <OutputFrame
+        frame={frame}
+        display={{
+          ...defaultPresenterDisplaySettings,
+          arabicMaxFontSize: 64,
+          translationMaxFontSize: 40,
+        }}
+      />,
     )
 
-    expect(textFit.source).toBeGreaterThan(1)
-    expect(textFit.translation).toBeGreaterThan(1)
-    expect(
-      Math.round(defaultPresenterDisplaySettings.arabicFontSize * textFit.source),
-    ).toBeLessThanOrEqual(88)
-    expect(
-      Math.round(
-        defaultPresenterDisplaySettings.translationFontSize * textFit.translation,
-      ),
-    ).toBeLessThanOrEqual(96)
-    expect(html).toContain('font-size:81px')
-    expect(html).toContain('font-size:53px')
-  })
-
-  it('gives single-language full-screen output more room than dual-language output', () => {
-    const frame = buildPresentationFrame({
-      content,
-      look: defaultOutputLooks.full,
-    })
-    const dualLanguageFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
-    const translationOnlyFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      showArabic: false,
-    })
-
-    expect(translationOnlyFit.translation).toBeGreaterThan(dualLanguageFit.translation)
-  })
-
-  it('uses text amount as the primary target-region fit control', () => {
-    const frame = buildPresentationFrame({
-      content,
-      look: defaultOutputLooks.full,
-    })
-    const airierFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      textFillPercent: 60,
-    })
-    const largerFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      textFillPercent: 100,
-    })
-
-    expect(largerFit.translation).toBeGreaterThan(airierFit.translation)
-    expect(largerFit.source).toBeGreaterThan(airierFit.source)
-  })
-
-  it('uses source balance as a soft source versus translation preference', () => {
-    const frame = buildPresentationFrame({
-      content,
-      look: defaultOutputLooks.full,
-    })
-    const arabicFocusedFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      sourceTextSharePercent: 65,
-    })
-    const translationFocusedFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      sourceTextSharePercent: 25,
-    })
-
-    expect(arabicFocusedFit.source).toBeGreaterThan(translationFocusedFit.source)
-    expect(translationFocusedFit.translation).toBeGreaterThan(
-      arabicFocusedFit.translation,
+    expect(html).toContain('data-text-fit-status="scaled"')
+    expect(html).toContain('data-text-fit-panel="true"')
+    expect(html).toMatch(
+      /lang="ar"[^>]*data-text-fit-max-px="64" data-text-fit-floor-px="12" style="[^"]*font-size:64px/,
+    )
+    expect(html).toMatch(
+      /lang="en"[^>]*data-text-fit-max-px="40" data-text-fit-floor-px="12" style="[^"]*font-size:40px/,
     )
   })
 
-  it('keeps Arabic at manual size when Arabic auto fit is disabled', () => {
+  it('applies template font scales to the maximum a line can reach', () => {
     const frame = buildPresentationFrame({
       content,
       look: defaultOutputLooks.full,
     })
-    const textFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      autoResizeArabic: false,
-      sourceTextSharePercent: 65,
-      textFillPercent: 100,
+    const template = resolvePresenterDisplayTemplate({
+      content,
+      outputLook: 'full',
+      templateFamilyId: null,
     })
+    const translationScale = template.variant.layerStyles.translation?.fontScale ?? 1
+    const html = renderToStaticMarkup(
+      <OutputFrame
+        frame={frame}
+        display={defaultPresenterDisplaySettings}
+        template={template}
+      />,
+    )
 
-    expect(textFit.source).toBe(1)
-    expect(textFit.translation).not.toBe(1)
+    expect(html).toContain(`data-text-fit-max-px="${Math.round(30 * translationScale)}"`)
   })
 
-  it('keeps English at manual size when English auto fit is disabled', () => {
+  it('ignores a hidden language maximum', () => {
     const frame = buildPresentationFrame({
       content,
-      look: defaultOutputLooks.full,
-    })
-    const textFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      autoResizeTranslation: false,
-      sourceTextSharePercent: 65,
-      textFillPercent: 100,
-    })
-
-    expect(textFit.translation).toBe(1)
-    expect(textFit.source).not.toBe(1)
-  })
-
-  it('keeps announcement text at manual size when English auto fit is disabled', () => {
-    const announcement: ContentItem = {
-      id: 'announcement:manual-english-fit',
-      kind: 'announcement',
-      title: 'Manual English fit',
-      segments: [
-        createTextSegment({
-          id: 'announcement:manual-english-fit:primary',
-          role: 'primary',
-          text: 'Please move your car after the program.',
-          language: 'en',
-        }),
-      ],
-      source: {
-        sourceKind: 'manual',
-        label: 'Manual local entry',
-      },
-      tags: [],
-      moderationState: 'private',
-      createdAt: '2026-06-20T00:00:00.000Z',
-      updatedAt: '2026-06-20T00:00:00.000Z',
-    }
-    const frame = buildPresentationFrame({
-      content: announcement,
-      look: defaultOutputLooks['alert-banner'],
-    })
-    const autoFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      textFillPercent: 100,
-    })
-    const manualEnglishFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      autoResizeTranslation: false,
-      textFillPercent: 100,
-    })
-
-    expect(autoFit.announcement).not.toBe(1)
-    expect(manualEnglishFit.announcement).toBe(1)
-  })
-
-  it('ignores the balance preference when only one language group is visible', () => {
-    const frame = buildPresentationFrame({
-      content,
-      look: defaultOutputLooks.full,
-    })
-    const arabicPreferenceFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      showArabic: false,
-      sourceTextSharePercent: 80,
-    })
-    const translationPreferenceFit = getBoundedTextFit(frame, {
-      ...defaultPresenterDisplaySettings,
-      showArabic: false,
-      sourceTextSharePercent: 20,
-    })
-
-    expect(arabicPreferenceFit.translation).toBe(translationPreferenceFit.translation)
-  })
-
-  it('keeps lower-third text from growing even when content is short', () => {
-    const shortContent: ContentItem = {
-      ...content,
-      id: 'quran:short-lower-third',
-      title: 'Short lower third',
-      segments: [
-        createTextSegment({
-          id: 'quran:short-lower-third:translation',
-          role: 'translation',
-          text: 'Peace.',
-          language: 'en',
-        }),
-      ],
-    }
-    const frame = buildPresentationFrame({
-      content: shortContent,
       look: defaultOutputLooks['lower-third'],
     })
-    const textFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
+    const renderEnglishOnly = (arabicMaxFontSize: number) =>
+      renderToStaticMarkup(
+        <OutputFrame
+          frame={frame}
+          display={{
+            ...defaultPresenterDisplaySettings,
+            arabicMaxFontSize,
+            showArabic: false,
+          }}
+        />,
+      )
 
-    expect(textFit.translation).toBe(1)
-  })
-
-  it('honors the configured minimum font size for very long output', () => {
-    const veryLongContent = {
-      ...content,
-      segments: content.segments.map((segment) =>
-        segment.role === 'translation'
-          ? {
-              ...segment,
-              text: Array.from({ length: 100 }, () => segment.text).join(' '),
-            }
-          : segment,
-      ),
-    }
-    const frame = buildPresentationFrame({
-      content: veryLongContent,
-      look: defaultOutputLooks['lower-third'],
-    })
-    const display = {
-      ...defaultPresenterDisplaySettings,
-      minimumAutoResizeFontSize: 10,
-    }
-
-    const textFit = getBoundedTextFit(frame, display)
-    const renderedTranslationFontSize = Math.max(
-      display.minimumAutoResizeFontSize,
-      Math.round(display.translationFontSize * textFit.translation),
-    )
-
-    expect(textFit.translation).toBeGreaterThanOrEqual(10 / display.translationFontSize)
-    expect(
-      renderToStaticMarkup(<OutputFrame frame={frame} display={display} />),
-    ).toContain(`font-size:${renderedTranslationFontSize}px`)
+    expect(renderEnglishOnly(14)).toBe(renderEnglishOnly(120))
   })
 
   it('keeps huge dual-language content finite across every output look', () => {
@@ -1018,14 +812,10 @@ describe('OutputFrame', () => {
         content: hugeContent,
         look: defaultOutputLooks[look],
       })
-      const textFit = getBoundedTextFit(frame, defaultPresenterDisplaySettings)
       const html = renderToStaticMarkup(
         <OutputFrame frame={frame} display={defaultPresenterDisplaySettings} />,
       )
 
-      expect(Object.values(textFit).every((value) => Number.isFinite(value))).toBe(true)
-      expect(textFit.source).toBeGreaterThan(0)
-      expect(textFit.translation).toBeGreaterThan(0)
       expect(html).toContain(`data-layout="${look}"`)
       expect(html).not.toContain('NaN')
       expect(html).not.toContain('Infinity')

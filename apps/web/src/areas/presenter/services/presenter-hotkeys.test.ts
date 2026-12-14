@@ -33,27 +33,14 @@ describe('presenter hotkeys', () => {
   it('maps v2 hotkeys to actions', () => {
     expect(getPresenterHotkeyAction({ key: 'ArrowRight' })).toBe('next')
     expect(getPresenterHotkeyAction({ key: 'ArrowLeft' })).toBe('previous')
-    expect(getPresenterHotkeyAction({ key: 'q', altKey: true })).toBe('source-balance-up')
-    expect(getPresenterHotkeyAction({ key: 'w', altKey: true })).toBe(
-      'source-balance-down',
-    )
-    expect(getPresenterHotkeyAction({ key: 'e', altKey: true })).toBe('text-amount-up')
-    expect(getPresenterHotkeyAction({ key: 'r', altKey: true })).toBe('text-amount-down')
+    expect(getPresenterHotkeyAction({ key: 'q', altKey: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'e', altKey: true })).toBeNull()
     expect(getPresenterHotkeyAction({ key: 'q', shiftKey: true })).toBe('toggle-arabic')
     expect(getPresenterHotkeyAction({ key: 'e', shiftKey: true })).toBe(
       'toggle-translation',
     )
     expect(getPresenterHotkeyAction({ key: 'f' })).toBe('open-output')
     expect(getPresenterHotkeyAction({ key: '3' })).toBe('focus-search')
-  })
-
-  it('uses physical key codes when alt-key characters are localized by the OS', () => {
-    expect(getPresenterHotkeyAction({ key: 'œ', code: 'KeyQ', altKey: true })).toBe(
-      'source-balance-up',
-    )
-    expect(getPresenterHotkeyAction({ key: 'Dead', code: 'KeyE', altKey: true })).toBe(
-      'text-amount-up',
-    )
   })
 
   it('does not trigger while typing in editable controls', () => {
@@ -82,41 +69,14 @@ describe('presenter hotkeys', () => {
     )
 
     const nextState = applyPresenterHotkeyAction(state, 'next', navigation)
-    const moreArabicState = applyPresenterHotkeyAction(
-      nextState,
-      'source-balance-up',
-      navigation,
-    )
     const noTranslationState = applyPresenterHotkeyAction(
-      moreArabicState,
+      nextState,
       'toggle-translation',
       navigation,
     )
 
     expect(nextState.activeIndex).toBe(1)
-    expect(moreArabicState.display.sourceTextSharePercent).toBe(
-      state.display.sourceTextSharePercent + 5,
-    )
     expect(noTranslationState.display.showTranslation).toBe(false)
-  })
-
-  it('clamps text-fit intent controls to safe renderer bounds', () => {
-    const largeState = createPresenterSessionState({
-      display: {
-        ...defaultPresenterDisplaySettings,
-        sourceTextSharePercent: 80,
-        textFillPercent: 60,
-      },
-    })
-
-    expect(
-      applyPresenterHotkeyAction(largeState, 'source-balance-up', navigation).display
-        .sourceTextSharePercent,
-    ).toBe(80)
-    expect(
-      applyPresenterHotkeyAction(largeState, 'text-amount-down', navigation).display
-        .textFillPercent,
-    ).toBe(60)
   })
 
   it('keeps hotkey language toggles from hiding all slide languages', () => {

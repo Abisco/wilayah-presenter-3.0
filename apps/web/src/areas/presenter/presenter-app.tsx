@@ -391,7 +391,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
   },
   {
     title: 'Advanced display',
-    summary: 'Style, layout, backgrounds, colors, and text fit.',
+    summary: 'Style, layout, backgrounds, colors, and text size.',
     items: [
       {
         title: 'Visual style and background',
@@ -404,9 +404,9 @@ const operatorHelpDetailSections: ReadonlyArray<{
           'Pick the output shape that fits the screen, stream, or lower-third use case.',
       },
       {
-        title: 'Text fit',
+        title: 'Text size',
         description:
-          'Auto resize keeps oversized text inside the selected layout. Advanced text controls let you tune Arabic and translation sizes.',
+          'Set the largest size for Arabic and English. Longer text shrinks to fit the output, and the preview warns you if it must go under 12px.',
       },
       {
         title: 'Arabic and Translation',
@@ -2572,7 +2572,7 @@ const toolSectionOptions: ReadonlyArray<{
   {
     id: 'display',
     title: 'Display',
-    description: 'Layout and text fit',
+    description: 'Layout and text size',
     icon: <Type aria-hidden="true" size={14} />,
   },
   {
@@ -2787,7 +2787,7 @@ function OperatorToolsPanel({
           </ToolSection>
 
           <ToolSection
-            description="Tune layout, visual style, colors, and text fit."
+            description="Tune layout, visual style, colors, and text size."
             id="display"
             sectionRef={(node) => {
               sectionRefs.current.display = node

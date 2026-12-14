@@ -4,7 +4,6 @@ import type {
   ContentKind,
   OutputLookKind,
   TextLayerPlacementZone,
-  TextFitMode,
 } from '@wilayah/domain'
 
 import { defaultQuranBrowseContentId } from './quran-navigation'
@@ -17,8 +16,8 @@ export interface PresenterDisplaySettings {
   outputBackgroundColor: string | null
   showArabic: boolean
   showTranslation: boolean
-  arabicFontSize: number
-  translationFontSize: number
+  arabicMaxFontSize: number
+  translationMaxFontSize: number
   panelBackgroundColor: string | null
   panelBackgroundOpacity: number
   arabicTextColor: string | null
@@ -27,13 +26,6 @@ export interface PresenterDisplaySettings {
   textPlacementScope: TextPlacementScope
   textPlacementZone: PresenterTextPlacementZone
   languageLayerGap: LanguageLayerGap
-  textFitMode: TextFitMode
-  autoResize: boolean
-  autoResizeArabic: boolean
-  autoResizeTranslation: boolean
-  textFillPercent: number
-  sourceTextSharePercent: number
-  minimumAutoResizeFontSize: number
 }
 
 export type PresenterFollowRoomInviteDisplayMode = 'overlay' | 'full_slide'
@@ -85,8 +77,8 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   outputBackgroundColor: null,
   showArabic: true,
   showTranslation: true,
-  arabicFontSize: 46,
-  translationFontSize: 30,
+  arabicMaxFontSize: 46,
+  translationMaxFontSize: 30,
   panelBackgroundColor: null,
   panelBackgroundOpacity: 85,
   arabicTextColor: null,
@@ -95,14 +87,18 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   textPlacementScope: 'translation',
   textPlacementZone: 'auto',
   languageLayerGap: 'normal',
-  textFitMode: 'target-region-autofit',
-  autoResize: true,
-  autoResizeArabic: true,
-  autoResizeTranslation: true,
-  textFillPercent: 80,
-  sourceTextSharePercent: 40,
-  minimumAutoResizeFontSize: 12,
 }
+
+export type TextFitLanguage = 'arabic' | 'translation'
+
+export const textMaxFontSizeRangePx = { min: 14, max: 120 } as const
+
+const textMaxFontSizeStepPx = 2
+
+const textMaxFontSizeKeys = {
+  arabic: 'arabicMaxFontSize',
+  translation: 'translationMaxFontSize',
+} as const satisfies Record<TextFitLanguage, keyof PresenterDisplaySettings>
 
 export const languageLayerGapKinds = ['small', 'normal', 'wide', 'very-wide'] as const
 
@@ -369,7 +365,39 @@ export function updatePresenterDisplaySettings(
 export function normalizePresenterDisplaySettings(
   display: PresenterDisplaySettings,
 ): PresenterDisplaySettings {
-  return ensureVisiblePresenterLanguages(normalizeBackgroundAssetSelection(display))
+  return ensureVisiblePresenterLanguages(
+    normalizeBackgroundAssetSelection({
+      ...display,
+      arabicMaxFontSize: clampTextMaxFontSize(display.arabicMaxFontSize),
+      translationMaxFontSize: clampTextMaxFontSize(display.translationMaxFontSize),
+    }),
+  )
+}
+
+export function getTextMaxFontSize(
+  display: PresenterDisplaySettings,
+  language: TextFitLanguage,
+): number {
+  return display[textMaxFontSizeKeys[language]]
+}
+
+export function stepTextMaxFontSize(
+  display: PresenterDisplaySettings,
+  language: TextFitLanguage,
+  direction: 1 | -1,
+): Partial<PresenterDisplaySettings> {
+  return {
+    [textMaxFontSizeKeys[language]]: clampTextMaxFontSize(
+      getTextMaxFontSize(display, language) + direction * textMaxFontSizeStepPx,
+    ),
+  }
+}
+
+function clampTextMaxFontSize(px: number): number {
+  return Math.min(
+    Math.max(Math.round(px), textMaxFontSizeRangePx.min),
+    textMaxFontSizeRangePx.max,
+  )
 }
 
 export function ensureVisiblePresenterLanguages(

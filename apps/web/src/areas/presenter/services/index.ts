@@ -8,6 +8,7 @@ export {
   enterSourceBrowseMode,
   getActivePlaylistEntry,
   getActiveQueueEntry,
+  getTextMaxFontSize,
   goToNextPresenterItem,
   goToNextQueueItem,
   goToPreviousPresenterItem,
@@ -21,8 +22,18 @@ export {
   selectQueueIndex,
   setPresenterFollowRoomInvite,
   setPresenterMode,
+  stepTextMaxFontSize,
+  textMaxFontSizeRangePx,
   updatePresenterDisplaySettings,
 } from './presenter-state'
+export {
+  fitText,
+  getFittedFontSize,
+  textFitAtMaximum,
+  textFitFloorPx,
+  textFitLastResortPx,
+} from './text-fit'
+export type { TextFitElement, TextFitResult, TextFitStep } from './text-fit'
 export {
   defaultQuranBrowseContentId,
   getChapterStartContentId,
@@ -151,5 +162,6 @@ export type {
   PresenterQueueEntry,
   PresenterSessionState,
   PresenterSourceNavigation,
+  TextFitLanguage,
   TextPlacementScope,
 } from './presenter-state'

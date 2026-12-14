@@ -8,3 +8,4 @@ export type { BackgroundAssetCatalogState } from './use-background-asset-catalog
 export { usePresenterHotkeys } from './use-presenter-hotkeys'
 export { usePresenterSession } from './use-presenter-session'
 export type { UsePresenterSessionResult } from './use-presenter-session'
+export { useOutputTextFit } from './use-output-text-fit'
