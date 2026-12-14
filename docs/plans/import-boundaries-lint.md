@@ -12,6 +12,8 @@ components, hooks, services, `lib` and packages is enforced mechanically.
 - `eslint-import-boundaries.config.js`: one `@typescript-eslint/no-restricted-imports`
   block per layer, imported by `eslint.config.js`.
 - Fix the barrel imports that cross layers today; allowlist the rest.
+- `eslint-import-boundaries.config.test.ts`: one case per layer message, and a
+  failure for any allowlist entry that no longer breaks its rule.
 - Document the layers in `docs/agent-coding-practices.md`.
 
 ## Not In Scope

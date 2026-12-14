@@ -308,7 +308,9 @@ Type-only imports of adapter contracts are allowed in components and hooks.
 Test files are exempt.
 
 `importBoundaryAllowlist` lists the files that broke a rule when the lint
-landed. Fix the file, then delete its entry. Never add one.
+landed. Once a listed file is fixed, `pnpm test` fails in
+`eslint-import-boundaries.config.test.ts` until its entry is deleted. Never add
+an entry.
 
 - Decision: `@typescript-eslint/no-restricted-imports`, one regex block per
   layer folder, in `eslint-import-boundaries.config.js`.

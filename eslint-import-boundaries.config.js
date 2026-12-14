@@ -103,7 +103,7 @@ const layers = [
 ]
 
 // Files that already break their layer rule. Fix the import, then delete the entry. Never add one.
-const importBoundaryAllowlist = [
+export const importBoundaryAllowlist = [
   'apps/web/src/areas/presenter/hooks/use-phase-one-content-library.ts',
 ]
 
