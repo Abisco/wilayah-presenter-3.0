@@ -26,3 +26,6 @@ Implements #202 (closes #180) with the model decided in #199. Supersedes
    migration, preview warning. Evidence: browser sweep before and after,
    screenshots.
 3. Alt+Q/W/E/R as in v2 (Arabic +2/-2, English +2/-2) and help-menu copy.
+4. The preview lays out on a canvas the size the `/output` window last
+   reported, so preview and output measure the same layout. Evidence: browser
+   check of preview and output at 1280x720, 1920x1080 and 2560x1440.
