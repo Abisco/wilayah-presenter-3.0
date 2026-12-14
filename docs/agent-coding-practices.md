@@ -182,3 +182,55 @@ A PR is not ready until:
   in the PR body
 - mandatory review findings are fixed
 - remaining questions for the user are listed plainly
+
+## Import Boundaries
+
+`eslint.boundaries.config.js` turns the layer rules into lint errors, so
+`pnpm verify` fails when a layer leaks. Each error names the layer to go
+through instead.
+
+Where code lives in `apps/web/src`:
+
+- `areas/<area>/components/` and area root pages: UI.
+- `areas/<area>/hooks/`: React state and effects that connect UI to services.
+- `areas/<area>/services/`: app business logic and adapters (Supabase,
+  PostHog, notification providers). No React.
+- `lib/`: framework-free helpers shared by more than one area. There is no
+  `utils` folder; a helper used by one area lives in that area's services.
+
+Rules that need no React or app context belong in packages:
+`@wilayah/domain` for product rules, `@wilayah/presenter` for render contracts,
+`@wilayah/data` and `@wilayah/ai` for adapters, `@wilayah/ui` for presentational
+components.
+
+| Layer                      | May import                             | Must not import                                                         |
+| -------------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
+| components, root pages     | hooks, services, `lib`, packages       | `@wilayah/data` or `@wilayah/ai` values, provider SDKs, Supabase client |
+| hooks                      | services, other hooks, `lib`, packages | components, area barrels or pages, adapters                             |
+| services                   | other services, `lib`, packages        | React, hooks, components, area barrels or pages                         |
+| `lib`                      | packages, other `lib` modules          | areas, React                                                            |
+| domain, presenter packages | `@wilayah/domain`                      | apps, functions, React, `@wilayah/ui`, adapters, provider SDKs          |
+| `@wilayah/ui`              | React, packages it depends on          | apps, functions, adapters, provider SDKs                                |
+| other packages             | packages they depend on                | apps, functions, React, `@wilayah/ui`                                   |
+
+Hooks and services import another area through its layer folder
+(`../../auth/hooks`), not its barrel, because barrels re-export components.
+Type-only imports of adapter contracts are allowed in components and hooks.
+Test files are exempt.
+
+`importBoundaryAllowlist` lists the files that broke a rule when the lint
+landed. Fix the file, then delete its entry. Never add one.
+
+- Decision: `@typescript-eslint/no-restricted-imports`, one regex block per
+  layer folder, in `eslint.boundaries.config.js`.
+- Why: typescript-eslint is already installed and its version of the rule
+  allows type-only imports, so components can name repository contracts
+  without calling adapters. No new dependency.
+- Tradeoff: rules match import paths, so they rely on the folder names above.
+  Code outside those folders is unchecked, and an allowlist entry exempts the
+  whole file from its layer rule, not one import.
+- Consequence: new app code goes in a layer folder so the rules see it. Do not
+  re-export an adapter through services to get past the lint; move the logic
+  that calls it into services.
+- Revisit trigger: the rules need per-area exceptions, or a dependency-graph
+  tool such as `eslint-plugin-boundaries` would replace several regexes.

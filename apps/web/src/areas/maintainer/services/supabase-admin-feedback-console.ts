@@ -6,7 +6,7 @@ import type {
   AdminFeedbackRepository,
   AdminFeedbackReportStatus,
 } from './admin-feedback-console'
-import type { FeedbackAppContext, FeedbackReportKind } from '../../feedback'
+import type { FeedbackAppContext, FeedbackReportKind } from '../../feedback/services'
 
 export type AdminFeedbackSetupResult =
   | {
