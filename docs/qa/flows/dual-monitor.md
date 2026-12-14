@@ -68,6 +68,9 @@ the printed PASS/FAIL lines.
   fills the viewport; check a real projector by hand before an event.
 - Arabic waqf marks render as boxes unless Noto Naskh Arabic is installed
   (`~/.fonts` on Linux).
+- Errors such as `CDP connection closed`, `no response came back`, or a
+  first-step `Wait timed out` mean the browser died or agent-browser lost a
+  reply, usually from memory pressure. Rerun once before reporting an app bug.
 
 ## Teardown
 

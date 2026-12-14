@@ -79,6 +79,9 @@ printed problems JSON.
 - The local corpus has no long dua. Ziyarat Ashura lines are under 120
   characters; Dua Kumayl needs the cloud corpus.
 - Arabic waqf marks render as boxes unless Noto Naskh Arabic is installed.
+- Errors such as `CDP connection closed`, `no response came back`, or a
+  first-step `Wait timed out` mean the browser died or agent-browser lost a
+  reply, usually from memory pressure. Rerun once before reporting an app bug.
 
 ## Open questions
 

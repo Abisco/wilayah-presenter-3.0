@@ -4,27 +4,40 @@ import type { Browser } from './agent-browser'
 
 const liveOutput = 'section[aria-label^="Live output"]'
 const liveLabelPrefix = 'Live output: '
-const readyTimeoutMs = 90_000
+const readyTimeoutMs = 120_000
 
 export function setViewport(browser: Browser, width: number, height: number) {
   browser.run(['set', 'viewport', String(width), String(height)])
 }
 
-export async function openConsole(browser: Browser, baseUrl: string) {
-  setViewport(browser, 1440, 900)
+async function waitForLiveOutput(browser: Browser) {
   const deadline = Date.now() + readyTimeoutMs
   for (;;) {
     try {
-      browser.run(['open', `${baseUrl}/`])
       browser.run(['wait', liveOutput])
-      const consoleTab = findTab(browser, '/')
-      if (consoleTab) return consoleTab
+      return
     } catch (error) {
-      // Vite's first cold load can outlast one wait while it optimizes dependencies.
       if (Date.now() > deadline) throw error
       await delay(1000)
     }
   }
+}
+
+export async function openConsole(browser: Browser, baseUrl: string) {
+  setViewport(browser, 1440, 900)
+  try {
+    browser.run(['open', `${baseUrl}/`])
+  } catch (error) {
+    // A cold Vite cache or a swapping machine can outlast the load timeout.
+    // The page keeps loading, and navigating again would restart it.
+    if (!String(error).includes('waiting for load state')) throw error
+  }
+  await waitForLiveOutput(browser)
+  const consoleTab = findTab(browser, '/')
+  if (!consoleTab) {
+    throw new Error(`console is not open; tabs: ${listTabUrls(browser).join(', ')}`)
+  }
+  return consoleTab
 }
 
 export async function openOutputWindow(browser: Browser) {
@@ -32,22 +45,31 @@ export async function openOutputWindow(browser: Browser) {
   const deadline = Date.now() + readyTimeoutMs
   let outputTab = findTab(browser, '/output')
   while (!outputTab) {
-    if (Date.now() > deadline) throw new Error('Present did not open an /output tab')
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Present opened no /output tab; tabs: ${listTabUrls(browser).join(', ')}`,
+      )
+    }
     await delay(250)
     outputTab = findTab(browser, '/output')
   }
   // Background tabs are throttled by default, which stalls BroadcastChannel sync.
   browser.run(['tab', 'keep', 'live', outputTab])
   browser.run(['tab', outputTab])
-  browser.run(['wait', liveOutput])
+  await waitForLiveOutput(browser)
   return outputTab
 }
 
+function listTabs(browser: Browser) {
+  return (browser.run(['tab', 'list']) as { tabs: { tabId: string; url: string }[] }).tabs
+}
+
+function listTabUrls(browser: Browser) {
+  return listTabs(browser).map((tab) => `${tab.tabId} ${tab.url}`)
+}
+
 export function findTab(browser: Browser, pathname: string) {
-  const { tabs } = browser.run(['tab', 'list']) as {
-    tabs: { tabId: string; url: string }[]
-  }
-  return tabs.find((tab) => URL.parse(tab.url)?.pathname === pathname)?.tabId
+  return listTabs(browser).find((tab) => URL.parse(tab.url)?.pathname === pathname)?.tabId
 }
 
 export function readLiveTitle(browser: Browser) {
