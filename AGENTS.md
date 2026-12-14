@@ -45,6 +45,9 @@ organizations, providers, billing assumptions, or naming.
 - Run `pnpm verify` before a PR is considered ready.
 - Capture screenshots for every UI-affecting PR and fix visible layout issues
   before review.
+- Run the `flow-tester` subagent for UI-affecting PRs and changes to output
+  rendering, text fit, hotkeys or the live session, and cite its report as
+  `docs/agent-coding-practices.md` describes under Flow Tests.
 - For design changes, include rendered screenshots or durable screenshot links
   directly in the PR body. Local `tmp/screenshots` paths are working evidence
   only, not review evidence. Do not commit routine review screenshots to the
