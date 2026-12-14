@@ -11,7 +11,7 @@ export const grandfatheredMaxLines = {
   'apps/web/src/areas/maintainer/components/background-image-editor.tsx': 575,
   'apps/web/src/areas/maintainer/components/maintainer-console-page.tsx': 2952,
   'apps/web/src/areas/presenter/components/output-frame.test.tsx': 944,
-  'apps/web/src/areas/presenter/components/output-frame.tsx': 821,
+  'apps/web/src/areas/presenter/components/output-frame.tsx': 712,
   'apps/web/src/areas/presenter/components/output-frame-utils.ts': 520,
   'apps/web/src/areas/presenter/follow-room-page.tsx': 688,
   'apps/web/src/areas/presenter/hooks/use-presenter-session.ts': 541,
