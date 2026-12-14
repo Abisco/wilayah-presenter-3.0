@@ -7,6 +7,7 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "browser-smoke:background-editor": "tsx apps/web/scripts/background-image-editor-browser-smoke.ts",
+    "browser-sweep:text-fit": "tsx apps/web/scripts/text-fit-browser-sweep.ts",
     "comments:check": "tsx scripts/check-comment-ratio.ts",
     "desktop:build": "pnpm --filter @wilayah/desktop bundle",
     "desktop:dev": "pnpm --filter @wilayah/desktop dev",
