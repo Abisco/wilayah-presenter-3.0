@@ -158,6 +158,47 @@ exempt.
 - Revisit trigger: an exempt pattern starts to hide hand-written code, or the
   cap forces splits that make code harder to follow.
 
+## Comments
+
+Names and types say what code does. A comment says why. Write one only for a
+constraint the code cannot show: a provider quirk, an ordering requirement, a
+workaround, a deliberately swallowed error. Keep it to a line or two beside the
+code it explains.
+
+- Delete comments that restate the code, narrate a change, or label a section.
+- Give internal code no JSDoc. Its names and types are the contract.
+
+```ts
+try {
+  // Restates the code. Delete it.
+  // Send the notification.
+  await notifications.notify(report, receipt)
+} catch {
+  // Explains a constraint. Keep it.
+  // Feedback persistence is the durable path. Email is a best-effort alert.
+}
+```
+
+`pnpm comments:check` runs in `pnpm verify`. It fails a file whose comment lines
+pass the allowance and share limit in `scripts/comment-ratio.ts`, and skips
+fixtures and generated files. Fix a failure by deleting comments. Changing the
+limits is a maintainer decision in its own PR.
+
+The check counts lines. It cannot judge quality, so one restating comment in a
+large file passes it. Review covers that: the reviewer reads every added comment
+and asks for its deletion when it restates code.
+
+- Decision: comments explain why, and a line-count check in `pnpm verify` backs
+  that up.
+- Why: agents write the code and the maintainer reads it rarely, so a comment
+  that restates code costs reading time and goes stale.
+- Tradeoff: explanation moves into names, tests, docs, and PR text, and the
+  check only catches comment-heavy files, not bad single comments.
+- Consequence: new files carry few or no comments. A file that needs long
+  explanation moves it to `docs/` instead.
+- Revisit trigger: the check flags a file whose comments are all genuine why
+  comments, or review keeps finding comment-heavy code the check misses.
+
 ## Decision Rationale
 
 When an agent makes or changes an architecture, tooling, naming, provider,

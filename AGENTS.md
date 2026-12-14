@@ -15,8 +15,8 @@ organizations, providers, billing assumptions, or naming.
 ## Working Rules
 
 - Keep changes small enough for readable PRs.
-- Follow `docs/agent-coding-practices.md` for PR sizing, screenshot validation,
-  and UI evidence.
+- Follow `docs/agent-coding-practices.md` for PR sizing, comments, screenshot
+  validation, and UI evidence.
 - Follow `docs/naming-conventions.md` for file, symbol, schema, and event names.
 - Follow `docs/design-system.md` for Tailwind-first styling and reusable
   component patterns.

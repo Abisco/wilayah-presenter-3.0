@@ -9,6 +9,7 @@ export default defineConfig({
       'apps/**/*.test.{ts,tsx}',
       'functions/**/*.test.ts',
       'supabase/**/*.test.ts',
+      'scripts/**/*.test.ts',
     ],
   },
 })

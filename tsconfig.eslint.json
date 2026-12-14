@@ -11,6 +11,7 @@
     "apps/**/*.ts",
     "apps/**/*.tsx",
     "functions/**/*.ts",
+    "scripts/**/*.ts",
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "*.config.ts",
