@@ -1,6 +1,6 @@
 import type { KeyValueStorage } from '../../../lib/browser-storage'
-import type { Analytics } from '../../analytics'
-import { trackFeedbackSubmitted } from '../../analytics'
+import type { Analytics } from '../../analytics/services'
+import { trackFeedbackSubmitted } from '../../analytics/services'
 
 export type FeedbackReportKind = 'bug' | 'feedback'
 export type FeedbackAppSurface = 'operator' | 'output'

@@ -1,4 +1,4 @@
-import type { FeedbackAppContext, FeedbackReportKind } from '../../feedback'
+import type { FeedbackAppContext, FeedbackReportKind } from '../../feedback/services'
 
 export interface AdminFeedbackRepository {
   listReports(input?: AdminFeedbackListInput): Promise<readonly AdminFeedbackReport[]>

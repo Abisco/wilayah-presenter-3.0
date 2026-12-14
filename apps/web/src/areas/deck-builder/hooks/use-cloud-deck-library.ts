@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CloudRecordSyncMetadata } from '@wilayah/data/browser'
 import type { ContentItem } from '@wilayah/domain'
-import type { CloudAuthState } from '../../auth'
+import type { CloudAuthState } from '../../auth/hooks'
 import {
   createCloudSyncErrorMetadata,
   createSyncedMetadata,

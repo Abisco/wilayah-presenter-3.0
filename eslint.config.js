@@ -5,6 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import fileLengthConfig from './eslint-file-length.config.js'
+import importBoundaries from './eslint-import-boundaries.config.js'
 
 export default defineConfig([
   globalIgnores([
@@ -61,4 +62,5 @@ export default defineConfig([
     extends: [reactRefresh.configs.vite],
   },
   ...fileLengthConfig,
+  ...importBoundaries,
 ])
