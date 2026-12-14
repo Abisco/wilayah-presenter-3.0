@@ -7,13 +7,14 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "browser-smoke:background-editor": "tsx apps/web/scripts/background-image-editor-browser-smoke.ts",
+    "comments:check": "tsx scripts/check-comment-ratio.ts",
     "desktop:build": "pnpm --filter @wilayah/desktop bundle",
     "desktop:dev": "pnpm --filter @wilayah/desktop dev",
     "desktop:info": "pnpm --filter @wilayah/desktop info",
     "dev": "pnpm --filter @wilayah/web dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx}\" \"functions/**/*.ts\" \"*.config.{js,ts}\"",
+    "lint": "eslint \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx}\" \"functions/**/*.ts\" \"scripts/**/*.ts\" \"*.config.{js,ts}\"",
     "mock-run:phase1": "node apps/web/scripts/phase-one-mock-run.mjs",
     "mock-run:phase3": "node apps/web/scripts/phase-three-mock-run.mjs",
     "mock-run:phase5.2:backend": "node apps/web/scripts/phase-five-two-backend-smoke-run.mjs",
@@ -33,7 +34,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --pretty false",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "pnpm lint && pnpm comments:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
