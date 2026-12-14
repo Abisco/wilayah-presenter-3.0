@@ -84,6 +84,8 @@ Every phase must have a checked-in plan before implementation starts.
   controls (U4) are merged. Next is U5 local-first persistence (tier 2) so
   styling survives reload via the localStorage layer, then U6 closeout;
   backend/workspace persistence (tier 3) is deferred.
+- `comment-policy-check.md`: comment policy and the `pnpm comments:check`
+  comment-ratio check wired into `pnpm verify`.
 - `roadmap-amendments-2026-06-22.md`: planning amendments for Programs,
   display line spacing, recitation-builder prior art, custom dropdowns, and
   mobile mock-run expectations.
