@@ -104,6 +104,42 @@ When the PR changes an existing design, include before/after screenshots when
 practical. If there is no meaningful before state, include after screenshots and
 say why.
 
+## Flow Tests
+
+Run the `flow-tester` subagent (`.claude/agents/flow-tester.md`) before a PR is
+ready when the PR is UI-affecting or changes output rendering, text fit,
+hotkeys or the live session. Brief it with a diff summary, such as the output of
+`git diff --stat main...HEAD`. Add a port and a session prefix when other runs
+share the machine. It picks flows from the table in `docs/qa/README.md`, runs
+them, and replies with a report of about 30 lines.
+In a harness without project subagents, start a subagent whose prompt is the
+body of that file followed by the brief.
+
+Cite the report in the PR body:
+
+- Paste the report as a `text` block under `## Validation`.
+- Upload the screenshots of failed steps, and the evidence the flow doc lists,
+  under `## Screenshots`.
+- For each FAIL or INCONCLUSIVE step, say whether this PR caused it. A failure
+  that `main` already has needs a linked issue. Any other failure blocks ready.
+
+- Decision: a subagent with only `Bash` and `Read` runs catalogued flows and
+  returns a report in a fixed format. PRs cite that report instead of
+  describing what the author clicked.
+- Why: a browser run fills context with snapshots, logs and screenshots. In the
+  agent that wrote the change, that crowds out the change. A separate agent that
+  holds one or two flow docs keeps the cost out, and a fixed format makes runs
+  comparable across PRs.
+- Tradeoff: only scripted flows give repeatable results. Stubs are driven by
+  hand and are weaker evidence. Each dogfood run in #198 took one to two
+  minutes and one Chrome. On a host short of memory the browser can die and
+  leave steps INCONCLUSIVE. Changes in areas no row covers get no run.
+- Consequence: when you add a flow doc or move a file the table names, update
+  the table in the same PR. `pnpm test` fails until you do. When a UI change
+  lands in an area no row covers, say so in the PR body.
+- Revisit trigger: CI runs the scripted flows, or reports need more than 30
+  lines to be useful.
+
 ## Sharing Visual Evidence
 
 When the user asks about design, visuals, clutter, layout quality, or "how it

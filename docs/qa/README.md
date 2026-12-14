@@ -33,3 +33,45 @@ committing them.
 To script a stub, add `scripts/qa/flows/<flow>.ts` and register it in `flows` in
 `scripts/qa/run-flow.ts`. `pnpm test` fails if a scripted flow's doc lists
 different numbered steps from the names the runner prints.
+
+## Which flows a change touches
+
+A changed file matches every row whose path it starts with. Paths are under
+`apps/web/src/` unless they start with `packages/`. Flows are listed most
+relevant first. The [`flow-tester`](../../.claude/agents/flow-tester.md)
+subagent picks from this table, and `pnpm test` fails if a path or flow in it no
+longer exists, or if a flow doc is missing from it.
+
+| Area                   | Path                                                   | Flows                                                          |
+| ---------------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
+| Live output            | `areas/presenter/presenter-output.tsx`                 | `long-text-fit`, `dual-monitor`, `lower-third-asl`, `obs-crop` |
+| Live output            | `areas/presenter/components/output-`                   | `long-text-fit`, `dual-monitor`, `lower-third-asl`, `obs-crop` |
+| Live output            | `packages/presenter/`                                  | `long-text-fit`, `dual-monitor`, `lower-third-asl`, `obs-crop` |
+| Live output            | `packages/domain/src/presentation-`                    | `long-text-fit`, `dual-monitor`, `lower-third-asl`, `obs-crop` |
+| Text fit               | `areas/presenter/services/text-fit.ts`                 | `long-text-fit`                                                |
+| Text fit               | `areas/presenter/hooks/use-output-text-fit.ts`         | `long-text-fit`                                                |
+| Text fit               | `areas/presenter/services/output-viewport.ts`          | `long-text-fit`                                                |
+| Text fit               | `areas/presenter/hooks/use-output-viewport.ts`         | `long-text-fit`                                                |
+| Text fit               | `areas/presenter/components/text-fit-`                 | `long-text-fit`                                                |
+| Console                | `areas/presenter/presenter-app.tsx`                    | `dual-monitor`, `quick-present`                                |
+| Console                | `areas/presenter/components/`                          | `dual-monitor`, `quick-present`                                |
+| Console                | `packages/ui/`                                         | `dual-monitor`, `quick-present`                                |
+| Session and sync       | `areas/presenter/hooks/use-presenter-session.ts`       | `dual-monitor`, `refresh-recovery`                             |
+| Session and sync       | `areas/presenter/services/presenter-state.ts`          | `dual-monitor`, `refresh-recovery`                             |
+| Session and sync       | `areas/presenter/services/presenter-persistence.ts`    | `refresh-recovery`, `dual-monitor`                             |
+| Session and sync       | `lib/browser-storage.ts`                               | `refresh-recovery`, `dual-monitor`                             |
+| Hotkeys and navigation | `areas/presenter/hooks/use-presenter-hotkeys.ts`       | `quick-present`, `dual-monitor`                                |
+| Hotkeys and navigation | `areas/presenter/services/presenter-hotkeys.ts`        | `quick-present`, `dual-monitor`                                |
+| Hotkeys and navigation | `areas/presenter/services/quran-navigation.ts`         | `dual-monitor`, `quick-present`                                |
+| Hotkeys and navigation | `areas/presenter/services/source-browse-navigation.ts` | `hadith-dua`, `dual-monitor`                                   |
+| Search                 | `areas/presenter/services/presenter-search.ts`         | `quick-present`, `hadith-dua`, `long-text-fit`                 |
+| Search                 | `areas/presenter/services/presenter-content-search.ts` | `quick-present`, `hadith-dua`, `long-text-fit`                 |
+| Search                 | `areas/presenter/services/corpus-presenter-adapter.ts` | `hadith-dua`, `quick-present`, `long-text-fit`                 |
+| Search                 | `packages/data/`                                       | `hadith-dua`, `quick-present`, `long-text-fit`                 |
+| Announcements          | `areas/custom-content/`                                | `announcements`                                                |
+| Backgrounds            | `areas/presenter/services/presenter-background-`       | `obs-crop`                                                     |
+| Backgrounds            | `areas/background-assets/`                             | `obs-crop`                                                     |
+
+No row covers deck builder, workspaces, auth, feedback, analytics or the
+maintainer pages yet. A change there gets no flow run until a flow doc covers
+it.
