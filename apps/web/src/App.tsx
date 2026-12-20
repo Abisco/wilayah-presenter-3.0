@@ -167,8 +167,9 @@ function App() {
     return renderDeferredRoute(<FollowRoomSmokePage />)
   }
 
-  // PROTOTYPE (#200): throwaway route, dev builds only.
-  if (import.meta.env.DEV && window.location.pathname.replace(/\/+$/, '') === '/prototype/console') {
+  // PROTOTYPE (#200): throwaway route. Ungated on this branch so the Pages preview can serve it.
+  // This branch never merges to main.
+  if (window.location.pathname.replace(/\/+$/, '') === '/prototype/console') {
     return renderDeferredRoute(<PrototypeConsolePage />)
   }
 
