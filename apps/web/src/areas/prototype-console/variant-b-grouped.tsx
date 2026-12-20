@@ -11,6 +11,7 @@ import {
   FitWarning,
   Kbd,
   LayoutToggle,
+  OnAirBar,
   SizeStepper,
 } from './shared-bits'
 import type { ConsoleModel, OutputResolution } from './use-console-model'
@@ -71,11 +72,7 @@ export function VariantB({
           >
             {model.blank ? 'Unblank' : 'Blank'} <Kbd>B</Kbd>
           </button>
-          {single ? (
-            <span className="rounded-compact bg-green px-3 py-1 text-sm font-semibold text-surface">
-              On air
-            </span>
-          ) : (
+          {single ? null : (
             <button
               type="button"
               className="rounded-compact bg-green px-4 py-1 text-sm font-semibold text-surface"
@@ -90,7 +87,8 @@ export function VariantB({
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(260px,300px)_1fr_minmax(260px,300px)] gap-3 p-3">
         <Library model={model} />
 
-        <main className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+        <main className="flex min-h-0 flex-col gap-2 overflow-y-auto *:shrink-0">
+          {single ? <OnAirBar model={model} /> : null}
           <FitWarning model={model} />
           <div className="flex items-center gap-2">
             <button
@@ -120,12 +118,12 @@ export function VariantB({
           <div
             className={
               single
-                ? 'overflow-hidden rounded-compact outline-2 outline-dashed outline-saffron'
-                : 'overflow-hidden rounded-compact border border-line'
+                ? 'shrink-0 overflow-hidden rounded-compact outline-2 outline-dashed outline-saffron'
+                : 'shrink-0 overflow-hidden rounded-compact border border-line'
             }
           >
             <MockOutput
-              slide={model.blank ? null : model.slide}
+              slide={single ? model.outputSlide : model.slide}
               layout={model.layout}
               background={model.background}
               arabicPx={model.arabicPx}
@@ -145,7 +143,7 @@ export function VariantB({
 
           {single ? null : (
             <div className="flex items-start gap-3 rounded-panel border border-line bg-surface p-2">
-              <div className="w-44 shrink-0 overflow-hidden rounded-compact border border-line">
+              <div className="w-44 shrink-0 shrink-0 overflow-hidden rounded-compact border border-line">
                 <MockOutput
                   slide={model.outputSlide}
                   layout={model.layout}
@@ -375,7 +373,7 @@ function Library({ model }: { model: ConsoleModel }) {
               }`}
               onClick={() => model.go({ sequenceId: model.cursor.sequenceId, index })}
             >
-              <span className="w-12 shrink-0 text-xs opacity-70">{slide.label}</span>
+              <span className="min-w-12 shrink-0 text-xs opacity-70">{slide.label.replace("Announcement ", "#")}</span>
               <span className="truncate">{slide.english}</span>
             </button>
           </li>

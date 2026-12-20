@@ -1,6 +1,7 @@
 // PROTOTYPE (#200): throwaway. Small bits both variants may borrow. Layouts are NOT shared.
 import type { ReactNode } from 'react'
 
+import { getSequence } from './content'
 import { backgroundSwatches, sizeSteps, type ConsoleModel } from './use-console-model'
 
 export function Kbd({ children }: { children: ReactNode }) {
@@ -11,43 +12,47 @@ export function Kbd({ children }: { children: ReactNode }) {
   )
 }
 
+// The slot is always reserved: in single-monitor mode the OBS crop is fixed, so the output region
+// must never move when the operator steps onto a slide that triggers the warning.
 export function FitWarning({ model }: { model: ConsoleModel }) {
-  if (!model.fit?.belowFloor) {
-    return null
-  }
+  const fit = model.fit
 
   return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-compact border border-red bg-red/10 px-3 py-2 text-sm text-ink"
-    >
-      <strong className="text-red">Text is too small to read on the output</strong>
-      <span className="text-muted">
-        Fitting this slide shrank it to {model.fit.arabicPx}px / {model.fit.englishPx}px. The
-        live output has not moved.
-      </span>
-      <span className="ml-auto flex gap-2">
-        <button
-          type="button"
-          className="rounded-compact border border-line bg-surface px-2.5 py-1 font-medium"
-          onClick={() => {
-            model.setShowEnglish(false)
-            model.setShowArabic(true)
-          }}
+    <div className="h-11 shrink-0">
+      {fit?.belowFloor ? (
+        <div
+          role="alert"
+          className="flex h-full items-center gap-3 rounded-compact border border-red bg-red/10 px-3 text-sm text-ink"
         >
-          Show only Arabic
-        </button>
-        <button
-          type="button"
-          className="rounded-compact border border-line bg-surface px-2.5 py-1 font-medium"
-          onClick={() => {
-            model.setShowArabic(false)
-            model.setShowEnglish(true)
-          }}
-        >
-          Show only English
-        </button>
-      </span>
+          <strong className="shrink-0 text-red">Too small to read</strong>
+          <span className="min-w-0 truncate text-muted">
+            Shrank to {fit.arabicPx}px / {fit.englishPx}px.{' '}
+            {model.monitors === 'single' ? 'This is what is on air.' : 'Live output has not moved.'}
+          </span>
+          <span className="ml-auto flex shrink-0 gap-2">
+            <button
+              type="button"
+              className="rounded-compact border border-line bg-surface px-2.5 py-1 font-medium"
+              onClick={() => {
+                model.setShowEnglish(false)
+                model.setShowArabic(true)
+              }}
+            >
+              Show only Arabic
+            </button>
+            <button
+              type="button"
+              className="rounded-compact border border-line bg-surface px-2.5 py-1 font-medium"
+              onClick={() => {
+                model.setShowArabic(false)
+                model.setShowEnglish(true)
+              }}
+            >
+              Show only English
+            </button>
+          </span>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -147,6 +152,42 @@ export function LayoutToggle({ model }: { model: ConsoleModel }) {
           {label}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** Single-monitor header: what is on air, and (only when different) what is selected. */
+export function OnAirBar({ model }: { model: ConsoleModel }) {
+  const onAir =
+    model.live && !model.blank
+      ? `${getSequence(model.live.sequenceId).title} · ${getSequence(model.live.sequenceId).slides[model.live.index]?.label}`
+      : model.blank
+        ? 'Blank'
+        : 'Nothing'
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="min-w-0">
+        <p className="text-xs text-muted">On air</p>
+        <p className="truncate text-lg font-semibold">{onAir}</p>
+      </div>
+      {model.pending ? (
+        <div className="flex items-center gap-2 rounded-compact border border-saffron bg-saffron/10 px-2.5 py-1">
+          <span className="text-sm">
+            <span className="text-muted">Selected, not on air: </span>
+            <strong>
+              {model.sequence.title} · {model.slide?.label}
+            </strong>
+          </span>
+          <button
+            type="button"
+            className="rounded-compact bg-green px-3 py-1 text-sm font-semibold text-surface"
+            onClick={model.present}
+          >
+            Present <Kbd>Enter</Kbd>
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

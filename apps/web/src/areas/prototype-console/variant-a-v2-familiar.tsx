@@ -11,6 +11,7 @@ import {
   FitWarning,
   Kbd,
   LayoutToggle,
+  OnAirBar,
   SizeStepper,
 } from './shared-bits'
 import type { ConsoleModel, OutputResolution } from './use-console-model'
@@ -34,15 +35,45 @@ export function VariantA({
         <ShortcutsPanel />
       </aside>
 
-      <main className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+      <main className="flex min-h-0 flex-col gap-2 overflow-y-auto *:shrink-0">
         <header className="flex items-center gap-3">
-          <div className="min-w-0">
-            <p className="text-xs text-muted">{single ? 'On air' : 'Preview'}</p>
-            <h1 className="truncate text-xl font-semibold">
-              {model.sequence.title} · {model.slide?.label}
-            </h1>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
+          {single ? (
+            <OnAirBar model={model} />
+          ) : (
+            <div className="min-w-0">
+              <p className="text-xs text-muted">Preview (selected)</p>
+              <h1 className="truncate text-xl font-semibold">
+                {model.sequence.title} · {model.slide?.label}
+              </h1>
+            </div>
+          )}
+          {single ? null : (
+            <div className="ml-auto flex items-center gap-2" aria-label="On monitor 2">
+              <div className="text-right text-xs leading-tight">
+                <strong className="text-sm">Live on monitor 2</strong>
+                <br />
+                <span className="text-muted">
+                  {model.outputSlide && model.live
+                    ? `${getSequence(model.live.sequenceId).title} · ${model.outputSlide.label}`
+                    : 'Blank'}
+                </span>
+              </div>
+              <div className="w-40 shrink-0 shrink-0 overflow-hidden rounded-compact border-2 border-green">
+                <MockOutput
+                  slide={model.outputSlide}
+                  layout={model.layout}
+                  background={model.background}
+                  arabicPx={model.arabicPx}
+                  englishPx={model.englishPx}
+                  lineSpacing={model.lineSpacing}
+                  showArabic={model.showArabic}
+                  showEnglish={model.showEnglish}
+                  resolution={resolution}
+                />
+              </div>
+            </div>
+          )}
+          <div className={`${single ? 'ml-auto ' : ''}flex items-center gap-2`}>
             <button
               type="button"
               className="rounded-compact border border-line bg-surface px-3 py-1.5 text-sm font-medium"
@@ -69,16 +100,16 @@ export function VariantA({
           <NeighbourCard side="Next" model={model} />
         </div>
 
-        <section aria-label={single ? 'Output region' : 'Preview'}>
+        <section aria-label={single ? 'Output region' : 'Preview'} className={single ? 'shrink-0' : 'max-w-3xl shrink-0'}>
           <div
             className={
               single
-                ? 'overflow-hidden rounded-compact outline-2 outline-dashed outline-saffron'
-                : 'overflow-hidden rounded-compact border border-line'
+                ? 'shrink-0 overflow-hidden rounded-compact outline-2 outline-dashed outline-saffron'
+                : 'shrink-0 overflow-hidden rounded-compact border border-line'
             }
           >
             <MockOutput
-              slide={model.blank ? null : model.slide}
+              slide={single ? model.outputSlide : model.slide}
               layout={model.layout}
               background={model.background}
               arabicPx={model.arabicPx}
@@ -97,28 +128,6 @@ export function VariantA({
           </p>
         </section>
 
-        {single ? null : (
-          <section aria-label="On monitor 2" className="flex items-start gap-3">
-            <div className="w-56 shrink-0 overflow-hidden rounded-compact border border-line">
-              <MockOutput
-                slide={model.outputSlide}
-                layout={model.layout}
-                background={model.background}
-                arabicPx={model.arabicPx}
-                englishPx={model.englishPx}
-                lineSpacing={model.lineSpacing}
-                showArabic={model.showArabic}
-                showEnglish={model.showEnglish}
-                resolution={resolution}
-              />
-            </div>
-            <p className="text-sm text-muted">
-              <strong className="text-ink">On monitor 2 (live)</strong>
-              <br />
-              {model.outputSlide ? `${model.live ? getSequence(model.live.sequenceId).title : ''}` : 'Blank'}
-            </p>
-          </section>
-        )}
       </main>
     </div>
   )

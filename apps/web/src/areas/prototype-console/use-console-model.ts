@@ -8,6 +8,7 @@ import {
   sequencesOf,
   type ContentType,
   type Cursor,
+  sameCursor,
   type Slide,
 } from './content'
 
@@ -38,9 +39,21 @@ export const backgroundSwatches = [
   { label: 'White', value: '#ffffff' },
 ]
 
-const startCursor: Cursor = { sequenceId: 'quran:1', index: 0 }
+// `?at=quran:2.281` starts on a given slide (sequence id, dot, zero-based index) for screenshots.
+function readStartCursor(): Cursor {
+  const raw = new URLSearchParams(window.location.search).get('at') ?? ''
+  const [sequenceId, index] = raw.split('.')
+  const sequence = sequenceId ? getSequence(sequenceId) : null
+
+  if (sequence && sequence.id === sequenceId) {
+    return { sequenceId, index: Math.min(Number(index) || 0, sequence.slides.length - 1) }
+  }
+
+  return { sequenceId: 'quran:1', index: 0 }
+}
 
 export function useConsoleModel(monitors: MonitorMode) {
+  const [startCursor] = useState(readStartCursor)
   const [cursor, setCursor] = useState<Cursor>(startCursor)
   const [live, setLive] = useState<Cursor | null>(startCursor)
   const [blank, setBlank] = useState(false)
@@ -64,32 +77,31 @@ export function useConsoleModel(monitors: MonitorMode) {
   const previous = sequence.slides[cursor.index - 1] ?? null
   const next = sequence.slides[cursor.index + 1] ?? null
 
-  // Single monitor: the output region is on this page, so selection is on air.
-  // Dual monitor: monitor 2 shows `live`, the console previews `cursor`.
-  const outputCursor = monitors === 'single' ? cursor : live
-  const outputSlide: Slide | null = blank || !outputCursor ? null : getSlide(outputCursor)
+  // Both modes: the output (monitor 2, or the on-page region) shows `live`, never the selection.
+  // Selecting only moves `cursor`. Present and Next/Previous are what change what is on air.
+  const outputSlide: Slide | null = blank || !live ? null : getSlide(live)
+  const pending = !live || !sameCursor(cursor, live)
 
-  const go = useCallback(
-    (nextCursor: Cursor) => {
-      setCursor(nextCursor)
-      setTypeMemory((memory) => ({
-        ...memory,
-        [getSequence(nextCursor.sequenceId).type]: nextCursor,
-      }))
-      // v2 behaviour: once something is on air, Next/Previous keep it on air.
-      setLive((current) => (current ? nextCursor : current))
-      setBlank(false)
-    },
-    [],
-  )
+  // Selecting (list click, dropdown, search, type tab) is preview-only.
+  const go = useCallback((nextCursor: Cursor) => {
+    setCursor(nextCursor)
+    setTypeMemory((memory) => ({
+      ...memory,
+      [getSequence(nextCursor.sequenceId).type]: nextCursor,
+    }))
+  }, [])
 
+  // v2 behaviour: Next/Previous present immediately once something is on air.
   const step = useCallback(
     (delta: number) => {
       const target = cursor.index + delta
       const length = getSequence(cursor.sequenceId).slides.length
 
       if (target >= 0 && target < length) {
-        go({ sequenceId: cursor.sequenceId, index: target })
+        const nextCursor = { sequenceId: cursor.sequenceId, index: target }
+        go(nextCursor)
+        setLive((current) => (current ? nextCursor : current))
+        setBlank(false)
       }
     },
     [cursor, go],
@@ -180,6 +192,7 @@ export function useConsoleModel(monitors: MonitorMode) {
       previous,
       next,
       outputSlide,
+      pending,
       layout,
       background,
       arabicPx,
@@ -207,7 +220,7 @@ export function useConsoleModel(monitors: MonitorMode) {
       setFit,
     }),
     [
-      monitors, cursor, live, blank, sequence, slide, previous, next, outputSlide, layout,
+      monitors, cursor, live, blank, sequence, slide, previous, next, outputSlide, pending, layout,
       background, arabicPx, englishPx, lineSpacing, showArabic, showEnglish, fit, playlist,
       go, step, present, toggleBlank, bumpSize, selectType, addToPlaylist, removeFromPlaylist,
     ],
