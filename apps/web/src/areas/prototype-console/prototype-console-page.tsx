@@ -1,0 +1,129 @@
+// PROTOTYPE (#200): throwaway, never merges. Route: /prototype/console (dev builds only).
+//
+// Question: which console layout do experienced AV operators find familiar and fast, and where
+// do Hadith, Dua, Announcement and Quran sit?
+// Plan: two structurally different layouts on one route, `?variant=a|b`, each in a
+// `?monitors=single|dual` flavour, with fixture data and nothing wired to /output or any session.
+//   A  v2-familiar: one screen, every control visible, shortcuts always on show.
+//   B  grouped by content type: type tabs are the primary navigation, v2 controls kept visible.
+// Extras for judging: `?res=1080|720|768` (output resolution, to see the #217 warning) and a
+// light/dark console toggle (dim-hall check).
+import { useEffect } from 'react'
+
+import { useConsoleModel, type OutputResolution } from './use-console-model'
+import { useUrlParam } from './use-url-param'
+import { VariantA } from './variant-a-v2-familiar'
+import { VariantB } from './variant-b-grouped'
+
+const variants = ['a', 'b'] as const
+const variantNames = { a: 'v2-familiar', b: 'Grouped by content type' } as const
+const monitorModes = ['single', 'dual'] as const
+const resolutions = ['1080', '720', '768'] as const
+const themes = ['light', 'dark'] as const
+
+const resolutionSizes: Record<(typeof resolutions)[number], OutputResolution> = {
+  '1080': { width: 1920, height: 1080 },
+  '720': { width: 1280, height: 720 },
+  '768': { width: 1024, height: 768 },
+}
+
+export function PrototypeConsolePage() {
+  const [variant, setVariant] = useUrlParam('variant', 'a', variants)
+  const [monitors, setMonitors] = useUrlParam('monitors', 'single', monitorModes)
+  const [res, setRes] = useUrlParam('res', '1080', resolutions)
+  const [theme, setTheme] = useUrlParam('theme', 'light', themes)
+  const model = useConsoleModel(monitors)
+  const resolution = resolutionSizes[res]
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    return () => {
+      delete document.documentElement.dataset.theme
+    }
+  }, [theme])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null
+
+      if (target?.closest('input, textarea, select, [contenteditable]') || !event.shiftKey) {
+        return
+      }
+
+      const index = variants.indexOf(variant)
+
+      if (event.key === 'ArrowLeft') {
+        setVariant(variants[(index + variants.length - 1) % variants.length]!)
+      } else if (event.key === 'ArrowRight') {
+        setVariant(variants[(index + 1) % variants.length]!)
+      }
+    }
+
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setVariant, variant])
+
+  return (
+    <>
+      {variant === 'a' ? (
+        <VariantA model={model} resolution={resolution} />
+      ) : (
+        <VariantB model={model} resolution={resolution} />
+      )}
+
+      <div className="fixed bottom-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black px-4 py-2 text-xs text-white shadow-lg">
+        <button
+          type="button"
+          aria-label="Previous variant"
+          onClick={() =>
+            setVariant(variants[(variants.indexOf(variant) + variants.length - 1) % variants.length]!)
+          }
+        >
+          ◀
+        </button>
+        <span className="min-w-44 text-center font-semibold">
+          {variant.toUpperCase()} ({variantNames[variant]})
+        </span>
+        <button
+          type="button"
+          aria-label="Next variant"
+          onClick={() => setVariant(variants[(variants.indexOf(variant) + 1) % variants.length]!)}
+        >
+          ▶
+        </button>
+        <Segment label="Monitors" value={monitors} options={monitorModes} onChange={setMonitors} />
+        <Segment label="Output" value={res} options={resolutions} onChange={setRes} />
+        <Segment label="Theme" value={theme} options={themes} onChange={setTheme} />
+      </div>
+    </>
+  )
+}
+
+function Segment<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: readonly T[]
+  onChange: (next: T) => void
+}) {
+  return (
+    <span className="flex items-center gap-1 border-l border-white/30 pl-3">
+      <span className="text-white/60">{label}</span>
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === value}
+          className={`rounded px-1.5 py-0.5 ${option === value ? 'bg-white text-black' : 'text-white/80'}`}
+          onClick={() => onChange(option)}
+        >
+          {option}
+        </button>
+      ))}
+    </span>
+  )
+}
