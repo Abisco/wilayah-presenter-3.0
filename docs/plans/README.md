@@ -52,6 +52,8 @@ Every phase must have a checked-in plan before implementation starts.
   sync-status foundation after the Phase 5.2 Supabase validation slice.
 - `phase-6-1-maintainer-corpus-console.md`: planned read-only maintainer corpus
   and feedback diagnostics before the full Phase 7 platform admin console.
+- `issue-182-unsaved-set-output.md`: in progress; stops recitation sets that the
+  output window cannot load from being presented as live.
 - `phase-7-accounts-workspaces-sharing.md`: foundation and first
   workspace-admin lifecycle merged for accounts, mosque/group workspaces,
   Programs, request approval, invitations, platform-admin foundations, and audit
