@@ -1,3 +1,4 @@
+import { checkConsoleFitWarning } from '../console-fit-warning'
 import {
   openConsole,
   openOutputWindow,
@@ -43,15 +44,27 @@ export function createLongTextFitFlow(): Flow {
     { slug, title }: LongText,
     [width, height]: [number, number],
   ): FlowStep => ({
-    name: `"${title}" fits ${width}x${height} output with no clipping, overlap or text under 12px`,
+    name: `"${title}" fits ${width}x${height} output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions`,
     isIndependentCheck: true,
     async run({ browser, screenshot }) {
       setViewport(browser, width, height)
       const fit = await checkOutputFit(browser)
       screenshot(`${slug}-${width}x${height}`)
-      if (!fit.pass) {
+      const blocking = fit.problems.filter((problem) => problem.kind !== 'below_min_font')
+      if (blocking.length > 0) {
         throw new Error(
           `font px ${JSON.stringify(fit.fontPx)}, problems ${JSON.stringify(fit.problems)}`,
+        )
+      }
+      if (fit.problems.length === 0) return
+
+      browser.run(['tab', consoleTab])
+      const { warning, problems } = await checkConsoleFitWarning(browser)
+      screenshot(`${slug}-${width}x${height}-console`)
+      browser.run(['tab', outputTab])
+      if (problems.length > 0) {
+        throw new Error(
+          `font px ${JSON.stringify(fit.fontPx)} is under 12px but ${problems.join('; ')}; console ${JSON.stringify(warning)}`,
         )
       }
     },
