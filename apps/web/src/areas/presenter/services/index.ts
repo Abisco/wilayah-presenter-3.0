@@ -40,6 +40,16 @@ export {
   textFitFloorPx,
   textFitLastResortPx,
 } from './text-fit'
+export {
+  getShowOnlyActions,
+  getShowOnlyChange,
+  getTextFitWarning,
+} from './text-fit-warning'
+export type {
+  ShowOnlyActions,
+  ShowOnlyActionsInput,
+  TextFitWarning,
+} from './text-fit-warning'
 export type { TextFitElement, TextFitResult, TextFitStep } from './text-fit'
 export {
   defaultQuranBrowseContentId,

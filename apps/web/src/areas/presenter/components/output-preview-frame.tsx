@@ -83,6 +83,7 @@ export interface OutputPreviewFrameProps {
   backgroundAsset?: BackgroundAsset | null | undefined
   mode?: OutputPreviewMode | undefined
   overlay?: ReactNode
+  onTextFitChange?: (textFit: TextFitResult) => void
   overlayPlacement?: 'frame' | 'panel'
   template?: ResolvedDisplayTemplate | undefined
 }
@@ -94,6 +95,7 @@ export function OutputPreviewFrame({
   className,
   backgroundAsset,
   mode = 'exact',
+  onTextFitChange,
   overlay,
   overlayPlacement,
   template,
@@ -132,6 +134,8 @@ export function OutputPreviewFrame({
 
     return () => observer.disconnect()
   }, [canvas.width])
+
+  usePreviewLayoutEffect(() => onTextFitChange?.(textFit), [onTextFitChange, textFit])
 
   const readableCrop = mode === 'readable' ? readablePreviewCrops[frame.look.kind] : null
   const zoom = readableCrop?.zoom ?? (readableCrop ? readablePreviewModeZoom : 1)
