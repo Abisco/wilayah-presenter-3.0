@@ -75,6 +75,14 @@ has used it. #201 (the JCC session) is the real test, and nothing here replaces 
 5. **One layout for both monitor setups.** Single and dual differ only in the centre: a dashed
    on-page output region, or a preview plus a live thumbnail. They do not need two consoles.
 
+### Update after review: C is the candidate
+
+First review of A and B: A is too busy, B is much better, but the tabs should live only in the left
+panel (they only affect it) and there were alignment issues. Variant C is the result; see Layouts.
+So the verdict above reads as: B's structure, with tabs scoped to the library, plus A's neighbour
+previews and always-visible display controls. Tab shortcuts are `Alt+1`-`4`, not bare digits.
+Bare keys stay for live actions only (arrows, `Enter`, `B`), which is v2 parity.
+
 ### Rules this prototype surfaced (these matter more than the layout choice)
 
 - **The output region must never move or resize.** The OBS crop is fixed. Two things moved it in
@@ -101,6 +109,53 @@ has used it. #201 (the JCC session) is the real test, and nothing here replaces 
 4. Raise the 46/30px default maximums? At 1080p the lower-third text looks small next to the band.
 5. At 4:3 outputs the preview is tall enough to push the live thumbnail below the fold at 900px
    height. Do any mosques run 4:3?
+
+6. Do operators reuse playlists or announcements between events? Does v2 persist either today? Not
+   checked in this prototype. If v2 does not save them, saving is new scope and should wait for
+   parity (AGENTS.md).
+7. How many content types and how much content per type are realistic in a year? It sets whether
+   the tab strip needs an overflow menu and whether the hadith browse list needs a hierarchy.
+
+### Scaling notes (nothing here is built; these are commitments to keep options open)
+
+**More tabs, saved playlists, saved announcements.**
+- The Library (left, by content type, mostly read) and the Queue (right, tonight's order, can mix
+  types) are different things. Saved playlists belong to the Queue: a Load / Save as / Clear menu in
+  its header, which has room. They are not a tab.
+- Saved announcements are named sets of slides inside the Announcements tab, the same shape as
+  "Dua Kumayl". A scratch area is a set with no name yet. This needs no new concept.
+- Nothing clears silently. Clearing is an explicit button with undo.
+- The tab list must come from data, not a hard-coded four. Past about five tabs the strip needs
+  scrolling or a "More" menu (4 tabs already needed shortened labels in a 330px panel). Only the
+  first nine get `Alt+digit`. Beyond that, navigation moves to a "find anything" shortcut
+  (`Ctrl/Cmd+K`).
+- Store content as named sets of slides with ids, behind a storage adapter (local first), so saving
+  and renaming can be added without changing the data shape. Tabs must not own their own list state,
+  and the Queue must not be tied to one content type.
+
+**Shortcut rules.** Bare keys are for live actions and are ignored while typing. Anything that
+navigates or browses uses a modifier. Avoid `Ctrl/Cmd+digit` (browsers switch tabs with it) and
+`Alt+Arrow` (browser Back and Forward). Use the physical key (`event.code`) so Option+digit on a Mac
+does not type a symbol.
+
+**Search at scale.** The prototype scans every slide's text and caps at 8 hits. That is fine for 10
+surahs and breaks for the full Quran or thousands of hadith.
+1. One search interface behind an adapter, e.g. `search(query, scope, limit, cursor)` returning a
+   promise, so a local index or a server can answer without the UI knowing.
+2. Each content type registers its own lookup: reference jump (`2:255`, "kumayl line 12", a hadith
+   number), text search, and a browse hierarchy (Quran surah then verse; hadith collection, book,
+   chapter, hadith; dua a flat list). A new tab brings its own lookup.
+3. Arabic and transliteration handling: ignore diacritics, treat alef/ya/ta marbuta variants as
+   equal, accept spelling variants (Kumayl/Kumail, Ashura/Ashoora), tolerate small typos.
+4. Rank reference and title matches above body-text matches. Paginate or virtualize results and
+   highlight the match.
+5. Tab search is scoped (this fixed the Hadith tab returning Quran verses). A global find-anything
+   covers "I remember the words, not the type".
+6. The two-level "items, then slides" list needs drill-down with a breadcrumb for hadith, a filter
+   for long dua lists, and virtualized slide lists. Recents or favourites per tab are optional.
+
+Not tested: anything beyond the fixtures (10 surahs, 8 hadith, 2 duas), and the tab strip with more
+than four tabs.
 
 ### Not verified
 
