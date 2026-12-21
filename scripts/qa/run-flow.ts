@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 import { type Browser, createBrowser } from './agent-browser'
 import { createDualMonitorFlow } from './flows/dual-monitor'
 import { createLongTextFitFlow } from './flows/long-text-fit'
+import { createQuickPresentFlow } from './flows/quick-present'
 
 export type StepContext = {
   browser: Browser
@@ -32,6 +33,7 @@ export type StepResult = {
 export const flows: Record<string, () => Flow> = {
   'dual-monitor': createDualMonitorFlow,
   'long-text-fit': createLongTextFitFlow,
+  'quick-present': createQuickPresentFlow,
 }
 
 export async function runSteps(

@@ -27,7 +27,7 @@ committing them.
 | [Lower third with ASL corner](flows/lower-third-asl.md)  | stub            |
 | [Announcements](flows/announcements.md)                  | stub            |
 | [Hadith and dua presenting](flows/hadith-dua.md)         | stub            |
-| [Quick present](flows/quick-present.md)                  | stub            |
+| [Quick present](flows/quick-present.md)                  | `quick-present` |
 | [Refresh and reopen recovery](flows/refresh-recovery.md) | stub            |
 
 To script a stub, add `scripts/qa/flows/<flow>.ts` and register it in `flows` in
