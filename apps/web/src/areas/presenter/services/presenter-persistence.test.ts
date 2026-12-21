@@ -1,25 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  activateManualCountdownTimer,
-  createManualCountdownTimerSpec,
-} from '@wilayah/domain'
-import type { ContentItem } from '@wilayah/domain'
-
-import {
   addQueueEntry,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   parsePresenterSessionState,
-  present,
   presenterSessionStorageKey,
-  resolveOnAirOutputLook,
   restorePresenterSessionState,
   savePresenterSessionState,
-  select,
 } from './index'
 import type { PresenterQueueEntry } from './index'
 import { createMemoryStorage } from '../../../lib/browser-storage'
+import { createActiveTimerAnnouncement } from './presenter-persistence-fixtures'
 
 const quranEntry: PresenterQueueEntry = {
   id: 'queue:quran:17:80',
@@ -362,142 +354,5 @@ describe('presenter session persistence', () => {
       arabicMaxFontSize: 58,
       translationMaxFontSize: 36,
     })
-  })
-})
-
-function createActiveTimerAnnouncement(): ContentItem {
-  return {
-    id: 'announcement:maghrib-timer',
-    kind: 'announcement',
-    title: 'Maghrib timer',
-    segments: [],
-    source: {
-      sourceKind: 'manual',
-      label: 'Manual local entry',
-    },
-    tags: [],
-    moderationState: 'private',
-    createdAt: '2026-06-26T17:59:00.000Z',
-    updatedAt: '2026-06-26T17:59:00.000Z',
-    announcementTimer: activateManualCountdownTimer(
-      createManualCountdownTimerSpec({
-        label: 'Maghrib in:',
-        durationSeconds: 31 * 60,
-        language: 'en',
-      }),
-      {
-        startedAt: '2026-06-26T18:00:00.000Z',
-        endsAt: '2026-06-26T18:31:00.000Z',
-      },
-    ),
-  }
-}
-
-describe('presenter session live pointer persistence', () => {
-  const olderVersions = [1, 2, 3, 4, 5]
-
-  it.each(olderVersions)(
-    'loads a version %i session with the selection still on air, never a blank hall',
-    (version) => {
-      const state = parsePresenterSessionState({
-        version,
-        state: {
-          mode: 'source-browse',
-          selectedContentId: 'quran:36:1',
-          browseContentId: 'quran:36:1',
-          display: {},
-        },
-      })
-
-      expect(state.live).toEqual({ contentId: 'quran:36:1', mode: 'source-browse' })
-    },
-  )
-
-  it('puts a stored version 5 playlist entry and its timer snapshot on air', () => {
-    const activeContentSnapshot = createActiveTimerAnnouncement()
-    const state = parsePresenterSessionState({
-      version: 5,
-      state: {
-        mode: 'playlist',
-        activeIndex: 0,
-        queue: [
-          {
-            id: 'queue:timer',
-            contentId: activeContentSnapshot.id,
-            contentKind: 'announcement',
-            title: activeContentSnapshot.title,
-          },
-        ],
-        selectedContentId: activeContentSnapshot.id,
-        activeContentSnapshot,
-        display: {},
-      },
-    })
-
-    expect(state.live).toMatchObject({
-      contentId: activeContentSnapshot.id,
-      mode: 'playlist',
-      queueEntryId: 'queue:timer',
-      contentSnapshot: { id: activeContentSnapshot.id },
-    })
-  })
-
-  it('keeps the present-now look a version 5 session had on air', () => {
-    const state = parsePresenterSessionState({
-      version: 5,
-      state: {
-        mode: 'source-browse',
-        selectedContentId: 'announcement:parking',
-        browseContentId: 'quran:1:1',
-        temporaryOutputLook: 'full',
-        display: { outputLook: 'lower-third' },
-      },
-    })
-
-    expect(resolveOnAirOutputLook(state)).toEqual({ look: 'full', source: 'present-now' })
-  })
-
-  it('loads a session that has no usable content as the default item on air', () => {
-    expect(parsePresenterSessionState({ version: 5, state: {} }).live).toEqual({
-      contentId: 'quran:1:1',
-      mode: 'source-browse',
-    })
-    expect(parsePresenterSessionState('garbage').live?.contentId).toBe('quran:1:1')
-  })
-
-  it('round-trips a selection that differs from what is on air', () => {
-    const storage = createMemoryStorage()
-    const onAir = present(
-      select(createPresenterSessionState(), { kind: 'source', contentId: 'quran:36:1' }),
-    )
-    const state = select(onAir, { kind: 'source', contentId: 'quran:2:255' })
-
-    savePresenterSessionState(storage, state)
-    const restored = restorePresenterSessionState(storage)
-
-    expect(restored.selectedContentId).toBe('quran:2:255')
-    expect(restored.live?.contentId).toBe('quran:36:1')
-  })
-
-  it('round-trips an explicit nothing-on-air session without putting the selection on air', () => {
-    const storage = createMemoryStorage()
-
-    savePresenterSessionState(storage, { ...createPresenterSessionState(), live: null })
-
-    expect(restorePresenterSessionState(storage).live).toBeNull()
-  })
-
-  it('falls back to the selection when a version 6 live pointer is unreadable', () => {
-    const state = parsePresenterSessionState({
-      version: 6,
-      state: {
-        selectedContentId: 'quran:36:1',
-        browseContentId: 'quran:36:1',
-        live: { contentId: 42 },
-        display: {},
-      },
-    })
-
-    expect(state.live?.contentId).toBe('quran:36:1')
   })
 })

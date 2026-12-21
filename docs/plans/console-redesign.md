@@ -103,11 +103,15 @@ be reviewed and tested alone before the new UI exists. The new actions are:
   state in the console ("On air: Blank"), never silent. Presenting while blank
   unblanks.
 
-Persisted session version 6 adds the fields (version 5 was already taken by the output background default). An older stored session loads with
-live equal to the selection and not blanked. That one-line default is kept even
-though old-console compatibility is not a goal, because a refresh during a
-majlis must never blank the hall. A session with no live content renders the
-existing idle output, not a loading state.
+Persisted session version 6 adds the fields (version 5 was already taken by the
+output background default). An older stored session loads with live equal to
+the selection and not blanked. So does a session written by a newer version than
+this build knows. That one-line default is kept even though old-console
+compatibility is not a goal, because a refresh during a majlis must never blank
+the hall. A stored live pointer that cannot be trusted (a queue entry that no
+longer exists, or a custom-content snapshot that cannot be read) also falls back
+to the selection. A session with no live content renders the existing idle
+output, not a loading state.
 
 Why not leave selection as live and add only a preview: the whole point of the
 redesign is that a volunteer can look ahead without the hall seeing it.
@@ -289,6 +293,13 @@ Slice 10 can run any time after #206 is decided. All slices are agent-startable.
   would put an unpresented slide on air. Mitigation: a grep for every reader of
   active content in the slice, tests that select without presenting, and the
   display-stability mock run.
+- **Deploy skew on the persisted session.** A console or `/output` window that
+  is already open keeps running the build it loaded. If a deploy bumps the
+  persisted-session version, that window cannot read the new writes and drops to
+  the default session (Al-Fatihah on air) until it is refreshed; the version
+  check in this build only protects against future bumps. Reload all console and
+  `/output` windows before a service after a persisted-session version bump,
+  and refresh `/output` right after deploying one.
 - **Follow room.** Audience devices must see what is on air, not the selection.
   Slice 2 changes the publish source and runs the follow room mock run.
 - **Silent clipping in the stage.** The prototype found flex squashing a 4:3
