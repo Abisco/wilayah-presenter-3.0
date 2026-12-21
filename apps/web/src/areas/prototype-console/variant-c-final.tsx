@@ -201,7 +201,7 @@ export function VariantC({
 
       <p className="shrink-0 px-4 pb-1 text-xs text-muted">
         <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
-        <Kbd>1</Kbd>–<Kbd>4</Kbd> library tab · <Kbd>Alt+Q/W/E/R</Kbd> sizes
+        <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> library tab · <Kbd>Alt+Q/W/E/R</Kbd> sizes
       </p>
     </div>
   )
@@ -339,15 +339,16 @@ function Library({ model }: { model: ConsoleModel }) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null
-
-      if (target?.closest('input, textarea, select, [contenteditable]') || event.altKey) {
+      // Alt+1..4, not bare digits: bare keys are reserved for live actions and typing. Works
+      // inside the search box too. event.code because Option+digit types a symbol on a Mac.
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
         return
       }
 
-      const match = contentTypes.find((entry) => entry.key === event.key)
+      const match = contentTypes.find((entry) => event.code === `Digit${entry.key}`)
 
       if (match) {
+        event.preventDefault()
         setTab(match.id)
         setQuery('')
       }
@@ -375,6 +376,7 @@ function Library({ model }: { model: ConsoleModel }) {
             key={entry.id}
             type="button"
             aria-pressed={entry.id === tab}
+            title={`${entry.label} (Alt+${entry.key})`}
             className={`flex items-center justify-center gap-1.5 rounded-compact px-1 py-1.5 text-sm font-medium ${
               entry.id === tab ? 'bg-ink text-paper' : 'text-muted hover:bg-soft hover:text-ink'
             }`}
@@ -384,7 +386,6 @@ function Library({ model }: { model: ConsoleModel }) {
             }}
           >
             {tabLabels[entry.id]}
-            <span className="text-[10px] opacity-60">{entry.key}</span>
           </button>
         ))}
       </nav>
