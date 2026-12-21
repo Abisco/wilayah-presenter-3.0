@@ -46,6 +46,9 @@ describe('DeckBuilderPanel', () => {
     expect(html).toContain('Saved sets (1)')
     expect(html).toContain('Synced')
     expect(html).toContain('max-h-40 overflow-y-auto')
+    expect(html).toContain(
+      'Present and Add all refuse a set the output window cannot load.',
+    )
   })
 })
 

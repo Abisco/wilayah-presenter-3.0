@@ -434,7 +434,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Recitations',
         description:
-          'Build noha, matam, marshiya, and qasida slide sets, then present them now or add them to Playlist.',
+          'Build noha, matam, marshiya, and qasida slide sets. Present and Add all refuse a set the output window cannot load. Sets found through search can still show a blank output.',
       },
       {
         title: 'Announcements',
