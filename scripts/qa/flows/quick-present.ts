@@ -35,6 +35,33 @@ const readOutput = `(() => {
 
 const arabicIndicDigits = '٠١٢٣٤٥٦٧٨٩'
 
+/**
+ * Opening words of each verse, copied from the served corpus. The title and
+ * verse-number markers alone would still pass if the right title sat over the
+ * wrong body, so the body is pinned too. Update these only if the corpus text
+ * changes.
+ */
+const verseOpening: Record<number, { arabic: string; english: string }> = {
+  254: { arabic: 'يَا أَيُّهَا الَّذِينَ', english: 'O you who have faith! Spend' },
+  255: { arabic: 'اللَّهُ لَا إِلَٰهَ', english: 'Allah—there is no god except Him—is' },
+  256: { arabic: 'لَا إِكْرَاهَ فِي', english: 'There is no compulsion in religion:' },
+}
+
+/** Collapses whitespace and drops Arabic diacritics, which vary between text variants. */
+function openingOf(verse: number) {
+  const opening = verseOpening[verse]
+  if (!opening) {
+    throw new Error(`no pinned opening text for 2:${verse}`)
+  }
+  return opening
+}
+
+function skeleton(value: string) {
+  return value.replace(/[\u064B-\u065F\u0670]/g, '').replace(/\s+/g, ' ')
+}
+
+const skeletonInPage = `(value) => value.replace(/[\\u064B-\\u065F\\u0670]/g, '').replace(/\\s+/g, ' ')`
+
 function arabicMarker(verse: number) {
   const digits = [...String(verse)].map((digit) => arabicIndicDigits[Number(digit)])
   return `(${digits.join('')})`
@@ -54,7 +81,7 @@ function verseOf(title: string) {
 
 function describe(reading: OutputReading) {
   const body = reading.text.replace(/\s+/g, ' ').trim()
-  return `title "${reading.title}", Arabic ${reading.arabicScript ? 'shown' : 'absent'}, text "${body.slice(0, 80)}${body.length > 80 ? '…' : ''}"`
+  return `title "${reading.title}", Arabic ${reading.arabicScript ? 'shown' : 'absent'}, text "${body.slice(0, 400)}${body.length > 400 ? '…' : ''}"`
 }
 
 function readFromOutput(browser: StepContext['browser']) {
@@ -63,12 +90,16 @@ function readFromOutput(browser: StepContext['browser']) {
 
 function matches(reading: OutputReading, { title, arabic, english }: Expectation) {
   const verse = verseOf(title)
+  const body = skeleton(reading.text)
+  const opening = openingOf(verse)
   const hasEnglish = reading.text.includes(englishMarker(verse))
   const hasArabic = reading.text.includes(arabicMarker(verse))
   return (
     reading.title === title &&
     hasEnglish === english &&
     hasArabic === arabic &&
+    body.includes(opening.english) === english &&
+    body.includes(skeleton(opening.arabic)) === arabic &&
     // Arabic-only and English-only must not leave any of the other language behind.
     (arabic || !reading.arabicScript)
   )
@@ -78,6 +109,7 @@ function matches(reading: OutputReading, { title, arabic, english }: Expectation
 function waitForOutput(browser: StepContext['browser'], expected: Expectation) {
   const verse = verseOf(expected.title)
   const title = JSON.stringify(expected.title)
+  const opening = openingOf(verse)
   try {
     browser.run([
       'wait',
@@ -88,6 +120,8 @@ function waitForOutput(browser: StepContext['browser'], expected: Expectation) {
         return label === ${JSON.stringify(`Live output: ${expected.title}`)} &&
           text.includes(${JSON.stringify(englishMarker(verse))}) === ${expected.english} &&
           text.includes(${JSON.stringify(arabicMarker(verse))}) === ${expected.arabic} &&
+          (${skeletonInPage})(text).includes(${JSON.stringify(skeleton(opening.english))}) === ${expected.english} &&
+          (${skeletonInPage})(text).includes(${JSON.stringify(skeleton(opening.arabic))}) === ${expected.arabic} &&
           (${expected.arabic} || !/[\\u0600-\\u06FF]/.test(text))
       })()`,
     ])
@@ -193,6 +227,8 @@ export function createQuickPresentFlow(): Flow {
         name: 'Typing 2:255 in search and pressing Enter puts Al-Baqarah 2:255 on /output in Arabic and English',
         run({ browser, screenshot }) {
           onConsole(browser)
+          // Enter presents the hovered result (#185), so keep the pointer clear of the list.
+          browser.run(['mouse', 'move', '0', '0'])
           browser.run(['fill', searchInput, '2:255'])
           browser.run([
             'wait',

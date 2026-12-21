@@ -52,11 +52,15 @@ shows: the live title, and whether the Arabic verse and the English translation
 are on screen. The output is checked at 1920x1080, the console is driven at
 1440x900. Arabic counts as shown when the Arabic verse number, such as `(٢٥٥)`,
 is on screen, and as hidden when no Arabic script is. English counts as shown
-when the reference marker, such as `(2:255)`, is on screen. A step also fails if
-the output shows "loading" or "no live content".
+when the reference marker, such as `(2:255)`, is on screen. The verse body is
+pinned too, so the right title over the wrong text fails: the script holds the
+opening words of 2:254, 2:255 and 2:256 in each language (compared without Arabic
+diacritics, which differ between text variants) and expects them present or
+absent with the language. A step also fails if the output shows "loading" or
+"no live content".
 
 Step 2 types in the search box and presses Enter with no result clicked and the
-mouse parked away from the results. Steps 3 to 5 click the output language
+the mouse moved to the top-left corner, away from the results. Steps 3 to 5 click the output language
 radios through their labels. Steps 6 to 9 press the hotkeys after dropping
 focus from the search box, since hotkeys ignore typing targets. Steps 10 to 12
 click the **Next** and **Previous** cards (labels start `Next:` and
@@ -78,8 +82,8 @@ check what the script cannot:
 
 Today, Enter presents the search result the mouse is over, not the one the
 keyboard highlighted. This is a recorded bug, not a requirement, and the flow
-does not assert it. The script keeps the mouse away from the results so step 2
-is not affected.
+does not assert it. The script moves the mouse to the top-left corner before step 2
+types, so the hovered row cannot take Enter.
 
 To see it, observed 2026-12-21 on `main`, with agent-browser (the console is
 the active tab and the output window is already open):
