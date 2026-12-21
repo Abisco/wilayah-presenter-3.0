@@ -1,0 +1,257 @@
+import {
+  openConsole,
+  openOutputWindow,
+  setViewport,
+  waitForLiveTitle,
+} from '../operator-console'
+import type { Flow, FlowStep, StepContext } from '../run-flow'
+
+type Expectation = {
+  /** Live output title, such as "Al-Baqarah 2:255". */
+  title: string
+  arabic: boolean
+  english: boolean
+}
+
+type OutputReading = {
+  title: string
+  arabicScript: boolean
+  text: string
+}
+
+const surahNumber = 2
+const searchInput = '[aria-label="Quran search"] input'
+const waitTimeoutHint = 'the output did not reach the expected state'
+
+const readOutput = `(() => {
+  const text = document.body.innerText
+  const label = document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label') ?? ''
+  return JSON.stringify({
+    title: label.replace('Live output: ', ''),
+    arabicScript: /[\\u0600-\\u06FF]/.test(text),
+    text,
+  })
+})()`
+
+const arabicIndicDigits = '٠١٢٣٤٥٦٧٨٩'
+
+function arabicMarker(verse: number) {
+  const digits = [...String(verse)].map((digit) => arabicIndicDigits[Number(digit)])
+  return `(${digits.join('')})`
+}
+
+function englishMarker(verse: number) {
+  return `(${surahNumber}:${verse})`
+}
+
+function verseTitle(verse: number) {
+  return `Al-Baqarah ${surahNumber}:${verse}`
+}
+
+function verseOf(title: string) {
+  return Number(title.split(':')[1])
+}
+
+function describe(reading: OutputReading) {
+  const body = reading.text.replace(/\s+/g, ' ').trim()
+  return `title "${reading.title}", Arabic ${reading.arabicScript ? 'shown' : 'absent'}, text "${body.slice(0, 80)}${body.length > 80 ? '…' : ''}"`
+}
+
+function readFromOutput(browser: StepContext['browser']) {
+  return JSON.parse(String(browser.evaluate(readOutput))) as OutputReading
+}
+
+function matches(reading: OutputReading, { title, arabic, english }: Expectation) {
+  const verse = verseOf(title)
+  const hasEnglish = reading.text.includes(englishMarker(verse))
+  const hasArabic = reading.text.includes(arabicMarker(verse))
+  return (
+    reading.title === title &&
+    hasEnglish === english &&
+    hasArabic === arabic &&
+    // Arabic-only and English-only must not leave any of the other language behind.
+    (arabic || !reading.arabicScript)
+  )
+}
+
+/** Waits for the active tab (the output) to show exactly what the step expects. */
+function waitForOutput(browser: StepContext['browser'], expected: Expectation) {
+  const verse = verseOf(expected.title)
+  const title = JSON.stringify(expected.title)
+  try {
+    browser.run([
+      'wait',
+      '--fn',
+      `(() => {
+        const text = document.body.innerText
+        const label = document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label')
+        return label === ${JSON.stringify(`Live output: ${expected.title}`)} &&
+          text.includes(${JSON.stringify(englishMarker(verse))}) === ${expected.english} &&
+          text.includes(${JSON.stringify(arabicMarker(verse))}) === ${expected.arabic} &&
+          (${expected.arabic} || !/[\\u0600-\\u06FF]/.test(text))
+      })()`,
+    ])
+  } catch {
+    const reading = readFromOutput(browser)
+    throw new Error(
+      `${waitTimeoutHint}: expected ${title}, Arabic ${expected.arabic ? 'shown' : 'hidden'}, English ${expected.english ? 'shown' : 'hidden'}; saw ${describe(reading)}`,
+    )
+  }
+  const reading = readFromOutput(browser)
+  if (!matches(reading, expected)) {
+    throw new Error(`output changed after settling: ${describe(reading)}`)
+  }
+  if (/loading|no live content/i.test(reading.text)) {
+    throw new Error(`output shows loading or empty text: ${describe(reading)}`)
+  }
+}
+
+export function createQuickPresentFlow(): Flow {
+  let consoleTab = ''
+  let outputTab = ''
+
+  const onConsole = (browser: StepContext['browser']) => {
+    browser.run(['tab', consoleTab])
+    setViewport(browser, 1440, 900)
+  }
+
+  const onOutput = (browser: StepContext['browser']) => {
+    browser.run(['tab', outputTab])
+    setViewport(browser, 1920, 1080)
+  }
+
+  // Hotkeys ignore typing targets, so drop focus from the search box first.
+  const leaveSearchBox = (browser: StepContext['browser']) => {
+    browser.evaluate(
+      'document.activeElement instanceof HTMLElement && document.activeElement.blur()',
+    )
+  }
+
+  const languageRadio = (
+    name: string,
+    label: string,
+    expected: Expectation,
+  ): FlowStep => ({
+    name,
+    run({ browser, screenshot }) {
+      onConsole(browser)
+      // The radio inputs are visually hidden; the label is what an operator clicks.
+      browser.run(['click', `label:has(input[aria-label="${label}"])`])
+      onOutput(browser)
+      waitForOutput(browser, expected)
+      screenshot('output')
+    },
+  })
+
+  const hotkey = (name: string, key: string, expected: Expectation): FlowStep => ({
+    name,
+    run({ browser, screenshot }) {
+      onConsole(browser)
+      leaveSearchBox(browser)
+      browser.run(['press', key])
+      onOutput(browser)
+      waitForOutput(browser, expected)
+      screenshot('output')
+    },
+  })
+
+  const both = (verse: number): Expectation => ({
+    title: verseTitle(verse),
+    arabic: true,
+    english: true,
+  })
+
+  const stepVerse = (
+    name: string,
+    action: (browser: StepContext['browser']) => void,
+    verse: number,
+  ): FlowStep => ({
+    name,
+    run({ browser, screenshot }) {
+      onConsole(browser)
+      leaveSearchBox(browser)
+      action(browser)
+      onOutput(browser)
+      waitForOutput(browser, both(verse))
+      screenshot('output')
+    },
+  })
+
+  return {
+    title:
+      'Quick present: type a reference, Enter, switch languages, step with Previous and Next',
+    steps: [
+      {
+        name: 'Console opens and Present opens /output in a second window',
+        async run({ browser, baseUrl }) {
+          consoleTab = await openConsole(browser, baseUrl)
+          outputTab = await openOutputWindow(browser)
+          waitForLiveTitle(browser, 'Al-Fatihah 1:1')
+        },
+      },
+      {
+        name: 'Typing 2:255 in search and pressing Enter puts Al-Baqarah 2:255 on /output in Arabic and English',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          browser.run(['fill', searchInput, '2:255'])
+          browser.run([
+            'wait',
+            '--fn',
+            `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === ${JSON.stringify(verseTitle(255))})`,
+          ])
+          browser.run(['press', 'Enter'])
+          onOutput(browser)
+          waitForOutput(browser, both(255))
+          screenshot('output')
+        },
+      },
+      languageRadio(
+        'Arabic only shows the Arabic and hides the English translation',
+        'Show Arabic only on output',
+        { title: verseTitle(255), arabic: true, english: false },
+      ),
+      languageRadio(
+        'English only shows the translation and hides the Arabic',
+        'Show English only on output',
+        { title: verseTitle(255), arabic: false, english: true },
+      ),
+      languageRadio(
+        'Both shows Arabic and English again',
+        'Show Arabic and English on output',
+        both(255),
+      ),
+      hotkey('Shift+Q hides the Arabic and leaves the English', 'Shift+Q', {
+        title: verseTitle(255),
+        arabic: false,
+        english: true,
+      }),
+      hotkey('Shift+Q again brings the Arabic back', 'Shift+Q', both(255)),
+      hotkey('Shift+E hides the English and leaves the Arabic', 'Shift+E', {
+        title: verseTitle(255),
+        arabic: true,
+        english: false,
+      }),
+      hotkey('Shift+E again brings the English back', 'Shift+E', both(255)),
+      stepVerse(
+        'Next moves the output one verse on, to 2:256',
+        (browser) => browser.run(['click', 'button[aria-label^="Next:"]']),
+        256,
+      ),
+      stepVerse(
+        'Previous moves the output back to 2:255',
+        (browser) => browser.run(['click', 'button[aria-label^="Previous:"]']),
+        255,
+      ),
+      stepVerse(
+        'Previous again moves the output to 2:254',
+        (browser) => browser.run(['click', 'button[aria-label^="Previous:"]']),
+        254,
+      ),
+      stepVerse(
+        'The right arrow key steps the output forward to 2:255',
+        (browser) => browser.run(['press', 'ArrowRight']),
+        255,
+      ),
+    ],
+  }
+}

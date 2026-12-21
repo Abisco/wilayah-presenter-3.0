@@ -1,53 +1,132 @@
 # Flow: Quick Present
 
-Status: stub, not scripted. Drive it by hand with the commands at the end.
-
 **Who:** an experienced volunteer used to Wilayah Presenter v2, who types a
 reference, presses Enter, and drives with the keyboard.
 
 **Why it matters:** v2 speed is the parity bar. If quick presenting takes more
-keystrokes than v2, volunteers will not switch.
+keystrokes than v2, volunteers will not switch. This flow is also the baseline
+for the console redesign (#226): every later slice must keep it passing, or
+change the doc and the script together.
 
-## Intent
+## Setup
 
-Prove the v2 loop works from the keyboard: search a reference, present it,
-switch languages, and step with Previous and Next.
+From the repository root, on Linux or macOS with Node 22 and agent-browser
+(`npm i -g agent-browser && agent-browser install`):
 
-## Draft steps
+```bash
+corepack enable && pnpm install --frozen-lockfile
+pnpm qa:server start --port 5173
+```
 
-1. Open the console at 1440x900 and Present `/output`.
-2. Type `2:255` in search and press Enter. The output shows Al-Baqarah 2:255.
-3. Switch to Arabic only, then English only, then both, using the output
-   language radios and Shift+Q / Shift+E.
-4. Use the Previous and Next cards to reach 2:254 and 2:256.
-5. Screenshot `/output` after each change.
+Use another `--port` everywhere if 5173 is taken.
+
+## Run
+
+```bash
+pnpm qa:flow quick-present --port 5173 --session qa-quick-present
+```
+
+It prints `PASS`, `FAIL` or `SKIP` for each step below, with the reason under a
+failure, and exits 1 if any step failed. Screenshots and `report.json` go to
+`tmp/qa/quick-present/`. A failed step also saves `NN-failed.png`. Every step
+after the first depends on the one before it, so a failure skips the rest.
+
+## Steps
+
+1. Console opens and Present opens /output in a second window
+2. Typing 2:255 in search and pressing Enter puts Al-Baqarah 2:255 on /output in Arabic and English
+3. Arabic only shows the Arabic and hides the English translation
+4. English only shows the translation and hides the Arabic
+5. Both shows Arabic and English again
+6. Shift+Q hides the Arabic and leaves the English
+7. Shift+Q again brings the Arabic back
+8. Shift+E hides the English and leaves the Arabic
+9. Shift+E again brings the English back
+10. Next moves the output one verse on, to 2:256
+11. Previous moves the output back to 2:255
+12. Previous again moves the output to 2:254
+13. The right arrow key steps the output forward to 2:255
+
+Every step acts on the console tab and then asserts what the `/output` tab
+shows: the live title, and whether the Arabic verse and the English translation
+are on screen. The output is checked at 1920x1080, the console is driven at
+1440x900. Arabic counts as shown when the Arabic verse number, such as `(٢٥٥)`,
+is on screen, and as hidden when no Arabic script is. English counts as shown
+when the reference marker, such as `(2:255)`, is on screen. A step also fails if
+the output shows "loading" or "no live content".
+
+Step 2 types in the search box and presses Enter with no result clicked and the
+mouse parked away from the results. Steps 3 to 5 click the output language
+radios through their labels. Steps 6 to 9 press the hotkeys after dropping
+focus from the search box, since hotkeys ignore typing targets. Steps 10 to 12
+click the **Next** and **Previous** cards (labels start `Next:` and
+`Previous:`). Step 13 presses the right arrow.
 
 ## What good looks like
 
 Each action changes the output at once, the language toggles never leave the
-output empty, and Previous and Next move by one verse.
+output empty, and Previous and Next move by one verse. Open the screenshots and
+check what the script cannot:
 
-## Open questions
+- `02-output.png`: Al-Baqarah 2:255 with Arabic above English, nothing cut at
+  any edge.
+- `03-output.png` and `04-output.png`: one language on screen, laid out as
+  deliberately as the two-language view, not stranded in a corner.
+- `10-output.png` and `12-output.png`: 2:256 and 2:254.
 
-- Which v2 hotkeys must match exactly, such as arrow keys for Previous and Next?
-- On 2026-12-14, Enter picked the hovered search result over the keyboard
-  selection. Should this flow cover that?
+## Enter with a hovered search result (#185)
 
-## Drive it by hand
+Today, Enter presents the search result the mouse is over, not the one the
+keyboard highlighted. This is a recorded bug, not a requirement, and the flow
+does not assert it. The script keeps the mouse away from the results so step 2
+is not affected.
+
+To see it, observed 2026-12-21 on `main`, with agent-browser (the console is
+the active tab and the output window is already open):
 
 ```bash
-pnpm install --frozen-lockfile && pnpm qa:server start --port 5173
-mkdir -p tmp/qa/quick-present
-agent-browser --session qa-quick-present set viewport 1440 900
-agent-browser --session qa-quick-present open http://127.0.0.1:5173/
-agent-browser --session qa-quick-present snapshot -i     # element refs such as @e12
-agent-browser --session qa-quick-present screenshot tmp/qa/quick-present/01-console.png
-pnpm qa:fit --session qa-quick-present                    # overflow check of the active tab, JSON
-agent-browser --session qa-quick-present close && pnpm qa:server stop --port 5173
+S="--session qa-quick-present"
+agent-browser $S mouse move 290 502                           # over where the third row will appear
+agent-browser $S fill '[aria-label="Quran search"] input' Kawthar
+agent-browser $S press Enter                                  # presents Al-Kawthar 108:3
 ```
 
-The console is `/` and the output is `/output`. **Present** (or the F key)
-opens `/output` as a second tab; run `agent-browser --session qa-quick-present tab keep
-live t2` or it stops syncing in the background. The viewport is shared by both
-tabs. Refs go stale after switching tabs, so snapshot again. Click hidden radio
-inputs through their label.
+Without the mouse move, Enter presents Al-Kawthar 108:1, the first result,
+which is the keyboard-highlighted row. With the mouse over the third row, the
+highlight jumps to 108:3 and Enter presents that. The cause is the result row's
+`onMouseEnter`, which sets the same focused index that the arrow keys and Enter
+use (`presenter-app.tsx`, search results list). A row that appears under a
+resting pointer triggers it.
+
+When #185 is fixed, add a step to this script that parks the mouse over a row
+and asserts Enter presents the highlighted one, and delete the paragraph above.
+
+## Evidence
+
+Attach `02-output.png` and `10-output.png` to the PR, plus the printed PASS/FAIL
+lines.
+
+## Known quirks
+
+- agent-browser has one viewport per session, not per tab. The script resizes
+  when it switches tabs, so do the same when driving by hand.
+- Present opens `/output` as a second tab. Background tabs are throttled and
+  stop syncing; the script runs `agent-browser tab keep live <tab>` to prevent
+  that. Refs go stale after switching tabs, so snapshot again.
+- Shift+Q and Shift+E toggle one language off and never leave both off: hiding
+  the Arabic when English is already hidden turns the English back on. The
+  script only checks the one-step toggles.
+- Arabic waqf marks render as boxes unless Noto Naskh Arabic is installed
+  (`~/.fonts` on Linux).
+- Step 1 can fail with `Present opened no /output tab` right after a cold
+  start, with the second tab listed with an empty URL. Rerun once before
+  reporting an app bug.
+- Errors such as `CDP connection closed`, `no response came back`, or a
+  first-step `Wait timed out` mean the browser died or agent-browser lost a
+  reply, usually from memory pressure. Rerun once before reporting an app bug.
+
+## Teardown
+
+```bash
+pnpm qa:server stop --port 5173
+```
