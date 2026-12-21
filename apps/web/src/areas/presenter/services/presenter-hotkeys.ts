@@ -1,9 +1,5 @@
-import {
-  goToNextPresenterItem,
-  goToPreviousPresenterItem,
-  stepTextMaxFontSize,
-  updatePresenterDisplaySettings,
-} from './presenter-state'
+import { step } from './presenter-live'
+import { stepTextMaxFontSize, updatePresenterDisplaySettings } from './presenter-state'
 import type {
   PresenterSessionState,
   PresenterSourceNavigation,
@@ -147,9 +143,9 @@ export function applyPresenterHotkeyAction(
 ): PresenterSessionState {
   switch (action) {
     case 'next':
-      return goToNextPresenterItem(state, navigation)
+      return step(state, 'next', navigation)
     case 'previous':
-      return goToPreviousPresenterItem(state, navigation)
+      return step(state, 'previous', navigation)
     case 'arabic-size-up':
     case 'arabic-size-down':
     case 'translation-size-up':

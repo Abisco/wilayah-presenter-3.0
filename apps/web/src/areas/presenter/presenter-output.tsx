@@ -39,7 +39,7 @@ export function PresenterOutput() {
   usePresenterHotkeys(presenter)
   useOutputViewportReport()
   useOutputDocumentBackground(getOutputDocumentBackgroundColor(presenter.state.display))
-  const activeContent = presenter.activeContent
+  const liveContent = presenter.liveContent
   const followRoomInvite = presenter.state.followRoomInvite
   const setFollowRoomInvite = presenter.setFollowRoomInvite
   const followRoomInviteOverlayPlacement =
@@ -68,7 +68,7 @@ export function PresenterOutput() {
     return () => window.clearTimeout(timeoutId)
   }, [followRoomInvite, setFollowRoomInvite])
 
-  if (!activeContent) {
+  if (!liveContent) {
     return (
       <main className="grid min-h-svh place-items-center bg-transparent p-6 text-white">
         <p className="rounded-panel bg-black/80 px-5 py-3 text-xl font-bold">
@@ -80,17 +80,17 @@ export function PresenterOutput() {
 
   const look = defaultOutputLooks[presenter.state.display.outputLook]
   const frame = buildPresentationFrame({
-    content: activeContent,
+    content: liveContent,
     look,
   })
   const template = resolvePresenterDisplayTemplate({
-    content: activeContent,
+    content: liveContent,
     outputLook: presenter.state.display.outputLook,
     templateFamilyId: presenter.state.display.templateFamilyId,
   })
   const effectiveBackgroundAsset = getEffectivePresenterBackgroundAsset({
     catalog: backgroundAssetCatalog.catalog,
-    content: activeContent,
+    content: liveContent,
     display: presenter.state.display,
   })
 

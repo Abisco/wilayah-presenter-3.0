@@ -9,20 +9,35 @@ import {
   getOnAirPresenterState,
   keepOnAirLook,
   parsePresenterSessionState,
-  presentSourceBrowseContent,
-  presentTemporaryContent,
+  present,
   resolveOnAirOutputLook,
   savePresenterSessionState,
-  selectQueueIndex,
+  select,
   setOperatorOutputLook,
-  setPresenterMode,
   updatePresenterDisplaySettings,
 } from './index'
+import type { PresenterSessionState } from './index'
 import { createMemoryStorage } from '../../../lib/browser-storage'
 
 const quranContent = quranVerseToContentItem(quranFixtureVerses[1]!, {
   now: '2026-06-20T00:00:00.000Z',
 })
+
+function presentSourceBrowseContent(state: PresenterSessionState, contentId: string) {
+  return present(select(state, { kind: 'source', contentId }))
+}
+
+function presentTemporaryContent(
+  state: PresenterSessionState,
+  contentId: string,
+  options: Parameters<typeof present>[1] = {},
+) {
+  return present(select(state, { kind: 'temporary', contentId }), options)
+}
+
+function presentQueueIndex(state: PresenterSessionState, index: number) {
+  return present(select(state, { kind: 'queue', index }))
+}
 
 const announcementEntry = {
   id: 'queue:announcement',
@@ -64,7 +79,9 @@ describe('on-air output look', () => {
       announcementEntry.contentId,
       { outputLook: 'full' },
     )
-    const returned = setPresenterMode(presentedNow, 'source-browse')
+    const returned = present(
+      select(presentedNow, { kind: 'mode', mode: 'source-browse' }),
+    )
 
     expect(resolveOnAirOutputLook(returned)).toEqual({
       look: 'lower-third',
@@ -97,8 +114,8 @@ describe('on-air output look', () => {
     const plain = createQueueEntryFromContent(quranFixtureContentOther(), {})
     const state = addQueueEntry(addQueueEntry(lowerThirdBrowseState(), entry), plain)
 
-    const onOverride = selectQueueIndex(state, 0)
-    const onPlain = selectQueueIndex(onOverride, 1)
+    const onOverride = presentQueueIndex(state, 0)
+    const onPlain = presentQueueIndex(onOverride, 1)
 
     expect(onOverride.display.outputLook).toBe('lower-third')
     expect(resolveOnAirOutputLook(onOverride)).toEqual({
@@ -136,7 +153,7 @@ describe('on-air output look', () => {
       id: 'queue:announcement:2',
       outputLookOverride: 'full' as const,
     }
-    const live = selectQueueIndex(
+    const live = presentQueueIndex(
       addQueueEntry(addQueueEntry(lowerThirdBrowseState(), deckEntry), nextDeckEntry),
       0,
     )
@@ -153,7 +170,7 @@ describe('on-air output look', () => {
 
   it('lets following content keep a look the content itself asked for', () => {
     const entry = { ...announcementEntry, outputLookOverride: 'full' as const }
-    const live = selectQueueIndex(addQueueEntry(lowerThirdBrowseState(), entry), 0)
+    const live = presentQueueIndex(addQueueEntry(lowerThirdBrowseState(), entry), 0)
 
     expect(keepOnAirLook(live)).toEqual({ outputLookOverride: 'full' })
   })

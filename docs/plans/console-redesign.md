@@ -103,7 +103,7 @@ be reviewed and tested alone before the new UI exists. The new actions are:
   state in the console ("On air: Blank"), never silent. Presenting while blank
   unblanks.
 
-Persisted session version 5 adds the fields. An older stored session loads with
+Persisted session version 6 adds the fields (version 5 was already taken by the output background default). An older stored session loads with
 live equal to the selection and not blanked. That one-line default is kept even
 though old-console compatibility is not a goal, because a refresh during a
 majlis must never blank the hall. A session with no live content renders the

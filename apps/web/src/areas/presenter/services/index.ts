@@ -10,7 +10,15 @@ export type {
   PresentNowOptions,
 } from './output-look-resolution'
 export {
+  applyContentEdit,
+  applyContentSnapshots,
+  presentContent,
+} from './presenter-content-snapshots'
+export { carryLive, getLivePresenterView, present, select, step } from './presenter-live'
+export type { PresenterSelectTarget, PresenterStepDirection } from './presenter-live'
+export {
   addQueueEntry,
+  createLivePointerFromSelection,
   createPresenterSessionState,
   createQueueEntryFromContent,
   defaultPresenterDisplaySettings,
@@ -27,10 +35,10 @@ export {
   isContentKind,
   isOutputLookKind,
   moveQueueEntry,
-  presentSourceBrowseContent,
-  presentTemporaryContent,
   removeQueueEntry,
   selectQueueIndex,
+  selectSourceBrowseContent,
+  selectTemporaryContent,
   setPresenterFollowRoomInvite,
   setPresenterMode,
   stepTextMaxFontSize,
@@ -191,6 +199,7 @@ export type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterFollowRoomInviteDisplayMode,
+  PresenterLivePointer,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,

@@ -1,4 +1,5 @@
 import {
+  createLivePointerFromSelection,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   isContentKind,
@@ -13,6 +14,7 @@ import type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterFollowRoomInviteDisplayMode,
+  PresenterLivePointer,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,
@@ -22,7 +24,7 @@ import type { KeyValueStorage } from '../../../lib/browser-storage'
 export const presenterSessionStorageKey = 'wilayah-presenter:v3:presenter-session'
 
 interface PersistedPresenterSession {
-  version: 5
+  version: 6
   state: PresenterSessionState
 }
 
@@ -31,7 +33,7 @@ export function savePresenterSessionState(
   state: PresenterSessionState,
 ): void {
   const persisted: PersistedPresenterSession = {
-    version: 5,
+    version: 6,
     state,
   }
 
@@ -66,7 +68,8 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
       value.version !== 2 &&
       value.version !== 3 &&
       value.version !== 4 &&
-      value.version !== 5)
+      value.version !== 5 &&
+      value.version !== 6)
   ) {
     return createPresenterSessionState()
   }
@@ -91,7 +94,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
   const followRoomInvite = parseFollowRoomInvite(value.state.followRoomInvite)
   const temporaryOutputLook = readString(value.state.temporaryOutputLook)
 
-  return createPresenterSessionState({
+  const session = createPresenterSessionState({
     queue,
     ...(mode ? { mode } : {}),
     ...(activeIndex !== undefined ? { activeIndex } : {}),
@@ -100,10 +103,56 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     ...(selectedContentId ? { selectedContentId } : {}),
     ...(browseContentId ? { browseContentId } : {}),
     ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
-    ...(temporaryOutputLook && isOutputLookKind(temporaryOutputLook)
-      ? { temporaryOutputLook }
-      : {}),
   })
+
+  if (value.version >= 6) {
+    const live = parseLivePointer(value.state.live)
+
+    return live === undefined ? session : { ...session, live }
+  }
+
+  // Before version 6 whatever was selected was on air, so a refresh keeps it on air.
+  return {
+    ...session,
+    live: createLivePointerFromSelection(session, {
+      outputLook:
+        temporaryOutputLook && isOutputLookKind(temporaryOutputLook)
+          ? temporaryOutputLook
+          : undefined,
+    }),
+  }
+}
+
+/** `undefined` means unreadable: the caller falls back to the selection, never to a blank hall. */
+function parseLivePointer(value: unknown): PresenterLivePointer | null | undefined {
+  if (value === null) {
+    return null
+  }
+
+  if (!isRecord(value)) {
+    return undefined
+  }
+
+  const contentId = readString(value.contentId)
+  const mode = parseMode(value.mode)
+
+  if (!contentId || !mode) {
+    return undefined
+  }
+
+  const contentSnapshot = parseContentItem(value.contentSnapshot)
+  const queueEntryId = readString(value.queueEntryId)
+  const outputLook = readString(value.outputLook)
+
+  return {
+    contentId,
+    mode,
+    ...(contentSnapshot?.id === contentId ? { contentSnapshot } : {}),
+    ...(queueEntryId ? { queueEntryId } : {}),
+    ...(outputLook && isOutputLookKind(outputLook) && mode !== 'playlist'
+      ? { outputLook }
+      : {}),
+  }
 }
 
 function parseFollowRoomInvite(value: unknown): PresenterFollowRoomInvite | null {

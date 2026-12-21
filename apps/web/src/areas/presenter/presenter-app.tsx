@@ -99,6 +99,7 @@ import {
   useBackgroundAssetCatalog,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
+  usePresenterPreviewStrips,
   usePresenterSession,
 } from './hooks'
 import type { BackgroundAssetCatalogState } from './hooks'
@@ -118,7 +119,6 @@ import type {
 } from './services'
 import {
   buildPresenterContentPreviewText,
-  buildPresenterPreviewStrip,
   createBrowserFollowRoomServices,
   createFollowRoomPublishKey,
   createFollowRoomPublishInput,
@@ -554,21 +554,21 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       { analytics },
     )
   }, [analytics, storage])
-  const activeFrame = presenter.activeContent
+  const activeFrame = presenter.liveContent
     ? buildPresentationFrame({
-        content: presenter.activeContent,
+        content: presenter.liveContent,
         look: defaultOutputLooks[presenter.state.display.outputLook],
       })
     : null
-  const automaticTemplate = presenter.activeContent
+  const automaticTemplate = presenter.liveContent
     ? resolvePresenterDisplayTemplate({
-        content: presenter.activeContent,
+        content: presenter.liveContent,
         outputLook: presenter.state.display.outputLook,
       })
     : null
-  const activeTemplate = presenter.activeContent
+  const activeTemplate = presenter.liveContent
     ? resolvePresenterDisplayTemplate({
-        content: presenter.activeContent,
+        content: presenter.liveContent,
         outputLook: presenter.state.display.outputLook,
         templateFamilyId: presenter.state.display.templateFamilyId,
       })
@@ -577,12 +577,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     () =>
       getPresenterBackgroundAssetOptions({
         catalog: backgroundAssetCatalog.catalog ?? emptyBackgroundAssetCatalog,
-        content: presenter.activeContent,
+        content: presenter.liveContent,
         outputLook: presenter.state.display.outputLook,
       }),
     [
       backgroundAssetCatalog.catalog,
-      presenter.activeContent,
+      presenter.liveContent,
       presenter.state.display.outputLook,
     ],
   )
@@ -603,51 +603,46 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     () =>
       getEffectivePresenterBackgroundAsset({
         catalog: backgroundAssetCatalog.catalog,
-        content: presenter.activeContent,
+        content: presenter.liveContent,
         display: presenter.state.display,
       }),
-    [backgroundAssetCatalog.catalog, presenter.activeContent, presenter.state.display],
+    [backgroundAssetCatalog.catalog, presenter.liveContent, presenter.state.display],
   )
   const automaticBackgroundAsset = useMemo(
     () => backgroundAssetOptions.find((option) => option.recommendation)?.asset ?? null,
     [backgroundAssetOptions],
   )
   const chorusTargetContent = useMemo(
-    () => getDeckChorusTarget(presenter.activeContent, contentLibrary.items),
-    [contentLibrary.items, presenter.activeContent],
+    () => getDeckChorusTarget(presenter.liveContent, contentLibrary.items),
+    [contentLibrary.items, presenter.liveContent],
   )
   const chorusReturnContent = useMemo(() => {
-    if (!chorusReturnContentId || !isDeckChorusContent(presenter.activeContent)) {
+    if (!chorusReturnContentId || !isDeckChorusContent(presenter.liveContent)) {
       return null
     }
 
     return contentLibrary.items.find((item) => item.id === chorusReturnContentId) ?? null
-  }, [chorusReturnContentId, contentLibrary.items, presenter.activeContent])
-  const previewStrip = useMemo(
-    () =>
-      buildPresenterPreviewStrip({
-        afterCount: previewStripWindow.afterCount,
-        beforeCount: previewStripWindow.beforeCount,
-        contentLibrary,
-        state: presenter.state,
-      }),
-    [contentLibrary, presenter.state, previewStripWindow],
-  )
+  }, [chorusReturnContentId, contentLibrary.items, presenter.liveContent])
+  const { followRoomPreviewStrip, previewStrip } = usePresenterPreviewStrips({
+    contentLibrary,
+    state: presenter.state,
+    stripWindow: previewStripWindow,
+  })
   const followRoomPublishKey = useMemo(
     () =>
-      presenter.activeContent
+      presenter.liveContent
         ? createFollowRoomPublishKey({
             audienceNavigationMode: followRoomState.audienceNavigationMode,
-            content: presenter.activeContent,
+            content: presenter.liveContent,
             presenterState: presenter.state,
-            previewStrip,
+            previewStrip: followRoomPreviewStrip,
           })
         : '',
     [
       followRoomState.audienceNavigationMode,
-      presenter.activeContent,
+      presenter.liveContent,
       presenter.state,
-      previewStrip,
+      followRoomPreviewStrip,
     ],
   )
   const activeFollowRoomJoinUrl = isFollowRoomActiveState(followRoomState)
@@ -870,11 +865,11 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   }
 
   function showDeckChorus(): void {
-    if (!presenter.activeContent || !chorusTargetContent) {
+    if (!presenter.liveContent || !chorusTargetContent) {
       return
     }
 
-    setChorusReturnContentId(presenter.activeContent.id)
+    setChorusReturnContentId(presenter.liveContent.id)
     presenter.presentContentNow(chorusTargetContent, keepOnAirLook(presenter.state))
   }
 
@@ -927,7 +922,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       return
     }
 
-    if (!presenter.activeContent) {
+    if (!presenter.liveContent) {
       setFollowRoomState((current) => ({
         ...current,
         status: 'idle',
@@ -964,9 +959,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       const published = await followRoomServices.repository.publishSnapshot(
         createFollowRoomPublishInput({
           audienceNavigationMode,
-          content: presenter.activeContent,
+          content: presenter.liveContent,
           presenterState: presenter.state,
-          previewStrip,
+          previewStrip: followRoomPreviewStrip,
           revision: 1,
           roomExpiresAt: getFollowRoomExpiresAt(publishedAt),
           roomId: startResult.room.id,
@@ -1023,7 +1018,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       if (
         !followRoomServices.ok ||
         cloudAuth.state.status !== 'signed-in' ||
-        !presenter.activeContent ||
+        !presenter.liveContent ||
         !isFollowRoomActiveState(followRoomState)
       ) {
         return
@@ -1044,9 +1039,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         const published = await followRoomServices.repository.publishSnapshot(
           createFollowRoomPublishInput({
             audienceNavigationMode: activeRoom.audienceNavigationMode,
-            content: presenter.activeContent,
+            content: presenter.liveContent,
             presenterState: presenter.state,
-            previewStrip,
+            previewStrip: followRoomPreviewStrip,
             revision: activeRoom.revision + 1,
             roomExpiresAt: getFollowRoomExpiresAt(publishedAt),
             roomId: activeRoom.roomId,
@@ -1091,9 +1086,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       followRoomPublishKey,
       followRoomServices,
       followRoomState,
-      presenter.activeContent,
+      presenter.liveContent,
       presenter.state,
-      previewStrip,
+      followRoomPreviewStrip,
       signedInUserId,
     ],
   )
@@ -1102,7 +1097,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     if (
       !followRoomServices.ok ||
       cloudAuth.state.status !== 'signed-in' ||
-      !presenter.activeContent ||
+      !presenter.liveContent ||
       !followRoomPublishKey ||
       !isFollowRoomActiveState(followRoomState) ||
       followRoomState.status !== 'active' ||
@@ -1124,7 +1119,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     followRoomPublishKey,
     followRoomServices.ok,
     followRoomState,
-    presenter.activeContent,
+    presenter.liveContent,
     publishCurrentFollowRoom,
   ])
 
@@ -1315,7 +1310,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 Wilayah Presenter
               </p>
               <h1 className="truncate text-xl font-bold leading-tight">
-                {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
+                {presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
               </h1>
             </div>
             <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2">
@@ -1458,7 +1453,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 {followRoomOpen ? (
                   <FollowRoomPanel
                     activeJoinUrl={activeFollowRoomJoinUrl}
-                    canStart={Boolean(presenter.activeContent)}
+                    canStart={Boolean(presenter.liveContent)}
                     configured={followRoomServices.ok}
                     inviteDisplayMode={followRoomInviteDisplayMode}
                     onAudienceNavigationModeChange={setFollowRoomAudienceNavigationMode}
@@ -1696,7 +1691,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               <div className="min-w-0">
                 <p className="mb-1 text-xs font-bold uppercase text-muted">Preview</p>
                 <h2 className="truncate text-base font-bold text-ink sm:text-lg">
-                  {presenter.activeContent?.title ?? 'Al-Fatihah 1:1'}
+                  {presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
                 </h2>
               </div>
               <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto">
@@ -3641,7 +3636,7 @@ function DisplaySettingsPanel({
       <DisplayLanguageControls display={display} onChange={presenter.setDisplay} />
 
       <PresentationTextControls
-        content={presenter.activeContent}
+        content={presenter.selectedContent}
         display={display}
         onChange={presenter.updateActiveContent}
       />

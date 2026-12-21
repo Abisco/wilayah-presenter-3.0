@@ -59,6 +59,19 @@ export interface PresenterSourceNavigation {
   getPreviousContentId: (contentId: string) => string
 }
 
+export interface PresenterLivePointer {
+  contentId: string
+  contentSnapshot?: ContentItem
+  mode: PresenterMode
+  queueEntryId?: string
+  /**
+   * Look requested by "present now" for the temporary content on air. It never
+   * touches `display.outputLook` and is dropped as soon as anything else goes
+   * on air. See `output-look-resolution.ts`.
+   */
+  outputLook?: OutputLookKind
+}
+
 export interface PresenterSessionState {
   mode: PresenterMode
   queue: readonly PresenterQueueEntry[]
@@ -68,12 +81,7 @@ export interface PresenterSessionState {
   selectedContentId: string
   browseContentId: string
   activeContentSnapshot?: ContentItem
-  /**
-   * Look requested by "present now" for the temporary content on air. It never
-   * touches `display.outputLook` and is dropped as soon as anything else is
-   * presented. See `output-look-resolution.ts`.
-   */
-  temporaryOutputLook?: OutputLookKind
+  live: PresenterLivePointer | null
 }
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
@@ -131,6 +139,10 @@ export const emptyPresenterSessionState: PresenterSessionState = {
   followRoomInvite: null,
   selectedContentId: defaultQuranBrowseContentId,
   browseContentId: defaultQuranBrowseContentId,
+  live: {
+    contentId: defaultQuranBrowseContentId,
+    mode: 'source-browse',
+  },
 }
 
 export function createPresenterSessionState(
@@ -151,7 +163,7 @@ export function createPresenterSessionState(
     input.selectedContentId ??
     emptyPresenterSessionState.browseContentId
 
-  return {
+  const selection = {
     mode: input.mode ?? emptyPresenterSessionState.mode,
     queue,
     activeIndex,
@@ -165,8 +177,34 @@ export function createPresenterSessionState(
     ...(input.activeContentSnapshot?.id === selectedContentId
       ? { activeContentSnapshot: input.activeContentSnapshot }
       : {}),
-    ...(input.temporaryOutputLook && input.mode !== 'playlist'
-      ? { temporaryOutputLook: input.temporaryOutputLook }
+  }
+
+  return {
+    ...selection,
+    live:
+      input.live === undefined
+        ? createLivePointerFromSelection({ ...selection, live: null })
+        : input.live,
+  }
+}
+
+export function createLivePointerFromSelection(
+  state: PresenterSessionState,
+  options: { outputLook?: OutputLookKind | undefined } = {},
+): PresenterLivePointer {
+  const playlistEntry = getActivePlaylistEntry(state)
+  const queueEntryId =
+    playlistEntry?.contentId === state.selectedContentId ? playlistEntry.id : undefined
+
+  return {
+    contentId: state.selectedContentId,
+    ...(state.activeContentSnapshot?.id === state.selectedContentId
+      ? { contentSnapshot: state.activeContentSnapshot }
+      : {}),
+    mode: state.mode,
+    ...(queueEntryId ? { queueEntryId } : {}),
+    ...(options.outputLook && state.mode !== 'playlist'
+      ? { outputLook: options.outputLook }
       : {}),
   }
 }
@@ -275,7 +313,7 @@ export function enterSourceBrowseMode(
 ): PresenterSessionState {
   const activePlaylistEntry = getActivePlaylistEntry(state)
 
-  return presentSourceBrowseContent(
+  return selectSourceBrowseContent(
     state,
     activePlaylistEntry?.contentId ?? state.browseContentId,
   )
@@ -317,41 +355,26 @@ export function withoutActiveContentSnapshot(
   return next
 }
 
-export function withoutTemporaryOutputLook(
-  state: PresenterSessionState,
-): PresenterSessionState {
-  const next = { ...state }
-  delete next.temporaryOutputLook
-
-  return next
-}
-
-export function presentSourceBrowseContent(
+export function selectSourceBrowseContent(
   state: PresenterSessionState,
   contentId: string,
 ): PresenterSessionState {
-  const rest = withoutTemporaryOutputLook(state)
-
   return {
-    ...rest,
+    ...state,
     mode: 'source-browse',
     selectedContentId: contentId,
     browseContentId: contentId,
   }
 }
 
-export function presentTemporaryContent(
+export function selectTemporaryContent(
   state: PresenterSessionState,
   contentId: string,
-  options: { outputLook?: OutputLookKind | undefined } = {},
 ): PresenterSessionState {
-  const rest = withoutTemporaryOutputLook(state)
-
   return {
-    ...rest,
+    ...state,
     mode: 'source-browse',
     selectedContentId: contentId,
-    ...(options.outputLook ? { temporaryOutputLook: options.outputLook } : {}),
   }
 }
 
@@ -363,7 +386,7 @@ export function goToNextPresenterItem(
     return goToNextQueueItem(state)
   }
 
-  return presentSourceBrowseContent(
+  return selectSourceBrowseContent(
     state,
     navigation.getNextContentId(state.browseContentId),
   )
@@ -377,7 +400,7 @@ export function goToPreviousPresenterItem(
     return goToPreviousQueueItem(state)
   }
 
-  return presentSourceBrowseContent(
+  return selectSourceBrowseContent(
     state,
     navigation.getPreviousContentId(state.browseContentId),
   )
@@ -537,11 +560,9 @@ function withPlaylistSelection(
   activeIndex: number,
   activeEntry: PresenterQueueEntry | undefined,
 ): PresenterSessionState {
-  const rest = withoutTemporaryOutputLook(state)
-
   if (activeEntry) {
     return {
-      ...rest,
+      ...state,
       mode: 'playlist',
       queue,
       activeIndex,
@@ -550,7 +571,7 @@ function withPlaylistSelection(
   }
 
   return {
-    ...rest,
+    ...state,
     mode: 'source-browse',
     queue,
     activeIndex,
