@@ -72,7 +72,7 @@ One PR:
 - Decision: leave Transparent out of this PR.
 - Why: the decision calls it optional, and it needs a non-hex value in saved
   state, a preview treatment and a new alpha render check.
-- Consequence: filed as follow-up work; Chroma green stays the keyable option.
+- Consequence: left as follow-up work; Chroma green stays the keyable option.
 
 ## Test Plan
 
@@ -84,5 +84,5 @@ One PR:
 
 ## Verification
 
-`pnpm verify`, QA flows `long-text-fit`, `dual-monitor`, and an `obs-crop`
-screenshot by hand (before and after).
+`pnpm verify`, QA flows `long-text-fit` and `dual-monitor`, and before/after
+`/output` screenshots at 1280x720 by hand, as the `obs-crop` flow is a stub.
