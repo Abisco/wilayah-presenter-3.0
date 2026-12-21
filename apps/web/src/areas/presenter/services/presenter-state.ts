@@ -6,6 +6,7 @@ import type {
   TextLayerPlacementZone,
 } from '@wilayah/domain'
 
+import { defaultOutputBackgroundColor } from './presenter-background-colors'
 import { defaultQuranBrowseContentId } from './quran-navigation'
 
 export interface PresenterDisplaySettings {
@@ -74,7 +75,7 @@ export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
   templateFamilyId: null,
   backgroundAssetMode: 'automatic',
   backgroundAssetId: null,
-  outputBackgroundColor: null,
+  outputBackgroundColor: defaultOutputBackgroundColor,
   showArabic: true,
   showTranslation: true,
   arabicMaxFontSize: 46,

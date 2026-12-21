@@ -7,6 +7,7 @@ import { useLocalDeckLibrary } from '../deck-builder'
 import { FollowRoomInviteOverlay, OutputFrame } from './components'
 import {
   useBackgroundAssetCatalog,
+  useOutputDocumentBackground,
   useOutputViewportReport,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
@@ -14,6 +15,7 @@ import {
 } from './hooks'
 import {
   getEffectivePresenterBackgroundAsset,
+  getOutputDocumentBackgroundColor,
   resolvePresenterDisplayTemplate,
 } from './services'
 
@@ -36,6 +38,7 @@ export function PresenterOutput() {
   const backgroundAssetCatalog = useBackgroundAssetCatalog()
   usePresenterHotkeys(presenter)
   useOutputViewportReport()
+  useOutputDocumentBackground(getOutputDocumentBackgroundColor(presenter.state.display))
   const activeContent = presenter.activeContent
   const followRoomInvite = presenter.state.followRoomInvite
   const setFollowRoomInvite = presenter.setFollowRoomInvite

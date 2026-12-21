@@ -305,6 +305,11 @@ describe('presenter session state', () => {
     expect(getActiveQueueEntry(removedState)?.id).toBe('queue:announcement')
   })
 
+  it('defaults the output to a plain black background with no pattern', () => {
+    expect(defaultPresenterDisplaySettings.outputBackgroundColor).toBe('#000000')
+    expect(createPresenterSessionState().display.outputBackgroundColor).toBe('#000000')
+  })
+
   it('updates display settings without dropping defaults', () => {
     const state = updatePresenterDisplaySettings(createPresenterSessionState(), {
       outputLook: 'full',

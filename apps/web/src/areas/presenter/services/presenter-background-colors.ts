@@ -1,3 +1,5 @@
+export const defaultOutputBackgroundColor = '#000000'
+
 export interface PresenterBackgroundColorPreset {
   id: string
   title: string
@@ -10,7 +12,7 @@ export const presenterBackgroundColorPresets: readonly PresenterBackgroundColorP
     {
       id: 'style',
       title: 'Style background',
-      meta: 'Automatic',
+      meta: 'Pattern',
       color: null,
     },
     {
@@ -22,8 +24,8 @@ export const presenterBackgroundColorPresets: readonly PresenterBackgroundColorP
     {
       id: 'black',
       title: 'Black',
-      meta: 'Solid',
-      color: '#000000',
+      meta: 'Default',
+      color: defaultOutputBackgroundColor,
     },
     {
       id: 'white',

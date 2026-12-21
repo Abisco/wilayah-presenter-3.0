@@ -202,6 +202,7 @@ describe('presenter background asset options', () => {
         content,
         display: {
           ...defaultPresenterDisplaySettings,
+          outputBackgroundColor: null,
           backgroundAssetMode: 'automatic',
         },
       })?.id,
@@ -271,6 +272,7 @@ describe('presenter background asset options', () => {
         content: createYasinContent(),
         display: {
           ...defaultPresenterDisplaySettings,
+          outputBackgroundColor: null,
           backgroundAssetMode: 'manual',
           backgroundAssetId: 'background:uploaded:manual',
         },
