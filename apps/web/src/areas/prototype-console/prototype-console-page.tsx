@@ -6,6 +6,7 @@
 // `?monitors=single|dual` flavour, with fixture data and nothing wired to /output or any session.
 //   A  v2-familiar: one screen, every control visible, shortcuts always on show.
 //   B  grouped by content type: type tabs are the primary navigation, v2 controls kept visible.
+//   C  final candidate: B restructured after review (tabs inside the library, fixed stage position).
 // Extras for judging: `?res=1080|720|768` (output resolution, to see the #217 warning) and a
 // light/dark console toggle (dim-hall check).
 import { useEffect } from 'react'
@@ -14,9 +15,14 @@ import { useConsoleModel, type OutputResolution } from './use-console-model'
 import { useUrlParam } from './use-url-param'
 import { VariantA } from './variant-a-v2-familiar'
 import { VariantB } from './variant-b-grouped'
+import { VariantC } from './variant-c-final'
 
-const variants = ['a', 'b'] as const
-const variantNames = { a: 'v2-familiar', b: 'Grouped by content type' } as const
+const variants = ['c', 'b', 'a'] as const
+const variantNames = {
+  a: 'v2-familiar',
+  b: 'Grouped by content type',
+  c: 'Final candidate',
+} as const
 const monitorModes = ['single', 'dual'] as const
 const resolutions = ['1080', '720', '768'] as const
 const themes = ['light', 'dark'] as const
@@ -28,7 +34,7 @@ const resolutionSizes: Record<(typeof resolutions)[number], OutputResolution> = 
 }
 
 export function PrototypeConsolePage() {
-  const [variant, setVariant] = useUrlParam('variant', 'a', variants)
+  const [variant, setVariant] = useUrlParam('variant', 'c', variants)
   const [monitors, setMonitors] = useUrlParam('monitors', 'single', monitorModes)
   const [res, setRes] = useUrlParam('res', '1080', resolutions)
   const [theme, setTheme] = useUrlParam('theme', 'light', themes)
@@ -67,8 +73,10 @@ export function PrototypeConsolePage() {
     <>
       {variant === 'a' ? (
         <VariantA model={model} resolution={resolution} />
-      ) : (
+      ) : variant === 'b' ? (
         <VariantB model={model} resolution={resolution} />
+      ) : (
+        <VariantC model={model} resolution={resolution} />
       )}
 
       <div className="fixed bottom-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black px-4 py-2 text-xs text-white shadow-lg">

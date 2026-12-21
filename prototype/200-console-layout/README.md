@@ -4,7 +4,7 @@ Run: `pnpm dev`, then open `http://localhost:5173/prototype/console` (dev builds
 
 | Param                                            | Values                  |
 | ------------------------------------------------ | ----------------------- |
-| `variant`                                        | `a` v2-familiar, `b` grouped by content type |
+| `variant`                                        | `c` final candidate (default), `b` grouped by content type, `a` v2-familiar |
 | `monitors`                                       | `single` (output region on this page, crop it in OBS), `dual` (console only, output on monitor 2) |
 | `res`                                            | `1080`, `720`, `768` (output resolution, for the #217 warning) |
 | `theme`                                          | `light`, `dark`         |
@@ -19,6 +19,20 @@ The output is a look-alike (`mock-output.tsx`), not the real renderer. Auto-fit 
 shrink-until-it-fits loop with a 12px floor so the #217 warning can be judged.
 
 ## Layouts
+
+**C, final candidate (v6).** B restructured after the first review ("A is too busy, B is better, but
+tabs should only be on the left panel, and there are alignment issues"):
+- Content-type tabs live inside the Library panel and only change what it lists. Browse state is
+  local to the panel, so switching tab never changes the selection or what is on air. Selecting from
+  outside the panel (queue click) makes the panel follow.
+- Three columns share one top edge and one bottom edge. Centre column order is fixed: status row
+  (On air | Selected), stage, action row (Previous, Blank, Present, Next), then a fixed slot that
+  holds the idle caption or the #217 warning. The stage's top never moves, in either monitor mode.
+- Present is always in the same place. It is green only while the selection differs from what is on air.
+- Previous/Next show the neighbouring slide's text. The on-air slide gets a dot in the list.
+- Search is scoped to the active tab and replaces the list instead of a clipped dropdown. This also
+  fixes the "hadith search returns Quran verses" finding.
+- Shortcuts are one full-width strip. Tab labels are shortened (Duas, Notices) to fit 4 across.
 
 **A, v2-familiar.** Settings, Select, Playlist and Keyboard shortcuts are always visible in a left
 column. Previous/Next cards show the neighbouring verses. The output sits on the right. Content type

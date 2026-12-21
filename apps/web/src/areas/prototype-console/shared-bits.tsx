@@ -14,7 +14,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 // The slot is always reserved: in single-monitor mode the OBS crop is fixed, so the output region
 // must never move when the operator steps onto a slide that triggers the warning.
-export function FitWarning({ model }: { model: ConsoleModel }) {
+export function FitWarning({ model, idle }: { model: ConsoleModel; idle?: ReactNode }) {
   const fit = model.fit
 
   return (
@@ -52,7 +52,9 @@ export function FitWarning({ model }: { model: ConsoleModel }) {
             </button>
           </span>
         </div>
-      ) : null}
+      ) : (
+        idle ?? null
+      )}
     </div>
   )
 }

@@ -124,7 +124,13 @@ export interface SearchHit {
   detail: string
 }
 
-export function search(query: string): SearchHit[] {
+export function search(query: string, only?: ContentType): SearchHit[] {
+  return searchAll(query)
+    .filter((hit) => !only || hit.type === only)
+    .slice(0, 8)
+}
+
+function searchAll(query: string): SearchHit[] {
   const text = query.trim().toLowerCase()
 
   if (text.length === 0) {
@@ -168,7 +174,7 @@ export function search(query: string): SearchHit[] {
 
   for (const sequence of sequences) {
     sequence.slides.forEach((slide, index) => {
-      if (hits.length < 8 && slide.english.toLowerCase().includes(text)) {
+      if (hits.length < 80 && slide.english.toLowerCase().includes(text)) {
         hits.push({
           cursor: { sequenceId: sequence.id, index },
           type: sequence.type,
@@ -179,7 +185,7 @@ export function search(query: string): SearchHit[] {
     })
   }
 
-  return hits.slice(0, 8)
+  return hits
 }
 
 function lineSequence(
