@@ -1,20 +1,20 @@
-import type { TextFitLanguage } from './presenter-state'
+import type { PresenterDisplaySettings, TextFitLanguage } from './presenter-state'
 import type { TextFitResult } from './text-fit'
 
-export interface TextFitWarning {
+export interface TextFitAlert {
   kind: 'below_floor' | 'overflow'
   px: number
 }
 
 export interface ShowOnlyActionsInput {
-  display: { showArabic: boolean; showTranslation: boolean }
+  display: Pick<PresenterDisplaySettings, 'showArabic' | 'showTranslation'>
   hasSourceText: boolean
   hasTranslationText: boolean
 }
 
 export type ShowOnlyActions = Record<TextFitLanguage, { disabled: boolean }>
 
-export function getTextFitWarning(textFit: TextFitResult): TextFitWarning | null {
+export function getTextFitWarning(textFit: TextFitResult): TextFitAlert | null {
   if (textFit.kind === 'scaled') {
     return null
   }
@@ -22,10 +22,9 @@ export function getTextFitWarning(textFit: TextFitResult): TextFitWarning | null
   return { kind: textFit.kind, px: textFit.px }
 }
 
-export function getShowOnlyChange(language: TextFitLanguage): {
-  showArabic: boolean
-  showTranslation: boolean
-} {
+export function getShowOnlyChange(
+  language: TextFitLanguage,
+): Pick<PresenterDisplaySettings, 'showArabic' | 'showTranslation'> {
   return {
     showArabic: language === 'arabic',
     showTranslation: language === 'translation',

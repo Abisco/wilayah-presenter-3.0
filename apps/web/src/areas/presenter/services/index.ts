@@ -48,7 +48,7 @@ export {
 export type {
   ShowOnlyActions,
   ShowOnlyActionsInput,
-  TextFitWarning,
+  TextFitAlert,
 } from './text-fit-warning'
 export type { TextFitElement, TextFitResult, TextFitStep } from './text-fit'
 export {
