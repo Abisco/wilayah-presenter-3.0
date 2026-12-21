@@ -89,6 +89,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     undefined
   const activeContentSnapshot = parseContentItem(value.state.activeContentSnapshot)
   const followRoomInvite = parseFollowRoomInvite(value.state.followRoomInvite)
+  const temporaryOutputLook = readString(value.state.temporaryOutputLook)
 
   return createPresenterSessionState({
     queue,
@@ -99,6 +100,9 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     ...(selectedContentId ? { selectedContentId } : {}),
     ...(browseContentId ? { browseContentId } : {}),
     ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
+    ...(temporaryOutputLook && isOutputLookKind(temporaryOutputLook)
+      ? { temporaryOutputLook }
+      : {}),
   })
 }
 

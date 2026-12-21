@@ -93,6 +93,9 @@ Every phase must have a checked-in plan before implementation starts.
   mobile mock-run expectations.
 - `phase-8-tauri-shell-spike.md`: initial Tauri shell scaffold exists for
   parallel desktop feasibility work; full desktop/offline remains later.
+- `presenter-app-decomposition.md`: planned slice-by-slice split of
+  `presenter-app.tsx` into focused modules with no behaviour change, the flows
+  each slice must keep green, and the ratchet cap step per slice (#203).
 
 ## Required Flow
 
