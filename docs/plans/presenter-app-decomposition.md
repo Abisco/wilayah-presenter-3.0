@@ -8,7 +8,7 @@ and boundary rules come from `file-length-cap.md` (#194) and
 
 ## Goal
 
-`apps/web/src/areas/presenter/presenter-app.tsx` (4,478 lines, 4,193 counted
+`apps/web/src/areas/presenter/presenter-app.tsx` (4,473 lines, 4,188 counted
 lines) becomes a composition shell of about 300 counted lines. Each area moves
 into its own module in a small PR that leaves the app behaving identically. The
 file then falls under the 500-line cap and its entry in
@@ -18,7 +18,7 @@ file then falls under the 500-line cap and its entry in
 
 - No behaviour change in any slice. Bug fixes ride separate PRs (see "No
   behaviour change" below).
-- No split of `use-presenter-session.ts` (541 counted lines, its own ratchet
+- No split of `use-presenter-session.ts` (540 counted lines, its own ratchet
   entry). #174 step 3 covers it as its own work. It can interleave between
   slices but never shares a PR with one. Slices use the hook's current public
   surface.
@@ -39,19 +39,22 @@ None. No provider setup.
 ## Start conditions
 
 1. This plan is merged. Issue #203 requires it first.
-2. #222 (issue #183) and the PR for issue #182 are merged. Both edit
-   `presenter-app.tsx`. Slice 1 starts only after both land, so the first
-   extraction does not move code under an open fix.
+2. #222 (issue #183) is merged (`673b62d`) and the PR for issue #182 is merged.
+   Both edit `presenter-app.tsx`. Slice 1 starts only after the #182 PR lands,
+   so the first extraction does not move code under an open fix.
 3. Every slice branches from the current `main`, not from the previous slice
    (see "Stack plan"). It re-counts the file before it sets its cap.
-4. The line ranges below are from `origin/main` at `e92ea55`. They will drift
-   after the fixes in step 2. Function and component names are the stable
+4. The line ranges below were measured on `origin/main` at `e92ea55`, before
+   #222 landed (that PR took the file from 4,193 to 4,188 counted lines). They
+   will drift further after the #182 fix. The "Cap after" values are estimates
+   computed from the 4,193 start, so subtract about 5 from each. Function and component names are the stable
    handle; find each by name.
 
 ## What is in the file
 
 Counted with the same rules as the cap (no blank lines, no comments). The total
-is 4,193, equal to the current ratchet entry.
+at `e92ea55` is 4,193. After #222 the file is 4,473 lines and 4,188 counted
+lines, which equals the current ratchet entry.
 
 | Lines (as of `e92ea55`) | Counted | What                                                                                                          |
 | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
@@ -109,41 +112,52 @@ Every slice also runs `pnpm verify`, and `pnpm mock-run:display-stability` when
 it touches the preview, display or background code. #173 makes that check
 required.
 
-| #   | Slice                                                                                                                                                                                                                                                                                                           | Moved | Cap after |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------- |
-| 1   | Follow room panel: `FollowRoomPanel`, `isFollowRoomActiveState`, `getFollowRoomJoinUrl`, `getFollowRoomExpiresAt`, `formatFollowRoomJoinUrl`, `formatFollowRoomTime`, `getFollowRoomErrorMessage`, type `FollowRoomOperatorState`, `followRoomExpiryHours`                                                      | ~300  | ~3,890    |
-| 2   | Preview navigation: `PreviewNavigationControls`, `PreviewStepButton`, `PreviewRailActions`, and `getShortContentTitle`, `hasDistinctTranslation`, `isRtlPreviewText` into one shared services module                                                                                                            | ~140  | ~3,750    |
-| 3   | Preview strip: `PresenterPreviewStrip`, `PresenterPreviewStripDragState`, `previewStripPageSize`, `initialPreviewStripWindow`, and the three strip handlers (`selectPreviewStripItem`, `loadEarlierPreviewStripPage`, `loadLaterPreviewStripPage`)                                                              | ~255  | ~3,500    |
-| 4   | Preview panel: the `live output preview` `Panel` JSX, with the follow room invite overlay wiring, becomes `PresenterPreviewPanel`                                                                                                                                                                               | ~65   | ~3,435    |
-| 5   | Template picker leaves: `TemplateChoice`, `TemplateThumbnail`, `createTemplateThumbnailStyle`, `getDisplayTemplateFamilyTheme`, `getRecommendedTemplateFamilies`, `filterTemplateFamilies`, `formatTemplateTags`, `builtInThemeById`                                                                            | ~185  | ~3,250    |
-| 6   | Template picker section: the style picker state, pointer-down effect and JSX inside `DisplaySettingsPanel` become `TemplatePicker`                                                                                                                                                                              | ~140  | ~3,115    |
-| 7   | Background picker leaves: `BackgroundColorChoice`, `BackgroundAssetChoice`, `BackgroundAssetThumbnail`, `BackgroundAssetCatalogMessage`, `formatBackgroundAssetOptionMeta`, `formatBackgroundRecommendationSource`, `builtInBackgroundAssetById`, `emptyBackgroundAssetCatalog`                                 | ~175  | ~2,940    |
-| 8   | Background picker section: the background JSX inside `DisplaySettingsPanel` becomes `BackgroundPicker`                                                                                                                                                                                                          | ~75   | ~2,865    |
-| 9   | Display option data: `colorSwatches`, `layoutCopy`, `displayLayoutKinds`, `textPlacementScopeOptions`, `textPlacementZoneOptions`, `languageLayerGapOptions`, `DisplayOptionButton`, `getTextFitGroupVisibility`                                                                                                | ~190  | ~2,675    |
-| 10  | Display settings panel: `DisplaySettingsPanel` (what is left of it), `ColorControl`, `normalizeHexColor`, `clamp`                                                                                                                                                                                               | ~350  | ~2,325    |
-| 11  | Playlist and section chrome: `PlaylistPanel`, `ToolSection`, `toolSectionOptions`                                                                                                                                                                                                                               | ~120  | ~2,205    |
-| 12  | Operator tools shell: `OperatorToolsPanel` (it hosts `CustomContentPanel` and `DeckBuilderPanel`)                                                                                                                                                                                                               | ~280  | ~1,925    |
-| 13  | Help: `OperatorHelpPopover`, `Kbd`, `operatorHelpQuickStartSteps`, `operatorHelpDetailSections`                                                                                                                                                                                                                 | ~265  | ~1,660    |
-| 14  | Section chrome: `ModeToggle`, `SlideTextSummary`, `CollapsibleOperatorSection`                                                                                                                                                                                                                                  | ~200  | ~1,460    |
-| 15  | Header: the `<header>` JSX (account, feedback, theme, help, Present, follow room button and popover, mode toggle), `readPersistedOperatorTheme`, `operatorThemeStorageKey`                                                                                                                                      | ~200  | ~1,260    |
-| 16  | Search leaves: `SearchFilterMenu`, `SearchResultMeta`, `SearchResultPreviewText`, `HighlightedText`, and the pure helpers (`haveSameSearchResults`, `splitTextByQuery`, `getSearchKindLabel`, `getSearchSourceLabel`, `getSearchFilterOption`, `shouldSearchLocalContent`, `searchFilterOptions`) into services | ~210  | ~1,050    |
-| 17  | Search state and section: `use-presenter-search` (term, results, filter, open and focus state, debounce effect, outside-click effects, `handleSearchKeyDown`, `presentSearchResult`, `addSearchResult`) and the `Quran search` section JSX                                                                      | ~270  | ~780      |
-| 18  | Search hover fix for #185. A behaviour change, on purpose, and the only one in this plan. See "Where #185 lands"                                                                                                                                                                                                | ~0    | ~780      |
-| 19  | Follow room hook, part one: `use-follow-room-publish`: `followRoomPublishKey`, `publishCurrentFollowRoom`, the auto-publish effect, the invite reset and expiry effects                                                                                                                                         | ~230  | ~550      |
-| 20  | Follow room hook, part two: `startFollowRoom`, `endFollowRoom`, `copyFollowRoomLink`, `setFollowRoomInviteDisplayMode`, `setFollowRoomAudienceNavigationMode`, `requestFollowRoomSignIn` and the `followRoomState` state                                                                                        | ~150  | ~400      |
-| 21  | Shell: `feedbackService` factory, `contentLibrary` composition (`localContentItems`, `searchContent`, `getContentItem`) and the custom content and deck handlers move out. The file is under 500 counted lines, so its entry is deleted from `grandfatheredMaxLines`                                            | ~100  | removed   |
+| #   | Slice                                                                                                                                                                                                                                                                                                                                | Moved | Cap after           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------------------- |
+| 1   | Follow room panel: `FollowRoomPanel`, `isFollowRoomActiveState`, `getFollowRoomJoinUrl`, `getFollowRoomExpiresAt`, `formatFollowRoomJoinUrl`, `formatFollowRoomTime`, `getFollowRoomErrorMessage`, type `FollowRoomOperatorState`, `followRoomExpiryHours`                                                                           | ~300  | ~3,890              |
+| 2   | Preview navigation: `PreviewNavigationControls`, `PreviewStepButton`, `PreviewRailActions`, and `getShortContentTitle`, `hasDistinctTranslation`, `isRtlPreviewText` into one shared services module                                                                                                                                 | ~140  | ~3,750              |
+| 3   | Preview strip: `PresenterPreviewStrip`, `PresenterPreviewStripDragState`, `previewStripPageSize`, `initialPreviewStripWindow`. The three strip handlers (`selectPreviewStripItem`, `loadEarlierPreviewStripPage`, `loadLaterPreviewStripPage`) stay in `PresenterApp` with the `previewStripWindow` state and are passed in as props | ~235  | ~3,520              |
+| 4   | Preview panel: the `live output preview` `Panel` JSX, with the follow room invite overlay wiring, becomes `PresenterPreviewPanel`                                                                                                                                                                                                    | ~65   | ~3,435              |
+| 5   | Template picker leaves: `TemplateChoice`, `TemplateThumbnail`, `createTemplateThumbnailStyle`, `getDisplayTemplateFamilyTheme`, `getRecommendedTemplateFamilies`, `filterTemplateFamilies`, `formatTemplateTags`, `builtInThemeById`                                                                                                 | ~185  | ~3,250              |
+| 6   | Template picker section: the style picker state, pointer-down effect and JSX inside `DisplaySettingsPanel` become `TemplatePicker`                                                                                                                                                                                                   | ~140  | ~3,115              |
+| 7   | Background picker leaves: `BackgroundColorChoice`, `BackgroundAssetChoice`, `BackgroundAssetThumbnail`, `BackgroundAssetCatalogMessage`, `formatBackgroundAssetOptionMeta`, `formatBackgroundRecommendationSource`, `builtInBackgroundAssetById`, `emptyBackgroundAssetCatalog`                                                      | ~175  | ~2,940              |
+| 8   | Background picker section: the background JSX inside `DisplaySettingsPanel` becomes `BackgroundPicker`                                                                                                                                                                                                                               | ~75   | ~2,865              |
+| 9   | Display option data: `colorSwatches`, `layoutCopy`, `displayLayoutKinds`, `textPlacementScopeOptions`, `textPlacementZoneOptions`, `languageLayerGapOptions`, `DisplayOptionButton`, `getTextFitGroupVisibility`                                                                                                                     | ~190  | ~2,675              |
+| 10  | Display settings panel: `DisplaySettingsPanel` (what is left of it), `ColorControl`, `normalizeHexColor`, `clamp`                                                                                                                                                                                                                    | ~350  | ~2,325              |
+| 11  | Playlist and section chrome: `PlaylistPanel`, `ToolSection`, `toolSectionOptions`                                                                                                                                                                                                                                                    | ~120  | ~2,205              |
+| 12  | Operator tools shell: `OperatorToolsPanel` (it hosts `CustomContentPanel` and `DeckBuilderPanel`)                                                                                                                                                                                                                                    | ~280  | ~1,925              |
+| 13  | Help: `OperatorHelpPopover`, `Kbd`, `operatorHelpQuickStartSteps`, `operatorHelpDetailSections`                                                                                                                                                                                                                                      | ~265  | ~1,660              |
+| 14  | Section chrome: `ModeToggle`, `SlideTextSummary`, `CollapsibleOperatorSection`                                                                                                                                                                                                                                                       | ~200  | ~1,460              |
+| 15  | Header: the `<header>` JSX (account, feedback, theme, help, Present, follow room button and popover, mode toggle), `readPersistedOperatorTheme`, `operatorThemeStorageKey`                                                                                                                                                           | ~200  | ~1,260              |
+| 16  | Search leaves: `SearchFilterMenu`, `SearchResultMeta`, `SearchResultPreviewText`, `HighlightedText`, and the pure helpers (`haveSameSearchResults`, `splitTextByQuery`, `getSearchKindLabel`, `getSearchSourceLabel`, `getSearchFilterOption`, `shouldSearchLocalContent`, `searchFilterOptions`) into services                      | ~210  | ~1,050              |
+| 17  | Search state and section: `use-presenter-search` (term, results, filter, open and focus state, debounce effect, outside-click effects, `handleSearchKeyDown`, `presentSearchResult`, `addSearchResult`) and the `Quran search` section JSX                                                                                           | ~270  | ~780                |
+| 18  | Search hover fix for #185. A behaviour change, on purpose, and the only one in this plan. See "Where #185 lands"                                                                                                                                                                                                                     | ~0    | ~780                |
+| 19  | Follow room hook, part one: `use-follow-room-publish`: `followRoomPublishKey`, `publishCurrentFollowRoom`, the auto-publish effect, the invite reset and expiry effects                                                                                                                                                              | ~230  | ~550                |
+| 20  | Follow room hook, part two: `startFollowRoom`, `endFollowRoom`, `copyFollowRoomLink`, `setFollowRoomInviteDisplayMode`, `setFollowRoomAudienceNavigationMode`, `requestFollowRoomSignIn` and the `followRoomState` state                                                                                                             | ~150  | ~400, entry deleted |
+| 21  | Shell: `feedbackService` factory, `contentLibrary` composition (`localContentItems`, `searchContent`, `getContentItem`) and the custom content and deck handlers move out. Tidy only: the file is already under 500 counted lines and its `grandfatheredMaxLines` entry went in slice 20                                             | ~100  | none                |
 
-If the file is already at or under 500 counted lines after slice 20, the entry
-is deleted there instead and slice 21 is a tidy. Whichever PR first measures 500
-or fewer deletes the entry in the same PR, because the cap test fails when a
-listed file stops matching its entry. Projected size of the finished shell is
+The entry is deleted in slice 20, which first measures under 500 (about 400).
+Slice 21 is a tidy. Whichever PR first measures 500 or fewer deletes the entry
+in the same PR, because the cap test fails when a listed file stops matching
+its entry. Projected size of the finished shell is
 300 to 350 counted lines, so there is room to spare.
 
 Dependencies inside the table: 6 needs 5, 8 needs 7, 10 needs 6, 8 and 9, 12
-needs 11, 17 needs 16, 19 and 20 need the services from slice 1. Everything
+needs 11, 16 needs 2 (it uses `hasDistinctTranslation` and `isRtlPreviewText`),
+17 needs 16 and takes `searchContent` as an argument (the `contentLibrary`
+composition that owns it moves in slice 21), 19 and 20 need the services from
+slice 1. Slice 19's hook takes `followRoomState` and its setter as arguments, and
+slice 20 then moves that state into the hook and changes only the call site.
+Slice 15 (header) keeps taking the follow room handlers as props until slice 20.
+If that churn proves noisy in review, merge 19 and 20. Everything
 else can swap order if a slice proves awkward. Pairs that share a component
 (5 and 6, 7 and 8) can be reordered with their pair but not split apart by
 unrelated slices.
+
+Symbols that would otherwise have no home: the types `OperatorTheme` and
+`AccountPrompt` go with slice 15 (header), `ToolSectionId` with slice 11, the
+constants `searchResultInteraction` and `searchInputDebounceMs` with slice 17, and
+`followRoomAutoPublishDebounceMs` with slice 19.
 
 ### What each slice leaves behind in `PresenterApp`
 
@@ -226,7 +240,8 @@ asserts the call arguments for every moved control, and its PR body lists each
 
 ## No behaviour change
 
-This is a rule for every slice except 18.
+This is a rule for every slice except 18, which is the separate bug-fix PR that
+#203's criterion ("bug fixes ride separate PRs") permits.
 
 - A slice moves code. It does not fix, rename for taste, reorder, simplify or
   restyle it. JSX and Tailwind classes stay byte-identical. Effects keep their
@@ -363,7 +378,7 @@ behaviour change and needs an explanation or a fix.
 - `presenter-app.tsx` is at or under 500 counted lines, and its entry is gone
   from `grandfatheredMaxLines`.
 - The cap in `eslint-file-length.config.js` was lower after every slice than
-  before it.
+  before it, except slice 18 (a fix, not a move), which leaves it unchanged.
 - #185 is closed by slice 18.
 
 ## Rollback plan
