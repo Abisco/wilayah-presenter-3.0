@@ -210,7 +210,7 @@ describe('OutputFrame', () => {
     const html = renderToStaticMarkup(
       <OutputFrame
         frame={frame}
-        display={defaultPresenterDisplaySettings}
+        display={{ ...defaultPresenterDisplaySettings, outputBackgroundColor: null }}
         template={template}
       />,
     )
@@ -251,7 +251,7 @@ describe('OutputFrame', () => {
     const html = renderToStaticMarkup(
       <OutputFrame
         frame={frame}
-        display={defaultPresenterDisplaySettings}
+        display={{ ...defaultPresenterDisplaySettings, outputBackgroundColor: null }}
         backgroundAsset={backgroundAsset}
         template={template}
       />,

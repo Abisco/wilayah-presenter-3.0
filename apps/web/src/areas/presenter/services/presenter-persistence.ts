@@ -22,7 +22,7 @@ import type { KeyValueStorage } from '../../../lib/browser-storage'
 export const presenterSessionStorageKey = 'wilayah-presenter:v3:presenter-session'
 
 interface PersistedPresenterSession {
-  version: 4
+  version: 5
   state: PresenterSessionState
 }
 
@@ -31,7 +31,7 @@ export function savePresenterSessionState(
   state: PresenterSessionState,
 ): void {
   const persisted: PersistedPresenterSession = {
-    version: 4,
+    version: 5,
     state,
   }
 
@@ -65,13 +65,14 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     (value.version !== 1 &&
       value.version !== 2 &&
       value.version !== 3 &&
-      value.version !== 4)
+      value.version !== 4 &&
+      value.version !== 5)
   ) {
     return createPresenterSessionState()
   }
 
   const queue = parseQueue(value.state.queue)
-  const display = parseDisplay(value.state.display)
+  const display = parseDisplay(value.state.display, value.version)
   const mode = parseMode(value.state.mode)
   const activeIndex =
     typeof value.state.activeIndex === 'number' &&
@@ -169,7 +170,7 @@ function parseQueue(value: unknown): readonly PresenterQueueEntry[] {
   })
 }
 
-function parseDisplay(value: unknown): PresenterDisplaySettings {
+function parseDisplay(value: unknown, version: number): PresenterDisplaySettings {
   if (!isRecord(value)) {
     return defaultPresenterDisplaySettings
   }
@@ -178,7 +179,12 @@ function parseDisplay(value: unknown): PresenterDisplaySettings {
   const templateFamilyId = readString(value.templateFamilyId)
   const backgroundAssetId = readString(value.backgroundAssetId)
   const backgroundAssetMode = readString(value.backgroundAssetMode)
-  const outputBackgroundColor = readHexColor(value.outputBackgroundColor)
+  const outputBackgroundColor = parseOutputBackgroundColor(
+    value,
+    version,
+    backgroundAssetId,
+    backgroundAssetMode,
+  )
   const textPlacementScope = readString(value.textPlacementScope)
   const textPlacementZone =
     readString(value.textPlacementZone) ?? readString(value.readableTextPlacement)
@@ -284,6 +290,38 @@ function readPercentage(value: unknown): number | null {
   }
 
   return Math.min(Math.max(Math.round(value), 0), 100)
+}
+
+/**
+ * Version 5 stores the pattern choice as an explicit `null`. Earlier versions
+ * saved `null` for the untouched default, so a session with no asset or style
+ * choice reads as the black default; one that picked an asset or style keeps it.
+ */
+function parseOutputBackgroundColor(
+  value: Record<string, unknown>,
+  version: number,
+  backgroundAssetId: string | null,
+  backgroundAssetMode: string | null,
+): string | null {
+  const color = readHexColor(value.outputBackgroundColor)
+
+  if (color) {
+    return color
+  }
+
+  if (version >= 5) {
+    return value.outputBackgroundColor === null
+      ? null
+      : defaultPresenterDisplaySettings.outputBackgroundColor
+  }
+
+  const hasBackgroundChoice =
+    Boolean(backgroundAssetId) ||
+    (backgroundAssetMode !== null && backgroundAssetMode !== 'automatic')
+
+  return hasBackgroundChoice
+    ? null
+    : defaultPresenterDisplaySettings.outputBackgroundColor
 }
 
 function readHexColor(value: unknown): string | null {

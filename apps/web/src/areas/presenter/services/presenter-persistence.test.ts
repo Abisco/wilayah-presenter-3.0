@@ -120,7 +120,7 @@ describe('presenter session persistence', () => {
     expect(state.display.templateFamilyId).toBeNull()
     expect(state.display.backgroundAssetMode).toBe('automatic')
     expect(state.display.backgroundAssetId).toBeNull()
-    expect(state.display.outputBackgroundColor).toBeNull()
+    expect(state.display.outputBackgroundColor).toBe('#000000')
     expect(state.display.arabicMaxFontSize).toBe(46)
     expect(state.display.translationMaxFontSize).toBe(120)
     expect(state.display.panelBackgroundColor).toBeNull()
@@ -201,6 +201,72 @@ describe('presenter session persistence', () => {
     expect(state.display.backgroundAssetId).toBeNull()
   })
 
+  it('saves a chosen style background as an explicit choice, not the black default', () => {
+    const storage = createMemoryStorage()
+    const state = createPresenterSessionState({
+      display: { ...defaultPresenterDisplaySettings, outputBackgroundColor: null },
+    })
+
+    savePresenterSessionState(storage, state)
+
+    expect(restorePresenterSessionState(storage).display.outputBackgroundColor).toBeNull()
+  })
+
+  it('reads an untouched pre-v5 session as the new black default', () => {
+    const state = parsePresenterSessionState({
+      version: 4,
+      state: {
+        queue: [],
+        display: {
+          outputLook: 'lower-third',
+          backgroundAssetMode: 'automatic',
+          backgroundAssetId: null,
+          outputBackgroundColor: null,
+        },
+      },
+    })
+
+    expect(state.display.outputBackgroundColor).toBe('#000000')
+  })
+
+  it('keeps pre-v5 explicit background choices instead of forcing black', () => {
+    const manualAsset = parsePresenterSessionState({
+      version: 4,
+      state: {
+        queue: [],
+        display: {
+          backgroundAssetMode: 'manual',
+          backgroundAssetId: 'background:uploaded:ashura-dome',
+          outputBackgroundColor: null,
+        },
+      },
+    })
+    const style = parsePresenterSessionState({
+      version: 4,
+      state: {
+        queue: [],
+        display: { backgroundAssetMode: 'style', outputBackgroundColor: null },
+      },
+    })
+    const color = parsePresenterSessionState({
+      version: 4,
+      state: { queue: [], display: { outputBackgroundColor: '#00ff00' } },
+    })
+
+    expect(manualAsset.display.outputBackgroundColor).toBeNull()
+    expect(style.display.outputBackgroundColor).toBeNull()
+    expect(color.display.outputBackgroundColor).toBe('#00ff00')
+  })
+
+  it('falls back to black for an invalid saved colour in a v5 session', () => {
+    const state = parsePresenterSessionState({
+      version: 5,
+      state: { queue: [], display: { outputBackgroundColor: 'green' } },
+    })
+
+    expect(state.display.outputBackgroundColor).toBe('#000000')
+  })
+
   it('saves and restores the output follow room invite card', () => {
     const storage = createMemoryStorage()
     const state = createPresenterSessionState({
@@ -250,7 +316,7 @@ describe('presenter session persistence', () => {
 
     expect(JSON.parse(storage.getItem(presenterSessionStorageKey) ?? '{}')).toMatchObject(
       {
-        version: 4,
+        version: 5,
         state: {
           activeContentSnapshot: {
             id: 'announcement:maghrib-timer',

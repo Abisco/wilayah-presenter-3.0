@@ -110,7 +110,11 @@ export {
   getPresenterBackgroundAssetOptions,
   getSelectedPresenterBackgroundAsset,
 } from './presenter-background-assets'
-export { presenterBackgroundColorPresets } from './presenter-background-colors'
+export {
+  defaultOutputBackgroundColor,
+  presenterBackgroundColorPresets,
+} from './presenter-background-colors'
+export { getOutputDocumentBackgroundColor } from './output-document-background'
 export type { PresenterBackgroundColorPreset } from './presenter-background-colors'
 export type {
   PresenterBackgroundAssetCatalogRepository,

@@ -396,7 +396,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Visual style and background',
         description:
-          'Choose the overall look for the output. Backgrounds and styles change the room display, not the operator controls.',
+          'Choose the overall look for the output. The output starts as plain black, ready to layer in OBS as a Browser Source. Pick a colour, a style background (the pattern) or an image to change it. These change the room display, not the operator controls.',
       },
       {
         title: 'Layout',
