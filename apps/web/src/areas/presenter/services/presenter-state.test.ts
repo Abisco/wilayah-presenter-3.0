@@ -123,13 +123,14 @@ describe('presenter session state', () => {
     expect(getActivePlaylistEntry(state)).toEqual(entry)
   })
 
-  it('applies a queued output look override when a row is selected', () => {
+  it('keeps a queued output look override out of the operator layout when a row is selected', () => {
     const entry = createQueueEntryFromContent(quranContent, {
       outputLookOverride: 'alert-banner',
     })
     const state = selectQueueIndex(addQueueEntry(createPresenterSessionState(), entry), 0)
 
-    expect(state.display.outputLook).toBe('alert-banner')
+    expect(getActivePlaylistEntry(state)?.outputLookOverride).toBe('alert-banner')
+    expect(state.display.outputLook).toBe(defaultPresenterDisplaySettings.outputLook)
   })
 
   it('keeps the live playlist item as the Browse anchor when leaving Playlist Mode', () => {

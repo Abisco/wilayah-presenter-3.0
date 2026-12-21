@@ -28,8 +28,10 @@ both the item and the layout.
 
 ## Open questions
 
-- On 2026-12-14, presenting custom content changed the global layout for good.
-  Is the fix tracked, and should this flow assert it?
+- On 2026-12-14, presenting custom content changed the global layout for good
+  ([#183](https://github.com/Abisco/wilayah-presenter-3.0/issues/183)). It is
+  fixed, and `WILAYAH_DISPLAY_STABILITY_SCENARIO=layout pnpm
+mock-run:display-stability` asserts it. Should this flow assert it too?
 - Do timers and countdowns belong here or in their own flow?
 
 ## Drive it by hand

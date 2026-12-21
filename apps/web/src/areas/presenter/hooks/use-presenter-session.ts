@@ -12,6 +12,7 @@ import {
   createLiveContentSnapshot,
   getActiveQueueEntry,
   getNextSourceBrowseContentId,
+  getOnAirPresenterState,
   getPreviousSourceBrowseContentId,
   getSequentialSourceBrowseContentId,
   goToNextPresenterItem,
@@ -20,14 +21,19 @@ import {
   presentTemporaryContent,
   presenterSessionStorageKey,
   removeQueueEntry,
+  resolveOnAirOutputLook,
   restorePresenterSessionState,
   savePresenterSessionState,
   selectQueueIndex,
+  setOperatorOutputLook,
   setPresenterFollowRoomInvite,
   setPresenterMode,
   updatePresenterDisplaySettings,
+  withoutActiveContentSnapshot,
 } from '../services'
 import type {
+  OutputLookSource,
+  PresentNowOptions,
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterHotkeyAction,
@@ -50,11 +56,15 @@ export interface UsePresenterSessionResult {
   setDisplay: (display: Partial<PresenterDisplaySettings>) => void
   setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
   setMode: (mode: PresenterMode) => void
-  presentContentNow: (content: ContentItem) => void
+  outputLookSource: OutputLookSource
+  presentContentNow: (
+    content: ContentItem,
+    options?: PresentNowOptions,
+  ) => void
   updateActiveContent: (content: ContentItem) => void
   addContentToQueue: (
     content: ContentItem,
-    options?: { outputLookOverride?: OutputLookKind },
+    options?: PresentNowOptions,
   ) => void
   removeEntry: (entryId: string) => void
   selectEntry: (index: number) => void
@@ -307,6 +317,7 @@ export function usePresenterSession(
     contentById,
     state.activeContentSnapshot,
   )
+  const onAirState = useMemo(() => getOnAirPresenterState(state), [state])
   const hasTemporaryContent =
     state.mode === 'source-browse' && state.selectedContentId !== state.browseContentId
   const previousContentId =
@@ -327,11 +338,7 @@ export function usePresenterSession(
       : null
 
   const setOutputLook = useCallback((look: OutputLookKind) => {
-    setState((current) =>
-      updatePresenterDisplaySettings(current, {
-        outputLook: look,
-      }),
-    )
+    setState((current) => setOperatorOutputLook(current, look))
   }, [])
 
   const setDisplay = useCallback((display: Partial<PresenterDisplaySettings>) => {
@@ -352,12 +359,14 @@ export function usePresenterSession(
   )
 
   const presentContentNow = useCallback(
-    (content: ContentItem) => {
+    (content: ContentItem, options: PresentNowOptions = {}) => {
       rememberHydratedContentItems([content])
       setState((current) => {
         const nextState = isSourceBrowsableContent(content)
           ? presentSourceBrowseContent(current, content.id)
-          : presentTemporaryContent(current, content.id)
+          : presentTemporaryContent(current, content.id, {
+              outputLook: options.outputLookOverride,
+            })
 
         return withActiveContentSnapshot(nextState, content)
       })
@@ -394,7 +403,7 @@ export function usePresenterSession(
   )
 
   const addContentToQueue = useCallback(
-    (content: ContentItem, options: { outputLookOverride?: OutputLookKind } = {}) => {
+    (content: ContentItem, options: PresentNowOptions = {}) => {
       rememberHydratedContentItems([content])
       setState((current) =>
         addQueueEntry(
@@ -493,7 +502,8 @@ export function usePresenterSession(
   }, [])
 
   return {
-    state,
+    state: onAirState,
+    outputLookSource: resolveOnAirOutputLook(state).source,
     activeContent,
     hasTemporaryContent,
     previousContent,
@@ -542,7 +552,7 @@ function withActiveContentSnapshot(
   content: ContentItem | undefined,
   currentState?: PresenterSessionState,
 ): PresenterSessionState {
-  const stateWithoutSnapshot = omitActiveContentSnapshot(state)
+  const stateWithoutSnapshot = withoutActiveContentSnapshot(state)
 
   if (!content || isSourceBrowsableContent(content)) {
     return stateWithoutSnapshot
@@ -561,18 +571,6 @@ function withActiveContentSnapshot(
   return {
     ...stateWithoutSnapshot,
     activeContentSnapshot: createLiveContentSnapshot(content),
-  }
-}
-
-function omitActiveContentSnapshot(state: PresenterSessionState): PresenterSessionState {
-  return {
-    mode: state.mode,
-    queue: state.queue,
-    activeIndex: state.activeIndex,
-    display: state.display,
-    followRoomInvite: state.followRoomInvite,
-    selectedContentId: state.selectedContentId,
-    browseContentId: state.browseContentId,
   }
 }
 
