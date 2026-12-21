@@ -1,0 +1,315 @@
+# Operator console redesign
+
+Status: planned, nothing built. Date: 2026-12-21.
+
+Implements the verdict on #191 and #200 (prototype variant C, branch
+`prototype/200-console-layout-v6`, never merged). Part of #172. The real console
+is rebuilt in place, slice by slice. There is no opt-in switch and no
+compatibility layer for the old console: each slice replaces what it covers, and
+`main` stays working after every slice.
+
+## Goal
+
+An experienced AV volunteer can run a majlis from one screen, with the same
+keystroke count as v2, and can always tell what is on air and what is only
+selected. The console has three columns that share a top and a bottom edge:
+
+- **Library (left).** Content-type tabs (Quran, Hadith, Duas, Notices, later
+  more) that only change what the panel lists. A search box scoped to the active
+  tab replaces the list instead of dropping a menu over it. The slide list shows
+  each slide's text and a dot on the one on air.
+- **Stage (centre).** Status row (On air | Selected), the preview, an action row
+  (Previous, Blank, Present, Next, with the neighbouring slide's text), and one
+  fixed slot below for the #217 size warning or an idle caption. The stage never
+  moves or resizes.
+- **Right column.** Display controls and the Queue.
+
+## What the prototype proved, and what it did not
+
+Proved by driving the prototype: the layout, the alignment rules, the fixed
+stage, scoped search, `Alt+1`-`4` tabs. See the README on the prototype branch.
+
+Not proved: any operator use (#201 is the real test), real two-display
+placement, real OBS cropping, phone widths, screen readers, more than four
+tabs, content beyond ten surahs, eight hadith and two duas. The prototype also
+did not cover Recitations (decks), custom text creation, the follow room, the
+header, or help. This plan keeps all of those as they are.
+
+## The biggest finding: v3 has no "selected versus on air"
+
+The prototype separates `cursor` (selected) from `live` (on air). The real
+console does not. Today the output window renders the session's active
+content, so whatever the operator selects is on air at once, and there is no
+blank. The central rule of the redesign, "selecting never changes what is on
+air", is therefore a **session-model change**, not a layout change. It touches
+the output, persistence, the follow room publish, and the per-content look
+layering from #222. It is the live-safety risk in this plan and gets its own
+slices first, before any new UI relies on it.
+
+## Non-goals
+
+- No change to the live output's look or renderer. Parity first.
+- No saved playlists, saved announcements or scratch area. The prototype's
+  "Scaling notes" are constraints on the shape (below), not scope.
+- No global "find anything" search (`Ctrl/Cmd+K`). Search is scoped per tab.
+- No change to the header, account, feedback, theme, help or follow room
+  surfaces, other than the help copy these slices need.
+- No change to `use-presenter-session.ts` structure beyond adding the live
+  pointer and its actions. Splitting it stays with #174 step 3.
+- No second visual restyle. The design system and tokens stay.
+
+## Inputs needed from user
+
+1. **#206**, single-monitor OBS support. Blocks only slice 10.
+2. **#201**, the recorded 15-minute JCC session. Not a gate. It is the real
+   test of this design, so slices 6 to 9 may change after it. Run it as soon as
+   slice 5 is on `main`.
+3. Confirm the decisions marked "Confirm" below.
+
+No provider setup.
+
+## Start conditions
+
+1. This plan is merged.
+2. Nothing else. #203 does not gate this plan (see "Order against #203").
+
+## Decisions
+
+### D1. Rebuild in place, no switch
+
+Each slice replaces the part of the console it covers and deletes the code it
+replaces in the same PR. Why: the maintainer has chosen to break anything the
+redesign needs rather than carry two consoles, and an opt-in switch would only
+add a second code path to test and drift. The cost is that `main` shows a
+half-redesigned console between slices 4 and 9: the new layout with the old
+search and tools still in the left column until slices 5 to 9 replace them. Each
+slice must leave every control reachable, so the half-state is ugly, not broken.
+
+### D2. The session gets a live pointer (slices 2, 3)
+
+Session state gains the id (and snapshot) of the content on air, plus an
+explicit `blanked` flag. The output, the follow room publish and the #222 look
+resolution read **live**, never the selection. Slice 2 is the pure model change
+and keeps live equal to selection in the old UI, so the risky reader change can
+be reviewed and tested alone before the new UI exists. The new actions are:
+
+- `select`: moves the selection only. Output unchanged.
+- `present`: live becomes the selection. `Enter` and the Present button.
+- `step` (Next, Previous, arrows): moves the selection one slide and, if
+  something is on air, carries live with it (v2 behaviour, confirmed on #191).
+  If nothing is on air, it only moves the selection.
+- `blank` / `unblank` (`B`, the Blank button): the output shows the output's
+  background colour (black by default, #186) with no text. Blank is a visible
+  state in the console ("On air: Blank"), never silent. Presenting while blank
+  unblanks.
+
+Persisted session version 5 adds the fields. An older stored session loads with
+live equal to the selection and not blanked. That one-line default is kept even
+though old-console compatibility is not a goal, because a refresh during a
+majlis must never blank the hall. A session with no live content renders the
+existing idle output, not a loading state.
+
+Why not leave selection as live and add only a preview: the whole point of the
+redesign is that a volunteer can look ahead without the hall seeing it.
+
+### D3. Keys
+
+Bare keys are for live actions and are ignored while typing. Anything that
+browses uses a modifier. This keeps v2 parity and the rules in the prototype
+README.
+
+| Key                   | Action                                                             | Status                |
+| --------------------- | ------------------------------------------------------------------ | --------------------- |
+| `←` `→`               | Previous, Next (carry live)                                        | exists                |
+| `0`-`9` outside input | start reference search                                             | exists, keep          |
+| `Enter` in search     | select **and present** the top (or arrow-selected) result          | Confirm, see below    |
+| `Enter` elsewhere     | present the selection                                              | new                   |
+| `B`                   | blank / unblank                                                    | new                   |
+| `F`                   | open output                                                        | exists                |
+| `Alt+1`-`Alt+9`       | library tab (physical key, so Option+digit on a Mac does not type) | new, replaces nothing |
+| `Alt+Q/W/E/R`         | text sizes                                                         | exists                |
+| `Shift+Q/E`           | toggle Arabic / translation                                        | exists                |
+
+Confirm: `Enter` in the search box presents. The quick-present flow and v2 are
+"type `2:255`, Enter, it is on air". Clicking a result only selects. This also
+removes the #185 hover bug by construction, because Enter uses the keyboard
+selection and never the hovered row.
+
+### D4. Library tabs come from data
+
+A tab registry (id, label, shortcut, lookup) drives the strip. Each content type
+registers its own lookup: reference jump, text search, and a browse shape
+(Quran surah then verse, hadith collection then number, dua a flat list, notices
+a list of sets). Past about five tabs the strip scrolls; only the first nine get
+`Alt+digit`. Tabs do not own list state, and the Queue is not tied to a content
+type. This is the cheapest way to keep the prototype's scaling answers open.
+
+### D5. Search is scoped and async
+
+The search service takes a scope (the active tab's content type) and returns a
+promise, so a local index or a server can answer without the UI knowing. Slice 5
+adds the scope to the existing service and does not rewrite matching. Better
+Arabic normalisation and ranking are separate work, tracked on #191, and the
+tab registry means they land per type without touching the panel.
+
+Confirm: a reference-shaped query (`2:255`) typed in a non-Quran tab shows one
+line "Looks like a Quran reference: search Quran" rather than returning nothing.
+
+### D6. Browse windows stay
+
+The current preview strip pages sparse sources (load earlier and later pages).
+The Library slide list needs the same windowing before the strip can go, or a
+big surah silently shows part of its verses. Slice 5 reuses the existing
+hydration, not a new loader.
+
+### D7. No Browse/Playlist toggle: arrows follow where you last picked from
+
+Today a header toggle (Browse, Playlist) decides what Next and Previous follow.
+The redesign removes the toggle. Selecting a slide in the Library makes the
+arrows follow the Library order. Selecting an entry in the Queue makes them
+follow the Queue order. The Previous and Next cards already show the neighbouring
+slide's text, so the operator sees where the arrows will go before pressing.
+Why: a mode the operator must set and remember is a live-safety trap ("why did
+Next jump to a different dua?"), and where you last clicked is what people
+expect. The session's existing mode field stays internally and is set by the
+selection's origin. Tradeoff: an operator who wants to run the Queue from the
+top must click its first entry, so the Queue header also gets a "Start" button
+that selects and presents entry one. Ask the JCC operator about this one first.
+
+### D8. Stage placement
+
+The stage never moves. The preview uses the real output renderer and the
+#217 fit warning slot from the prototype. The dual-monitor stage shows the
+selection with a thumbnail and caption of what is on air. The single-monitor
+stage (on-page output region, outlined for the OBS crop, with a Selected, not
+on air bar) waits on #206.
+
+## Parity inventory
+
+Every control in the current console has a home by slice 9. Anything
+not listed here is a gap found in review and gets added to this table.
+
+| Today                                    | After                                                       |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| Search with filter menu                  | Library search scoped to tab (filter menu retired)          |
+| Tools: Playlist                          | Queue, right column                                         |
+| Tools: Display                           | Display, right column, same panel                           |
+| Tools: Recitations (decks)               | Library tab, deck builder opened from the Library header    |
+| Tools: Announcements and custom text     | Notices tab, editor opened from the Library header          |
+| Preview strip with paging                | Library slide list with the same windowing                  |
+| Previous / Next cards                    | Action row, same neighbour text                             |
+| Header (account, feedback, theme, help)  | Unchanged                                                   |
+| Header Present, follow room, mode toggle | Present and follow room unchanged; mode toggle removed (D7) |
+| Text size and language shortcuts         | Unchanged                                                   |
+| #217 fit warning                         | Fixed slot under the action row                             |
+
+## Order against #203
+
+`presenter-app-decomposition.md` (#203) splits `presenter-app.tsx` into 21
+no-behaviour-change PRs. The redesign rewrites the same JSX and deletes much of
+the code those slices would move, so doing both at once means moving code only to
+delete it, and constant merge conflicts. Decision: **the redesign goes first and
+#203 is re-planned after it.**
+
+- Slices of #203 that move code the redesign deletes are dropped: 2, 3, 4
+  (preview navigation, strip, panel), 11, 12 and 14 (playlist, tools shell,
+  section chrome), 16 and 17 (search), and the layout parts of 15 and 21.
+- Slices for code the redesign keeps stay valid and independent: 1, 19, 20
+  (follow room), 5 to 10 (template, background and display settings) and 13
+  (help). They can run in parallel with this plan if they do not touch the
+  columns a redesign slice is editing.
+- Slice 11 (cleanup) amends the decomposition plan to match and lowers
+  the `presenter-app.tsx` cap by the lines deleted.
+
+## Seams
+
+One high seam for behaviour, one for state, both existing:
+
+1. **Browser flows with agent-browser** (`dual-monitor`, `quick-present`,
+   `long-text-fit`, `obs-crop`, plus one new `blank-and-present` flow). The
+   console is driven by keys and clicks and `/output` is inspected, which is how
+   an operator experiences it. `quick-present` is a stub today and is scripted in
+   slice 1 so every later slice has a baseline.
+2. **Pure session functions** in the presenter state module (`select`,
+   `present`, `step`, `blank`, persistence migration). Table-driven unit tests,
+   as `presenter-state.test.ts` does today. Every live-safety rule in D2 is a
+   test here first.
+
+No new test framework or seam. Component tests stay `renderToStaticMarkup`
+smoke tests as elsewhere. Adding `@testing-library/react` and `jsdom` is
+decided in #203, not here.
+
+A good test checks what the operator or the hall sees: which slide `/output`
+shows after a key sequence, and that a selection never reaches `/output`. It
+does not check component structure or which hook ran.
+
+## Slices
+
+One PR per row. Each leaves `main` green with every control reachable. Each
+runs `pnpm verify`, runs the `flow-tester` for UI changes, and states whether
+the operator help menu needed a change.
+
+| #   | Slice                                                                                                                                 | Blocked by |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 1   | Script the `quick-present` flow against the current console (baseline, no product change)                                             | none       |
+| 2   | Session live pointer (D2): output, follow room and look resolution read live; live follows selection in the current UI                | none       |
+| 3   | Explicit Blank on the current console: `B`, a button, a visible "On air: Blank", output shows background                              | 2          |
+| 4   | New console shell: three-column layout, status row, stage, action row with select, present and step; old search and tools stay left   | 1, 2, 3    |
+| 5   | Library, Quran tab: slide list with on-air dot, windowing, scoped search, `Enter` presents; replaces the old search and preview strip | 4          |
+| 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                     | 5          |
+| 7   | Duas and Notices tabs, with notice entry                                                                                              | 6          |
+| 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                     | 4          |
+| 9   | Recitations tab, and custom text and deck builder opened from the Library header; old Tools panel deleted                             | 6, 8       |
+| 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                 | 4, #206    |
+| 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                          | 5 to 9     |
+
+Slices 5 and 8 can run in parallel once 4 lands. Slices 6 and 7 follow 5.
+Slice 10 can run any time after #206 is decided. All slices are agent-startable.
+
+## Flows per slice
+
+| Slice | Flows that must stay green                                                                         |
+| ----- | -------------------------------------------------------------------------------------------------- |
+| 1     | `quick-present` scripted, plus `dual-monitor`                                                      |
+| 2     | `dual-monitor`, `refresh-recovery` (hand), `pnpm mock-run:display-stability`, follow room mock run |
+| 3     | `blank-and-present` (new, scripted here), `dual-monitor`, `long-text-fit`                          |
+| 4     | `dual-monitor`, `quick-present`                                                                    |
+| 5     | `quick-present`, `long-text-fit`                                                                   |
+| 6, 7  | `hadith-dua`, `announcements`                                                                      |
+| 8     | `quick-present`, `dual-monitor`                                                                    |
+| 9     | `announcements`, `hadith-dua`                                                                      |
+| 10    | `obs-crop`, `lower-third-asl`                                                                      |
+| 11    | all scripted flows, and every hand flow once                                                       |
+
+`dual-monitor` has a known cold-start flake (step 2). Rerun once and say so.
+
+## Risks
+
+- **Live pointer regressions (slice 2).** A reader that still uses the selection
+  would put an unpresented slide on air. Mitigation: a grep for every reader of
+  active content in the slice, tests that select without presenting, and the
+  display-stability mock run.
+- **Follow room.** Audience devices must see what is on air, not the selection.
+  Slice 2 changes the publish source and runs the follow room mock run.
+- **Silent clipping in the stage.** The prototype found flex squashing a 4:3
+  region on short windows. Slice 4 keeps the region `shrink-0` and tests at
+  1440x900 and 1280x720.
+- **A half-redesigned console on `main`.** Between slices 4 and 9 the layout is
+  new and the left column is partly old. Every slice must keep every control
+  reachable, and slices 4 to 9 should land close together.
+- **No operator has used it.** Nothing gates on #201, so the risk is rework.
+  Run the session right after slice 5 and let it reshape slices 6 to 9.
+- **Content scale.** Only ten surahs were tested. Slice 5 must be checked
+  against the full corpus (every surah, the long ones especially).
+
+## Open questions
+
+1. `Enter` in search presents (D3). Confirm with the JCC operator.
+2. Arrows follow where you last picked, with no Browse/Playlist toggle (D7).
+3. Do operators use line spacing, font style, Full-Left or ASL layouts (#191 Q3)?
+   Display stays the existing panel, so nothing is dropped, but it affects what
+   is shown by default.
+4. Any 4:3 outputs (#191 Q5)? It affects whether the stage's live thumbnail fits
+   at 900px height.
+5. Where do saved playlists and announcements go when they arrive (prototype
+   Q6)? The model (named sets of slides behind an adapter) keeps the door open.
