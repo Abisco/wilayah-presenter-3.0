@@ -96,6 +96,9 @@ Every phase must have a checked-in plan before implementation starts.
 - `presenter-app-decomposition.md`: planned slice-by-slice split of
   `presenter-app.tsx` into focused modules with no behaviour change, the flows
   each slice must keep green, and the ratchet cap step per slice (#203).
+- `console-redesign.md`: planned operator console redesign (prototype variant C
+  from #191 and #200): a live pointer separate from the selection, then the
+  console rebuilt in place, slice by slice.
 
 ## Required Flow
 
