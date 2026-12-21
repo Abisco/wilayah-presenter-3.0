@@ -3,7 +3,7 @@ import type { ContentItem } from '@wilayah/domain'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 import { createLocalDeckLibrary } from './local-deck-library'
 
-export const deckNotLiveMessage =
+const deckNotLiveMessage =
   'This set was not sent live: the output window cannot load it yet, and it would show "No live content selected". Nothing on the live screen changed.'
 
 export function getDeckLiveBlockReason(
