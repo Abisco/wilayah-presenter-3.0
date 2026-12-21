@@ -3,13 +3,22 @@ import type { ContentItem } from '@wilayah/domain'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 import { createLocalDeckLibrary } from './local-deck-library'
 
-const deckNotLiveMessage =
-  'This set was not sent live: the output window cannot load it yet, and it would show "No live content selected". Nothing on the live screen changed.'
+export type DeckLiveAction = 'present' | 'add-to-playlist'
+
+const deckNotLiveMessages: Record<DeckLiveAction, string> = {
+  present:
+    'This set was not sent live: the output window cannot load it yet, and it would show "No live content selected". Nothing on the live screen changed.',
+  'add-to-playlist':
+    'This set was not added to the playlist: the output window cannot load it yet, and it would show "No live content selected".',
+}
 
 export function getDeckLiveBlockReason(
   storage: KeyValueStorage | null,
   items: readonly ContentItem[],
+  action: DeckLiveAction = 'present',
 ): string | null {
+  const deckNotLiveMessage = deckNotLiveMessages[action]
+
   if (!storage) {
     return deckNotLiveMessage
   }

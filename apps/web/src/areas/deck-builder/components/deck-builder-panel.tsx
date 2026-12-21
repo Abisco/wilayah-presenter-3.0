@@ -16,6 +16,7 @@ import {
   createDeckTagsFromInput,
   deckValidationSamples,
   getDeckLiveBlockReason,
+  type DeckLiveAction,
   serializeDeckSetDraftForEditing,
   parseDeckSetDraft,
   validateDeckSetDraft,
@@ -215,8 +216,11 @@ export function DeckBuilderPanel({
     }
   }
 
-  function isBlockedFromOutput(items: readonly ContentItem[]): boolean {
-    const text = getDeckLiveBlockReason(getBrowserStorage(), items)
+  function isBlockedFromOutput(
+    items: readonly ContentItem[],
+    action: DeckLiveAction,
+  ): boolean {
+    const text = getDeckLiveBlockReason(getBrowserStorage(), items, action)
 
     if (text) {
       setStatusMessage({ tone: 'error', text })
@@ -243,7 +247,7 @@ export function DeckBuilderPanel({
       return
     }
 
-    if (isBlockedFromOutput(result.items)) {
+    if (isBlockedFromOutput(result.items, 'present')) {
       return
     }
 
@@ -271,7 +275,7 @@ export function DeckBuilderPanel({
       return
     }
 
-    if (isBlockedFromOutput(result.items)) {
+    if (isBlockedFromOutput(result.items, 'add-to-playlist')) {
       return
     }
 
@@ -428,6 +432,8 @@ export function DeckBuilderPanel({
       </div>
       {statusMessage ? (
         <p
+          // The panel sits in a scrolling tool area, so bring the message fully into view.
+          ref={(node) => node?.scrollIntoView({ block: 'nearest' })}
           role={statusMessage.tone === 'error' ? 'alert' : 'status'}
           className={[
             'rounded-compact border p-2.5 text-sm font-semibold',
