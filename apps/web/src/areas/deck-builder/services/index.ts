@@ -24,6 +24,8 @@ export type {
   DeckSlideDraft,
   StyledDeckLine,
 } from './deck-builder'
+export { serializeDeckSetDraftForEditing } from './deck-editing-text'
+export { deckNotLiveMessage, getDeckLiveBlockReason } from './deck-output-availability'
 export { deckValidationSamples } from './deck-samples'
 export type { DeckValidationSample } from './deck-samples'
 export {

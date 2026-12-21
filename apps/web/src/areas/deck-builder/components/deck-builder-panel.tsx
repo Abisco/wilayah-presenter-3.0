@@ -15,15 +15,17 @@ import {
 import {
   createDeckTagsFromInput,
   deckValidationSamples,
+  getDeckLiveBlockReason,
+  serializeDeckSetDraftForEditing,
   parseDeckSetDraft,
   validateDeckSetDraft,
 } from '../services'
+import { getBrowserStorage } from '../../../lib/browser-storage'
 import {
   getCloudSyncStatusClassName,
   getCloudSyncStatusLabel,
 } from '../../../lib/cloud-sync-status'
 import type {
-  DeckChorusDraft,
   DeckContentKind,
   DeckParseWarning,
   DeckSetDraft,
@@ -213,6 +215,16 @@ export function DeckBuilderPanel({
     }
   }
 
+  function isBlockedFromOutput(items: readonly ContentItem[]): boolean {
+    const text = getDeckLiveBlockReason(getBrowserStorage(), items)
+
+    if (text) {
+      setStatusMessage({ tone: 'error', text })
+    }
+
+    return text !== null
+  }
+
   async function handlePresent(): Promise<void> {
     if (!parsedDeck.draft) {
       setStatusMessage({
@@ -231,12 +243,14 @@ export function DeckBuilderPanel({
       return
     }
 
+    if (isBlockedFromOutput(result.items)) {
+      return
+    }
+
     onPresentSetNow(firstItem, result.draft.preferredOutputLook)
     setStatusMessage({
       tone: 'info',
-      text: canSaveDeck
-        ? `Presenting ${result.draft.title}.`
-        : `Presenting without saving. ${saveDeckUnavailableMessage}`,
+      text: `Presenting ${result.draft.title}.`,
     })
   }
 
@@ -257,12 +271,14 @@ export function DeckBuilderPanel({
       return
     }
 
+    if (isBlockedFromOutput(result.items)) {
+      return
+    }
+
     onAddSetToPlaylist(result.items, result.draft.preferredOutputLook)
     setStatusMessage({
       tone: 'info',
-      text: canSaveDeck
-        ? `Added ${result.items.length} slides to playlist.`
-        : `Added ${result.items.length} unsaved slides. ${saveDeckUnavailableMessage}`,
+      text: `Added ${result.items.length} slides to playlist.`,
     })
   }
 
@@ -473,7 +489,8 @@ export function DeckBuilderPanel({
       <p className="text-[11px] font-semibold text-muted">
         {canSaveDeck
           ? 'Saved sets sync to your personal cloud library.'
-          : 'Temporary sets can be presented now. Sign in to save them.'}
+          : 'Unsaved sets stay on this screen only.'}{' '}
+        Present and Add all refuse a set the output window cannot load.
       </p>
 
       {savedDecks.length > 0 ? (
@@ -574,72 +591,6 @@ function getSavedDeckSummary(draft: DeckSetDraft): string {
   const slideLabel = slideCount === 1 ? 'slide' : 'slides'
 
   return `${slideCount} ${slideLabel} - ${draft.updatedAt.slice(0, 10)}`
-}
-
-function serializeDeckSetDraftForEditing(draft: DeckSetDraft): string {
-  const lines = [
-    `Title: ${draft.title}`,
-    `Type: ${draft.kind}`,
-    `Language: ${draft.language}`,
-    `Transliteration language: ${draft.transliterationLanguage}`,
-    `Translation language: ${draft.translationLanguage}`,
-    `Layout: ${draft.preferredOutputLook}`,
-    `Theme: ${draft.themeId}`,
-  ]
-
-  if (draft.tags.length > 0) {
-    lines.push(`Tags: ${draft.tags.map((tag) => tag.label).join(', ')}`)
-  }
-
-  if (draft.sourceNote) {
-    lines.push(`Notes: ${draft.sourceNote}`)
-  }
-
-  lines.push('')
-
-  const emittedChorusIds = new Set<string>()
-
-  draft.sections.forEach((section) => {
-    section.slides.forEach((slide, slideIndex) => {
-      const chorus = slide.chorusRefId
-        ? draft.choruses.find((candidate) => candidate.id === slide.chorusRefId)
-        : null
-
-      if (chorus) {
-        lines.push(`[${chorus.label || 'Chorus'}]`)
-
-        if (!emittedChorusIds.has(chorus.id)) {
-          appendDeckBlockLines(lines, chorus)
-          emittedChorusIds.add(chorus.id)
-        }
-      } else {
-        lines.push(`[${slide.title || `Verse ${slideIndex + 1}`}]`)
-        appendDeckBlockLines(lines, slide)
-      }
-
-      lines.push('---', '')
-    })
-  })
-
-  return lines.join('\n').trim()
-}
-
-function appendDeckBlockLines(
-  lines: string[],
-  block: Pick<
-    DeckSlideDraft | DeckChorusDraft,
-    'sourceLines' | 'transliterationLines' | 'translationLines'
-  > & { notes?: string },
-): void {
-  block.sourceLines.forEach((line) => lines.push(line.text))
-  block.transliterationLines.forEach((line) =>
-    lines.push(`Transliteration: ${line.text}`),
-  )
-  block.translationLines.forEach((line) => lines.push(`Translation: ${line.text}`))
-
-  if (block.notes) {
-    block.notes.split('\n').forEach((note) => lines.push(`Note: ${note}`))
-  }
 }
 
 function parseFormDeck(form: DeckBuilderFormState): {
