@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
@@ -11,9 +12,17 @@ const preferredPort = Number(process.env.WILAYAH_DISPLAY_STABILITY_PORT ?? 5190)
 const outputDir =
   process.env.WILAYAH_DISPLAY_STABILITY_OUTPUT_DIR ??
   path.join('/tmp', 'wilayah-presenter-display-stability')
+// `layout` runs only the layout-survives-announcement pass (issue #183),
+// `preview` only the preview stability passes, `all` (default) both.
+const scenario = process.env.WILAYAH_DISPLAY_STABILITY_SCENARIO ?? 'all'
 const screenshots = {
   desktop: path.join(outputDir, 'desktop-display-stability.png'),
   mobile: path.join(outputDir, 'mobile-display-stability.png'),
+  layoutBefore: path.join(outputDir, 'layout-1-lower-third.png'),
+  layoutAnnouncement: path.join(outputDir, 'layout-2-announcement.png'),
+  layoutAnnouncementNarrow: path.join(outputDir, 'layout-2-announcement-narrow.png'),
+  layoutAfterReturn: path.join(outputDir, 'layout-3-after-return.png'),
+  layoutOperatorWins: path.join(outputDir, 'layout-4-operator-wins.png'),
 }
 const steps = []
 
@@ -32,8 +41,14 @@ async function main() {
   const browser = await chromium.launch()
 
   try {
-    await runDesktopStabilityPass(browser)
-    await runMobileLayoutPass(browser)
+    if (scenario === 'all' || scenario === 'layout') {
+      await runLayoutSurvivesAnnouncementPass(browser)
+    }
+
+    if (scenario === 'all' || scenario === 'preview') {
+      await runDesktopStabilityPass(browser)
+      await runMobileLayoutPass(browser)
+    }
   } finally {
     await browser.close()
     stopDevServer()
@@ -42,9 +57,11 @@ async function main() {
   await writeReport()
   console.log(`Presenter display stability smoke passed (${steps.length} checks).`)
   console.log(`Report: ${path.join(outputDir, 'report.json')}`)
-  Object.values(screenshots).forEach((screenshot) =>
-    console.log(`Screenshot: ${screenshot}`),
-  )
+  Object.values(screenshots).forEach((screenshot) => {
+    if (existsSync(screenshot)) {
+      console.log(`Screenshot: ${screenshot}`)
+    }
+  })
 }
 
 async function runDesktopStabilityPass(browser) {
@@ -131,6 +148,150 @@ async function runDesktopStabilityPass(browser) {
     await page.screenshot({ fullPage: true, path: screenshots.desktop })
   } finally {
     await context.close()
+  }
+}
+
+async function runLayoutSurvivesAnnouncementPass(browser) {
+  const context = await browser.newContext({
+    viewport: { height: 900, width: 1440 },
+  })
+  const page = await context.newPage()
+
+  try {
+    await preparePage(page)
+    const outputPage = await context.newPage()
+    await outputPage.goto(`${baseUrl}/output`)
+    await runStep(
+      'lower third survives presenting an announcement and Return',
+      async () => {
+        await openToolSection(page, 'Display')
+        await page.getByRole('button', { name: 'Use Lower third layout' }).click()
+        await presentSearchResult(page, '33:33', 'quran:33:33')
+        await expectText(page, 'Al-Ahzab 33:33')
+        await expectOnAirLayout(page, 'lower-third', 'verse before the announcement')
+        await page.screenshot({ path: screenshots.layoutBefore })
+
+        await presentProgramStartingAnnouncement(page)
+        await expectOnAirLayout(page, 'full', 'announcement that asks for Full')
+        await expectOnAirLayout(
+          outputPage,
+          'full',
+          'output window showing the announcement',
+        )
+        await openToolSection(page, 'Display')
+        await expectLayoutButtonPressed(page, 'Full', 'announcement that asks for Full')
+        const hintVisible = await page
+          .locator('[data-output-look-source="present-now"]')
+          .isVisible()
+        await showLayoutControls(page)
+        await page.screenshot({ path: screenshots.layoutAnnouncement })
+        await page.setViewportSize({ height: 844, width: 390 })
+        await showLayoutControls(page)
+        await page.screenshot({
+          fullPage: true,
+          path: screenshots.layoutAnnouncementNarrow,
+        })
+        await page.setViewportSize({ height: 900, width: 1440 })
+
+        await page.getByRole('button', { exact: true, name: 'Return' }).click()
+        await expectText(page, 'Al-Ahzab 33:33')
+        await expectOnAirLayout(page, 'lower-third', 'verse after Return')
+        await expectOnAirLayout(outputPage, 'lower-third', 'output window after Return')
+        await expectLayoutButtonPressed(page, 'Lower third', 'after Return')
+        await presentSearchResult(page, '33:33', 'quran:33:33')
+        await expectOnAirLayout(page, 'lower-third', 'verse presented again after Return')
+        await page.screenshot({ path: screenshots.layoutAfterReturn })
+
+        if (!hintVisible) {
+          throw new Error(
+            'Display > Layout did not say the announcement set its own layout.',
+          )
+        }
+      },
+    )
+
+    await runStep(
+      'the operator wins over an announcement that asks for Full',
+      async () => {
+        await presentProgramStartingAnnouncement(page)
+        await expectOnAirLayout(page, 'full', 'announcement before the operator picks')
+        await openToolSection(page, 'Display')
+        await page.getByRole('button', { name: 'Use Lower third layout' }).click()
+        await expectOnAirLayout(
+          page,
+          'lower-third',
+          'announcement after the operator picks',
+        )
+        await expectOnAirLayout(outputPage, 'lower-third', 'output window after the pick')
+        await expectLayoutButtonPressed(page, 'Lower third', 'announcement after picking')
+        await showLayoutControls(page)
+        await page.screenshot({ path: screenshots.layoutOperatorWins })
+        await page.getByRole('button', { exact: true, name: 'Return' }).click()
+        await expectOnAirLayout(page, 'lower-third', 'verse after the operator pick')
+      },
+    )
+  } finally {
+    await context.close()
+  }
+}
+
+async function presentProgramStartingAnnouncement(page) {
+  await openToolSection(page, 'Announcements')
+  await page.getByRole('button', { name: /^Program starting/ }).click()
+  await page.locator('form').getByRole('button', { exact: true, name: 'Present' }).click()
+}
+
+async function openToolSection(page, title) {
+  await page.getByRole('button', { name: new RegExp(`^${title}:`) }).click()
+}
+
+async function showLayoutControls(page) {
+  const full = page.getByRole('button', { name: 'Use Full layout' })
+
+  if (!(await full.isVisible())) {
+    await page
+      .getByRole('button', { name: /^Tools/ })
+      .first()
+      .click()
+  }
+
+  await full.scrollIntoViewIfNeeded({ timeout: 5_000 })
+  await page.waitForTimeout(500)
+}
+
+function onAirLayoutSelector(page) {
+  return page.url().endsWith('/output')
+    ? '[data-layout]'
+    : '[data-output-preview-canvas="scaled"] [data-layout]'
+}
+
+async function expectOnAirLayout(page, expected, label) {
+  const selector = onAirLayoutSelector(page)
+  await page
+    .waitForFunction(
+      ({ look, selector }) =>
+        document.querySelector(selector)?.getAttribute('data-layout') === look,
+      { look: expected, selector },
+      { timeout: 4_000 },
+    )
+    .catch(() => undefined)
+  const actual = await page.locator(selector).first().getAttribute('data-layout')
+
+  if (actual !== expected) {
+    await page.screenshot({
+      path: path.join(outputDir, `failed-${label.replace(/\W+/g, '-')}.png`),
+    })
+    throw new Error(`${label}: expected the ${expected} layout on air, got ${actual}.`)
+  }
+}
+
+async function expectLayoutButtonPressed(page, title, label) {
+  const pressed = await page
+    .getByRole('button', { name: `Use ${title} layout` })
+    .getAttribute('aria-pressed')
+
+  if (pressed !== 'true') {
+    throw new Error(`${label}: Display > Layout does not show ${title} as pressed.`)
   }
 }
 

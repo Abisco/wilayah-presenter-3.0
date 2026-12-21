@@ -89,6 +89,7 @@ import {
 import {
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
+  OutputLookSourceHint,
   OutputPreviewWithFitWarning,
   PresentationTextControls,
   TextFitControls,
@@ -127,6 +128,7 @@ import {
   getEffectivePresenterBackgroundAsset,
   getPresenterBackgroundAssetOptions,
   isDeckChorusContent,
+  keepOnAirLook,
   presenterBackgroundColorPresets,
   presenterHotkeyHelpGroups,
   resolvePresenterDisplayTemplate,
@@ -401,7 +403,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Layout',
         description:
-          'Pick the output shape that fits the screen, stream, or lower-third use case.',
+          'Pick the output shape that fits the screen, stream, or lower-third use case. A prepared announcement or deck set can ask for its own layout while it is live; Return brings back the layout you chose, and picking a layout here takes over for that item.',
       },
       {
         title: 'Text size',
@@ -830,12 +832,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     setToolsSectionOpen(true)
   }
 
-  function presentCustomContentNow(
-    item: ContentItem,
-    preferredOutputLook: OutputLookKind,
-  ): void {
-    presenter.setOutputLook(preferredOutputLook)
-    presenter.presentContentNow(item)
+  function presentCustomContentNow(item: ContentItem, look: OutputLookKind): void {
+    presenter.presentContentNow(item, { outputLookOverride: look })
   }
 
   function addCustomContentToPlaylist(
@@ -855,12 +853,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     return deckLibrary.saveDeck(draft, options)
   }
 
-  function presentDeckSetNow(
-    item: ContentItem,
-    preferredOutputLook: OutputLookKind,
-  ): void {
-    presenter.setOutputLook(preferredOutputLook)
-    presenter.presentContentNow(item)
+  function presentDeckSetNow(item: ContentItem, look: OutputLookKind): void {
+    presenter.presentContentNow(item, { outputLookOverride: look })
   }
 
   function addDeckSetToPlaylist(
@@ -881,7 +875,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }
 
     setChorusReturnContentId(presenter.activeContent.id)
-    presenter.presentContentNow(chorusTargetContent)
+    presenter.presentContentNow(chorusTargetContent, keepOnAirLook(presenter.state))
   }
 
   function returnFromDeckChorus(): void {
@@ -889,7 +883,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       return
     }
 
-    presenter.presentContentNow(chorusReturnContent)
+    presenter.presentContentNow(chorusReturnContent, keepOnAirLook(presenter.state))
     setChorusReturnContentId(null)
   }
 
@@ -3584,6 +3578,7 @@ function DisplaySettingsPanel({
             />
           ))}
         </div>
+        <OutputLookSourceHint source={presenter.outputLookSource} />
         <div className="mt-3 grid gap-3">
           <div className="grid gap-1.5">
             <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
