@@ -426,6 +426,19 @@ export function DeckBuilderPanel({
           Present
         </Button>
       </div>
+      {statusMessage ? (
+        <p
+          role={statusMessage.tone === 'error' ? 'alert' : 'status'}
+          className={[
+            'rounded-compact border p-2.5 text-sm font-semibold',
+            statusMessage.tone === 'error'
+              ? 'border-red/30 bg-red/10 text-red'
+              : 'border-blue/30 bg-blue/10 text-ink',
+          ].join(' ')}
+        >
+          {statusMessage.text}
+        </p>
+      ) : null}
       {!canSaveDeck ? (
         <p className="rounded-compact border border-line bg-soft px-2 py-1.5 text-xs font-semibold text-muted">
           {saveDeckUnavailableMessage}
@@ -536,19 +549,6 @@ export function DeckBuilderPanel({
             </div>
           </div>
         </details>
-      ) : null}
-
-      {statusMessage ? (
-        <p
-          className={[
-            'rounded-compact border p-2.5 text-sm font-semibold',
-            statusMessage.tone === 'error'
-              ? 'border-red/30 bg-red/10 text-red'
-              : 'border-blue/30 bg-blue/10 text-ink',
-          ].join(' ')}
-        >
-          {statusMessage.text}
-        </p>
       ) : null}
     </section>
   )
