@@ -6,27 +6,19 @@ import { getBrowserStorage } from '../../../lib/browser-storage'
 import {
   addQueueEntry,
   applyContentEdit,
-  applyContentSnapshots,
-  applyPresenterHotkeyAction,
-  carryLive,
+  applyPresenterSessionAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
   getNextSourceBrowseContentId,
   getOnAirPresenterState,
   getPreviousSourceBrowseContentId,
   getSequentialSourceBrowseContentId,
-  present,
-  presentContent,
   presenterSessionStorageKey,
-  removeQueueEntry,
   resolveOnAirOutputLook,
   restorePresenterSessionState,
   savePresenterSessionState,
-  select,
-  selectSourceBrowseContent,
   setOperatorOutputLook,
   setPresenterFollowRoomInvite,
-  step,
   updatePresenterDisplaySettings,
 } from '../services'
 import type {
@@ -36,7 +28,9 @@ import type {
   PresenterFollowRoomInvite,
   PresenterHotkeyAction,
   PresenterMode,
+  PresenterSessionAction,
   PresenterSessionState,
+  PresenterStepDirection,
 } from '../services'
 import {
   getPhaseOneContentItem,
@@ -56,15 +50,9 @@ export interface UsePresenterSessionResult {
   setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
   setMode: (mode: PresenterMode) => void
   outputLookSource: OutputLookSource
-  presentContentNow: (
-    content: ContentItem,
-    options?: PresentNowOptions,
-  ) => void
+  presentContentNow: (content: ContentItem, options?: PresentNowOptions) => void
   updateActiveContent: (content: ContentItem) => void
-  addContentToQueue: (
-    content: ContentItem,
-    options?: PresentNowOptions,
-  ) => void
+  addContentToQueue: (content: ContentItem, options?: PresentNowOptions) => void
   removeEntry: (entryId: string) => void
   selectEntry: (index: number) => void
   next: () => void
@@ -148,10 +136,7 @@ export function usePresenterSession(
     },
     [fetchContentItem, rememberHydratedContentItems],
   )
-  const withContentSnapshots = useContentSnapshotSelector({
-    contentById,
-    contentLibrary,
-  })
+  const applyAction = useSessionActionApplier({ contentById, contentLibrary })
 
   useEffect(() => {
     stateRef.current = state
@@ -304,20 +289,15 @@ export function usePresenterSession(
         }
 
         setState((latest) =>
-          latest.mode === 'source-browse' && latest.browseContentId === startingContentId
-            ? withContentSnapshots(
-                carryLive(selectSourceBrowseContent(latest, content.id)),
-                latest,
-              )
-            : latest,
+          applyAction(latest, {
+            type: 'step-to-hydrated-source',
+            fromContentId: startingContentId,
+            contentId: content.id,
+          }),
         )
       })
     },
-    [
-      hydrateSequentialSourceContentItem,
-      navigationContentLibrary,
-      withContentSnapshots,
-    ],
+    [applyAction, hydrateSequentialSourceContentItem, navigationContentLibrary],
   )
 
   const selectedContent = getPresenterContentItem(
@@ -368,19 +348,19 @@ export function usePresenterSession(
 
   const setMode = useCallback(
     (mode: PresenterMode) => {
-      setState((current) =>
-        withContentSnapshots(present(select(current, { kind: 'mode', mode })), current),
-      )
+      setState((current) => applyAction(current, { type: 'set-mode', mode }))
     },
-    [withContentSnapshots],
+    [applyAction],
   )
 
   const presentContentNow = useCallback(
     (content: ContentItem, options: PresentNowOptions = {}) => {
       rememberHydratedContentItems([content])
-      setState((current) => presentContent(current, content, options))
+      setState((current) =>
+        applyAction(current, { type: 'present-content', content, options }),
+      )
     },
-    [rememberHydratedContentItems],
+    [applyAction, rememberHydratedContentItems],
   )
 
   const updateActiveContent = useCallback(
@@ -411,91 +391,49 @@ export function usePresenterSession(
 
   const removeEntry = useCallback(
     (entryId: string) => {
-      setState((current) => {
-        const nextState = removeQueueEntry(current, entryId)
-
-        return current.mode === 'playlist'
-          ? withContentSnapshots(present(nextState), current)
-          : nextState
-      })
+      setState((current) => applyAction(current, { type: 'remove-entry', entryId }))
     },
-    [withContentSnapshots],
+    [applyAction],
   )
 
   const selectEntry = useCallback(
     (index: number) => {
-      setState((current) =>
-        withContentSnapshots(
-          present(select(current, { kind: 'queue', index })),
-          current,
-        ),
-      )
+      setState((current) => applyAction(current, { type: 'select-entry', index }))
     },
-    [withContentSnapshots],
+    [applyAction],
   )
 
-  const next = useCallback(() => {
-    requestSparseSourceBrowseHydration('next')
-    setState((current) =>
-      withContentSnapshots(
-        step(current, 'next', {
-          getNextContentId: (contentId) =>
-            getNextSourceBrowseContentId(contentId, navigationContentLibrary),
-          getPreviousContentId: (contentId) =>
-            getPreviousSourceBrowseContentId(contentId, navigationContentLibrary),
+  const stepSession = useCallback(
+    (direction: PresenterStepDirection) => {
+      requestSparseSourceBrowseHydration(direction)
+      setState((current) =>
+        applyAction(current, {
+          type: 'step',
+          direction,
+          navigation: {
+            getNextContentId: (contentId) =>
+              getNextSourceBrowseContentId(contentId, navigationContentLibrary),
+            getPreviousContentId: (contentId) =>
+              getPreviousSourceBrowseContentId(contentId, navigationContentLibrary),
+          },
         }),
-        current,
-      ),
-    )
-  }, [
-    navigationContentLibrary,
-    requestSparseSourceBrowseHydration,
-    withContentSnapshots,
-  ])
-
-  const previous = useCallback(() => {
-    requestSparseSourceBrowseHydration('previous')
-    setState((current) =>
-      withContentSnapshots(
-        step(current, 'previous', {
-          getNextContentId: (contentId) =>
-            getNextSourceBrowseContentId(contentId, navigationContentLibrary),
-          getPreviousContentId: (contentId) =>
-            getPreviousSourceBrowseContentId(contentId, navigationContentLibrary),
-        }),
-        current,
-      ),
-    )
-  }, [
-    navigationContentLibrary,
-    requestSparseSourceBrowseHydration,
-    withContentSnapshots,
-  ])
+      )
+    },
+    [applyAction, navigationContentLibrary, requestSparseSourceBrowseHydration],
+  )
+  const next = useCallback(() => stepSession('next'), [stepSession])
+  const previous = useCallback(() => stepSession('previous'), [stepSession])
 
   const applyHotkeyAction = useCallback(
     (action: Exclude<PresenterHotkeyAction, 'focus-search' | 'open-output'>) => {
-      if (action === 'next') {
-        next()
+      if (action === 'next' || action === 'previous') {
+        stepSession(action)
         return
       }
 
-      if (action === 'previous') {
-        previous()
-        return
-      }
-
-      setState((current) => {
-        const nextState = applyPresenterHotkeyAction(current, action, {
-          getNextContentId: (contentId) =>
-            getNextSourceBrowseContentId(contentId, contentLibrary),
-          getPreviousContentId: (contentId) =>
-            getPreviousSourceBrowseContentId(contentId, contentLibrary),
-        })
-
-        return withContentSnapshots(nextState, current)
-      })
+      setState((current) => applyAction(current, { type: 'display-hotkey', action }))
     },
-    [contentLibrary, next, previous, withContentSnapshots],
+    [applyAction, stepSession],
   )
 
   const openOutputWindow = useCallback(() => {
@@ -526,13 +464,13 @@ export function usePresenterSession(
   }
 }
 
-function useContentSnapshotSelector(input: {
+function useSessionActionApplier(input: {
   contentById: ReadonlyMap<string, ContentItem>
   contentLibrary: PresenterSessionContentLibrary
 }) {
   return useCallback(
-    (nextState: PresenterSessionState, currentState: PresenterSessionState) =>
-      applyContentSnapshots(nextState, currentState, (contentId, snapshot) =>
+    (current: PresenterSessionState, action: PresenterSessionAction) =>
+      applyPresenterSessionAction(current, action, (contentId, snapshot) =>
         getPresenterContentItem(
           contentId,
           input.contentLibrary,

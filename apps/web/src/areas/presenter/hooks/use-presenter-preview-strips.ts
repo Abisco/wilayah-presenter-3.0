@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { buildPresenterPreviewStrip, getLivePresenterView } from '../services'
+import { buildFollowRoomPreviewStrip, buildPresenterPreviewStrip } from '../services'
 import type {
   PresenterPreviewStrip,
   PresenterSessionState,
@@ -17,21 +17,23 @@ export function usePresenterPreviewStrips(input: {
   contentLibrary: SourceBrowseContentLibrary
   state: PresenterSessionState
   stripWindow: PresenterPreviewStripWindow
-}): { previewStrip: PresenterPreviewStrip; followRoomPreviewStrip: PresenterPreviewStrip } {
+}): {
+  previewStrip: PresenterPreviewStrip
+  followRoomPreviewStrip: PresenterPreviewStrip
+} {
   const { contentLibrary, state, stripWindow } = input
 
   return useMemo(() => {
-    const build = (stripState: PresenterSessionState) =>
-      buildPresenterPreviewStrip({
-        afterCount: stripWindow.afterCount,
-        beforeCount: stripWindow.beforeCount,
-        contentLibrary,
-        state: stripState,
-      })
+    const stripInput = {
+      afterCount: stripWindow.afterCount,
+      beforeCount: stripWindow.beforeCount,
+      contentLibrary,
+      state,
+    }
 
     return {
-      previewStrip: build(state),
-      followRoomPreviewStrip: build(getLivePresenterView(state)),
+      previewStrip: buildPresenterPreviewStrip(stripInput),
+      followRoomPreviewStrip: buildFollowRoomPreviewStrip(stripInput),
     }
   }, [contentLibrary, state, stripWindow])
 }

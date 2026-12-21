@@ -2,14 +2,17 @@ import type { OutputLookKind } from '@wilayah/domain'
 
 import {
   createLivePointerFromSelection,
+  getActiveQueueEntry,
   goToNextPresenterItem,
   goToPreviousPresenterItem,
+  removeQueueEntry,
   selectQueueIndex,
   selectSourceBrowseContent,
   selectTemporaryContent,
   setPresenterMode,
 } from './presenter-state'
 import type {
+  PresenterLivePointer,
   PresenterMode,
   PresenterSessionState,
   PresenterSourceNavigation,
@@ -40,7 +43,6 @@ export function select(
   }
 }
 
-/** Puts the current selection on air. */
 export function present(
   state: PresenterSessionState,
   options: { outputLook?: OutputLookKind | undefined } = {},
@@ -62,6 +64,42 @@ export function step(
   return carryLive(moved)
 }
 
+/**
+ * Removes a queue row without ever blanking or silently swapping the hall.
+ * Live only moves when it was following the removed row as the selection; if the
+ * removed row was merely on air, its content stays up, detached from the row.
+ */
+export function removeEntryKeepingLive(
+  state: PresenterSessionState,
+  entryId: string,
+): PresenterSessionState {
+  if (!state.queue.some((entry) => entry.id === entryId)) {
+    return state
+  }
+
+  const live = state.live
+  const liveWasThisRow = live?.queueEntryId === entryId
+  const liveFollowedSelection =
+    liveWasThisRow &&
+    state.mode === 'playlist' &&
+    getActiveQueueEntry(state)?.id === entryId
+  const removed = removeQueueEntry(state, entryId)
+
+  if (liveFollowedSelection) {
+    return present(removed)
+  }
+
+  if (!live || !liveWasThisRow) {
+    return { ...removed, live }
+  }
+
+  const detached = { ...live }
+  delete detached.queueEntryId
+  delete detached.outputLook
+
+  return { ...removed, live: detached }
+}
+
 export function carryLive(state: PresenterSessionState): PresenterSessionState {
   return state.live ? present(state) : state
 }
@@ -80,8 +118,17 @@ export function getLivePresenterView(
     ...state,
     mode: live.mode,
     selectedContentId: live.contentId,
-    activeIndex: live.queueEntryId
-      ? state.queue.findIndex((entry) => entry.id === live.queueEntryId)
-      : state.activeIndex,
+    activeIndex: findLiveQueueIndex(state, live),
   }
+}
+
+function findLiveQueueIndex(
+  state: PresenterSessionState,
+  live: PresenterLivePointer,
+): number {
+  const index = live.queueEntryId
+    ? state.queue.findIndex((entry) => entry.id === live.queueEntryId)
+    : -1
+
+  return index === -1 ? state.activeIndex : index
 }

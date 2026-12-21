@@ -1,10 +1,5 @@
-import { step } from './presenter-live'
 import { stepTextMaxFontSize, updatePresenterDisplaySettings } from './presenter-state'
-import type {
-  PresenterSessionState,
-  PresenterSourceNavigation,
-  TextFitLanguage,
-} from './presenter-state'
+import type { PresenterSessionState, TextFitLanguage } from './presenter-state'
 
 export type PresenterHotkeyAction =
   | 'next'
@@ -136,16 +131,17 @@ export function getPresenterHotkeyAction(
   return null
 }
 
+/** Display hotkeys only. Stepping stays in the session hook, which also hydrates sparse sources. */
+export type PresenterDisplayHotkeyAction = Exclude<
+  PresenterHotkeyAction,
+  'next' | 'previous' | 'focus-search' | 'open-output'
+>
+
 export function applyPresenterHotkeyAction(
   state: PresenterSessionState,
-  action: Exclude<PresenterHotkeyAction, 'focus-search' | 'open-output'>,
-  navigation: PresenterSourceNavigation,
+  action: PresenterDisplayHotkeyAction,
 ): PresenterSessionState {
   switch (action) {
-    case 'next':
-      return step(state, 'next', navigation)
-    case 'previous':
-      return step(state, 'previous', navigation)
     case 'arabic-size-up':
     case 'arabic-size-down':
     case 'translation-size-up':

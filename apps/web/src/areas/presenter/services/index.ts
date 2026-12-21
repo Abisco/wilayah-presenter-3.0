@@ -14,7 +14,16 @@ export {
   applyContentSnapshots,
   presentContent,
 } from './presenter-content-snapshots'
-export { carryLive, getLivePresenterView, present, select, step } from './presenter-live'
+export { applyPresenterSessionAction } from './presenter-session-actions'
+export type { PresenterSessionAction } from './presenter-session-actions'
+export {
+  carryLive,
+  getLivePresenterView,
+  present,
+  removeEntryKeepingLive,
+  select,
+  step,
+} from './presenter-live'
 export type { PresenterSelectTarget, PresenterStepDirection } from './presenter-live'
 export {
   addQueueEntry,
@@ -83,7 +92,10 @@ export {
   getSequentialSourceBrowseContentId,
 } from './source-browse-navigation'
 export type { SourceBrowseContentLibrary } from './source-browse-navigation'
-export { buildPresenterPreviewStrip } from './presenter-preview-strip'
+export {
+  buildFollowRoomPreviewStrip,
+  buildPresenterPreviewStrip,
+} from './presenter-preview-strip'
 export type {
   PresenterPreviewStrip,
   PresenterPreviewStripItem,

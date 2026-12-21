@@ -10,6 +10,7 @@ import {
   getLivePresenterView,
   getOnAirPresenterState,
   present,
+  removeEntryKeepingLive,
   resolveOnAirOutputLook,
   select,
   step,
@@ -273,9 +274,147 @@ describe('getLivePresenterView', () => {
     })
   })
 
+  it('falls back to the selection index when the live queue entry no longer exists', () => {
+    const playing = present(
+      select(withQueue(createPresenterSessionState()), { kind: 'queue', index: 1 }),
+    )
+    const stale: PresenterSessionState = {
+      ...playing,
+      live: { ...playing.live!, queueEntryId: 'queue:gone' },
+    }
+
+    expect(getLivePresenterView(stale).activeIndex).toBe(stale.activeIndex)
+  })
+
   it('is the session itself when nothing is on air', () => {
     const nothingLive = { ...createPresenterSessionState(), live: null }
 
     expect(getLivePresenterView(nothingLive)).toBe(nothingLive)
+  })
+})
+
+describe('removeEntryKeepingLive', () => {
+  const thirdEntry = {
+    id: 'queue:third',
+    contentId: 'quran:36:1',
+    contentKind: 'quran_verse' as const,
+    title: 'Ya-Sin 36:1',
+  }
+
+  function threeRowSession(): PresenterSessionState {
+    return addQueueEntry(withQueue(createPresenterSessionState()), thirdEntry)
+  }
+
+  /** Row 1 (queue:plain) on air, then the operator selects `selectedIndex`. */
+  function playingRowOneThenSelecting(selectedIndex: number): PresenterSessionState {
+    const playing = present(select(threeRowSession(), { kind: 'queue', index: 1 }))
+
+    return select(playing, { kind: 'queue', index: selectedIndex })
+  }
+
+  /** Row 1 (queue:plain) on air, then the operator leaves the playlist to browse. */
+  function playingRowOneThenBrowsing(): PresenterSessionState {
+    const playing = present(select(threeRowSession(), { kind: 'queue', index: 1 }))
+
+    return select(playing, { kind: 'source', contentId: 'quran:55:1' })
+  }
+
+  const keepsOnAirCases: readonly {
+    name: string
+    before: () => PresenterSessionState
+    removed: string
+    selected: string
+  }[] = [
+    {
+      name: 'removing the on-air row while another row is selected',
+      before: () => playingRowOneThenSelecting(0),
+      removed: 'queue:plain',
+      selected: announcement.id,
+    },
+    {
+      name: 'removing the on-air row while browsing the source',
+      before: playingRowOneThenBrowsing,
+      removed: 'queue:plain',
+      selected: 'quran:55:1',
+    },
+  ]
+
+  it.each(keepsOnAirCases)('keeps the content on air: $name', (testCase) => {
+    const before = testCase.before()
+    const after = removeEntryKeepingLive(before, testCase.removed)
+
+    expect(after.queue.map((entry) => entry.id)).not.toContain(testCase.removed)
+    expect(after.live).toMatchObject({ contentId: 'quran:2:255' })
+    expect(after.live?.queueEntryId).toBeUndefined()
+    expect(after.live?.outputLook).toBeUndefined()
+    expect(after.selectedContentId).toBe(testCase.selected)
+    expect(getOnAirPresenterState(after).display.outputLook).toBe(
+      before.display.outputLook,
+    )
+    expect(getLivePresenterView(after).selectedContentId).toBe('quran:2:255')
+  })
+
+  it('keeps the live snapshot when the on-air row is removed', () => {
+    const before = playingRowOneThenSelecting(0)
+    const live = { ...before.live, contentSnapshot: announcement }
+    const after = removeEntryKeepingLive(
+      { ...before, live } as PresenterSessionState,
+      'queue:plain',
+    )
+
+    expect(after.live?.contentSnapshot).toBe(announcement)
+  })
+
+  const neverTouchesLiveCases: readonly {
+    name: string
+    before: () => PresenterSessionState
+    removed: string
+  }[] = [
+    {
+      name: 'a non-live row while another row is selected',
+      before: () => playingRowOneThenSelecting(0),
+      removed: 'queue:third',
+    },
+    {
+      name: 'the selected row while live is on a different row',
+      before: () => playingRowOneThenSelecting(2),
+      removed: 'queue:third',
+    },
+    {
+      name: 'a non-live row while browsing the source',
+      before: playingRowOneThenBrowsing,
+      removed: 'queue:parking',
+    },
+  ]
+
+  it.each(neverTouchesLiveCases)('never changes what is on air: $name', (testCase) => {
+    const before = testCase.before()
+    const after = removeEntryKeepingLive(before, testCase.removed)
+
+    expect(after.queue.map((entry) => entry.id)).not.toContain(testCase.removed)
+    expect(after.live).toEqual(before.live)
+  })
+
+  it('moves live to the next row when live was following the removed selected row', () => {
+    const playing = present(select(threeRowSession(), { kind: 'queue', index: 1 }))
+    const after = removeEntryKeepingLive(playing, 'queue:plain')
+
+    expect(after.live).toMatchObject({
+      contentId: 'quran:36:1',
+      queueEntryId: 'queue:third',
+    })
+    expect(after.live?.contentId).toBe(after.selectedContentId)
+  })
+
+  it('ignores an unknown row id', () => {
+    const before = playingRowOneThenSelecting(0)
+
+    expect(removeEntryKeepingLive(before, 'queue:missing')).toBe(before)
+  })
+
+  it('leaves a session with nothing on air without a live pointer', () => {
+    const nothingLive = { ...threeRowSession(), live: null }
+
+    expect(removeEntryKeepingLive(nothingLive, 'queue:plain').live).toBeNull()
   })
 })

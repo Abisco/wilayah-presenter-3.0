@@ -12,11 +12,11 @@ export type ResolvePresenterContent = (
   snapshot?: ContentItem,
 ) => ContentItem | null
 
-export function isSourceBrowsableContent(content: ContentItem): boolean {
+function isSourceBrowsableContent(content: ContentItem): boolean {
   return isReligiousContent(content.kind)
 }
 
-export function withActiveContentSnapshot(
+function withActiveContentSnapshot(
   state: PresenterSessionState,
   content: ContentItem | undefined,
   currentState?: PresenterSessionState,
