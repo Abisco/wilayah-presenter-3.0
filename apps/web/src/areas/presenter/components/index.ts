@@ -1,5 +1,6 @@
 export { FollowRoomInviteOverlay } from './follow-room-invite-overlay'
 export { OutputFrame } from './output-frame'
+export { OutputLookSourceHint } from './output-look-source-hint'
 export { OutputPreviewFrame } from './output-preview-frame'
 export { PresentationTextControls } from './presentation-text-controls'
 export { DisplayLanguageControls } from './display-language-controls'

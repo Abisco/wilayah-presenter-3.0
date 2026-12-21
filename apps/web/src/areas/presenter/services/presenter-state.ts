@@ -67,6 +67,12 @@ export interface PresenterSessionState {
   selectedContentId: string
   browseContentId: string
   activeContentSnapshot?: ContentItem
+  /**
+   * Look requested by "present now" for the temporary content on air. It never
+   * touches `display.outputLook` and is dropped as soon as anything else is
+   * presented. See `output-look-resolution.ts`.
+   */
+  temporaryOutputLook?: OutputLookKind
 }
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
@@ -157,6 +163,9 @@ export function createPresenterSessionState(
     browseContentId,
     ...(input.activeContentSnapshot?.id === selectedContentId
       ? { activeContentSnapshot: input.activeContentSnapshot }
+      : {}),
+    ...(input.temporaryOutputLook && input.mode !== 'playlist'
+      ? { temporaryOutputLook: input.temporaryOutputLook }
       : {}),
   }
 }
@@ -298,12 +307,32 @@ export function goToPreviousQueueItem(
   return selectQueueIndex(state, state.activeIndex - 1)
 }
 
+export function withoutActiveContentSnapshot(
+  state: PresenterSessionState,
+): PresenterSessionState {
+  const next = { ...state }
+  delete next.activeContentSnapshot
+
+  return next
+}
+
+export function withoutTemporaryOutputLook(
+  state: PresenterSessionState,
+): PresenterSessionState {
+  const next = { ...state }
+  delete next.temporaryOutputLook
+
+  return next
+}
+
 export function presentSourceBrowseContent(
   state: PresenterSessionState,
   contentId: string,
 ): PresenterSessionState {
+  const rest = withoutTemporaryOutputLook(state)
+
   return {
-    ...state,
+    ...rest,
     mode: 'source-browse',
     selectedContentId: contentId,
     browseContentId: contentId,
@@ -313,11 +342,15 @@ export function presentSourceBrowseContent(
 export function presentTemporaryContent(
   state: PresenterSessionState,
   contentId: string,
+  options: { outputLook?: OutputLookKind | undefined } = {},
 ): PresenterSessionState {
+  const rest = withoutTemporaryOutputLook(state)
+
   return {
-    ...state,
+    ...rest,
     mode: 'source-browse',
     selectedContentId: contentId,
+    ...(options.outputLook ? { temporaryOutputLook: options.outputLook } : {}),
   }
 }
 
@@ -503,24 +536,20 @@ function withPlaylistSelection(
   activeIndex: number,
   activeEntry: PresenterQueueEntry | undefined,
 ): PresenterSessionState {
+  const rest = withoutTemporaryOutputLook(state)
+
   if (activeEntry) {
     return {
-      ...state,
+      ...rest,
       mode: 'playlist',
       queue,
       activeIndex,
       selectedContentId: activeEntry.contentId,
-      display: activeEntry.outputLookOverride
-        ? {
-            ...state.display,
-            outputLook: activeEntry.outputLookOverride,
-          }
-        : state.display,
     }
   }
 
   return {
-    ...state,
+    ...rest,
     mode: 'source-browse',
     queue,
     activeIndex,

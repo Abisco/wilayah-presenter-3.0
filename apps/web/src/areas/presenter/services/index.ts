@@ -1,4 +1,11 @@
 export {
+  getOnAirPresenterState,
+  keepOnAirLook,
+  resolveOnAirOutputLook,
+  setOperatorOutputLook,
+} from './output-look-resolution'
+export type { OnAirOutputLook, OutputLookSource } from './output-look-resolution'
+export {
   addQueueEntry,
   createPresenterSessionState,
   createQueueEntryFromContent,
@@ -25,6 +32,7 @@ export {
   stepTextMaxFontSize,
   textMaxFontSizeRangePx,
   updatePresenterDisplaySettings,
+  withoutActiveContentSnapshot,
 } from './presenter-state'
 export {
   defaultOutputViewport,

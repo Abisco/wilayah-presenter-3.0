@@ -134,6 +134,28 @@ describe('PresenterOutput', () => {
     expect(html).toContain('overflow-hidden')
     expect(html).not.toContain('grid min-h-[28%] w-full')
   })
+
+  it('shows a present-now look on the output window while keeping the operator layout', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    savePresenterSessionState(
+      storage,
+      createPresenterSessionState({
+        selectedContentId: item.id,
+        display: { ...defaultPresenterDisplaySettings, outputLook: 'lower-third' },
+        temporaryOutputLook: 'full',
+      }),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('data-layout="full"')
+    expect(html).not.toContain('data-layout="lower-third"')
+  })
 })
 
 function createCorpusContentItem(): ContentItem {
