@@ -90,7 +90,7 @@ import {
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
   OutputLookSourceHint,
-  OutputPreviewFrame,
+  OutputPreviewWithFitWarning,
   PresentationTextControls,
   TextFitControls,
   getVisibleLines,
@@ -408,7 +408,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Text size',
         description:
-          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output, and the preview warns you if it must go under 12px.',
+          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output. If it must go under 12px, a red warning appears under the preview with Show only Arabic and Show only English buttons; nothing on the live output changes until you click one.',
       },
       {
         title: 'Arabic and Translation',
@@ -1711,10 +1711,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
             <div className="presenter-preview-stage mt-3 shrink-0">
               {activeFrame ? (
-                <OutputPreviewFrame
-                  className="w-full"
+                <OutputPreviewWithFitWarning
                   frame={activeFrame}
                   display={presenter.state.display}
+                  onDisplayChange={presenter.setDisplay}
                   busyBackground
                   backgroundAsset={effectiveBackgroundAsset}
                   overlay={

@@ -4,7 +4,11 @@ export {
   resolveOnAirOutputLook,
   setOperatorOutputLook,
 } from './output-look-resolution'
-export type { OnAirOutputLook, OutputLookSource } from './output-look-resolution'
+export type {
+  OnAirOutputLook,
+  OutputLookSource,
+  PresentNowOptions,
+} from './output-look-resolution'
 export {
   addQueueEntry,
   createPresenterSessionState,
@@ -48,6 +52,16 @@ export {
   textFitFloorPx,
   textFitLastResortPx,
 } from './text-fit'
+export {
+  getShowOnlyActions,
+  getShowOnlyChange,
+  getTextFitWarning,
+} from './text-fit-warning'
+export type {
+  ShowOnlyActions,
+  ShowOnlyActionsInput,
+  TextFitAlert,
+} from './text-fit-warning'
 export type { TextFitElement, TextFitResult, TextFitStep } from './text-fit'
 export {
   defaultQuranBrowseContentId,

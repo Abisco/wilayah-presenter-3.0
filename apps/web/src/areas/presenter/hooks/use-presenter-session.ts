@@ -33,6 +33,7 @@ import {
 } from '../services'
 import type {
   OutputLookSource,
+  PresentNowOptions,
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterHotkeyAction,
@@ -58,12 +59,12 @@ export interface UsePresenterSessionResult {
   outputLookSource: OutputLookSource
   presentContentNow: (
     content: ContentItem,
-    options?: { outputLookOverride?: OutputLookKind },
+    options?: PresentNowOptions,
   ) => void
   updateActiveContent: (content: ContentItem) => void
   addContentToQueue: (
     content: ContentItem,
-    options?: { outputLookOverride?: OutputLookKind },
+    options?: PresentNowOptions,
   ) => void
   removeEntry: (entryId: string) => void
   selectEntry: (index: number) => void
@@ -358,7 +359,7 @@ export function usePresenterSession(
   )
 
   const presentContentNow = useCallback(
-    (content: ContentItem, options: { outputLookOverride?: OutputLookKind } = {}) => {
+    (content: ContentItem, options: PresentNowOptions = {}) => {
       rememberHydratedContentItems([content])
       setState((current) => {
         const nextState = isSourceBrowsableContent(content)
@@ -402,7 +403,7 @@ export function usePresenterSession(
   )
 
   const addContentToQueue = useCallback(
-    (content: ContentItem, options: { outputLookOverride?: OutputLookKind } = {}) => {
+    (content: ContentItem, options: PresentNowOptions = {}) => {
       rememberHydratedContentItems([content])
       setState((current) =>
         addQueueEntry(

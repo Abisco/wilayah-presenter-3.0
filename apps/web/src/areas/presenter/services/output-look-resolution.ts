@@ -65,9 +65,14 @@ export function setOperatorOutputLook(
   return updatePresenterDisplaySettings(withoutItemLook, { outputLook: look })
 }
 
-/** Present-now options for content that follows the live item, such as a deck chorus. */
-export function keepOnAirLook(state: PresenterSessionState): {
-  outputLookOverride: OutputLookKind
-} {
-  return { outputLookOverride: resolveOnAirOutputLook(state).look }
+/** Options for presenting content that follows the live item, such as a deck chorus. */
+export interface PresentNowOptions {
+  outputLookOverride?: OutputLookKind
+}
+
+/** Only a look the content itself asked for follows along; the operator's layout never needs pinning. */
+export function keepOnAirLook(state: PresenterSessionState): PresentNowOptions {
+  const onAir = resolveOnAirOutputLook(state)
+
+  return onAir.source === 'operator' ? {} : { outputLookOverride: onAir.look }
 }

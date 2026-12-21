@@ -35,13 +35,13 @@ never block, so every size is checked even after one fails.
 
 1. Console opens and Present opens /output in a second window
 2. Present "Al-Baqarah 2:282" from console search
-3. "Al-Baqarah 2:282" fits 1920x1080 output with no clipping, overlap or text under 12px
-4. "Al-Baqarah 2:282" fits 1280x720 output with no clipping, overlap or text under 12px
-5. "Al-Baqarah 2:282" fits 1024x768 output with no clipping, overlap or text under 12px
+3. "Al-Baqarah 2:282" fits 1920x1080 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
+4. "Al-Baqarah 2:282" fits 1280x720 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
+5. "Al-Baqarah 2:282" fits 1024x768 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
 6. Present "Al-Kafi - Hadith 4, Book 2, Chapter 1" from console search
-7. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1920x1080 output with no clipping, overlap or text under 12px
-8. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1280x720 output with no clipping, overlap or text under 12px
-9. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1024x768 output with no clipping, overlap or text under 12px
+7. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1920x1080 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
+8. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1280x720 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
+9. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1024x768 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
 
 Presenting types the query into the console search, waits for the result, and
 presses Enter. Each fit step resizes the output, waits for two identical
@@ -61,15 +61,25 @@ All nine steps pass. In every screenshot, the last line of English sits fully
 inside the frame and above the footer, Arabic stays readable, and nothing
 touches an edge.
 
-On `main` at 7b0486c (2026-12-14, after auto-fit), steps 4, 5, 8 and 9 fail.
-Nothing clips, but Arabic and English shrink to 9 to 11px at 1280x720 and
-1024x768, and the console warns that the text is under the 12px minimum. #217
-decides whether that result is a bug or the expected outcome.
+The band keeps its height, so text may go under 12px as a last resort (#217).
+A fit step that finds only `below_min_font` passes when the console, which the
+step switches to, shows the warning under the preview: an alert with
+"Too small to read" and the px size, plus the "Show only Arabic" and "Show only
+English" buttons, at least one enabled. Without the alert or without both
+buttons the step fails. Clipping, overlap, page scroll and missing text still
+fail it on their own. The check reads the console DOM
+(`data-text-fit-warning`, `data-text-fit-show-only`) and never clicks, so the
+output is untouched.
+
+On `main` at 7b0486c (2026-12-14, before the warning), steps 4, 5, 8 and 9 failed
+because Arabic and English shrink to 9 to 11px at 1280x720 and 1024x768. Nothing
+clips, and the console showed only the badge on the preview.
 
 ## Evidence
 
 Attach the `NN-<text>-<size>.png` screenshot for every failed step, plus the
-printed problems JSON.
+printed problems JSON. For a step that passed on the warning, the
+`NN-<text>-<size>-console.png` screenshot shows the console warning.
 
 ## Known quirks
 

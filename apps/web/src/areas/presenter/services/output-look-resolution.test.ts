@@ -151,14 +151,15 @@ describe('on-air output look', () => {
     expect(chosen.queue[1]?.outputLookOverride).toBe('full')
   })
 
-  it('lets following content keep the look on air, whatever its source', () => {
+  it('lets following content keep a look the content itself asked for', () => {
     const entry = { ...announcementEntry, outputLookOverride: 'full' as const }
     const live = selectQueueIndex(addQueueEntry(lowerThirdBrowseState(), entry), 0)
 
     expect(keepOnAirLook(live)).toEqual({ outputLookOverride: 'full' })
-    expect(keepOnAirLook(lowerThirdBrowseState())).toEqual({
-      outputLookOverride: 'lower-third',
-    })
+  })
+
+  it('does not pin the operator layout onto following content', () => {
+    expect(keepOnAirLook(lowerThirdBrowseState())).toEqual({})
   })
 
   it('keeps the present-now look through a save and restore', () => {
