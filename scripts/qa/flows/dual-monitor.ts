@@ -5,6 +5,7 @@ import {
   presentFromSearch,
   readOnAirTitle,
   readOutputTitle,
+  readLeftColumnClipping,
   readPreviewCanvas,
   readStageRects,
   setViewport,
@@ -141,7 +142,8 @@ export function createDualMonitorFlow(): Flow {
             const drawn = (canvas[0] ?? 0) / (canvas[1] ?? 1)
             if (
               Math.abs(drawn - width / height) > 0.03 ||
-              (canvas[0] ?? 0) > (slot[0] ?? 0)
+              (canvas[0] ?? 0) > (slot[0] ?? 0) + 1 ||
+              (canvas[1] ?? 0) > (slot[1] ?? 0) + 1
             ) {
               throw new Error(
                 `a ${name} output should be letterboxed inside the ${slot.join('x')} slot, drawn ${canvas.join('x')}`,
@@ -174,6 +176,36 @@ export function createDualMonitorFlow(): Flow {
           browser.run(['wait', '[data-text-fit-warning-idle]'])
           expectStageUnmoved(idle, readStageRects(browser), 'when the warning went')
           simulateOutputViewport(browser, 1920, 1080)
+        },
+      },
+      {
+        name: 'The left column clips nothing with the announcement More options open, at 1280, 1440 and 1024',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          for (const [width, height] of [
+            [1280, 720],
+            [1440, 900],
+            [1024, 768],
+          ] as const) {
+            setViewport(browser, width, height)
+            browser.run(['click', 'button[aria-label^="Announcements"]'])
+            browser.evaluate(
+              `[...document.querySelectorAll('summary')].filter((s) => /more options/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`,
+            )
+            for (const mode of ['Text', 'Timer']) {
+              browser.evaluate(
+                `[...document.querySelectorAll('[aria-label="operator tools"] button')].filter((b) => b.textContent.trim() === '${mode}').at(-1)?.click()`,
+              )
+              const clipped = readLeftColumnClipping(browser)
+              screenshot(`console-left-column-${width}-${mode.toLowerCase()}`)
+              if (clipped.length > 0) {
+                throw new Error(
+                  `at ${width}px the left column clips (${mode} mode): ${clipped.join('; ')}`,
+                )
+              }
+            }
+          }
+          setViewport(browser, 1440, 900)
         },
       },
     ],

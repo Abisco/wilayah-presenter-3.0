@@ -269,6 +269,21 @@ export function createQuickPresentFlow(): Flow {
     }
   }
 
+  /** Where focus is, as the accessible name of the control that has it. */
+  const focusedControl = (browser: StepContext['browser']) =>
+    String(
+      browser.evaluate(
+        `document.activeElement?.hasAttribute('data-present-state') ? 'Present' : (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? 'nothing')`,
+      ),
+    )
+
+  const expectFocusOn = (browser: StepContext['browser'], control: string) => {
+    const focus = focusedControl(browser)
+    if (!focus.startsWith(control)) {
+      throw new Error(`focus should be on ${control}, saw ${focus}`)
+    }
+  }
+
   const selectOnly = (name: string, verse: number, liveVerse: number): FlowStep => ({
     name,
     run({ browser, screenshot }) {
@@ -401,7 +416,7 @@ export function createQuickPresentFlow(): Flow {
         },
       },
       {
-        name: 'Enter after clicking Next or Previous presents the selection and never steps again',
+        name: 'Enter after clicking Next or Previous leaves the output where the step put it and never steps again',
         async run({ browser }) {
           onConsole(browser)
           for (const [button, verse] of [
@@ -421,6 +436,85 @@ export function createQuickPresentFlow(): Flow {
             onConsole(browser)
             expectSelection(browser, verse, 'on-air')
           }
+        },
+      },
+      stepVerse(
+        'Next with 2:255 on air carries the output to 2:256',
+        (browser) => browser.run(['click', 'button[aria-label^="Next:"]']),
+        256,
+      ),
+      selectOnly('Selecting 2:254 leaves /output on 2:256', 254, 256),
+      {
+        name: 'Space on a focused Next steps the selection each time and never presents it',
+        run({ browser }) {
+          onConsole(browser)
+          browser.run(['focus', 'button[aria-label^="Next:"]'])
+          browser.run(['press', 'Space'])
+          expectSelection(browser, 255, 'pending')
+          expectFocusOn(browser, 'Next:')
+          browser.run(['press', 'Space'])
+          // A press that presented would have left 2:255 selected and on air.
+          expectSelection(browser, 256, 'on-air')
+          expectFocusOn(browser, 'Next:')
+          onOutput(browser)
+          waitForOutput(browser, both(256))
+        },
+      },
+      selectOnly('Selecting 2:254 again leaves /output on 2:256', 254, 256),
+      {
+        name: 'Next with the selection off air only moves the selection, then Enter presents it',
+        run({ browser }) {
+          onConsole(browser)
+          browser.run(['click', 'button[aria-label^="Next:"]'])
+          expectSelection(browser, 255, 'pending')
+          expectFocusOnPresent(browser)
+          onOutput(browser)
+          waitForOutput(browser, both(256))
+          onConsole(browser)
+          browser.run(['press', 'Enter'])
+          onOutput(browser)
+          waitForOutput(browser, both(255))
+          onConsole(browser)
+          expectSelection(browser, 255, 'on-air')
+        },
+      },
+      selectOnly('Selecting 2:256 leaves /output on 2:255', 256, 255),
+      {
+        name: 'A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows',
+        run({ browser, screenshot }) {
+          const token = 'PREPARED-EDIT-CHECK'
+          onConsole(browser)
+          const note = String(
+            browser.evaluate(
+              `document.querySelector('[data-prepared-text-target]')?.parentElement?.textContent ?? ''`,
+            ),
+          )
+          if (
+            !note.includes('Not on air. The hall sees these edits when you present it')
+          ) {
+            throw new Error(`the panel should promise edits at Present, saw "${note}"`)
+          }
+          browser.run(['fill', '[data-prepared-text-editor]', token])
+          screenshot('console-edit-pending')
+          onOutput(browser)
+          if (
+            String(browser.evaluate(`document.body.innerText.includes('${token}')`)) ===
+            'true'
+          ) {
+            throw new Error('the edit reached the hall before Present')
+          }
+          waitForOutput(browser, both(255))
+          onConsole(browser)
+          browser.run(['click', 'button[data-present-state="pending"]'])
+          onOutput(browser)
+          browser.run([
+            'wait',
+            '--fn',
+            `document.body.innerText.includes('${token}') && document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label') === ${JSON.stringify(`Live output: ${verseTitle(256)}`)}`,
+          ])
+          screenshot('output-edited')
+          onConsole(browser)
+          expectSelection(browser, 256, 'on-air')
         },
       },
     ],

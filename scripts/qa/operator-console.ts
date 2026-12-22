@@ -247,3 +247,29 @@ export function readPreviewCanvas(browser: Browser) {
     ),
   ) as { canvas: number[]; slot: number[] }
 }
+
+const readToolsClipping = `(() => {
+  const root = document.querySelector('[aria-label="operator tools"]')
+  if (!root) return JSON.stringify(['no operator tools region'])
+  const column = root.getBoundingClientRect()
+  const problems = []
+  for (const el of root.querySelectorAll('input, select, textarea, button, summary')) {
+    const box = el.getBoundingClientRect()
+    // Visually hidden radios are 1px; scrolling tab strips clip by design.
+    if (box.width <= 2 || box.height <= 2 || el.closest('.overflow-x-auto')) continue
+    const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 30)
+    if (box.left < column.left - 1 || box.right > column.right + 1)
+      problems.push(name + ' sticks out of the column')
+    if ((el.tagName === 'INPUT' || el.tagName === 'SELECT') && el.scrollWidth > el.clientWidth + 1)
+      problems.push(name + ' clips its value')
+    if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1)
+      problems.push(name + ' clips its label')
+  }
+  if (root.scrollWidth - root.clientWidth > 1) problems.push('the column scrolls sideways')
+  return JSON.stringify(problems)
+})()`
+
+/** Controls in the left tools column that stick out of it or clip their text; empty when none. */
+export function readLeftColumnClipping(browser: Browser): string[] {
+  return JSON.parse(String(browser.evaluate(readToolsClipping))) as string[]
+}

@@ -40,6 +40,13 @@ step (1, 2 or 5) skips the steps after it; steps 3 and 4 never block.
 6. The console stage does not move when the selection differs from what is on air
 7. The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window
 8. The console stage does not move when the text-size warning appears or goes
+9. The left column clips nothing with the announcement More options open, at 1280, 1440 and 1024
+
+Step 7 also checks the drawn output canvas fits the preview slot in both width and
+height. Step 9 opens the Announcements tool with **More options** expanded, in Text and
+Timer mode, and fails if any input, select, textarea or button sticks out of the left
+column, clips its value or label, or makes the column scroll sideways
+(`readLeftColumnClipping`).
 
 Steps 1 and 5 read what the console says is **on air** (`p[data-on-air-state]`),
 not the preview, which follows the selection. Step 4 compares that with what the
