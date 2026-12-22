@@ -87,8 +87,14 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
   const followRoomInvite = parseFollowRoomInvite(value.state.followRoomInvite)
   const temporaryOutputLook = readString(value.state.temporaryOutputLook)
 
+  // `blanked` is an additive version 6 field, so older sessions and sessions from a
+  // newer build (whose live pointer is not trusted either) load unblanked.
+  const blanked =
+    value.version === presenterSessionVersion && value.state.blanked === true
+
   const session = createPresenterSessionState({
     queue,
+    blanked,
     ...(mode ? { mode } : {}),
     ...(activeIndex !== undefined ? { activeIndex } : {}),
     display,

@@ -11,6 +11,7 @@ import {
   removeEntryKeepingLive,
   select,
   step,
+  toggleBlank,
 } from './presenter-live'
 import type { PresenterStepDirection } from './presenter-live'
 import { selectSourceBrowseContent } from './presenter-state'
@@ -33,6 +34,7 @@ export type PresenterSessionAction =
     }
   | { type: 'step-to-hydrated-source'; fromContentId: string; contentId: string }
   | { type: 'display-hotkey'; action: PresenterDisplayHotkeyAction }
+  | { type: 'toggle-blank' }
 
 /** The one place the hook turns an action into the next state, testable without a browser. */
 export function applyPresenterSessionAction(
@@ -61,6 +63,8 @@ export function applyPresenterSessionAction(
         current.browseContentId === action.fromContentId
         ? withSnapshots(carryLive(selectSourceBrowseContent(current, action.contentId)))
         : current
+    case 'toggle-blank':
+      return toggleBlank(current)
     case 'display-hotkey':
       return withSnapshots(applyPresenterHotkeyAction(current, action.action))
   }

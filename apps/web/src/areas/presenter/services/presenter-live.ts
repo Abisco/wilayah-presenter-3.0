@@ -47,10 +47,27 @@ export function present(
   state: PresenterSessionState,
   options: { outputLook?: OutputLookKind | undefined } = {},
 ): PresenterSessionState {
-  return { ...state, live: createLivePointerFromSelection(state, options) }
+  return {
+    ...state,
+    live: createLivePointerFromSelection(state, options),
+    blanked: false,
+  }
 }
 
-/** Moves the selection one slide and carries live with it only if something is on air. */
+/** The output goes to its background with no text. Live stays, so unblank brings it back. */
+export function blank(state: PresenterSessionState): PresenterSessionState {
+  return state.blanked ? state : { ...state, blanked: true }
+}
+
+export function unblank(state: PresenterSessionState): PresenterSessionState {
+  return state.blanked ? { ...state, blanked: false } : state
+}
+
+export function toggleBlank(state: PresenterSessionState): PresenterSessionState {
+  return state.blanked ? unblank(state) : blank(state)
+}
+
+/** Moves the selection one slide and carries live (unblanking) only if something is on air. */
 export function step(
   state: PresenterSessionState,
   direction: PresenterStepDirection,
@@ -86,7 +103,8 @@ export function removeEntryKeepingLive(
   const removed = removeQueueEntry(state, entryId)
 
   if (liveFollowedSelection) {
-    return present(removed)
+    // Housekeeping must not unblank a hall the operator blanked.
+    return { ...present(removed), blanked: state.blanked }
   }
 
   if (!live || !liveWasThisRow) {

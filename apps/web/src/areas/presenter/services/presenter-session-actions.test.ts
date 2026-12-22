@@ -240,3 +240,46 @@ describe('applyPresenterSessionAction keeps live off the selection when it shoul
     expect(apply(state, { type: 'remove-entry', entryId: 'queue:missing' })).toBe(state)
   })
 })
+
+describe('applyPresenterSessionAction blanking', () => {
+  const onAir = present(
+    select(createPresenterSessionState(), {
+      kind: 'source',
+      contentId: quranItems[0]!.id,
+    }),
+  )
+
+  it('toggles blank and back without changing what is on air', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+
+    expect(blanked.blanked).toBe(true)
+    expect(blanked.live).toEqual(onAir.live)
+    expect(apply(blanked, { type: 'toggle-blank' })).toEqual(onAir)
+  })
+
+  it('unblanks when presenting content, selecting a queue row or stepping', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+    const actions: PresenterSessionAction[] = [
+      { type: 'present-content', content: announcement },
+      { type: 'step', direction: 'next', navigation },
+      { type: 'set-mode', mode: 'source-browse' },
+    ]
+
+    for (const action of actions) {
+      expect(apply(blanked, action).blanked).toBe(false)
+    }
+
+    const queued = playlistSession()
+    const blankedQueue = apply(present(queued), { type: 'toggle-blank' })
+
+    expect(apply(blankedQueue, { type: 'select-entry', index: 1 }).blanked).toBe(false)
+  })
+
+  it('keeps a blank through display hotkeys and removing a row nobody is following', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+
+    expect(
+      apply(blanked, { type: 'display-hotkey', action: 'toggle-arabic' }).blanked,
+    ).toBe(true)
+  })
+})

@@ -17,12 +17,15 @@ export {
 export { applyPresenterSessionAction } from './presenter-session-actions'
 export type { PresenterSessionAction } from './presenter-session-actions'
 export {
+  blank,
   carryLive,
   getLivePresenterView,
   present,
   removeEntryKeepingLive,
   select,
   step,
+  toggleBlank,
+  unblank,
 } from './presenter-live'
 export type { PresenterSelectTarget, PresenterStepDirection } from './presenter-live'
 export {
@@ -122,7 +125,11 @@ export {
   searchLocalPresenterContent,
   searchPresenterContentLibrary,
 } from './presenter-content-search'
-export { buildPresenterContentPreviewText } from './presenter-preview-text'
+export {
+  buildPresenterContentPreviewText,
+  getShortContentTitle,
+  isRtlPreviewText,
+} from './presenter-preview-text'
 export {
   isCacheablePresenterContentItem,
   mergePresenterContentCacheItems,

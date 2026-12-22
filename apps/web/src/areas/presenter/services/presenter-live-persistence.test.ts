@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  blank,
   createPresenterSessionState,
   parsePresenterSessionState,
   present,
@@ -235,5 +236,78 @@ describe('presenter session live pointer persistence', () => {
         }).live?.contentId,
       ).toBe('quran:1:1')
     }
+  })
+
+  it('round-trips a blanked session as blanked, with the item that comes back on unblank', () => {
+    const storage = createMemoryStorage()
+    const onAir = present(
+      select(createPresenterSessionState(), { kind: 'source', contentId: 'quran:36:1' }),
+    )
+
+    savePresenterSessionState(storage, blank(onAir))
+    const restored = restorePresenterSessionState(storage)
+
+    expect(restored.blanked).toBe(true)
+    expect(restored.live?.contentId).toBe('quran:36:1')
+  })
+
+  it('round-trips a blank with nothing on air without mixing the two states up', () => {
+    const storage = createMemoryStorage()
+
+    savePresenterSessionState(
+      storage,
+      blank({ ...createPresenterSessionState(), live: null }),
+    )
+    const restored = restorePresenterSessionState(storage)
+
+    expect(restored).toMatchObject({ blanked: true, live: null })
+  })
+
+  it('loads a version 6 session saved before blank existed as not blanked', () => {
+    const state = parsePresenterSessionState({
+      version: 6,
+      state: {
+        selectedContentId: 'quran:36:1',
+        browseContentId: 'quran:36:1',
+        live: { contentId: 'quran:36:1', mode: 'source-browse' },
+        display: {},
+      },
+    })
+
+    expect(state.blanked).toBe(false)
+    expect(state.live?.contentId).toBe('quran:36:1')
+  })
+
+  it('loads older sessions and sessions from a newer build as not blanked', () => {
+    for (const version of [5, 7, 99]) {
+      expect(
+        parsePresenterSessionState({
+          version,
+          state: { selectedContentId: 'quran:36:1', blanked: true },
+        }).blanked,
+      ).toBe(false)
+    }
+  })
+
+  it('keeps a blank when the stored live pointer is unreadable, since a refresh must not show text', () => {
+    const state = parsePresenterSessionState({
+      version: 6,
+      state: {
+        selectedContentId: 'quran:36:1',
+        browseContentId: 'quran:36:1',
+        live: { contentId: 42 },
+        blanked: true,
+        display: {},
+      },
+    })
+
+    expect(state.blanked).toBe(true)
+    expect(state.live?.contentId).toBe('quran:36:1')
+  })
+
+  it('only trusts a literal true for blanked', () => {
+    expect(
+      parsePresenterSessionState({ version: 6, state: { blanked: 'yes' } }).blanked,
+    ).toBe(false)
   })
 })

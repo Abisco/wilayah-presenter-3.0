@@ -113,6 +113,17 @@ longer exists, or a custom-content snapshot that cannot be read) also falls back
 to the selection. A session with no live content renders the existing idle
 output, not a loading state.
 
+Slice 3 (#229) added `blanked` to the session as its own boolean, never as a
+state of `live`. `live: null` means nothing was ever put on air and `blanked`
+means the operator cleared the output, and they are tested apart so a blank can
+never be read as "not hydrated yet". `live` keeps what unblank brings back.
+`blanked` is an additive optional field of persisted version 6, so there is no
+version 7: a version 6 session saved before this slice has no field and loads
+unblanked, an older or newer version loads unblanked, and an unreadable live
+pointer still keeps a stored blank, because a refresh must never turn a blank
+into text. The follow room carries blank in the existing `current_item_payload`
+(a `blanked` item with no text), so no database migration was needed.
+
 Why not leave selection as live and add only a preview: the whole point of the
 redesign is that a volunteer can look ahead without the hall seeing it.
 
