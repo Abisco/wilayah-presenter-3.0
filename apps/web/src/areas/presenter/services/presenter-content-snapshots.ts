@@ -26,19 +26,25 @@ function withSelectionSnapshot(
   currentState?: PresenterSessionState,
 ): PresenterSessionState {
   const stateWithoutSnapshot = withoutActiveContentSnapshot(state)
+  const held =
+    currentState?.selectedContentId === state.selectedContentId &&
+    currentState.activeContentSnapshot?.id === state.selectedContentId
+      ? currentState.activeContentSnapshot
+      : undefined
 
-  if (!content || isSourceBrowsableContent(content)) {
+  if (content && isSourceBrowsableContent(content)) {
+    // Library text is rebuilt, never copied. A copy that exists is an operator's edit.
+    return held
+      ? { ...stateWithoutSnapshot, activeContentSnapshot: held }
+      : stateWithoutSnapshot
+  }
+
+  if (!content) {
     return stateWithoutSnapshot
   }
 
-  if (
-    currentState?.selectedContentId === state.selectedContentId &&
-    currentState.activeContentSnapshot?.id === state.selectedContentId
-  ) {
-    return {
-      ...stateWithoutSnapshot,
-      activeContentSnapshot: currentState.activeContentSnapshot,
-    }
+  if (held) {
+    return { ...stateWithoutSnapshot, activeContentSnapshot: held }
   }
 
   return {
@@ -75,9 +81,15 @@ function getLiveSnapshot(input: {
     live.contentId === selected.selectedContentId
       ? selected.activeContentSnapshot
       : undefined
-  const source = running ?? own ?? selection ?? resolveContent(live.contentId, previous)
+  const held =
+    running ??
+    own ??
+    selection ??
+    (previous?.id === live.contentId ? previous : undefined)
+  const source = held ?? resolveContent(live.contentId, previous)
 
-  if (!source || isSourceBrowsableContent(source)) {
+  // Religious text on air is the library's unless the operator edited it; the edit is the copy.
+  if (!source || (isSourceBrowsableContent(source) && !held)) {
     return undefined
   }
 
@@ -164,7 +176,11 @@ export function selectContent(
   })
 
   return settleLiveSnapshot(
-    withSelectionSnapshot(selected, content),
+    withSelectionSnapshot(
+      selected,
+      content,
+      isSourceBrowsableContent(content) ? state : undefined,
+    ),
     state,
     (contentId, snapshot) => (contentId === content.id ? content : (snapshot ?? null)),
     { now, restartTimer: false },

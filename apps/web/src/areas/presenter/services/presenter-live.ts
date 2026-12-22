@@ -1,5 +1,7 @@
 import type { OutputLookKind } from '@wilayah/domain'
 
+import { resolveOnAirOutputLook } from './output-look-resolution'
+
 import {
   createLivePointerFromSelection,
   goToNextPresenterItem,
@@ -164,9 +166,15 @@ export function removeEntryKeepingLive(
     return { ...removed, live }
   }
 
-  const detached = { ...live }
+  // The row's own look goes with it unless the live pointer takes it over.
+  const rowLook = resolveOnAirOutputLook(state)
+  const detached: PresenterLivePointer = { ...live, mode: 'source-browse' }
   delete detached.queueEntryId
   delete detached.outputLook
+
+  if (rowLook.source === 'playlist-entry') {
+    detached.outputLook = rowLook.look
+  }
 
   return { ...removed, live: detached }
 }

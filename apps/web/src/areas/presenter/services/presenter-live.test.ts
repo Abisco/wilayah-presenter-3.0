@@ -409,6 +409,40 @@ describe('removeEntryKeepingLive', () => {
     expect(isSelectionOnAir(after)).toBe(false)
   })
 
+  it.each([
+    ['selected and on air', 0],
+    ['on air while another row is selected', 1],
+  ])(
+    'keeps the resolved look of a row with its own look when it is %s',
+    (_, selected) => {
+      const onAir = present(
+        select(withQueue(createPresenterSessionState()), { kind: 'queue', index: 0 }),
+      )
+      const before = select(onAir, { kind: 'queue', index: selected })
+      const after = removeEntryKeepingLive(before, 'queue:parking')
+
+      expect(resolveOnAirOutputLook(before)).toEqual({
+        look: 'alert-banner',
+        source: 'playlist-entry',
+      })
+      expect(resolveOnAirOutputLook(after).look).toBe('alert-banner')
+      expect(getOnAirPresenterState(after).display.outputLook).toBe('alert-banner')
+      expect(after.live?.queueEntryId).toBeUndefined()
+      expect(after.display.outputLook).toBe(before.display.outputLook)
+    },
+  )
+
+  it('points the follow strip at the detached item, not the neighbour row', () => {
+    const onAir = present(
+      select(withQueue(createPresenterSessionState()), { kind: 'queue', index: 0 }),
+    )
+    const after = removeEntryKeepingLive(onAir, 'queue:parking')
+    const view = getLivePresenterView(after)
+
+    expect(view.mode).toBe('source-browse')
+    expect(view.selectedContentId).toBe(announcement.id)
+  })
+
   it('ignores an unknown row id', () => {
     const before = playingRowOneThenSelecting(0)
 

@@ -1,3 +1,4 @@
+import { isReligiousContent } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
 
 import type { PresenterLivePointer } from './presenter-state'
@@ -26,6 +27,8 @@ export function getPreparedTextTarget(input: {
     note:
       live?.contentId === selectedContent.id
         ? 'This slide is also on air, so the hall sees each edit.'
-        : 'Not on air. The hall sees these edits when you present it.',
+        : isReligiousContent(selectedContent.kind)
+          ? 'Not on air. The hall sees these edits when you present it. Quran and Hadith edits are dropped if you select another slide first.'
+          : 'Not on air. The hall sees these edits when you present it.',
   }
 }

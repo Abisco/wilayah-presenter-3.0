@@ -35,6 +35,22 @@ describe('getPreparedTextTarget', () => {
     expect(target?.note).toContain('Not on air')
   })
 
+  it('warns that Quran and Hadith edits do not outlive the selection', () => {
+    const verse = { ...content, id: 'quran:1:2', kind: 'quran_verse' } as ContentItem
+    const target = getPreparedTextTarget({
+      selectedContent: verse,
+      live: { contentId: 'quran:1:1', mode: 'source-browse' },
+    })
+
+    expect(target?.note).toContain('dropped if you select another slide')
+    expect(
+      getPreparedTextTarget({
+        selectedContent: content,
+        live: { contentId: 'quran:1:1', mode: 'source-browse' },
+      })?.note,
+    ).not.toContain('dropped')
+  })
+
   it('says the hall sees the edits when the selected slide is also on air', () => {
     const target = getPreparedTextTarget({
       selectedContent: content,
