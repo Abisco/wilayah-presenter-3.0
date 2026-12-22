@@ -22,17 +22,15 @@ import {
 import type { PresentationFrame } from '@wilayah/presenter'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type {
-  LanguageLayerGap,
-  PresenterDisplaySettings,
-  TextPlacementScope,
-} from '../services'
 import { useOutputTextFit } from '../hooks'
 import {
   getCountdownTimerDisplay,
   getFittedFontSize,
   textFitFloorPx,
+  type LanguageLayerGap,
+  type PresenterDisplaySettings,
   type TextFitResult,
+  type TextPlacementScope,
 } from '../services'
 import { createThemeStyles, getTemplateTheme } from './output-frame-theme'
 import { getVisibleLines } from './output-frame-utils'
@@ -46,6 +44,7 @@ export interface OutputFrameProps {
   busyBackground?: boolean
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
+  labelPrefix?: string
   mobileOutputMode?: 'scaled-scroll'
   now?: Date
   overlay?: ReactNode
@@ -90,6 +89,7 @@ export function OutputFrame({
   busyBackground = false,
   className,
   backgroundAsset,
+  labelPrefix = 'Live output',
   mobileOutputMode,
   now,
   overlay,
@@ -117,7 +117,7 @@ export function OutputFrame({
 
   return (
     <section
-      aria-label={`Live output: ${frame.title}`}
+      aria-label={`${labelPrefix}: ${frame.title}`}
       className={cn(
         'relative flex aspect-video min-h-[320px] overflow-hidden text-white md:min-h-[360px]',
         layoutChrome[look],

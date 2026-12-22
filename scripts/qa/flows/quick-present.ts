@@ -1,8 +1,10 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
 import {
   openConsole,
   openOutputWindow,
   setViewport,
-  waitForLiveTitle,
+  waitForOutputTitle,
 } from '../operator-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
 
@@ -154,8 +156,10 @@ export function createQuickPresentFlow(): Flow {
     setViewport(browser, 1920, 1080)
   }
 
-  // Hotkeys ignore typing targets, so drop focus from the search box first.
-  const leaveSearchBox = (browser: StepContext['browser']) => {
+  // Hotkeys ignore form fields, and the language radios the earlier steps click keep
+  // focus, so the hotkey steps drop focus first. Steps about Enter and clicks never do:
+  // they must work with focus wherever the operator's last click left it.
+  const dropFocus = (browser: StepContext['browser']) => {
     browser.evaluate(
       'document.activeElement instanceof HTMLElement && document.activeElement.blur()',
     )
@@ -181,7 +185,7 @@ export function createQuickPresentFlow(): Flow {
     name,
     run({ browser, screenshot }) {
       onConsole(browser)
-      leaveSearchBox(browser)
+      dropFocus(browser)
       browser.run(['press', key])
       onOutput(browser)
       waitForOutput(browser, expected)
@@ -203,11 +207,97 @@ export function createQuickPresentFlow(): Flow {
     name,
     run({ browser, screenshot }) {
       onConsole(browser)
-      leaveSearchBox(browser)
       action(browser)
       onOutput(browser)
       waitForOutput(browser, both(verse))
       screenshot('output')
+    },
+  })
+
+  const selectTile = (browser: StepContext['browser'], verse: number) => {
+    browser.run(['click', `button[aria-label^="Show ${verseTitle(verse)}."]`])
+  }
+
+  /** Reads the console's two status cards and the Present button state. */
+  const readSelection = (browser: StepContext['browser']) =>
+    JSON.parse(
+      String(
+        browser.evaluate(`JSON.stringify({
+          onAir: document.querySelector('p[data-on-air-state]')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+          selected: document.querySelector('[data-selection-state]')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+          selectedState: document.querySelector('[data-selection-state]')?.getAttribute('data-selection-state') ?? '',
+          presentState: document.querySelector('[data-present-state]')?.getAttribute('data-present-state') ?? '',
+          preview: document.querySelector('section[aria-label^="Selected slide"]')?.getAttribute('aria-label') ?? '',
+        })`),
+      ),
+    ) as {
+      onAir: string
+      selected: string
+      selectedState: string
+      presentState: string
+      preview: string
+    }
+
+  const expectSelection = (
+    browser: StepContext['browser'],
+    verse: number,
+    state: 'pending' | 'on-air',
+  ) => {
+    const reading = readSelection(browser)
+    const title = verseTitle(verse)
+    if (
+      reading.selectedState !== state ||
+      reading.presentState !== state ||
+      !reading.selected.includes(title) ||
+      reading.preview !== `Selected slide: ${title}`
+    ) {
+      throw new Error(
+        `expected ${title} selected and ${state}; saw ${JSON.stringify(reading)}`,
+      )
+    }
+  }
+
+  /** After a select-only click, focus must sit on Present so the next Enter presents. */
+  const expectFocusOnPresent = (browser: StepContext['browser']) => {
+    const focus = String(
+      browser.evaluate(
+        `document.activeElement?.hasAttribute('data-present-state') ? 'present' : (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? 'nothing')`,
+      ),
+    )
+    if (focus !== 'present') {
+      throw new Error(`focus should be on the Present button after a click, saw ${focus}`)
+    }
+  }
+
+  /** Where focus is, as the accessible name of the control that has it. */
+  const focusedControl = (browser: StepContext['browser']) =>
+    String(
+      browser.evaluate(
+        `document.activeElement?.hasAttribute('data-present-state') ? 'Present' : (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? 'nothing')`,
+      ),
+    )
+
+  const expectFocusOn = (browser: StepContext['browser'], control: string) => {
+    const focus = focusedControl(browser)
+    if (!focus.startsWith(control)) {
+      throw new Error(`focus should be on ${control}, saw ${focus}`)
+    }
+  }
+
+  const selectOnly = (name: string, verse: number, liveVerse: number): FlowStep => ({
+    name,
+    run({ browser, screenshot }) {
+      onConsole(browser)
+      selectTile(browser, verse)
+      browser.run([
+        'wait',
+        '--fn',
+        `document.querySelector('section[aria-label^="Selected slide"]')?.getAttribute('aria-label') === ${JSON.stringify(`Selected slide: ${verseTitle(verse)}`)}`,
+      ])
+      expectSelection(browser, verse, 'pending')
+      screenshot('console-pending')
+      onOutput(browser)
+      waitForOutput(browser, both(liveVerse))
     },
   })
 
@@ -220,7 +310,8 @@ export function createQuickPresentFlow(): Flow {
         async run({ browser, baseUrl }) {
           consoleTab = await openConsole(browser, baseUrl)
           outputTab = await openOutputWindow(browser)
-          waitForLiveTitle(browser, 'Al-Fatihah 1:1')
+          // openOutputWindow leaves the output tab active.
+          waitForOutputTitle(browser, 'Al-Fatihah 1:1')
         },
       },
       {
@@ -288,6 +379,134 @@ export function createQuickPresentFlow(): Flow {
         (browser) => browser.run(['press', 'ArrowRight']),
         255,
       ),
+      selectOnly(
+        'Clicking the 2:256 preview tile only selects it: Present turns pending and /output stays on 2:255',
+        256,
+        255,
+      ),
+      {
+        name: 'Present puts the selected 2:256 on /output and the console shows it on air',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          browser.run(['click', 'button[data-present-state="pending"]'])
+          onOutput(browser)
+          waitForOutput(browser, both(256))
+          onConsole(browser)
+          expectSelection(browser, 256, 'on-air')
+          screenshot('console-on-air')
+        },
+      },
+      selectOnly('Selecting 2:255 again leaves /output on 2:256', 255, 256),
+      stepVerse(
+        'Previous with 2:256 on air carries the output to 2:254, past the unpresented 2:255',
+        (browser) => browser.run(['click', 'button[aria-label^="Previous:"]']),
+        254,
+      ),
+      {
+        name: 'Clicking the 2:255 tile and pressing Enter puts it on /output, with no blur in between',
+        run({ browser }) {
+          onConsole(browser)
+          selectTile(browser, 255)
+          expectFocusOnPresent(browser)
+          browser.run(['press', 'Enter'])
+          onOutput(browser)
+          waitForOutput(browser, both(255))
+          onConsole(browser)
+          expectSelection(browser, 255, 'on-air')
+        },
+      },
+      {
+        name: 'Enter after clicking Next or Previous leaves the output where the step put it and never steps again',
+        async run({ browser }) {
+          onConsole(browser)
+          for (const [button, verse] of [
+            ['Next', 256],
+            ['Previous', 255],
+          ] as const) {
+            browser.run(['click', `button[aria-label^="${button}:"]`])
+            onOutput(browser)
+            waitForOutput(browser, both(verse))
+            onConsole(browser)
+            expectFocusOnPresent(browser)
+            browser.run(['press', 'Enter'])
+            // A second step would land within a few frames; give it far longer.
+            await delay(600)
+            onOutput(browser)
+            waitForOutput(browser, both(verse))
+            onConsole(browser)
+            expectSelection(browser, verse, 'on-air')
+          }
+        },
+      },
+      stepVerse(
+        'Next with 2:255 on air carries the output to 2:256',
+        (browser) => browser.run(['click', 'button[aria-label^="Next:"]']),
+        256,
+      ),
+      selectOnly('Selecting 2:255 leaves /output on 2:256', 255, 256),
+      {
+        name: 'Space on a focused Previous steps again each time and never just presents the selection',
+        run({ browser }) {
+          onConsole(browser)
+          browser.run(['focus', 'button[aria-label^="Previous:"]'])
+          browser.run(['press', 'Space'])
+          onOutput(browser)
+          waitForOutput(browser, both(254))
+          onConsole(browser)
+          expectFocusOn(browser, 'Previous:')
+          browser.run(['press', 'Space'])
+          // Presenting instead of stepping would leave 2:254 selected and on air.
+          onOutput(browser)
+          waitForOutputTitle(browser, verseTitle(253))
+          onConsole(browser)
+          expectSelection(browser, 253, 'on-air')
+          expectFocusOn(browser, 'Previous:')
+        },
+      },
+      stepVerse(
+        'Next with 2:253 on air carries the output back to 2:254',
+        (browser) => browser.run(['click', 'button[aria-label^="Next:"]']),
+        254,
+      ),
+      selectOnly('Selecting 2:255 leaves /output on 2:254', 255, 254),
+      {
+        name: 'A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows',
+        run({ browser, screenshot }) {
+          const token = 'PREPARED-EDIT-CHECK'
+          onConsole(browser)
+          const note = String(
+            browser.evaluate(
+              `document.querySelector('[data-prepared-text-target]')?.parentElement?.textContent ?? ''`,
+            ),
+          )
+          if (
+            !note.includes('Not on air. The hall sees these edits when you present it')
+          ) {
+            throw new Error(`the panel should promise edits at Present, saw "${note}"`)
+          }
+          browser.run(['fill', '[data-prepared-text-editor]', token])
+          screenshot('console-edit-pending')
+          onOutput(browser)
+          if (
+            String(browser.evaluate(`document.body.innerText.includes('${token}')`)) ===
+            'true'
+          ) {
+            throw new Error('the edit reached the hall before Present')
+          }
+          waitForOutput(browser, both(254))
+          onConsole(browser)
+          browser.run(['click', 'button[data-present-state="pending"]'])
+          onOutput(browser)
+          browser.run([
+            'wait',
+            '--fn',
+            `document.body.innerText.includes('${token}') && document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label') === ${JSON.stringify(`Live output: ${verseTitle(255)}`)}`,
+          ])
+          screenshot('output-edited')
+          onConsole(browser)
+          expectSelection(browser, 255, 'on-air')
+        },
+      },
     ],
   }
 }

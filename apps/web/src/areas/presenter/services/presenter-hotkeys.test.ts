@@ -4,7 +4,9 @@ import {
   applyPresenterHotkeyAction,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
+  doesTargetChainUseEnter,
   getPresenterHotkeyAction,
+  isImeComposition,
   presenterHotkeyHelpGroups,
 } from './index'
 
@@ -44,6 +46,65 @@ describe('presenter hotkeys', () => {
     expect(getPresenterHotkeyAction({ key: 'и', code: 'KeyB', repeat: true })).toBeNull()
     expect(getPresenterHotkeyAction({ key: 'ArrowRight', repeat: true })).toBe('next')
     expect(getPresenterHotkeyAction({ key: 'ArrowLeft', repeat: true })).toBe('previous')
+  })
+
+  it('presents the selection on Enter, outside controls that already use Enter', () => {
+    expect(getPresenterHotkeyAction({ key: 'Enter' })).toBe('present-selection')
+    expect(getPresenterHotkeyAction({ key: 'Enter', code: 'NumpadEnter' })).toBe(
+      'present-selection',
+    )
+    expect(getPresenterHotkeyAction({ key: 'Enter', targetUsesEnter: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter', repeat: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter', targetTagName: 'input' })).toBeNull()
+    expect(
+      getPresenterHotkeyAction({ key: 'Enter', targetTagName: 'textarea' }),
+    ).toBeNull()
+    expect(
+      getPresenterHotkeyAction({ key: 'Enter', targetIsContentEditable: true }),
+    ).toBeNull()
+  })
+
+  it('never presents from the projector window, but keeps the other keys', () => {
+    expect(getPresenterHotkeyAction({ key: 'Enter' }, 'output')).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter' }, 'console')).toBe(
+      'present-selection',
+    )
+    expect(getPresenterHotkeyAction({ key: 'ArrowRight' }, 'output')).toBe('next')
+    expect(getPresenterHotkeyAction({ key: 'b' }, 'output')).toBe('toggle-blank')
+  })
+
+  it('ignores keys that confirm or continue an input method composition', () => {
+    expect(getPresenterHotkeyAction({ key: 'Enter', isComposing: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter', keyCode: 229 })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'b', isComposing: true })).toBeNull()
+    expect(isImeComposition({ isComposing: false, keyCode: 13 })).toBe(false)
+    expect(isImeComposition({ keyCode: 229 })).toBe(true)
+  })
+
+  it('treats ancestry that uses Enter itself as a reason not to present', () => {
+    const usesEnter = (...chain: Parameters<typeof doesTargetChainUseEnter>[0]) =>
+      doesTargetChainUseEnter(chain)
+    const roles = ['button', 'tab', 'option', 'menuitem', 'switch', 'checkbox', 'dialog']
+
+    expect(usesEnter({ tagName: 'BUTTON' })).toBe(true)
+    expect(usesEnter({ tagName: 'A', hasHref: true })).toBe(true)
+    expect(usesEnter({ tagName: 'A', hasHref: false })).toBe(false)
+    expect(usesEnter({ tagName: 'SUMMARY' })).toBe(true)
+    expect(usesEnter({ tagName: 'DIALOG' })).toBe(true)
+    expect(usesEnter({ tagName: 'DIV', ariaModal: 'true' })).toBe(true)
+    for (const role of roles) {
+      expect(usesEnter({ tagName: 'DIV', role })).toBe(true)
+    }
+    expect(usesEnter({ tagName: 'SPAN' }, { tagName: 'LI', role: 'option' })).toBe(true)
+    expect(usesEnter({ tagName: 'DIV' }, { tagName: 'MAIN' })).toBe(false)
+    expect(usesEnter({ tagName: 'DIV', role: 'region' })).toBe(false)
+    expect(usesEnter()).toBe(false)
+  })
+
+  it('leaves modified Enter to the page', () => {
+    for (const modifier of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey'] as const) {
+      expect(getPresenterHotkeyAction({ key: 'Enter', [modifier]: true })).toBeNull()
+    }
   })
 
   it('ignores B while typing in a field', () => {

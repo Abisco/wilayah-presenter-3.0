@@ -2,7 +2,7 @@ import {
   openConsole,
   openOutputWindow,
   setViewport,
-  waitForLiveTitle,
+  waitForOutputTitle,
 } from '../operator-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
 
@@ -152,7 +152,7 @@ function expectNoTextWhileLoading(browser: Browser) {
 }
 
 function expectOutputShows(browser: Browser, title: string) {
-  waitForLiveTitle(browser, title)
+  waitForOutputTitle(browser, title)
   const reading = readOutputTab(browser)
   if (reading.blank || reading.liveTitle !== title || reading.text.trim() === '') {
     throw new Error(`expected "${title}" on air: ${describeOutput(reading)}`)
@@ -253,7 +253,7 @@ export function createBlankAndPresentFlow(): Flow {
         async run({ browser, baseUrl }) {
           consoleTab = await openConsole(browser, baseUrl)
           outputTab = await openOutputWindow(browser)
-          waitForLiveTitle(browser, 'Al-Fatihah 1:1')
+          waitForOutputTitle(browser, 'Al-Fatihah 1:1')
         },
       },
       {
@@ -315,6 +315,20 @@ export function createBlankAndPresentFlow(): Flow {
         'Al-Baqarah 2:256',
         (browser) => browser.run(['press', 'b']),
       ),
+      {
+        name: 'Enter while blanked, with 2:256 selected and on air, only unblanks it',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          leaveSearchBox(browser)
+          browser.run(['press', 'b'])
+          expectConsoleBlank(browser, true)
+          browser.run(['press', 'Enter'])
+          expectConsoleBlank(browser, false)
+          onOutput(browser)
+          expectOutputShows(browser, 'Al-Baqarah 2:256')
+          screenshot('output')
+        },
+      },
       showing(
         'Ctrl+B and Cmd+B do not blank the output',
         'Al-Baqarah 2:256',
@@ -359,6 +373,16 @@ export function createBlankAndPresentFlow(): Flow {
             'wait',
             '--fn',
             `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === 'Al-Fatihah 1:1')`,
+          ])
+          // Pick the result by its id: typing 1:1 also ranks Al-Baqarah 2:1 above it.
+          browser.run([
+            'click',
+            '[data-search-result-id="quran:1:1"] button[title="Preview this result without putting it on air"]',
+          ])
+          browser.run([
+            'wait',
+            '--fn',
+            `document.querySelector('[data-selection-state]')?.textContent?.includes('Al-Fatihah 1:1') === true`,
           ])
           settle(browser)
           expectConsoleBlank(browser, true)

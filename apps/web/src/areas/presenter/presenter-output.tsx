@@ -36,7 +36,7 @@ export function PresenterOutput() {
   )
   const presenter = usePresenterSession(contentLibrary)
   const backgroundAssetCatalog = useBackgroundAssetCatalog()
-  usePresenterHotkeys(presenter)
+  usePresenterHotkeys(presenter, { surface: 'output' })
   useOutputViewportReport()
   useOutputDocumentBackground(getOutputDocumentBackgroundColor(presenter.state.display))
   const liveContent = presenter.liveContent
@@ -76,6 +76,21 @@ export function PresenterOutput() {
         aria-label="Output blank"
         className="min-h-svh"
         data-output-state="blank"
+        style={{ background: getOutputDocumentBackgroundColor(presenter.state.display) }}
+      />
+    )
+  }
+
+  if (!liveContent && presenter.state.live) {
+    // Something is on air but its content has not been hydrated yet. Show the output
+    // background only: no loading text, and never the idle message, which would say
+    // that nothing was presented.
+    return (
+      <main
+        aria-label="Output loading"
+        aria-busy="true"
+        className="min-h-svh"
+        data-output-state="hydrating"
         style={{ background: getOutputDocumentBackgroundColor(presenter.state.display) }}
       />
     )

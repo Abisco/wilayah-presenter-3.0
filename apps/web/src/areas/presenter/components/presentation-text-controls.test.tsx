@@ -23,7 +23,7 @@ describe('PresentationTextControls', () => {
     expect(html).toContain('English / readable')
     expect(html).toContain('type="radio"')
     expect(html.match(/type="radio"/g)).toHaveLength(2)
-    expect(html).toContain('Session only')
+    expect(html).toContain('Original text')
     expect(html).toContain('Select text')
     expect(html).toContain('aria-disabled="true"')
   })
@@ -41,7 +41,7 @@ describe('PresentationTextControls', () => {
     )
 
     expect(html).toContain('Edited')
-    expect(html).not.toContain('Session only')
+    expect(html).not.toContain('Original text')
     expect(html).toContain('Hidden')
     expect(html).toContain(
       'Source text stays unchanged; this prepares the presented copy.',

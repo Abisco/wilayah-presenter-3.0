@@ -1,7 +1,9 @@
 export {
   getOnAirPresenterState,
+  getSelectedDisplaySettings,
   keepOnAirLook,
   resolveOnAirOutputLook,
+  resolveSelectedOutputLook,
   setOperatorOutputLook,
 } from './output-look-resolution'
 export type {
@@ -13,13 +15,38 @@ export {
   applyContentEdit,
   applyContentSnapshots,
   presentContent,
+  selectContent,
 } from './presenter-content-snapshots'
+export {
+  getOnAirDetail,
+  getOnAirState,
+  getOnAirTitle,
+  isOnAirLoading,
+  onAirLoadingWarning,
+  onAirLoadingWarningDelayMs,
+} from './on-air-labels'
+export type { ConsoleStatusView, OnAirState } from './on-air-labels'
+export {
+  operatorHelpDetailSections,
+  operatorHelpQuickStartSteps,
+} from './operator-help-content'
+export { shouldMovePresentFocus } from './present-focus'
+export { hasPresentationEdit, isEditedReligiousContent } from './presentation-edit'
+export {
+  getPresenterContentItem,
+  mergeHydratedPresenterContentItems,
+} from './hydrated-content-cache'
+export { keepStalledKey } from './stalled-key'
+export { getPreparedTextTarget } from './prepared-text-target'
+export type { PreparedTextTarget } from './prepared-text-target'
 export { applyPresenterSessionAction } from './presenter-session-actions'
 export type { PresenterSessionAction } from './presenter-session-actions'
 export {
   blank,
   carryLive,
   getLivePresenterView,
+  getLiveReference,
+  isSelectionOnAir,
   present,
   removeEntryKeepingLive,
   select,
@@ -27,7 +54,11 @@ export {
   toggleBlank,
   unblank,
 } from './presenter-live'
-export type { PresenterSelectTarget, PresenterStepDirection } from './presenter-live'
+export type {
+  PresenterLiveReference,
+  PresenterSelectTarget,
+  PresenterStepDirection,
+} from './presenter-live'
 export {
   addQueueEntry,
   createLivePointerFromSelection,
@@ -99,13 +130,16 @@ export {
   buildFollowRoomPreviewStrip,
   buildPresenterPreviewStrip,
 } from './presenter-preview-strip'
+export { centerStripItem, centeredStripScrollLeft } from './strip-scroll'
 export type {
   PresenterPreviewStrip,
   PresenterPreviewStripItem,
 } from './presenter-preview-strip'
 export {
   applyPresenterHotkeyAction,
+  doesTargetChainUseEnter,
   getPresenterHotkeyAction,
+  isImeComposition,
   presenterHotkeyHelpGroups,
 } from './presenter-hotkeys'
 export {
@@ -129,6 +163,7 @@ export {
   buildPresenterContentPreviewText,
   getShortContentTitle,
   isRtlPreviewText,
+  splitTitleReference,
 } from './presenter-preview-text'
 export {
   isCacheablePresenterContentItem,
@@ -200,7 +235,9 @@ export type {
   PresenterHotkeyHelpGroup,
   PresenterHotkeyHelpItem,
   PresenterHotkeyAction,
+  PresenterHotkeySurface,
   PresenterKeyboardDescriptor,
+  PresenterKeyTargetShape,
 } from './presenter-hotkeys'
 export type { PhaseOneQuranLibrary } from './phase-one-content'
 export type {

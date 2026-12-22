@@ -4,7 +4,7 @@ import {
   openOutputWindow,
   presentFromSearch,
   setViewport,
-  waitForLiveTitle,
+  waitForOutputTitle,
 } from '../operator-console'
 import { checkOutputFit } from '../output-fit'
 import type { Flow, FlowStep } from '../run-flow'
@@ -36,7 +36,7 @@ export function createLongTextFitFlow(): Flow {
       browser.run(['tab', consoleTab])
       presentFromSearch(browser, query, title)
       browser.run(['tab', outputTab])
-      waitForLiveTitle(browser, title)
+      waitForOutputTitle(browser, title)
     },
   })
 

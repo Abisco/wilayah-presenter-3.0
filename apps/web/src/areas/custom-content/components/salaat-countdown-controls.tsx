@@ -54,13 +54,13 @@ export function SalaatCountdownControls({
           </span>
         ) : null}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_96px_96px]">
-        <label className="grid min-w-0 gap-1">
+      <div className="grid grid-cols-2 gap-2 @sm:grid-cols-[minmax(0,1fr)_96px_96px]">
+        <label className="col-span-2 grid min-w-0 gap-1 @sm:col-span-1">
           <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
             Place
           </span>
           <input
-            className="h-9 min-w-0 rounded-compact border border-line bg-surface px-2 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+            className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-2 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             onChange={(event) => onLocationInputChange('label', event.target.value)}
             placeholder="Masjid"
             value={locationInput.label}
@@ -71,7 +71,7 @@ export function SalaatCountdownControls({
             Lat
           </span>
           <input
-            className="h-9 min-w-0 rounded-compact border border-line bg-surface px-2 text-sm tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+            className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-2 text-sm tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             inputMode="decimal"
             onChange={(event) => onLocationInputChange('latitude', event.target.value)}
             value={locationInput.latitude}
@@ -82,7 +82,7 @@ export function SalaatCountdownControls({
             Lng
           </span>
           <input
-            className="h-9 min-w-0 rounded-compact border border-line bg-surface px-2 text-sm tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+            className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-2 text-sm tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             inputMode="decimal"
             onChange={(event) => onLocationInputChange('longitude', event.target.value)}
             value={locationInput.longitude}

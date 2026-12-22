@@ -177,6 +177,26 @@ describe('PresenterOutput', () => {
     expect(html).not.toContain('Al-Fatihah')
   })
 
+  it('tells an on-air item that is still hydrating apart from nothing on air', () => {
+    const storage = createMemoryStorage()
+
+    savePresenterSessionState(storage, {
+      ...createPresenterSessionState({ selectedContentId: 'quran:1:1' }),
+      live: { contentId: 'announcement:not-hydrated-yet', mode: 'source-browse' },
+    })
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('data-output-state="hydrating"')
+    expect(html).toContain('style="background:#000000"')
+    expect(html).not.toContain('No live content selected')
+    // Named for assistive tech like the blank output, but nothing visible says "loading".
+    expect(html).toContain('aria-label="Output loading"')
+    expect(html.replace(/<[^>]*>/g, '').trim()).toBe('')
+  })
+
   it('shows only the background, with no text and no loading state, when the operator blanked the output', () => {
     const storage = createMemoryStorage()
     const item = createCorpusContentItem()

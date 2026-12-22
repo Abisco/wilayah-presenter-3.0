@@ -37,8 +37,39 @@ step (1, 2 or 5) skips the steps after it; steps 3 and 4 never block.
 3. Output fills the screen with no scrollbars, loading text or empty state
 4. Output shows the same item as the console
 5. Next on the console moves the output to the next item
+6. The console stage does not move when the selection differs from what is on air
+7. The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window
+8. The console stage does not move when the text-size warning appears or goes
+9. The left column clips nothing in the announcement and set forms with every section open, at 1280, 1440, 1024 and 390
+10. A real click on Next or a preview tile moves no slot and no scroll container, at 1024x768 and 1440x600
 
-Step 2 clicks the green **Present** button (title "Open the live output
+Step 10 reloads the console at each size and fails if loading alone scrolled the page or any scrollable ancestor of the stage. It then makes a real click on **Next** (and, after scrolling it into view, on a preview tile), waits out the strip's smooth centring, and fails if any stage slot rect or ancestor `scrollTop` moved (`readConsoleGeometry`, `expectGeometryUnmoved`). The strip must scroll only itself: `scrollIntoView` on a tile also scrolls the console and the page when the strip is below the fold.
+
+Step 7 also checks the drawn output canvas fits the preview slot in both width and
+height. Step 9 opens the set builder with **Details** expanded, then the Announcements tool with
+**More options** expanded in Text and Timer mode, at four widths including 390px, and fails if any input, select, textarea or button sticks out of the left
+column, clips its value or label, or makes the column scroll sideways
+(`readLeftColumnClipping`).
+
+Steps 1 and 5 read what the console says is **on air** (`p[data-on-air-state]`),
+not the preview, which follows the selection. Step 4 compares that with what the
+`/output` tab shows (`Live output: <title>`), and step 5 waits for the console's
+on-air line to change before it waits for `/output` to follow. Every title helper
+in `scripts/qa/operator-console.ts` names its source: `readOutputTitle` reads
+`/output`, `readOnAirTitle` the console's on-air line, `readSelectedTitle` the
+console preview.
+
+Steps 6 to 8 check the fixed geometry of the console stage (#230): the status
+row, the preview slot, the action row and the text-size warning slot must have
+exactly the same rectangle at 1440x900 whether the selection is what is on air or
+not (6), whichever aspect ratio the output window has (7), and whether the
+warning shows or not (8). The preview slot is always 16:9 and letterboxes the
+output inside it; step 7 also checks the drawn output has the window's aspect
+ratio and fits the slot. The harness shares one viewport between tabs, so
+steps 7 and 8 make the console receive the output window's size report directly
+(`simulateOutputViewport`) instead of resizing a real second window.
+
+Step 2 clicks the header **Output** button (title "Open the live output
 window"), then sizes the browser to 1920x1080. Step 5 clicks the **Next** card
 (label starts `Next:`) on the console and waits for `/output` to follow.
 
@@ -51,6 +82,10 @@ Open each screenshot and check what the script cannot:
   third, readable at a distance, nothing cut at any edge.
 - `05-console-after-next.png` and `05-output-after-next.png`: both on
   Al-Fatihah 1:2.
+- `07-console-4x3.png`: the same stage as 16:9, with the preview letterboxed in
+  the same box.
+- `08-console-warning.png`: the warning in its slot, the action row and the strip
+  where they were.
 
 ## Evidence
 

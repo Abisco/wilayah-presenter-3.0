@@ -212,6 +212,121 @@ selection with a thumbnail and caption of what is on air. The single-monitor
 stage (on-page output region, outlined for the OBS crop, with a Selected, not
 on air bar) waits on #206.
 
+### Slice 4 decisions (#230)
+
+Slice 4 builds the three-column shell on the model slices 2 and 3 added. What it
+decided beyond D1 to D8:
+
+- **Select and present are separate everywhere.** Clicking a result, a strip
+  tile, a queue row or the mode toggle only selects. `Present` and `Enter` put
+  the selection on air; `Next` and `Previous` carry live only when something is
+  on air, and a step that goes nowhere changes nothing. The explicit
+  present-now controls (search-result Present, custom content and deck "Present
+  now", chorus) stay present actions, because their label says so.
+  Tradeoff: an operator used to "click = on air" has one more key to press.
+  Consequence: a selection that is not on air is visible (saffron **Selected**
+  card, green **Present**), so the cost is a glance, not a surprise in the hall.
+- **Timers start at present time.** A selection holds an idle copy of a timer.
+  The running copy is created by `present`, so browsing past a countdown never
+  starts or restarts it. Presenting the same content again keeps a running timer;
+  an explicit present-now restarts it.
+- **`/output` tells "nothing live" from "not hydrated yet".** `live: null`
+  keeps the idle message; a live pointer whose content has not resolved paints
+  the background only (`data-output-state="hydrating"`), never text or a loading
+  message.
+- **Display reads live, except Prepared text.** Layout, style, size, language and
+  background describe and edit what the hall sees, so their reads follow the live
+  item. Prepared text edits the **selected** slide, the one the preview shows,
+  and says so ("Editing selected: <title>", plus whether it is also on air). An
+  edit updates every holder of the content id, so editing the slide that is on air
+  still reaches the hall. Tradeoff: preparing the next slide while one is on air
+  works, but an operator who selects another slide and then edits text changes
+  that slide, not the one in the hall.
+- **Quran and Hadith edits are session-local, and live only while the slide is
+  selected or on air.** On main the edit already reached the hall (the plan for
+  text annotations calls it session-local on purpose) but was lost at the next
+  step or present. It now survives Present and selection changes while the slide
+  is selected or on air, and is dropped once it is neither, returning to library
+  text. Unedited library text is never copied into the session, so a snapshot
+  can never silently diverge from the corpus. Tradeoff: an edited verse the
+  operator navigates away from loses the edit, which the Prepared text note says.
+  Persisting edits across slides waits for the persistence work (U5).
+- **Removing the row that is on air keeps its content on air.** This holds when
+  the row was also the selection: live detaches from the row, like removing any
+  other on-air row, and only the selection moves to the neighbour, so the next
+  row goes on air with Present, never by housekeeping. A per-row output look
+  moves onto the live pointer, so the hall keeps the look the row had, and the
+  follow strip points at the detached item, not the neighbour row. Tradeoff: after a removal
+  the Present button turns green until the operator presents the neighbour.
+- **Present while blanked and already on air only unblanks.** Rebuilding live
+  from the selection would drop the look a present-now item went on air with.
+- **A step that waits on a fetch lands only if the hall is where it left it.**
+  The request records what was on air; if nothing was, or something else is by
+  the time the item arrives, the step moves the selection and leaves the hall alone.
+- **Enter lands on Present after a pointer click.** A clicked card keeps focus in
+  Chrome, so Enter would re-click it (or re-step after Next or Previous). After a
+  pointer click on a card, Next, Previous or Blank the console moves focus to
+  **Present**. A keyboard activation (`click` with `detail` 0) keeps focus where
+  it is, so Space on a focused Next steps again instead of presenting. Enter on a
+  button the operator focused themselves still activates that button, and the
+  help text says so.
+- **Edited religious text never enters a content cache, and says so.** The
+  session-held edit lives only on the selection or live snapshot. The fetched-content
+  caches (in memory and persisted) skip it, so a dropped edit cannot return from a cache
+  and the console cannot disagree with a `/output` window that fetches library text.
+  Resetting to the original, or Present now from a library card, drops the held copy,
+  and a queue row never receives one. The On air and Selected cards carry an **Edited**
+  tag while the text differs from the library. Tradeoff: an edit does not survive
+  navigating away.
+- **No TTL on an unpresented edit.** An edit made while the slide is selected survives
+  a reload for as long as the slide stays selected. To confirm with the maintainer.
+- **Follow room devices always show the library text.** The follow room publishes
+  segment text, not Prepared text, and keys its publish on `updatedAt`, which the
+  editor does not bump. So a device never sees an operator's edit while the hall does.
+  Intended and safer: an unreviewed edit never reaches personal devices. Recorded, not
+  changed; the help text says so.
+- **Show only buttons need the selection on air.** They change the global display
+  while reading the selected slide's text fit, so with the selection off air they
+  are disabled, with the reason on screen, rather than changing the hall by
+  surprise. `/output`
+  never acts on Enter: it only follows the console.
+- **Enter is also left to tabs, options, menu items, switches, checkboxes, the
+  help and account dialogs, and an IME that is composing.**
+- **A stalled hydration is shown on the console only.** If the on-air item stays
+  unresolved for 3 seconds the status row says "Hall shows background only."
+  (the consequence first, short enough for the fixed card at 390px);
+  `/output` stays background only.
+- **The stage previews the selection even while blanked.** The blanked preview
+  block is deleted; blanking shows in the status row and the Blank button, and
+  the stage never changes size.
+- **Header "Present" is now "Output".** With a real Present button in the stage,
+  two buttons called Present would be ambiguous. Its title (`Open the live
+output window`) is unchanged, so flows and screen readers still find it.
+- **`SlideTextSummary` is dropped.** The larger preview, neighbour text in the
+  action row, the strip tiles and Prepared text carry the readable text.
+- **Right column is Playlist, then Display**, in one scrolling panel, so every
+  control stays reachable. Slice 8 moves the Queue and slice 9 deletes the Tools
+  panel. The Display panel uses container queries, so it stacks inside a
+  300px column instead of keying off the window width.
+- **Three columns from 1280px; two from 1024px.** The centre column needs about
+  480px for its action row, so below 1280px the Playlist and Display panel drops
+  under the other two columns and the page scrolls, instead of squeezing the stage
+  to a sliver. Below 1024px everything stacks, with the stage first. Tradeoff: at
+  1024px the Display panel is a scroll away.
+- **The stage is a fixed set of slots.** The status row, a 16:9 preview slot, the
+  action row and the 56px text-size warning slot never change size. The output is
+  letterboxed inside the preview slot, so a 16:10 or 4:3 output window does not
+  push the action row down. Below 640px the action row is two lines of two, in tab
+  order: Previous and Blank, then Present and Next. When the window is too short, the whole centre
+  column scrolls, with a shadow that shows more is above or below, rather than
+  clipping one card.
+- **Console preview label.** The console frame is labelled `Selected slide:`
+  and only `/output` says `Live output:`, so assistive tech and the flow scripts
+  cannot mistake the preview for the hall.
+
+Deferred: the Library tab and on-air dot (slice 5), the queue move and mode
+toggle removal (slice 8), the single-monitor stage (slice 10).
+
 ## Parity inventory
 
 Every control in the current console has a home by slice 9. Anything

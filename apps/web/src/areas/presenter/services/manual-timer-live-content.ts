@@ -2,7 +2,7 @@ import {
   activateManualCountdownTimer,
   isActiveManualCountdownTimer,
 } from '@wilayah/domain'
-import type { ContentItem, RenderBlock } from '@wilayah/domain'
+import type { ContentItem, ManualCountdownTimerSpec, RenderBlock } from '@wilayah/domain'
 
 export const countdownCompleteLabel = 'Starting Soon'
 
@@ -27,6 +27,34 @@ export function createLiveContentSnapshot(
       endsAt,
     }),
   }
+}
+
+/** What a selection holds: a timer is only started by presenting it, never by selecting it. */
+export function createSelectionContentSnapshot(content: ContentItem): ContentItem {
+  const timer = content.kind === 'announcement' ? content.announcementTimer : undefined
+
+  if (!timer || !isActiveManualCountdownTimer(timer)) {
+    return content
+  }
+
+  const idleTimer: ManualCountdownTimerSpec = {
+    type: timer.type,
+    label: timer.label,
+    durationSeconds: timer.durationSeconds,
+    language: timer.language,
+    direction: timer.direction,
+    ...(timer.supportingText ? { supportingText: timer.supportingText } : {}),
+    ...(timer.style ? { style: timer.style } : {}),
+  }
+
+  return { ...content, announcementTimer: idleTimer }
+}
+
+export function hasRunningTimer(content: ContentItem | undefined): boolean {
+  return Boolean(
+    content?.kind === 'announcement' &&
+    isActiveManualCountdownTimer(content.announcementTimer),
+  )
 }
 
 export function getCountdownTimerDisplay(

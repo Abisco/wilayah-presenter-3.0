@@ -1,11 +1,36 @@
 import { useEffect } from 'react'
 
-import { getPresenterHotkeyAction } from '../services'
-import type { PresenterKeyboardDescriptor } from '../services'
+import { doesTargetChainUseEnter, getPresenterHotkeyAction } from '../services'
+import type {
+  PresenterHotkeySurface,
+  PresenterKeyboardDescriptor,
+  PresenterKeyTargetShape,
+} from '../services'
 import type { UsePresenterSessionResult } from './use-presenter-session'
 
 export interface UsePresenterHotkeysOptions {
   onSearchShortcut?: (initialValue: string) => void
+  /** `output` is the projector window: Enter never presents from there. */
+  surface?: PresenterHotkeySurface
+}
+
+function getTargetChain(target: HTMLElement): PresenterKeyTargetShape[] {
+  const chain: PresenterKeyTargetShape[] = []
+
+  for (
+    let element: HTMLElement | null = target;
+    element;
+    element = element.parentElement
+  ) {
+    chain.push({
+      tagName: element.tagName,
+      role: element.getAttribute('role'),
+      ariaModal: element.getAttribute('aria-modal'),
+      hasHref: element.hasAttribute('href'),
+    })
+  }
+
+  return chain
 }
 
 export function usePresenterHotkeys(
@@ -13,7 +38,7 @@ export function usePresenterHotkeys(
   options: UsePresenterHotkeysOptions = {},
 ): void {
   const { applyHotkeyAction, openOutputWindow } = presenter
-  const { onSearchShortcut } = options
+  const { onSearchShortcut, surface = 'console' } = options
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -26,14 +51,17 @@ export function usePresenterHotkeys(
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey,
         repeat: event.repeat,
+        isComposing: event.isComposing,
+        keyCode: event.keyCode,
       }
 
       if (target) {
         descriptor.targetTagName = target.tagName
         descriptor.targetIsContentEditable = target.isContentEditable
+        descriptor.targetUsesEnter = doesTargetChainUseEnter(getTargetChain(target))
       }
 
-      const action = getPresenterHotkeyAction(descriptor)
+      const action = getPresenterHotkeyAction(descriptor, surface)
 
       if (!action) {
         return
@@ -62,5 +90,5 @@ export function usePresenterHotkeys(
     window.addEventListener('keydown', handleKeyDown)
 
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [applyHotkeyAction, onSearchShortcut, openOutputWindow])
+  }, [applyHotkeyAction, onSearchShortcut, openOutputWindow, surface])
 }

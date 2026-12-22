@@ -10,9 +10,14 @@ import {
   createPresenterSessionState,
   createQueueEntryFromContent,
   getNextSourceBrowseContentId,
+  getLiveReference,
   getOnAirPresenterState,
+  getPresenterContentItem,
   getPreviousSourceBrowseContentId,
+  getSelectedDisplaySettings,
   getSequentialSourceBrowseContentId,
+  isSelectionOnAir,
+  mergeHydratedPresenterContentItems,
   presenterSessionStorageKey,
   resolveOnAirOutputLook,
   restorePresenterSessionState,
@@ -32,15 +37,15 @@ import type {
   PresenterSessionState,
   PresenterStepDirection,
 } from '../services'
-import {
-  getPhaseOneContentItem,
-  phaseOneFallbackQuranLibrary,
-} from '../services/phase-one-content'
+import { phaseOneFallbackQuranLibrary } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 
 export interface UsePresenterSessionResult {
+  /** The session with the on-air look in `display`. The selection is `selectedContent`. */
   state: PresenterSessionState
   selectedContent: ContentItem | null
+  selectedDisplay: PresenterDisplaySettings
+  selectionOnAir: boolean
   liveContent: ContentItem | null
   hasTemporaryContent: boolean
   previousContent: ContentItem | null
@@ -50,6 +55,8 @@ export interface UsePresenterSessionResult {
   setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
   setMode: (mode: PresenterMode) => void
   outputLookSource: OutputLookSource
+  selectContent: (content: ContentItem) => void
+  presentSelection: () => void
   presentContentNow: (content: ContentItem, options?: PresentNowOptions) => void
   updateActiveContent: (content: ContentItem) => void
   addContentToQueue: (content: ContentItem, options?: PresentNowOptions) => void
@@ -281,6 +288,7 @@ export function usePresenterSession(
 
       const startingContentId = current.browseContentId
       const blankedAtRequest = current.blanked
+      const liveAtRequest = getLiveReference(current)
 
       void hydrateSequentialSourceContentItem(
         startingContentId,
@@ -296,6 +304,7 @@ export function usePresenterSession(
             fromContentId: startingContentId,
             contentId: content.id,
             blankedAtRequest,
+            liveAtRequest,
           }),
         )
       })
@@ -318,6 +327,7 @@ export function usePresenterSession(
       )
     : null
   const onAirState = useMemo(() => getOnAirPresenterState(state), [state])
+  const selectedDisplay = useMemo(() => getSelectedDisplaySettings(state), [state])
   const hasTemporaryContent =
     state.mode === 'source-browse' && state.selectedContentId !== state.browseContentId
   const previousContentId =
@@ -355,6 +365,18 @@ export function usePresenterSession(
     },
     [applyAction],
   )
+
+  const selectContent = useCallback(
+    (content: ContentItem) => {
+      rememberHydratedContentItems([content])
+      setState((current) => applyAction(current, { type: 'select-content', content }))
+    },
+    [applyAction, rememberHydratedContentItems],
+  )
+
+  const presentSelection = useCallback(() => {
+    setState((current) => applyAction(current, { type: 'present-selection' }))
+  }, [applyAction])
 
   const presentContentNow = useCallback(
     (content: ContentItem, options: PresentNowOptions = {}) => {
@@ -442,9 +464,14 @@ export function usePresenterSession(
         return
       }
 
+      if (action === 'present-selection') {
+        presentSelection()
+        return
+      }
+
       setState((current) => applyAction(current, { type: 'display-hotkey', action }))
     },
-    [applyAction, stepSession, toggleBlank],
+    [applyAction, presentSelection, stepSession, toggleBlank],
   )
 
   const openOutputWindow = useCallback(() => {
@@ -455,6 +482,8 @@ export function usePresenterSession(
     state: onAirState,
     outputLookSource: resolveOnAirOutputLook(state).source,
     selectedContent,
+    selectedDisplay,
+    selectionOnAir: isSelectionOnAir(state),
     liveContent,
     hasTemporaryContent,
     previousContent,
@@ -463,6 +492,8 @@ export function usePresenterSession(
     setDisplay,
     setFollowRoomInvite,
     setMode,
+    selectContent,
+    presentSelection,
     presentContentNow,
     updateActiveContent,
     addContentToQueue,
@@ -492,35 +523,4 @@ function useSessionActionApplier(input: {
       ),
     [input.contentById, input.contentLibrary],
   )
-}
-
-function getPresenterContentItem(
-  contentId: string,
-  library: PresenterSessionContentLibrary,
-  contentById: ReadonlyMap<string, ContentItem>,
-  activeContentSnapshot?: ContentItem,
-): ContentItem | null {
-  if (activeContentSnapshot?.id === contentId) {
-    return activeContentSnapshot
-  }
-
-  return (
-    getPhaseOneContentItem(contentId, library.quran) ?? contentById.get(contentId) ?? null
-  )
-}
-
-const maxHydratedPresenterContentItems = 80
-
-function mergeHydratedPresenterContentItems(
-  currentItems: readonly ContentItem[],
-  incomingItems: readonly ContentItem[],
-): readonly ContentItem[] {
-  const itemsById = new Map<string, ContentItem>()
-
-  for (const item of [...currentItems, ...incomingItems]) {
-    itemsById.delete(item.id)
-    itemsById.set(item.id, item)
-  }
-
-  return [...itemsById.values()].slice(-maxHydratedPresenterContentItems)
 }

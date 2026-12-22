@@ -47,7 +47,7 @@ pnpm qa:fit --session qa-refresh-recovery                    # overflow check of
 agent-browser --session qa-refresh-recovery close && pnpm qa:server stop --port 5173
 ```
 
-The console is `/` and the output is `/output`. **Present** (or the F key)
+The console is `/` and the output is `/output`. **Output** (or the F key)
 opens `/output` as a second tab; run `agent-browser --session qa-refresh-recovery tab keep
 live t2` or it stops syncing in the background. The viewport is shared by both
 tabs. Refs go stale after switching tabs, so snapshot again. Click hidden radio

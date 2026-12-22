@@ -1,8 +1,9 @@
 import type { OutputLookKind } from '@wilayah/domain'
 
+import { resolveOnAirOutputLook } from './output-look-resolution'
+
 import {
   createLivePointerFromSelection,
-  getActiveQueueEntry,
   goToNextPresenterItem,
   goToPreviousPresenterItem,
   removeQueueEntry,
@@ -25,6 +26,34 @@ export type PresenterSelectTarget =
   | { kind: 'mode'; mode: PresenterMode }
 
 export type PresenterStepDirection = 'next' | 'previous'
+
+/** Which item was on air, as far as a step waiting on a fetch needs to recognise it. */
+export interface PresenterLiveReference {
+  contentId: string
+  queueEntryId?: string | undefined
+}
+
+export function getLiveReference(
+  state: PresenterSessionState,
+): PresenterLiveReference | null {
+  const live = state.live
+
+  return live ? { contentId: live.contentId, queueEntryId: live.queueEntryId } : null
+}
+
+export function isLiveUnchanged(
+  state: PresenterSessionState,
+  reference: PresenterLiveReference | null,
+): boolean {
+  const current = getLiveReference(state)
+
+  return (
+    current !== null &&
+    reference !== null &&
+    current.contentId === reference.contentId &&
+    current.queueEntryId === reference.queueEntryId
+  )
+}
 
 /** Moves the selection only. The live pointer, and so the output, never changes. */
 export function select(
@@ -54,6 +83,26 @@ export function present(
   }
 }
 
+/** Whether the hall already shows exactly what Present would put on air. */
+export function isSelectionOnAir(state: PresenterSessionState): boolean {
+  return !state.blanked && isSelectionLive(state)
+}
+
+/** Whether the selection is the live item, whether or not the hall is blanked. */
+export function isSelectionLive(state: PresenterSessionState): boolean {
+  const live = state.live
+
+  if (!live) {
+    return false
+  }
+
+  const pointer = createLivePointerFromSelection(state)
+
+  return (
+    live.contentId === pointer.contentId && live.queueEntryId === pointer.queueEntryId
+  )
+}
+
 /** The output goes to its background with no text. Live stays, so unblank brings it back. */
 export function blank(state: PresenterSessionState): PresenterSessionState {
   return state.blanked ? state : { ...state, blanked: true }
@@ -69,7 +118,8 @@ export function toggleBlank(state: PresenterSessionState): PresenterSessionState
 
 /**
  * Moves the selection one slide and, if something is on air, carries live with it
- * and unblanks. A step that goes nowhere leaves a blank alone.
+ * and unblanks. A step that goes nowhere changes nothing: re-presenting would put an
+ * unpresented selection on air, or unblank a hall the operator blanked.
  */
 export function step(
   state: PresenterSessionState,
@@ -81,8 +131,7 @@ export function step(
       ? goToNextPresenterItem(state, navigation)
       : goToPreviousPresenterItem(state, navigation)
 
-  // A step with nowhere to go must not re-present, or it would unblank the hall.
-  if (state.blanked && hasSameSelection(state, moved)) {
+  if (hasSameSelection(state, moved)) {
     return state
   }
 
@@ -99,9 +148,8 @@ function hasSameSelection(a: PresenterSessionState, b: PresenterSessionState): b
 }
 
 /**
- * Removes a queue row without ever blanking or silently swapping the hall.
- * Live only moves when it was following the removed row as the selection; if the
- * removed row was merely on air, its content stays up, detached from the row.
+ * Removes a queue row without blanking or swapping the hall. Live keeps the removed
+ * content, detached from the row, even if it was also the selection; only the selection moves.
  */
 export function removeEntryKeepingLive(
   state: PresenterSessionState,
@@ -112,25 +160,21 @@ export function removeEntryKeepingLive(
   }
 
   const live = state.live
-  const liveWasThisRow = live?.queueEntryId === entryId
-  const liveFollowedSelection =
-    liveWasThisRow &&
-    state.mode === 'playlist' &&
-    getActiveQueueEntry(state)?.id === entryId
   const removed = removeQueueEntry(state, entryId)
 
-  if (liveFollowedSelection) {
-    // Housekeeping must not unblank a hall the operator blanked.
-    return { ...present(removed), blanked: state.blanked }
-  }
-
-  if (!live || !liveWasThisRow) {
+  if (!live || live.queueEntryId !== entryId) {
     return { ...removed, live }
   }
 
-  const detached = { ...live }
+  // The row's own look goes with it unless the live pointer takes it over.
+  const rowLook = resolveOnAirOutputLook(state)
+  const detached: PresenterLivePointer = { ...live, mode: 'source-browse' }
   delete detached.queueEntryId
   delete detached.outputLook
+
+  if (rowLook.source === 'playlist-entry') {
+    detached.outputLook = rowLook.look
+  }
 
   return { ...removed, live: detached }
 }

@@ -46,6 +46,18 @@ after the first depends on the one before it, so a failure skips the rest.
 11. Previous moves the output back to 2:255
 12. Previous again moves the output to 2:254
 13. The right arrow key steps the output forward to 2:255
+14. Clicking the 2:256 preview tile only selects it: Present turns pending and /output stays on 2:255
+15. Present puts the selected 2:256 on /output and the console shows it on air
+16. Selecting 2:255 again leaves /output on 2:256
+17. Previous with 2:256 on air carries the output to 2:254, past the unpresented 2:255
+18. Clicking the 2:255 tile and pressing Enter puts it on /output, with no blur in between
+19. Enter after clicking Next or Previous leaves the output where the step put it and never steps again
+20. Next with 2:255 on air carries the output to 2:256
+21. Selecting 2:255 leaves /output on 2:256
+22. Space on a focused Previous steps again each time and never just presents the selection
+23. Next with 2:253 on air carries the output back to 2:254
+24. Selecting 2:255 leaves /output on 2:254
+25. A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -62,9 +74,35 @@ absent with the language. A step also fails if the output shows "loading" or
 Step 2 types in the search box and presses Enter with no result clicked and the
 the mouse moved to the top-left corner, away from the results. Steps 3 to 5 click the output language
 radios through their labels. Steps 6 to 9 press the hotkeys after dropping
-focus from the search box, since hotkeys ignore typing targets. Steps 10 to 12
+focus, since hotkeys ignore form fields and the language radios of steps 3 to 5 keep focus. Steps 10 to 12
 click the **Next** and **Previous** cards (labels start `Next:` and
 `Previous:`). Step 13 presses the right arrow.
+
+Steps 14 to 25 cover select versus present (#230). Clicking a preview tile
+changes only the selection, so the console's **Selected** card and **Present**
+button turn pending (`data-selection-state` and `data-present-state` read
+`pending`) and the console preview, labelled `Selected slide: <title>`, follows
+the selection while `/output` stays put. Present or Enter puts the selection on
+air and both attributes read `on-air`. With something on air, Next and Previous
+carry the output with the selection. Steps 18 and 19 never drop focus: a click
+on a card keeps focus in Chrome, so the app moves focus to the **Present** button
+after any select-only click, and the step asserts that before it presses Enter.
+Without that, Enter would click the tile again, or step again after Next or
+Previous. Step 19 waits 600 ms after Enter and checks the output did not move.
+With the selection on air, Enter there is a no-op, so step 19 only proves nothing stepped.
+Focus moves only after a pointer click: step 22 activates **Previous** from the keyboard
+with 2:255 selected and 2:256 on air, and checks focus stays on it. The first Space
+carries the output to 2:254, and the second steps again to 2:253 (it has no pinned text,
+so only the title is checked). A press that moved focus to **Present** would have turned
+the second Space into a present of 2:254. Next and Previous carry the output whenever
+anything is on air, so nothing is ever left pending by them here; the case with nothing on
+air, where they only preview, cannot be reached from the console and is covered by
+`presenter-session-actions.test.ts`. Step 25 types into the Prepared text editor while
+2:255 is selected but off air. The panel says the hall sees the edit when it is presented,
+so the step asserts the hall does not show it yet, presses Present, and asserts `/output`
+then shows the edited text.
+The header button that opens the output
+window is labelled **Output** (its title is `Open the live output window`).
 
 ## What good looks like
 
@@ -77,6 +115,10 @@ check what the script cannot:
 - `03-output.png` and `04-output.png`: one language on screen, laid out as
   deliberately as the two-language view, not stranded in a corner.
 - `10-output.png` and `12-output.png`: 2:256 and 2:254.
+- `14-console-pending.png`: the saffron **Selected** card, the green **Present**
+  button, and a preview that did not move while the selection changed.
+- `15-console-on-air.png`: the same layout with Present muted and **Selected**
+  saying it is on air.
 
 ## Enter with a hovered search result (#185)
 

@@ -23,6 +23,7 @@ describe('TextFitWarning', () => {
         display={defaultPresenterDisplaySettings}
         frame={frame}
         onChange={noop}
+        selectionOnAir
         textFit={{ kind: 'below_floor', px: 10 }}
       />,
     )
@@ -42,6 +43,7 @@ describe('TextFitWarning', () => {
         display={defaultPresenterDisplaySettings}
         frame={frame}
         onChange={noop}
+        selectionOnAir
         textFit={{ kind: 'overflow', px: 8 }}
       />,
     )
@@ -57,6 +59,7 @@ describe('TextFitWarning', () => {
         display={{ ...defaultPresenterDisplaySettings, showTranslation: false }}
         frame={frame}
         onChange={noop}
+        selectionOnAir
         textFit={{ kind: 'below_floor', px: 9 }}
       />,
     )
@@ -71,6 +74,7 @@ describe('TextFitWarning', () => {
         display={defaultPresenterDisplaySettings}
         frame={frame}
         onChange={noop}
+        selectionOnAir
         textFit={textFitAtMaximum}
       />,
     )
@@ -79,6 +83,7 @@ describe('TextFitWarning', () => {
         display={defaultPresenterDisplaySettings}
         frame={frame}
         onChange={noop}
+        selectionOnAir
         textFit={{ kind: 'below_floor', px: 10 }}
       />,
     )
@@ -90,5 +95,37 @@ describe('TextFitWarning', () => {
     expect(fitting.match(/class="([^"]*)" data-text-fit-warning-slot/)?.[1]).toBe(
       warning.match(/class="([^"]*)" data-text-fit-warning-slot/)?.[1],
     )
+  })
+
+  it('disables both actions with a visible reason while the selection is not on air', () => {
+    const html = renderToStaticMarkup(
+      <TextFitWarning
+        display={defaultPresenterDisplaySettings}
+        frame={frame}
+        onChange={noop}
+        selectionOnAir={false}
+        textFit={{ kind: 'below_floor', px: 10 }}
+      />,
+    )
+
+    expect(html).toMatch(/data-text-fit-show-only="arabic"[^>]*disabled/)
+    expect(html).toMatch(/data-text-fit-show-only="translation"[^>]*disabled/)
+    expect(html).toContain('data-text-fit-show-only-reason="not-on-air"')
+    expect(html).toContain('Changes the live output: present it first.')
+  })
+
+  it('shows no reason and enables the actions when the selection is on air', () => {
+    const html = renderToStaticMarkup(
+      <TextFitWarning
+        display={defaultPresenterDisplaySettings}
+        frame={frame}
+        onChange={noop}
+        selectionOnAir
+        textFit={{ kind: 'below_floor', px: 10 }}
+      />,
+    )
+
+    expect(html).not.toContain('data-text-fit-show-only-reason')
+    expect(html).not.toMatch(/data-text-fit-show-only="arabic"[^>]*disabled/)
   })
 })

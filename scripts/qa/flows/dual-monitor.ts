@@ -1,10 +1,19 @@
 import {
+  expectGeometryUnmoved,
+  expectStageUnmoved,
   openConsole,
   openOutputWindow,
-  readLiveTitle,
+  presentFromSearch,
+  readConsoleGeometry,
+  readOnAirTitle,
+  readOutputTitle,
+  readLeftColumnClipping,
+  readPreviewCanvas,
+  readStageRects,
   setViewport,
-  waitForLiveTitle,
-  waitForNewLiveTitle,
+  simulateOutputViewport,
+  waitForNewOnAirTitle,
+  waitForOutputTitle,
 } from '../operator-console'
 import type { Flow } from '../run-flow'
 
@@ -25,6 +34,17 @@ const readOutputScreen = `(() => {
   })
 })()`
 
+const otherTileLabelPrefix = `(() => {
+  const tile = document.querySelector('[data-presenter-preview-strip] button:not([aria-current]):not([aria-label^="Load"])')
+  return tile ? tile.getAttribute('aria-label').split('. ')[0] + '.' : ''
+})()`
+
+const outputSizes: [string, number, number][] = [
+  ['16:9', 1920, 1080],
+  ['16:10', 1920, 1200],
+  ['4:3', 1024, 768],
+]
+
 export function createDualMonitorFlow(): Flow {
   let consoleTab = ''
   let outputTab = ''
@@ -37,7 +57,8 @@ export function createDualMonitorFlow(): Flow {
         name: 'Console opens at 1440x900 with no page scroll',
         async run({ browser, baseUrl, screenshot }) {
           consoleTab = await openConsole(browser, baseUrl)
-          firstTitle = readLiveTitle(browser)
+          // The on-air line, not the preview: the preview follows the selection.
+          firstTitle = readOnAirTitle(browser)
           const overflow = browser.evaluate(
             `[document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight].join()`,
           )
@@ -77,10 +98,10 @@ export function createDualMonitorFlow(): Flow {
         name: 'Output shows the same item as the console',
         isIndependentCheck: true,
         run({ browser }) {
-          const outputTitle = readLiveTitle(browser)
+          const outputTitle = readOutputTitle(browser)
           if (outputTitle !== firstTitle) {
             throw new Error(
-              `console shows "${firstTitle}", output shows "${outputTitle}"`,
+              `console says "${firstTitle}" is on air, output shows "${outputTitle}"`,
             )
           }
         },
@@ -91,12 +112,172 @@ export function createDualMonitorFlow(): Flow {
           browser.run(['tab', consoleTab])
           setViewport(browser, 1440, 900)
           browser.run(['click', 'button[aria-label^="Next:"]'])
-          const nextTitle = waitForNewLiveTitle(browser, firstTitle)
+          const nextTitle = waitForNewOnAirTitle(browser, firstTitle)
           screenshot('console-after-next')
           browser.run(['tab', outputTab])
           setViewport(browser, 1920, 1080)
-          waitForLiveTitle(browser, nextTitle)
+          waitForOutputTitle(browser, nextTitle)
           screenshot('output-after-next')
+        },
+      },
+      {
+        name: 'The console stage does not move when the selection differs from what is on air',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          setViewport(browser, 1440, 900)
+          const onAir = readStageRects(browser)
+          browser.run(['click', 'button[aria-label^="Show Al-Fatihah 1:3."]'])
+          browser.run(['wait', '[data-selection-state="pending"]'])
+          screenshot('console-selection-differs')
+          expectStageUnmoved(
+            onAir,
+            readStageRects(browser),
+            'when the selection stopped being what is on air',
+          )
+        },
+      },
+      {
+        name: 'The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          setViewport(browser, 1440, 900)
+          simulateOutputViewport(browser, 1920, 1080)
+          const baseline = readStageRects(browser)
+          for (const [name, width, height] of outputSizes) {
+            simulateOutputViewport(browser, width, height)
+            const { canvas, slot } = readPreviewCanvas(browser)
+            const drawn = (canvas[0] ?? 0) / (canvas[1] ?? 1)
+            if (
+              Math.abs(drawn - width / height) > 0.03 ||
+              (canvas[0] ?? 0) > (slot[0] ?? 0) + 1 ||
+              (canvas[1] ?? 0) > (slot[1] ?? 0) + 1
+            ) {
+              throw new Error(
+                `a ${name} output should be letterboxed inside the ${slot.join('x')} slot, drawn ${canvas.join('x')}`,
+              )
+            }
+            screenshot(`console-${name.replace(':', 'x')}`)
+            expectStageUnmoved(baseline, readStageRects(browser), `for a ${name} output`)
+          }
+          simulateOutputViewport(browser, 1920, 1080)
+        },
+      },
+      {
+        name: 'The console stage does not move when the text-size warning appears or goes',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          setViewport(browser, 1440, 900)
+          simulateOutputViewport(browser, 1024, 768)
+          const idle = readStageRects(browser)
+          presentFromSearch(browser, '2:282', 'Al-Baqarah 2:282')
+          try {
+            browser.run(['wait', '[data-text-fit-warning]'])
+          } catch {
+            throw new Error(
+              '2:282 in a 1024x768 output should raise the text-size warning',
+            )
+          }
+          screenshot('console-warning')
+          expectStageUnmoved(idle, readStageRects(browser), 'when the warning appeared')
+          presentFromSearch(browser, '1:1', 'Al-Fatihah 1:1')
+          browser.run(['wait', '[data-text-fit-warning-idle]'])
+          expectStageUnmoved(idle, readStageRects(browser), 'when the warning went')
+          simulateOutputViewport(browser, 1920, 1080)
+        },
+      },
+      {
+        name: 'The left column clips nothing in the announcement and set forms with every section open, at 1280, 1440, 1024 and 390',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          for (const [width, height] of [
+            [1280, 720],
+            [1440, 900],
+            [1024, 768],
+            [390, 844],
+          ] as const) {
+            setViewport(browser, width, height)
+            // Below 1024px the tools start collapsed behind a toggle.
+            browser.evaluate(
+              `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
+            )
+            const openSections = `[...document.querySelectorAll('summary')].filter((s) => /more options|details/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`
+            browser.run(['click', 'button[aria-label^="Recitations"]'])
+            browser.evaluate(openSections)
+            const sets = readLeftColumnClipping(browser)
+            screenshot(`console-left-column-${width}-set-builder`)
+            if (sets.length > 0) {
+              throw new Error(`at ${width}px the set builder clips: ${sets.join('; ')}`)
+            }
+            browser.run(['click', 'button[aria-label^="Announcements"]'])
+            browser.evaluate(openSections)
+            for (const mode of ['Text', 'Timer']) {
+              browser.evaluate(
+                `[...document.querySelectorAll('[aria-label="operator tools"] button')].filter((b) => b.textContent.trim() === '${mode}').at(-1)?.click()`,
+              )
+              const clipped = readLeftColumnClipping(browser)
+              screenshot(`console-left-column-${width}-${mode.toLowerCase()}`)
+              if (clipped.length > 0) {
+                throw new Error(
+                  `at ${width}px the left column clips (${mode} mode): ${clipped.join('; ')}`,
+                )
+              }
+            }
+          }
+          setViewport(browser, 1440, 900)
+        },
+      },
+      {
+        name: 'A real click on Next or a preview tile moves no slot and no scroll container, at 1024x768 and 1440x600',
+        async run({ browser, baseUrl, screenshot }) {
+          browser.run(['tab', consoleTab])
+          for (const [width, height] of [
+            [1024, 768],
+            [1440, 600],
+          ] as const) {
+            setViewport(browser, width, height)
+            simulateOutputViewport(browser, 1920, 1080)
+            for (const target of ['load', 'Next', 'a tile']) {
+              // Every case starts from a fresh load, where nothing has been scrolled.
+              try {
+                browser.run(['open', `${baseUrl}/`])
+              } catch (error) {
+                if (!String(error).includes('waiting for load state')) throw error
+              }
+              browser.run(['wait', '[data-console-status-row]'])
+              await new Promise((resolve) => setTimeout(resolve, 900))
+              const loaded = readConsoleGeometry(browser)
+              const untouched = Object.keys(loaded.scroll).filter(
+                (key) => loaded.scroll[key] !== 0,
+              )
+              if (untouched.length > 0) {
+                throw new Error(
+                  `loading at ${width}x${height} scrolled ${untouched.join(', ')}`,
+                )
+              }
+              if (target === 'load') continue
+              const label =
+                target === 'Next'
+                  ? 'button[aria-label^="Next:"]'
+                  : `button[aria-label^="${String(browser.evaluate(otherTileLabelPrefix))}"]`
+              // The tile can sit below the fold, so the operator scrolls to it first.
+              const baseline =
+                target === 'Next'
+                  ? loaded
+                  : (browser.run(['scrollintoview', label]), readConsoleGeometry(browser))
+              browser.run(['click', label])
+              // The strip centres the current tile with a smooth scroll of its own.
+              await new Promise((resolve) => setTimeout(resolve, 900))
+              screenshot(
+                `console-click-${width}x${height}-${target === 'Next' ? 'next' : 'tile'}`,
+              )
+              expectGeometryUnmoved(
+                baseline,
+                readConsoleGeometry(browser),
+                `after a real click on ${target} at ${width}x${height}`,
+              )
+            }
+          }
+          setViewport(browser, 1440, 900)
         },
       },
     ],

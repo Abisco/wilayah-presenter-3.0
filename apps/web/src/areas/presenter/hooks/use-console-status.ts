@@ -1,0 +1,37 @@
+import {
+  getOnAirDetail,
+  getOnAirState,
+  getOnAirTitle,
+  hasPresentationEdit,
+  isOnAirLoading,
+  onAirLoadingWarning,
+  onAirLoadingWarningDelayMs,
+} from '../services'
+import type { ConsoleStatusView } from '../services'
+import { useStalledKey } from './use-stalled-key'
+import type { UsePresenterSessionResult } from './use-presenter-session'
+
+/**
+ * The console status row for the current session. An on-air item that stays unresolved
+ * past the delay raises a warning here, never on /output, which stays background only.
+ */
+export function useConsoleStatus(
+  presenter: UsePresenterSessionResult,
+): ConsoleStatusView {
+  const { blanked, live } = presenter.state
+  const labelInput = { blanked, live, liveContent: presenter.liveContent }
+  const loadingKey =
+    !blanked && live && isOnAirLoading(labelInput) ? live.contentId : null
+  const loadingStalled = useStalledKey(loadingKey, onAirLoadingWarningDelayMs)
+
+  return {
+    liveDetail: getOnAirDetail({ ...labelInput, loadingStalled }),
+    liveEdited: !blanked && hasPresentationEdit(presenter.liveContent),
+    liveTitle: getOnAirTitle(labelInput),
+    liveWarning: loadingStalled ? onAirLoadingWarning : null,
+    onAirState: getOnAirState(labelInput),
+    selectedEdited: hasPresentationEdit(presenter.selectedContent),
+    selectedTitle: presenter.selectedContent?.title ?? 'Loading',
+    selectionOnAir: presenter.selectionOnAir,
+  }
+}

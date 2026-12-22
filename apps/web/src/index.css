@@ -97,3 +97,21 @@ input {
     animation: none;
   }
 }
+
+/* The centre column scrolls as a whole when the window is too short for it. The shadows
+   show there is more above or below: they cover with the panel colour at the ends and
+   show through only where content continues. */
+@media (min-width: 80rem) {
+  .console-stage-scroll {
+    background:
+      linear-gradient(var(--color-surface) 30%, transparent) top / 100% 2rem no-repeat
+        local,
+      linear-gradient(transparent, var(--color-surface) 70%) bottom / 100% 2rem no-repeat
+        local,
+      radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.22), transparent) top / 100%
+        0.6rem no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.22), transparent) bottom /
+        100% 0.6rem no-repeat scroll;
+    background-color: var(--color-surface);
+  }
+}

@@ -10,6 +10,7 @@ import {
   createQueueEntryFromContent,
   getLivePresenterView,
   getOnAirPresenterState,
+  isSelectionOnAir,
   present,
   removeEntryKeepingLive,
   resolveOnAirOutputLook,
@@ -398,15 +399,48 @@ describe('removeEntryKeepingLive', () => {
     expect(after.live).toEqual(before.live)
   })
 
-  it('moves live to the next row when live was following the removed selected row', () => {
+  it('keeps the removed content on air and moves only the selection to the neighbour', () => {
     const playing = present(select(threeRowSession(), { kind: 'queue', index: 1 }))
     const after = removeEntryKeepingLive(playing, 'queue:plain')
 
-    expect(after.live).toMatchObject({
-      contentId: 'quran:36:1',
-      queueEntryId: 'queue:third',
-    })
-    expect(after.live?.contentId).toBe(after.selectedContentId)
+    expect(after.live).toMatchObject({ contentId: 'quran:2:255' })
+    expect(after.live?.queueEntryId).toBeUndefined()
+    expect(after.selectedContentId).toBe('quran:36:1')
+    expect(isSelectionOnAir(after)).toBe(false)
+  })
+
+  it.each([
+    ['selected and on air', 0],
+    ['on air while another row is selected', 1],
+  ])(
+    'keeps the resolved look of a row with its own look when it is %s',
+    (_, selected) => {
+      const onAir = present(
+        select(withQueue(createPresenterSessionState()), { kind: 'queue', index: 0 }),
+      )
+      const before = select(onAir, { kind: 'queue', index: selected })
+      const after = removeEntryKeepingLive(before, 'queue:parking')
+
+      expect(resolveOnAirOutputLook(before)).toEqual({
+        look: 'alert-banner',
+        source: 'playlist-entry',
+      })
+      expect(resolveOnAirOutputLook(after).look).toBe('alert-banner')
+      expect(getOnAirPresenterState(after).display.outputLook).toBe('alert-banner')
+      expect(after.live?.queueEntryId).toBeUndefined()
+      expect(after.display.outputLook).toBe(before.display.outputLook)
+    },
+  )
+
+  it('points the follow strip at the detached item, not the neighbour row', () => {
+    const onAir = present(
+      select(withQueue(createPresenterSessionState()), { kind: 'queue', index: 0 }),
+    )
+    const after = removeEntryKeepingLive(onAir, 'queue:parking')
+    const view = getLivePresenterView(after)
+
+    expect(view.mode).toBe('source-browse')
+    expect(view.selectedContentId).toBe(announcement.id)
   })
 
   it('ignores an unknown row id', () => {
@@ -509,13 +543,14 @@ describe('blank', () => {
     expect(selected.live).toEqual(blanked.live)
   })
 
-  it('keeps a blank when removing a queue row moves live onto the next row', () => {
+  it('keeps a blank and the content when removing the on-air selected row', () => {
     const queued = withQueue(createPresenterSessionState())
     const playing = present(select(queued, { kind: 'queue', index: 0 }))
     const blanked = blank(playing)
     const removed = removeEntryKeepingLive(blanked, 'queue:parking')
 
     expect(removed.blanked).toBe(true)
-    expect(removed.live?.queueEntryId).toBe('queue:plain')
+    expect(removed.live?.contentId).toBe(playing.live?.contentId)
+    expect(removed.live?.queueEntryId).toBeUndefined()
   })
 })
