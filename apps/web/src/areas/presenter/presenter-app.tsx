@@ -85,7 +85,7 @@ import {
   FollowRoomInviteOverlay,
   OutputLookSourceHint,
   PresentationTextControls,
-  QueuePanel,
+  QueueSection,
   TextFitControls,
 } from './components'
 import {
@@ -1479,6 +1479,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
           <ConsoleStage
             actions={{
+              arrowsFollow: presenter.state.mode === 'playlist' ? 'queue' : 'library',
               blanked: presenter.state.blanked,
               nextContent: presenter.nextContent,
               onNext: presenter.next,
@@ -1532,22 +1533,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               id="queue"
               title="Queue"
             >
-              <QueuePanel
-                activeIndex={presenter.state.activeIndex}
-                arrowsFollowQueue={presenter.state.mode === 'playlist'}
-                blanked={presenter.state.blanked}
-                onAirEntryId={presenter.state.live?.queueEntryId ?? null}
-                onRemove={presenter.removeEntry}
-                onSelect={(index, event) => {
-                  presenter.selectEntry(index)
-                  focusPresentButtonAfter(event)
-                }}
-                onStart={(event) => {
-                  presenter.startQueue()
-                  focusPresentButtonAfter(event)
-                }}
-                queue={presenter.state.queue}
-              />
+              <QueueSection presentButtonRef={presentButtonRef} presenter={presenter} />
             </ToolSection>
             <ToolSection
               description="Layout, style, colours and text size for what is on air. Prepared text edits the selected slide."

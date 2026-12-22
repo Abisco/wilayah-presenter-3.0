@@ -14,6 +14,8 @@ import {
 } from '../services'
 
 export interface ConsoleActionRowProps {
+  /** Which list Next and Previous follow, named on both buttons so it is never a surprise. */
+  arrowsFollow: 'library' | 'queue'
   blanked: boolean
   nextContent: ContentItem | null
   onNext: () => void
@@ -28,6 +30,7 @@ export interface ConsoleActionRowProps {
 
 // One fixed row in a fixed order: Present is always in the same place.
 export function ConsoleActionRow({
+  arrowsFollow,
   blanked,
   nextContent,
   onNext,
@@ -54,6 +57,7 @@ export function ConsoleActionRow({
       data-console-action-row="true"
     >
       <StepButton
+        arrowsFollow={arrowsFollow}
         direction="previous"
         item={previousContent}
         onClick={(event) => {
@@ -110,6 +114,7 @@ export function ConsoleActionRow({
           : 'The selected slide is not on air. Press to put it on air.'}
       </span>
       <StepButton
+        arrowsFollow={arrowsFollow}
         direction="next"
         item={nextContent}
         onClick={(event) => {
@@ -123,11 +128,13 @@ export function ConsoleActionRow({
 }
 
 function StepButton({
+  arrowsFollow,
   direction,
   item,
   onClick,
   primary = false,
 }: {
+  arrowsFollow: 'library' | 'queue'
   direction: 'previous' | 'next'
   item: ContentItem | null
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
@@ -138,18 +145,28 @@ function StepButton({
   const previewText = item ? buildPresenterContentPreviewText(item) : null
   const titleParts = splitTitleReference(itemTitle)
   const originalPreview = previewText?.originalText || itemTitle
+  const list = arrowsFollow === 'queue' ? 'Queue' : 'Library'
 
   return (
     <Button
       aria-label={
         item && previewText
-          ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText}`
-          : `${label}: no item`
+          ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText} (follows the ${list})`
+          : `${label}: no item (end of the ${list})`
       }
-      className="h-14 min-w-[5.5rem] flex-1 justify-start gap-1 overflow-hidden px-2 py-1"
-      disabled={!item}
+      className={cn(
+        'h-14 min-w-[5.5rem] flex-1 justify-start gap-1 overflow-hidden px-2 py-1',
+        // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
+        !item && 'cursor-default opacity-50 hover:border-line hover:bg-surface',
+      )}
+      aria-disabled={!item}
+      data-arrows-follow={arrowsFollow}
       intent={primary ? 'primary' : 'secondary'}
-      onClick={onClick}
+      onClick={(event) => {
+        if (item) {
+          onClick(event)
+        }
+      }}
       title={
         item && previewText
           ? `${label}\n${previewText.hoverText}`
@@ -161,8 +178,18 @@ function StepButton({
         <ArrowLeft aria-hidden="true" className="shrink-0" size={15} />
       ) : null}
       <span className="min-w-0 max-w-full flex-1 overflow-hidden text-left leading-tight">
-        <span className="block max-w-full truncate text-[9px] font-bold uppercase opacity-65">
-          {label}
+        <span className="flex max-w-full items-center gap-1 text-[9px] font-bold uppercase">
+          <span className="opacity-65">{label}</span>
+          <span
+            className={cn(
+              'rounded-compact px-1 py-px text-[9px] leading-none tracking-wide',
+              arrowsFollow === 'queue'
+                ? 'bg-blue text-surface'
+                : 'bg-saffron/30 text-ink',
+            )}
+          >
+            {list}
+          </span>
         </span>
         <span className="flex max-w-full text-[11px] font-bold">
           <span className="min-w-0 truncate">{titleParts.name}</span>

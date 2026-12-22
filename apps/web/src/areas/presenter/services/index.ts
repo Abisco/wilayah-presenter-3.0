@@ -64,6 +64,7 @@ export {
   createLivePointerFromSelection,
   createPresenterSessionState,
   createQueueEntryFromContent,
+  createQueueEntryId,
   defaultPresenterDisplaySettings,
   emptyPresenterSessionState,
   getActivePlaylistEntry,
@@ -86,6 +87,12 @@ export {
   updatePresenterDisplaySettings,
   withoutActiveContentSnapshot,
 } from './presenter-state'
+export {
+  getQueueNeighbourContent,
+  getQueueNeighbourEntry,
+} from './presenter-queue-neighbours'
+export { getStartBlock, startBlockReasons } from './presenter-queue-start'
+export type { StartBlock } from './presenter-queue-start'
 export {
   defaultOutputViewport,
   outputViewportStorageKey,

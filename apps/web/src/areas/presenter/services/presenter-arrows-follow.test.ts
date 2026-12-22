@@ -285,16 +285,26 @@ describe('Start', () => {
   it('is a no-op when row one is already on air and selected', () => {
     const started = apply(libraryAt(verseOne.id), { type: 'start-queue' })
 
-    expect(apply(started, { type: 'start-queue' })).toEqual(started)
+    expect(apply(started, { type: 'start-queue' })).toBe(started)
   })
 
-  it('only unblanks when row one is already the blanked selection', () => {
+  it('does nothing while the Queue is already running, so a stray Start never restarts it', () => {
     const started = apply(libraryAt(verseOne.id), { type: 'start-queue' })
-    const blanked = apply(started, { type: 'toggle-blank' })
-    const restarted = apply(blanked, { type: 'start-queue' })
+    const stepped = next(started)
+    const blanked = apply(stepped, { type: 'toggle-blank' })
 
-    expect(restarted.blanked).toBe(false)
-    expect(restarted.live).toEqual(started.live)
+    expect(apply(stepped, { type: 'start-queue' })).toBe(stepped)
+    expect(apply(blanked, { type: 'start-queue' })).toBe(blanked)
+    expect(stepped.live?.queueEntryId).toBe('queue:1')
+  })
+
+  it('runs again once the Library has been picked, because the Queue is no longer followed', () => {
+    const picked = apply(next(apply(libraryAt(verseOne.id), { type: 'start-queue' })), {
+      type: 'select-content',
+      content: verseTwo,
+    })
+
+    expect(apply(picked, { type: 'start-queue' }).live?.queueEntryId).toBe('queue:0')
   })
 
   it('binds content already on air from the Library to the row, so its own look applies', () => {

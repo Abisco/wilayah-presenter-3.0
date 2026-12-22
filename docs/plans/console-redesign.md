@@ -370,15 +370,42 @@ the Queue, with a Start button. What it decided beyond D7:
   Library there would be the "why did Next jump to a different dua?" trap D7
   exists to remove.
 
-- **Start is a present action, so it takes focus like one.** After a pointer
-  click on Start (or on a Queue row) focus moves to **Present**, because Enter
-  on a focused Start would restart the Queue from row one. A keyboard
-  activation keeps focus. Start is disabled while the Queue is empty and says
-  why on screen, in the empty-state text the button is described by.
-- **The Queue panel says which list the arrows follow.** "Arrows follow:
-  Library" or "Queue" (`data-arrows-follow`), and the row the arrows continue
-  from is marked. With the Next and Previous cards naming the neighbour, the
-  operator sees where an arrow goes before pressing it.
+- **Start is a present action, so it takes focus like one.** Every Start
+  activation, pointer or keyboard, moves focus to **Present**, because Enter on
+  a focused Start would restart the Queue from row one. Row clicks move focus
+  only for pointer clicks. Start is also a no-op, shown disabled with the reason
+  on screen, in three cases: the Queue is empty; the Queue is already running
+  (the on-air slide is a Queue row in Queue mode), so an Enter meant as Present
+  can never send the hall back to row one; and row one has not loaded yet, so
+  Start cannot put a background-only hall on air. Row one's content is hydrated
+  as soon as it is the first row. Start is "click row one, then Enter": a held
+  edit of a religious row stays only if it belongs to that selection, otherwise
+  the library text goes on air.
+- **The Queue panel and the arrows say which list the arrows follow.** "Arrows
+  follow: Library" or "Queue" (`data-arrows-follow`) in the panel, and a tag on
+  the Next and Previous buttons themselves, so the operator sees where an arrow
+  goes before pressing it. The Next and Previous steps use `aria-disabled`, not
+  `disabled`, so reaching the end of the Queue does not drop keyboard focus to
+  the page.
+- **Queue neighbours resolve by position.** The Next and Previous cards read
+  `queue[activeIndex ± 1]` with the row's own `contentSnapshot` first, so a Queue
+  holding the same verse twice still names its neighbour, and custom content
+  survives a reload. Queue entry ids carry a counter, so two adds in one
+  millisecond cannot collide.
+- **A stored Queue session is trusted only if it is consistent.** On load, mode
+  `playlist` is kept only when `queue[activeIndex]` is the selected content;
+  otherwise the arrows follow the Library, anchored at the selection (a v5
+  session with a stale browse anchor used to jump the hall to an unrelated
+  slide on the first Next). Live and selection are untouched.
+- **Emptying the Queue returns the selection to the last Library pick.**
+  Removing the last row moves the selection, not the room: nothing changes on
+  air until the operator presents. The help menu says so.
+- **Countdown previews never read longer than the timer.** The preview clock is
+  set when the output frame mounts, so a timer started later could read a few
+  seconds above its set time for up to a second. The display now clamps to the
+  timer's duration. A selected, not yet started timer still previews as an empty
+  bar, because the render contract returns no countdown block for an idle
+  timer; showing it needs a renderer change and is left for a follow-up.
 - **Returning to the Library is a pick, not a switch.** The old header
   **Return** button (shown after a temporary slide) is gone. The preview strip
   shows the list the arrows follow, so with the Queue followed the strip shows

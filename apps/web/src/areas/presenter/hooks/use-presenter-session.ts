@@ -9,10 +9,13 @@ import {
   applyPresenterSessionAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
+  createQueueEntryId,
   getNextSourceBrowseContentId,
   getLiveReference,
   getOnAirPresenterState,
   getPresenterContentItem,
+  getQueueNeighbourContent,
+  getStartBlock,
   getPreviousSourceBrowseContentId,
   getSelectedDisplaySettings,
   getSequentialSourceBrowseContentId,
@@ -35,6 +38,7 @@ import type {
   PresenterSessionAction,
   PresenterSessionState,
   PresenterStepDirection,
+  StartBlock,
 } from '../services'
 import { phaseOneFallbackQuranLibrary } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
@@ -46,7 +50,7 @@ export interface UsePresenterSessionResult {
   selectedDisplay: PresenterDisplaySettings
   selectionOnAir: boolean
   liveContent: ContentItem | null
-  hasTemporaryContent: boolean
+  startBlock: StartBlock | null
   previousContent: ContentItem | null
   nextContent: ContentItem | null
   setOutputLook: (look: OutputLookKind) => void
@@ -180,9 +184,17 @@ export function usePresenterSession(
   }, [storage])
 
   const liveContentId = state.live?.contentId
+  const firstQueueEntry = state.queue[0]
+  const firstQueueContentId = firstQueueEntry?.contentSnapshot
+    ? undefined
+    : firstQueueEntry?.contentId
 
   useEffect(() => {
-    const contentIds = [state.selectedContentId, liveContentId].filter(
+    const contentIds = [
+      state.selectedContentId,
+      liveContentId,
+      firstQueueContentId,
+    ].filter(
       (contentId): contentId is string =>
         contentId !== undefined && !getCachedContentItem(contentId),
     )
@@ -207,6 +219,7 @@ export function usePresenterSession(
   }, [
     fetchContentItem,
     getCachedContentItem,
+    firstQueueContentId,
     liveContentId,
     rememberHydratedContentItems,
     state.selectedContentId,
@@ -327,24 +340,31 @@ export function usePresenterSession(
     : null
   const onAirState = useMemo(() => getOnAirPresenterState(state), [state])
   const selectedDisplay = useMemo(() => getSelectedDisplaySettings(state), [state])
-  const hasTemporaryContent =
-    state.mode === 'source-browse' && state.selectedContentId !== state.browseContentId
-  const previousContentId =
-    state.mode === 'playlist'
-      ? state.queue[state.activeIndex - 1]?.contentId
-      : getPreviousSourceBrowseContentId(state.browseContentId, navigationContentLibrary)
-  const nextContentId =
-    state.mode === 'playlist'
-      ? state.queue[state.activeIndex + 1]?.contentId
-      : getNextSourceBrowseContentId(state.browseContentId, navigationContentLibrary)
+  const lookupContent = (contentId: string) =>
+    getPresenterContentItem(contentId, contentLibrary, contentById)
+  const startBlock = getStartBlock(state, (contentId, snapshot) =>
+    getPresenterContentItem(contentId, contentLibrary, contentById, snapshot),
+  )
+  const previousContentId = getPreviousSourceBrowseContentId(
+    state.browseContentId,
+    navigationContentLibrary,
+  )
+  const nextContentId = getNextSourceBrowseContentId(
+    state.browseContentId,
+    navigationContentLibrary,
+  )
+  // In the Queue the neighbour is the adjacent row, whatever its content id; in the Library
+  // a neighbour equal to the selection means the boundary, so there is none.
+  const libraryNeighbour = (contentId: string) =>
+    contentId !== state.selectedContentId ? lookupContent(contentId) : null
   const previousContent =
-    previousContentId && previousContentId !== state.selectedContentId
-      ? getPresenterContentItem(previousContentId, contentLibrary, contentById)
-      : null
+    state.mode === 'playlist'
+      ? getQueueNeighbourContent(state, -1, lookupContent)
+      : libraryNeighbour(previousContentId)
   const nextContent =
-    nextContentId && nextContentId !== state.selectedContentId
-      ? getPresenterContentItem(nextContentId, contentLibrary, contentById)
-      : null
+    state.mode === 'playlist'
+      ? getQueueNeighbourContent(state, 1, lookupContent)
+      : libraryNeighbour(nextContentId)
 
   const setOutputLook = useCallback((look: OutputLookKind) => {
     setState((current) => setOperatorOutputLook(current, look))
@@ -399,7 +419,7 @@ export function usePresenterSession(
         addQueueEntry(
           current,
           createQueueEntryFromContent(content, {
-            id: `queue:${content.id}:${Date.now()}`,
+            id: createQueueEntryId(content.id),
             ...(options.outputLookOverride
               ? { outputLookOverride: options.outputLookOverride }
               : {}),
@@ -481,7 +501,7 @@ export function usePresenterSession(
     selectedDisplay,
     selectionOnAir: isSelectionOnAir(state),
     liveContent,
-    hasTemporaryContent,
+    startBlock,
     previousContent,
     nextContent,
     setOutputLook,

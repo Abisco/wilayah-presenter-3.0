@@ -10,6 +10,7 @@ const noop = () => undefined
 function renderControls(blanked: boolean, selectionOnAir = true) {
   return renderToStaticMarkup(
     <ConsoleActionRow
+      arrowsFollow="library"
       blanked={blanked}
       nextContent={null}
       onNext={noop}

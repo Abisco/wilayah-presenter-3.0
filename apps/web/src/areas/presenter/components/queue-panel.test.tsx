@@ -35,6 +35,7 @@ function render(props: Partial<QueuePanelProps> = {}) {
       onSelect={noop}
       onStart={noop}
       queue={queue}
+      startBlock={null}
       {...props}
     />,
   )
@@ -42,7 +43,7 @@ function render(props: Partial<QueuePanelProps> = {}) {
 
 describe('queue panel', () => {
   it('disables Start with a visible reason when the Queue is empty', () => {
-    const html = render({ queue: [] })
+    const html = render({ queue: [], startBlock: 'empty' })
 
     expect(html).toMatch(/<button[^>]*data-queue-start[^>]*disabled/)
     expect(html).toContain('The Queue is empty.')

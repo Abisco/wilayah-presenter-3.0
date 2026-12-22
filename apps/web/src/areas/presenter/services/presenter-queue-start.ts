@@ -24,13 +24,45 @@ export function presentSelection(
     : applyContentSnapshots(present(current), current, resolveContent)
 }
 
-// An empty Queue must change nothing: selecting a row that does not exist would move the
-// selection back to the Library position.
+export type StartBlock = 'empty' | 'running' | 'loading'
+
+export const startBlockReasons: Record<StartBlock, string> = {
+  empty:
+    'The Queue is empty. Add search results here when tonight needs a prepared order; Start then runs it from the first row.',
+  running:
+    'The Queue is already running. Pick a row and press Present, or use Next and Previous.',
+  loading: 'Loading the first slide. Start is ready once it has loaded.',
+}
+
+// Why Start would do nothing. Running: it would send the hall back to row one. Loading:
+// an unresolved first row would put a background-only hall on air.
+export function getStartBlock(
+  state: PresenterSessionState,
+  resolveContent: ResolvePresenterContent,
+): StartBlock | null {
+  const first = state.queue[0]
+
+  if (!first) {
+    return 'empty'
+  }
+
+  const liveRow = state.live?.queueEntryId
+
+  if (state.mode === 'playlist' && liveRow && state.queue.some((e) => e.id === liveRow)) {
+    return 'running'
+  }
+
+  return first.contentSnapshot || resolveContent(first.contentId, undefined)
+    ? null
+    : 'loading'
+}
+
+// Start = click row one + Enter; a held edit stays only if it belongs to that selection.
 export function startQueue(
   current: PresenterSessionState,
   resolveContent: ResolvePresenterContent,
 ): PresenterSessionState {
-  if (current.queue.length === 0) {
+  if (getStartBlock(current, resolveContent)) {
     return current
   }
 

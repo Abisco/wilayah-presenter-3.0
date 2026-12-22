@@ -106,8 +106,8 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
   {
     title: 'Navigation',
     items: [
-      { label: 'Previous (carries live)', keys: ['←'] },
-      { label: 'Next (carries live)', keys: ['→'] },
+      { label: 'Previous in the Library or Queue (carries live)', keys: ['←'] },
+      { label: 'Next in the Library or Queue (carries live)', keys: ['→'] },
       { label: 'Present the selected slide', keys: ['Enter'] },
       { label: 'Blank / unblank output', keys: ['B'] },
       { label: 'Open output', keys: ['F'] },

@@ -5,7 +5,8 @@ import type { MouseEvent } from 'react'
 import { Button } from '@wilayah/ui/components'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type { PresenterQueueEntry } from '../services'
+import { startBlockReasons } from '../services'
+import type { PresenterQueueEntry, StartBlock } from '../services'
 
 export interface QueuePanelProps {
   /** The row the arrows continue from, or -1. Only meaningful while `arrowsFollowQueue`. */
@@ -16,8 +17,10 @@ export interface QueuePanelProps {
   onAirEntryId: string | null
   onRemove: (entryId: string) => void
   onSelect: (index: number, event: MouseEvent<HTMLElement>) => void
-  onStart: (event: MouseEvent<HTMLElement>) => void
+  onStart: () => void
   queue: readonly PresenterQueueEntry[]
+  /** Why Start would do nothing; null when it can run. */
+  startBlock: StartBlock | null
 }
 
 /**
@@ -33,8 +36,9 @@ export function QueuePanel({
   onSelect,
   onStart,
   queue,
+  startBlock,
 }: QueuePanelProps) {
-  const emptyReasonId = useId()
+  const reasonId = useId()
   const empty = queue.length === 0
 
   return (
@@ -49,15 +53,15 @@ export function QueuePanel({
           <strong className="text-ink">{arrowsFollowQueue ? 'Queue' : 'Library'}</strong>
         </p>
         <Button
-          aria-describedby={empty ? emptyReasonId : undefined}
+          aria-describedby={startBlock ? reasonId : undefined}
           data-queue-start="true"
-          disabled={empty}
+          disabled={startBlock !== null}
           intent="success"
           onClick={onStart}
           size="md"
           title={
-            empty
-              ? 'Add slides to the Queue to enable Start'
+            startBlock
+              ? startBlockReasons[startBlock]
               : 'Select the first row and put it on air'
           }
           type="button"
@@ -66,13 +70,17 @@ export function QueuePanel({
           Start
         </Button>
       </div>
+      {startBlock && !empty ? (
+        <p className="text-xs font-semibold text-muted" id={reasonId}>
+          {startBlockReasons[startBlock]}
+        </p>
+      ) : null}
       {empty ? (
         <p
           className="rounded-panel border border-dashed border-line bg-surface p-4 text-sm font-semibold text-muted"
-          id={emptyReasonId}
+          id={reasonId}
         >
-          The Queue is empty. Add search results here when tonight needs a prepared order;
-          Start then runs it from the first row.
+          {startBlockReasons.empty}
         </p>
       ) : (
         <ol aria-label="Queue" className="grid gap-2">
@@ -93,6 +101,7 @@ export function QueuePanel({
                 key={entry.id}
               >
                 <button
+                  data-queue-row-select="true"
                   aria-current={following ? 'true' : undefined}
                   className="min-w-0 cursor-pointer rounded-compact p-1 text-left"
                   onClick={(event) => onSelect(index, event)}
@@ -112,7 +121,10 @@ export function QueuePanel({
                       </span>
                     ) : null}
                   </span>
-                  <span className="block break-words text-sm font-bold">
+                  <span
+                    className="block break-words text-sm font-bold"
+                    data-queue-row-title="true"
+                  >
                     {entry.title}
                   </span>
                   <span className="block break-words text-xs text-muted">
