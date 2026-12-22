@@ -101,7 +101,10 @@ be reviewed and tested alone before the new UI exists. The new actions are:
 - `blank` / `unblank` (`B`, the Blank button): the output shows the output's
   background colour (black by default, #186) with no text. Blank is a visible
   state in the console ("On air: Blank"), never silent. Presenting while blank
-  unblanks.
+  unblanks, and so does a Next or Previous that moves. A step that has to wait
+  for a fetch (a sparse source boundary) remembers whether the hall was blanked
+  when it was pressed: it unblanks when the item lands, unless the operator
+  blanked during the fetch.
 
 Persisted session version 6 adds the fields (version 5 was already taken by the
 output background default). An older stored session loads with live equal to
@@ -125,8 +128,14 @@ into text. A version 6 `blanked` value that is present but not literally `false`
 also loads blanked, so a corrupt value fails closed. The follow room carries
 blank in the existing `current_item_payload` (a `blanked` item with no text, and
 text-free strip rows for the live content), so no database migration was needed.
-Realtime and database reads accept empty text only on items and rows flagged
-`blanked`; everything else stays strict.
+The realtime parser accepts empty text only on items and rows flagged
+`blanked`; everything else stays strict. The database read is an unvalidated
+cast and cannot reject, so both paths end in the shared snapshot normaliser
+(`createFollowRoomSnapshot`), which empties the title, source label, summary and
+segments of any item or row flagged `blanked` and drops the row's readable
+`item`, even if an older or hostile payload still carried text. The audience
+page also never renders a blanked item's title or source, and labels a blank
+strip row "Blank" in every state.
 
 Why not leave selection as live and add only a preview: the whole point of the
 redesign is that a volunteer can look ahead without the hall seeing it.
