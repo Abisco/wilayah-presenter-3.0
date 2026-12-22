@@ -1,4 +1,4 @@
-import { updatePresenterDisplaySettings } from './presenter-state'
+import { getActivePlaylistEntry, updatePresenterDisplaySettings } from './presenter-state'
 import type { OutputLookKind } from '@wilayah/domain'
 import type {
   PresenterLivePointer,
@@ -48,6 +48,34 @@ export function getOnAirPresenterState(
   }
 
   return { ...state, display: { ...state.display, outputLook: look } }
+}
+
+/** What Present would put on air; a selection already on air uses the on-air look. */
+export function resolveSelectedOutputLook(state: PresenterSessionState): OnAirOutputLook {
+  if (state.live?.contentId === state.selectedContentId) {
+    return resolveOnAirOutputLook(state)
+  }
+
+  const playlistEntry = getActivePlaylistEntry(state)
+
+  if (
+    playlistEntry?.outputLookOverride &&
+    playlistEntry.contentId === state.selectedContentId
+  ) {
+    return { look: playlistEntry.outputLookOverride, source: 'playlist-entry' }
+  }
+
+  return { look: state.display.outputLook, source: 'operator' }
+}
+
+export function getSelectedDisplaySettings(
+  state: PresenterSessionState,
+): PresenterSessionState['display'] {
+  const { look } = resolveSelectedOutputLook(state)
+
+  return look === state.display.outputLook
+    ? state.display
+    : { ...state.display, outputLook: look }
 }
 
 /** The operator's pick wins: it also drops the live item's own look, for that item only. */

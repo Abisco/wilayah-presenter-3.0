@@ -10,6 +10,7 @@ export type PresenterHotkeyAction =
   | 'open-output'
   | 'focus-search'
   | 'toggle-blank'
+  | 'present-selection'
 
 export interface PresenterKeyboardDescriptor {
   key: string
@@ -22,6 +23,8 @@ export interface PresenterKeyboardDescriptor {
   repeat?: boolean
   targetTagName?: string
   targetIsContentEditable?: boolean
+  /** A control or dialog that uses Enter itself, so Enter must not also present. */
+  targetUsesEnter?: boolean
 }
 
 export interface PresenterHotkeyHelpGroup {
@@ -37,13 +40,18 @@ export interface PresenterHotkeyHelpItem {
 export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
   {
     title: 'Search',
-    items: [{ label: 'Start reference search', keys: ['0-9'] }],
+    items: [
+      { label: 'Start reference search', keys: ['0-9'] },
+      { label: 'Present the first or highlighted result', keys: ['Enter'] },
+      { label: 'Add the highlighted result to the playlist', keys: ['Shift', 'Enter'] },
+    ],
   },
   {
     title: 'Navigation',
     items: [
-      { label: 'Previous', keys: ['←'] },
-      { label: 'Next', keys: ['→'] },
+      { label: 'Previous (carries live)', keys: ['←'] },
+      { label: 'Next (carries live)', keys: ['→'] },
+      { label: 'Present the selected slide', keys: ['Enter'] },
       { label: 'Blank / unblank output', keys: ['B'] },
       { label: 'Open output', keys: ['F'] },
     ],
@@ -128,6 +136,12 @@ export function getPresenterHotkeyAction(
     return 'open-output'
   }
 
+  if (key === 'enter') {
+    // Enter on a button, link or dialog already acts on that control. A held Enter
+    // re-presents nothing new, so repeats are ignored like B.
+    return descriptor.targetUsesEnter || descriptor.repeat ? null : 'present-selection'
+  }
+
   if (key === 'b') {
     // A held B must not strobe the hall; arrows may keep repeating.
     return descriptor.repeat ? null : 'toggle-blank'
@@ -143,7 +157,12 @@ export function getPresenterHotkeyAction(
 /** Display hotkeys only. Stepping stays in the session hook, which also hydrates sparse sources. */
 export type PresenterDisplayHotkeyAction = Exclude<
   PresenterHotkeyAction,
-  'next' | 'previous' | 'focus-search' | 'open-output' | 'toggle-blank'
+  | 'next'
+  | 'previous'
+  | 'focus-search'
+  | 'open-output'
+  | 'toggle-blank'
+  | 'present-selection'
 >
 
 export function applyPresenterHotkeyAction(

@@ -5,6 +5,8 @@ export type {
 } from './use-phase-one-content-library'
 export { useBackgroundAssetCatalog } from './use-background-asset-catalog'
 export type { BackgroundAssetCatalogState } from './use-background-asset-catalog'
+export { useConsoleOutputViews } from './use-console-output-views'
+export type { ConsoleOnAirView, ConsoleSelectedView } from './use-console-output-views'
 export { useFollowRoomPublishKey } from './use-follow-room-publish-key'
 export { usePresenterHotkeys } from './use-presenter-hotkeys'
 export { usePresenterPreviewStrips } from './use-presenter-preview-strips'

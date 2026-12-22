@@ -1,7 +1,9 @@
 export {
   getOnAirPresenterState,
+  getSelectedDisplaySettings,
   keepOnAirLook,
   resolveOnAirOutputLook,
+  resolveSelectedOutputLook,
   setOperatorOutputLook,
 } from './output-look-resolution'
 export type {
@@ -13,13 +15,16 @@ export {
   applyContentEdit,
   applyContentSnapshots,
   presentContent,
+  selectContent,
 } from './presenter-content-snapshots'
+export { getOnAirDetail, getOnAirTitle } from './on-air-labels'
 export { applyPresenterSessionAction } from './presenter-session-actions'
 export type { PresenterSessionAction } from './presenter-session-actions'
 export {
   blank,
   carryLive,
   getLivePresenterView,
+  isSelectionOnAir,
   present,
   removeEntryKeepingLive,
   select,

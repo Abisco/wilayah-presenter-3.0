@@ -19,14 +19,10 @@ import type {
   DisplayTemplateFamily,
   FollowRoomAudienceNavigationMode,
   OutputLookKind,
-  ResolvedDisplayTemplate,
   ThemePreset,
 } from '@wilayah/domain'
-import {
-  buildPresentationFrame,
-  defaultOutputLooks,
-  type PresentationFrame,
-} from '@wilayah/presenter'
+import { defaultOutputLooks } from '@wilayah/presenter'
+import type { PresentationFrame } from '@wilayah/presenter'
 import { Button, Panel, SectionHeading, TextField } from '@wilayah/ui/components'
 import {
   ArrowLeft,
@@ -52,7 +48,6 @@ import {
   Square,
   Sun,
   Trash2,
-  Type,
   UserCircle,
   X,
 } from 'lucide-react'
@@ -86,33 +81,29 @@ import {
   createNotifyingFeedbackProvider,
 } from '../feedback'
 import {
-  BlankedPreview,
+  ConsoleStage,
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
-  OnAirStatus,
   OutputLookSourceHint,
-  OutputPreviewWithFitWarning,
   PresentationTextControls,
-  PreviewNavigationControls,
   TextFitControls,
-  getVisibleLines,
 } from './components'
 import {
   useBackgroundAssetCatalog,
+  useConsoleOutputViews,
   useFollowRoomPublishKey,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
   usePresenterPreviewStrips,
   usePresenterSession,
 } from './hooks'
-import type { BackgroundAssetCatalogState } from './hooks'
+import type { BackgroundAssetCatalogState, ConsoleOnAirView } from './hooks'
 import {
   rankPresenterSearchResults,
   searchLocalPresenterContent,
 } from './services/presenter-content-search'
 import type {
   LanguageLayerGap,
-  PresenterDisplaySettings,
   PresenterFollowRoomInviteDisplayMode,
   PresenterPreviewStripItem,
   PresenterTextPlacementZone,
@@ -127,22 +118,20 @@ import {
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
   getDeckChorusTarget,
-  getEffectivePresenterBackgroundAsset,
-  getPresenterBackgroundAssetOptions,
+  getOnAirDetail,
+  getOnAirTitle,
   getShortContentTitle,
   isDeckChorusContent,
   isRtlPreviewText,
   keepOnAirLook,
   presenterBackgroundColorPresets,
   presenterHotkeyHelpGroups,
-  resolvePresenterDisplayTemplate,
-  getSelectedPresenterBackgroundAsset,
 } from './services'
 import type { PresenterBackgroundAssetOption } from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type AccountPrompt = 'default' | 'follow-room'
-type ToolSectionId = 'playlist' | 'display' | 'recitations' | 'announcements'
+type ToolSectionId = 'recitations' | 'announcements'
 type FollowRoomOperatorState =
   | {
       status: 'idle' | 'starting'
@@ -311,11 +300,6 @@ const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, t
 const builtInBackgroundAssetById = new Map(
   builtInBackgroundAssets.map((asset) => [asset.id, asset]),
 )
-const emptyBackgroundAssetCatalog = {
-  assets: [],
-  recommendationRules: [],
-} as const
-
 const searchResultInteraction: {
   closePopoverAfterAddToPlaylist: boolean
 } = {
@@ -336,8 +320,8 @@ export interface PresenterAppProps {
 
 const operatorHelpQuickStartSteps = [
   'Search for the ayah, dua, ziyarat, recitation, or note.',
-  'Check Preview, then choose Browse or Playlist.',
-  'Open Present, then use Next and Previous.',
+  'Click a result or slide to preview it. Nothing changes for the room yet.',
+  'Press Present (or Enter) to put it on air, then use Next and Previous.',
 ] as const
 
 const operatorHelpDetailSections: ReadonlyArray<{
@@ -350,7 +334,7 @@ const operatorHelpDetailSections: ReadonlyArray<{
 }> = [
   {
     title: 'Find and choose content',
-    summary: 'Search, Preview, Browse, and Playlist.',
+    summary: 'Search, the selected slide, Browse, and Playlist.',
     items: [
       {
         title: 'Search',
@@ -358,9 +342,9 @@ const operatorHelpDetailSections: ReadonlyArray<{
           'Type a reference, title, or words from the text. Use filters when you already know the source.',
       },
       {
-        title: 'Preview',
+        title: 'Selected and On air',
         description:
-          'Preview can zoom into the current text for reading or show the exact full output frame.',
+          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. Press Enter in search to present the first or highlighted result.',
       },
       {
         title: 'Browse',
@@ -379,14 +363,19 @@ const operatorHelpDetailSections: ReadonlyArray<{
     summary: 'Projector output and Follow rooms.',
     items: [
       {
-        title: 'Present',
+        title: 'Output',
         description:
-          'Present opens the separate output window for the projector, stream, or room display.',
+          'Output opens the separate output window for the projector, stream, or room display.',
+      },
+      {
+        title: 'Next and Previous',
+        description:
+          'Next and Previous move the selection. When something is on air they carry it along; when the selection has not been presented they only preview, so the room never changes by surprise.',
       },
       {
         title: 'Blank',
         description:
-          'Press B or the Blank button to clear the output to its background colour, with no text. The console says On air: Blank until you present, step, or press B again. Follow room devices go blank too.',
+          'Press B or the Blank button to clear the output to its background colour, with no text. The console says On air: Blank until you present, step, or press B again. The preview keeps showing your selection. Follow room devices go blank too.',
       },
       {
         title: 'Follow',
@@ -526,7 +515,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
   const [searchSectionOpen, setSearchSectionOpen] = useState(false)
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
-  const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('playlist')
+  const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('recitations')
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountPrompt, setAccountPrompt] = useState<AccountPrompt>('default')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -563,64 +552,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       { analytics },
     )
   }, [analytics, storage])
-  const activeFrame = presenter.liveContent
-    ? buildPresentationFrame({
-        content: presenter.liveContent,
-        look: defaultOutputLooks[presenter.state.display.outputLook],
-      })
-    : null
-  const automaticTemplate = presenter.liveContent
-    ? resolvePresenterDisplayTemplate({
-        content: presenter.liveContent,
-        outputLook: presenter.state.display.outputLook,
-      })
-    : null
-  const activeTemplate = presenter.liveContent
-    ? resolvePresenterDisplayTemplate({
-        content: presenter.liveContent,
-        outputLook: presenter.state.display.outputLook,
-        templateFamilyId: presenter.state.display.templateFamilyId,
-      })
-    : null
-  const backgroundAssetOptions = useMemo(
-    () =>
-      getPresenterBackgroundAssetOptions({
-        catalog: backgroundAssetCatalog.catalog ?? emptyBackgroundAssetCatalog,
-        content: presenter.liveContent,
-        outputLook: presenter.state.display.outputLook,
-      }),
-    [
-      backgroundAssetCatalog.catalog,
-      presenter.liveContent,
-      presenter.state.display.outputLook,
-    ],
-  )
-  const selectedBackgroundAsset = useMemo(
-    () =>
-      getSelectedPresenterBackgroundAsset({
-        assetId: presenter.state.display.backgroundAssetId,
-        catalog: backgroundAssetCatalog.catalog,
-        outputLook: presenter.state.display.outputLook,
-      }),
-    [
-      backgroundAssetCatalog.catalog,
-      presenter.state.display.backgroundAssetId,
-      presenter.state.display.outputLook,
-    ],
-  )
-  const effectiveBackgroundAsset = useMemo(
-    () =>
-      getEffectivePresenterBackgroundAsset({
-        catalog: backgroundAssetCatalog.catalog,
-        content: presenter.liveContent,
-        display: presenter.state.display,
-      }),
-    [backgroundAssetCatalog.catalog, presenter.liveContent, presenter.state.display],
-  )
-  const automaticBackgroundAsset = useMemo(
-    () => backgroundAssetOptions.find((option) => option.recommendation)?.asset ?? null,
-    [backgroundAssetOptions],
-  )
+  const { onAir, selected } = useConsoleOutputViews(presenter, backgroundAssetCatalog)
+  const onAirLabelInput = {
+    blanked: presenter.state.blanked,
+    live: presenter.state.live,
+    liveContent: presenter.liveContent,
+  }
   const chorusTargetContent = useMemo(
     () => getDeckChorusTarget(presenter.liveContent, contentLibrary.items),
     [contentLibrary.items, presenter.liveContent],
@@ -754,17 +691,26 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const focusedSearchResult = searchResults[focusedSearchIndex] ?? searchResults[0]
   const normalizedSearchTerm = searchTerm.trim()
 
-  function presentSearchResult(result: ContentItem): void {
-    presenter.presentContentNow(result)
+  function closeSearch(): void {
     setSearchFilterMenuOpen(false)
     setSearchOpen(false)
     setSearchTerm('')
     searchInputRef.current?.blur()
   }
 
+  function presentSearchResult(result: ContentItem): void {
+    presenter.presentContentNow(result)
+    closeSearch()
+  }
+
+  function selectSearchResult(result: ContentItem): void {
+    presenter.selectContent(result)
+    closeSearch()
+  }
+
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
-    focusOperatorArea('playlist')
+    revealPlaylist()
     setSearchFilterMenuOpen(false)
     if (searchResultInteraction.closePopoverAfterAddToPlaylist) {
       setSearchOpen(false)
@@ -778,7 +724,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   function setPresentationMode(mode: 'playlist' | 'source-browse'): void {
     if (mode === 'playlist') {
-      focusOperatorArea('playlist')
+      revealPlaylist()
     }
 
     if (mode === 'playlist' && presenter.state.queue.length === 0) {
@@ -804,7 +750,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       return
     }
 
-    presenter.presentContentNow(item.content)
+    presenter.selectContent(item.content)
   }
 
   function loadEarlierPreviewStripPage(): void {
@@ -821,9 +767,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }))
   }
 
-  function focusOperatorArea(target: ToolSectionId): void {
-    setActiveToolSection(target)
-    setToolsSectionOpen(true)
+  function revealPlaylist(): void {
+    document
+      .getElementById('console-playlist')
+      ?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
   }
 
   function presentCustomContentNow(item: ContentItem, look: OutputLookKind): void {
@@ -837,7 +784,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     presenter.addContentToQueue(item, {
       outputLookOverride: preferredOutputLook,
     })
-    focusOperatorArea('playlist')
+    revealPlaylist()
   }
 
   function saveDeck(
@@ -860,7 +807,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         outputLookOverride: preferredOutputLook,
       })
     }
-    focusOperatorArea('playlist')
+    revealPlaylist()
   }
 
   function showDeckChorus(): void {
@@ -1309,7 +1256,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 Wilayah Presenter
               </p>
               <h1 className="truncate text-xl font-bold leading-tight">
-                {presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
+                {getOnAirTitle(onAirLabelInput)}
               </h1>
             </div>
             <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2">
@@ -1395,7 +1342,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                     title="Open the live output window"
                   >
                     <MonitorPlay aria-hidden="true" size={18} />
-                    Present
+                    Output
                   </Button>
                   {isFollowRoomActiveState(followRoomState) ? (
                     <Button
@@ -1479,8 +1426,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           </div>
         </header>
 
-        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:min-h-0 lg:content-stretch lg:grid-cols-[minmax(320px,0.78fr)_minmax(520px,1.22fr)] lg:overflow-hidden xl:grid-cols-[minmax(360px,0.78fr)_minmax(520px,1.22fr)]">
-          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:content-stretch lg:overflow-hidden">
+        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:min-h-0 lg:content-stretch lg:grid-cols-[minmax(270px,330px)_minmax(0,1fr)_minmax(270px,330px)] lg:overflow-hidden">
+          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 lg:grid-rows-[auto_minmax(0,1fr)] lg:content-stretch lg:overflow-hidden">
             <CollapsibleOperatorSection
               ariaLabel="Quran search"
               className="relative z-20 overflow-visible p-3"
@@ -1588,8 +1535,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                         >
                           <button
                             className="min-w-0 cursor-pointer text-left"
-                            onClick={() => presentSearchResult(result.item)}
+                            onClick={() => selectSearchResult(result.item)}
                             onFocus={() => setFocusedSearchIndex(index)}
+                            title="Preview this result without putting it on air"
                             type="button"
                           >
                             <SearchResultMeta item={result.item} />
@@ -1611,7 +1559,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                               onClick={() => presentSearchResult(result.item)}
                               onFocus={() => setFocusedSearchIndex(index)}
                               size="sm"
-                              title="Present now"
+                              title="Put this result on air now"
                             >
                               <Play aria-hidden="true" size={14} />
                               Present
@@ -1645,26 +1593,16 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               title="Tools"
             >
               <OperatorToolsPanel
-                activeIndex={presenter.state.activeIndex}
-                activeFrame={activeFrame}
                 activeSection={activeToolSection}
-                activeTemplate={activeTemplate}
-                automaticTemplate={automaticTemplate}
-                automaticBackgroundAsset={automaticBackgroundAsset}
-                backgroundAssetCatalog={backgroundAssetCatalog}
-                backgroundAssetOptions={backgroundAssetOptions}
                 customContentTemplates={customContentTemplates.templates}
                 canSaveCustomContent={customContentLibrary.canSave}
                 customContentSaveMessage={customContentLibrary.message}
                 createTemporaryCustomContent={customContentLibrary.createTemporaryContent}
-                mode={presenter.state.mode}
                 onAddCustomContentToPlaylist={addCustomContentToPlaylist}
                 onAddDeckSetToPlaylist={addDeckSetToPlaylist}
                 onDeleteCustomContent={customContentLibrary.deleteContent}
                 onDeleteCustomTemplate={customContentTemplates.deleteTemplate}
-                onRemove={presenter.removeEntry}
                 onSectionChange={setActiveToolSection}
-                onSelect={presenter.selectEntry}
                 onPresentCustomContentNow={presentCustomContentNow}
                 onSaveCustomContent={customContentLibrary.saveContent}
                 onSaveCustomTemplate={customContentTemplates.saveTemplate}
@@ -1673,84 +1611,92 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 createTemporaryDeckResult={deckLibrary.createTemporaryDeckResult}
                 onSaveDeck={saveDeck}
                 saveDeckMessage={deckLibrary.message}
-                presenter={presenter}
-                queue={presenter.state.queue}
                 savedCustomContent={customContentLibrary.drafts}
                 savedDecks={deckLibrary.decks}
-                selectedBackgroundAsset={selectedBackgroundAsset}
               />
             </CollapsibleOperatorSection>
           </div>
 
-          <Panel
-            className="order-1 flex min-h-0 min-w-0 flex-col self-start overflow-y-auto p-3 md:p-5 lg:order-2"
-            aria-label="live output preview"
+          <ConsoleStage
+            actions={{
+              blanked: presenter.state.blanked,
+              nextContent: presenter.nextContent,
+              onNext: presenter.next,
+              onPresent: presenter.presentSelection,
+              onPrevious: presenter.previous,
+              onToggleBlank: presenter.toggleBlank,
+              previousContent: presenter.previousContent,
+              selectionOnAir: presenter.selectionOnAir,
+            }}
+            preview={{
+              backgroundAsset: selected.backgroundAsset,
+              display: selected.display,
+              frame: selected.frame,
+              onDisplayChange: presenter.setDisplay,
+              overlay:
+                followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
+                  <FollowRoomInviteOverlay invite={presenter.state.followRoomInvite} />
+                ) : null,
+              overlayPlacement: followRoomInviteOverlayPlacement,
+              template: selected.template ?? undefined,
+            }}
+            status={{
+              blanked: presenter.state.blanked,
+              liveDetail: getOnAirDetail(onAirLabelInput),
+              liveTitle: getOnAirTitle(onAirLabelInput),
+              selectedTitle: presenter.selectedContent?.title ?? 'Loading',
+              selectionOnAir: presenter.selectionOnAir,
+            }}
           >
-            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <OnAirStatus
-                  blanked={presenter.state.blanked}
-                  title={presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
+            {previewStrip.items.length || chorusTargetContent || chorusReturnContent ? (
+              <div className="shrink-0 rounded-panel border border-line bg-soft p-2">
+                <PreviewRailActions
+                  chorusContent={chorusTargetContent}
+                  onReturnFromChorus={returnFromDeckChorus}
+                  onShowChorus={showDeckChorus}
+                  returnContent={chorusReturnContent}
                 />
-                <h2 className="truncate text-base font-bold text-ink sm:text-lg">
-                  {presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
-                </h2>
-              </div>
-              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto">
-                <PreviewNavigationControls
-                  blanked={presenter.state.blanked}
-                  onToggleBlank={presenter.toggleBlank}
-                  nextContent={presenter.nextContent}
-                  onNext={presenter.next}
-                  onPrevious={presenter.previous}
-                  previousContent={presenter.previousContent}
+                <PresenterPreviewStrip
+                  mode={presenter.state.mode}
+                  onItemSelect={selectPreviewStripItem}
+                  onLoadEarlier={loadEarlierPreviewStripPage}
+                  onLoadLater={loadLaterPreviewStripPage}
+                  strip={previewStrip}
                 />
               </div>
-            </div>
+            ) : null}
+          </ConsoleStage>
 
-            <div className="presenter-preview-stage mt-3 shrink-0">
-              {presenter.state.blanked ? (
-                <BlankedPreview />
-              ) : activeFrame ? (
-                <OutputPreviewWithFitWarning
-                  frame={activeFrame}
-                  display={presenter.state.display}
-                  onDisplayChange={presenter.setDisplay}
-                  busyBackground
-                  backgroundAsset={effectiveBackgroundAsset}
-                  overlay={
-                    followRoomInviteDisplayMode && presenter.state.followRoomInvite ? (
-                      <FollowRoomInviteOverlay
-                        invite={presenter.state.followRoomInvite}
-                      />
-                    ) : null
-                  }
-                  overlayPlacement={followRoomInviteOverlayPlacement}
-                  template={activeTemplate ?? undefined}
-                />
-              ) : (
-                <div className="grid aspect-video w-full place-items-center rounded-panel bg-ink text-surface">
-                  Ready to present
-                </div>
-              )}
-            </div>
-
-            <div className="mt-2 shrink-0 rounded-panel border border-line bg-soft p-2">
-              <SlideTextSummary display={presenter.state.display} frame={activeFrame} />
-              <PreviewRailActions
-                chorusContent={chorusTargetContent}
-                onReturnFromChorus={returnFromDeckChorus}
-                onShowChorus={showDeckChorus}
-                returnContent={chorusReturnContent}
-              />
-              <PresenterPreviewStrip
+          <Panel
+            aria-label="playlist and display"
+            className="@container order-3 flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3"
+            data-operator-side-column="true"
+          >
+            <ToolSection
+              description="Build and adjust the mixed-source queue for the program."
+              id="playlist"
+              title="Playlist"
+            >
+              <PlaylistPanel
+                activeIndex={presenter.state.activeIndex}
                 mode={presenter.state.mode}
-                onItemSelect={selectPreviewStripItem}
-                onLoadEarlier={loadEarlierPreviewStripPage}
-                onLoadLater={loadLaterPreviewStripPage}
-                strip={previewStrip}
+                onAirEntryId={presenter.state.live?.queueEntryId ?? null}
+                onRemove={presenter.removeEntry}
+                onSelect={presenter.selectEntry}
+                queue={presenter.state.queue}
               />
-            </div>
+            </ToolSection>
+            <ToolSection
+              description="Layout, style, colours and text size for what is on air."
+              id="display"
+              title="Display"
+            >
+              <DisplaySettingsPanel
+                backgroundAssetCatalog={backgroundAssetCatalog}
+                onAir={onAir}
+                presenter={presenter}
+              />
+            </ToolSection>
           </Panel>
         </section>
       </div>
@@ -2130,95 +2076,6 @@ function ModeToggle({
   )
 }
 
-function SlideTextSummary({
-  display,
-  frame,
-}: {
-  display: PresenterDisplaySettings
-  frame: PresentationFrame | null
-}) {
-  const visibleLines = frame ? getVisibleLines(frame.blocks, display) : null
-  const arabicLines = visibleLines?.arabic ?? []
-  const readableLines = [
-    ...(visibleLines?.announcements ?? []),
-    ...(visibleLines?.primary ?? []),
-    ...(visibleLines?.translations ?? []),
-    ...(visibleLines?.instructions ?? []),
-  ]
-  const maximumSummaryLines = 4
-  let visibleArabicLines = arabicLines.slice(
-    0,
-    readableLines.length > 0 ? 2 : maximumSummaryLines,
-  )
-  const visibleReadableLines = readableLines.slice(
-    0,
-    maximumSummaryLines - visibleArabicLines.length,
-  )
-  const unusedSummaryLineCount =
-    maximumSummaryLines - visibleArabicLines.length - visibleReadableLines.length
-
-  if (unusedSummaryLineCount > 0 && arabicLines.length > visibleArabicLines.length) {
-    visibleArabicLines = arabicLines.slice(
-      0,
-      visibleArabicLines.length + unusedSummaryLineCount,
-    )
-  }
-
-  const hiddenSummaryLineCount =
-    arabicLines.length +
-    readableLines.length -
-    visibleArabicLines.length -
-    visibleReadableLines.length
-
-  return (
-    <div
-      className="grid gap-2 overflow-hidden rounded-compact border border-line bg-surface p-2"
-      data-slide-text-summary="true"
-    >
-      <p className="text-xs font-bold uppercase text-muted">Slide text</p>
-      {arabicLines.length || readableLines.length ? (
-        <div className="grid gap-1.5">
-          {visibleArabicLines.map((line) => (
-            <p
-              className="line-clamp-2 font-arabic text-base font-semibold leading-snug text-ink"
-              dir="rtl"
-              key={line.id}
-              lang={line.language}
-            >
-              {line.text}
-              {line.referenceMarker ? (
-                <span className="mr-2 text-[0.72em] text-muted">
-                  {line.referenceMarker}
-                </span>
-              ) : null}
-            </p>
-          ))}
-          {visibleReadableLines.map((line) => (
-            <p
-              className="line-clamp-2 text-sm font-semibold leading-snug text-ink"
-              dir={line.direction === 'auto' ? undefined : line.direction}
-              key={line.id}
-              lang={line.language}
-            >
-              {line.text}
-              {'referenceLabel' in line && line.referenceLabel ? (
-                <span className="ml-1 text-xs text-muted">{line.referenceLabel}</span>
-              ) : null}
-            </p>
-          ))}
-          {hiddenSummaryLineCount > 0 ? (
-            <p className="text-xs font-semibold text-muted">
-              +{hiddenSummaryLineCount} more slide lines
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <p className="text-sm font-semibold text-muted">No slide text visible.</p>
-      )}
-    </div>
-  )
-}
-
 function haveSameSearchResults(
   left: readonly PresenterSearchResult[],
   right: readonly PresenterSearchResult[],
@@ -2462,18 +2319,6 @@ const toolSectionOptions: ReadonlyArray<{
   icon: ReactNode
 }> = [
   {
-    id: 'playlist',
-    title: 'Playlist',
-    description: 'Prepared queue',
-    icon: <ListMusic aria-hidden="true" size={14} />,
-  },
-  {
-    id: 'display',
-    title: 'Display',
-    description: 'Layout and text size',
-    icon: <Type aria-hidden="true" size={14} />,
-  },
-  {
     id: 'recitations',
     title: 'Recitations',
     description: 'Noha, matam, marshiya',
@@ -2488,55 +2333,34 @@ const toolSectionOptions: ReadonlyArray<{
 ]
 
 function OperatorToolsPanel({
-  activeIndex,
-  activeFrame,
   activeSection,
-  activeTemplate,
-  automaticBackgroundAsset,
-  automaticTemplate,
-  backgroundAssetCatalog,
-  backgroundAssetOptions,
   canSaveCustomContent,
   canSaveDeck,
   createTemporaryCustomContent,
   createTemporaryDeckResult,
   customContentTemplates,
   customContentSaveMessage,
-  mode,
   onAddDeckSetToPlaylist,
   onDeleteCustomContent,
   onAddCustomContentToPlaylist,
   onPresentCustomContentNow,
   onPresentDeckSetNow,
-  onRemove,
   onSaveCustomContent,
   onSaveDeck,
   saveDeckMessage,
   onSaveCustomTemplate,
   onSectionChange,
-  onSelect,
-  presenter,
-  queue,
   savedCustomContent,
   savedDecks,
-  selectedBackgroundAsset,
   onDeleteCustomTemplate,
 }: {
-  activeIndex: number
-  activeFrame: PresentationFrame | null
   activeSection: ToolSectionId
-  activeTemplate: ResolvedDisplayTemplate | null
-  automaticBackgroundAsset: BackgroundAsset | null
-  automaticTemplate: ResolvedDisplayTemplate | null
-  backgroundAssetCatalog: BackgroundAssetCatalogState
-  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
   canSaveCustomContent: boolean
   canSaveDeck: boolean
   createTemporaryCustomContent: (input: CustomContentDraftInput) => ContentItem
   createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
   customContentTemplates: readonly CustomContentTemplate[]
   customContentSaveMessage: string
-  mode: 'playlist' | 'source-browse'
   onAddDeckSetToPlaylist: (
     items: readonly ContentItem[],
     preferredOutputLook: OutputLookKind,
@@ -2552,7 +2376,6 @@ function OperatorToolsPanel({
     preferredOutputLook: OutputLookKind,
   ) => void
   onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onRemove: (entryId: string) => void
   onSaveCustomContent: (
     input: CustomContentDraftInput,
     options?: CustomContentLibrarySaveOptions,
@@ -2567,16 +2390,10 @@ function OperatorToolsPanel({
     options?: CustomContentTemplateSaveOptions,
   ) => CustomContentTemplate
   onSectionChange: (section: ToolSectionId) => void
-  onSelect: (index: number) => void
-  presenter: ReturnType<typeof usePresenterSession>
-  queue: ReturnType<typeof usePresenterSession>['state']['queue']
   savedCustomContent: readonly CustomContentDraft[]
   savedDecks: readonly DeckSetDraft[]
-  selectedBackgroundAsset: BackgroundAsset | null
 }) {
   const sectionRefs = useRef<Record<ToolSectionId, HTMLElement | null>>({
-    playlist: null,
-    display: null,
     recitations: null,
     announcements: null,
   })
@@ -2668,43 +2485,6 @@ function OperatorToolsPanel({
       >
         <div className="grid gap-3">
           <ToolSection
-            description="Build and adjust the mixed-source queue for the program."
-            id="playlist"
-            sectionRef={(node) => {
-              sectionRefs.current.playlist = node
-            }}
-            title="Playlist"
-          >
-            <PlaylistPanel
-              activeIndex={activeIndex}
-              mode={mode}
-              onRemove={onRemove}
-              onSelect={onSelect}
-              queue={queue}
-            />
-          </ToolSection>
-
-          <ToolSection
-            description="Tune layout, visual style, colors, and text size."
-            id="display"
-            sectionRef={(node) => {
-              sectionRefs.current.display = node
-            }}
-            title="Display"
-          >
-            <DisplaySettingsPanel
-              activeFrame={activeFrame}
-              automaticBackgroundAsset={automaticBackgroundAsset}
-              automaticTemplate={automaticTemplate}
-              backgroundAssetCatalog={backgroundAssetCatalog}
-              backgroundAssetOptions={backgroundAssetOptions}
-              presenter={presenter}
-              selectedBackgroundAsset={selectedBackgroundAsset}
-              template={activeTemplate}
-            />
-          </ToolSection>
-
-          <ToolSection
             description="Create noha, matam, marshiya, and qasida slide sets."
             id="recitations"
             sectionRef={(node) => {
@@ -2760,14 +2540,15 @@ function ToolSection({
 }: {
   children: ReactNode
   description: string
-  id: ToolSectionId
-  sectionRef: (node: HTMLElement | null) => void
+  id: string
+  sectionRef?: (node: HTMLElement | null) => void
   title: string
 }) {
   return (
     <section
-      className="scroll-mt-3 overflow-hidden rounded-panel border border-line bg-surface"
+      className="shrink-0 scroll-mt-3 overflow-hidden rounded-panel border border-line bg-surface"
       data-tool-section={id}
+      id={`console-${id}`}
       ref={sectionRef}
     >
       <div className="border-b border-line bg-soft px-3 py-2">
@@ -3038,12 +2819,14 @@ function PresenterPreviewStrip({
 function PlaylistPanel({
   activeIndex,
   mode,
+  onAirEntryId,
   onRemove,
   onSelect,
   queue,
 }: {
   activeIndex: number
   mode: 'playlist' | 'source-browse'
+  onAirEntryId: string | null
   onRemove: (entryId: string) => void
   onSelect: (index: number) => void
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
@@ -3054,6 +2837,7 @@ function PlaylistPanel({
         <div className="grid gap-2">
           {queue.map((entry, index) => {
             const active = mode === 'playlist' && index === activeIndex
+            const onAir = entry.id === onAirEntryId
 
             return (
               <div
@@ -3071,8 +2855,13 @@ function PlaylistPanel({
                   onClick={() => onSelect(index)}
                   type="button"
                 >
-                  <span className="block text-xs font-bold text-red">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-red">
                     {String(index + 1).padStart(2, '0')}
+                    {onAir ? (
+                      <span className="rounded-compact bg-green/15 px-1.5 text-[10px] uppercase text-green">
+                        On air
+                      </span>
+                    ) : null}
                   </span>
                   <span className="block truncate text-sm font-bold">{entry.title}</span>
                   <span className="block truncate text-sm text-muted">
@@ -3103,25 +2892,25 @@ function PlaylistPanel({
   )
 }
 
+// Every read in this panel follows the live item: it describes and edits what the hall
+// sees, never the slide that is only selected.
 function DisplaySettingsPanel({
-  activeFrame,
-  automaticBackgroundAsset,
-  automaticTemplate,
   backgroundAssetCatalog,
-  backgroundAssetOptions,
+  onAir,
   presenter,
-  selectedBackgroundAsset,
-  template,
 }: {
-  activeFrame: PresentationFrame | null
-  automaticBackgroundAsset: BackgroundAsset | null
-  automaticTemplate: ResolvedDisplayTemplate | null
   backgroundAssetCatalog: BackgroundAssetCatalogState
-  backgroundAssetOptions: readonly PresenterBackgroundAssetOption[]
+  onAir: ConsoleOnAirView
   presenter: ReturnType<typeof usePresenterSession>
-  selectedBackgroundAsset: BackgroundAsset | null
-  template: ResolvedDisplayTemplate | null
 }) {
+  const {
+    automaticBackgroundAsset,
+    automaticTemplate,
+    backgroundAssetOptions,
+    frame: activeFrame,
+    pickedBackgroundAsset: selectedBackgroundAsset,
+    template,
+  } = onAir
   const display = presenter.state.display
   const textFitGroups = getTextFitGroupVisibility(activeFrame, display)
   const templateFamilies = builtInDisplayTemplateCatalog.families
@@ -3177,7 +2966,7 @@ function DisplaySettingsPanel({
         className="rounded-panel border border-line bg-surface p-3"
         ref={stylePickerRef}
       >
-        <div className="grid gap-3 sm:grid-cols-[104px_minmax(0,1fr)_auto] sm:items-center">
+        <div className="grid gap-3 @sm:grid-cols-[104px_minmax(0,1fr)_auto] @sm:items-center">
           <TemplateThumbnail theme={activeTemplateTheme} />
           <div className="min-w-0">
             <h2 className="text-sm font-bold">Visual style</h2>
@@ -3187,7 +2976,7 @@ function DisplaySettingsPanel({
               directly.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 sm:justify-end">
+          <div className="flex flex-wrap gap-2 @sm:justify-end">
             <Button
               intent="secondary"
               onClick={() => setStylePickerOpen((open) => !open)}
@@ -3233,7 +3022,7 @@ function DisplaySettingsPanel({
                 value={styleSearchTerm}
               />
             ) : null}
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 @sm:grid-cols-2">
               <TemplateChoice
                 active={!display.templateFamilyId}
                 description="Best match for the current source or work."
@@ -3274,7 +3063,7 @@ function DisplaySettingsPanel({
           </p>
         </div>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 @sm:grid-cols-2">
           {presenterBackgroundColorPresets.map((preset) => (
             <BackgroundColorChoice
               active={
@@ -3323,7 +3112,7 @@ function DisplaySettingsPanel({
           ) : null}
         </div>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 @sm:grid-cols-2">
           <BackgroundAssetChoice
             active={
               !display.outputBackgroundColor &&
@@ -3422,7 +3211,7 @@ function DisplaySettingsPanel({
           </Button>
         </div>
         <div className="mt-3 grid gap-3">
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 @sm:grid-cols-3">
             <ColorControl
               label="Box"
               onChange={(value) => presenter.setDisplay({ panelBackgroundColor: value })}
@@ -3468,7 +3257,7 @@ function DisplaySettingsPanel({
 
       <section>
         <h2 className="text-sm font-bold">Layout</h2>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid gap-2 @sm:grid-cols-2">
           {displayLayoutKinds.map((kind) => (
             <DisplayOptionButton
               active={kind === display.outputLook}
@@ -3488,7 +3277,7 @@ function DisplaySettingsPanel({
             <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
               Apply placement to
             </span>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 @sm:grid-cols-3">
               {textPlacementScopeOptions.map((option) => (
                 <DisplayOptionButton
                   active={option.value === display.textPlacementScope}
@@ -3507,7 +3296,7 @@ function DisplaySettingsPanel({
             <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
               Keep clear
             </span>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 @sm:grid-cols-3">
               {textPlacementZoneOptions.map((option) => (
                 <DisplayOptionButton
                   active={option.value === display.textPlacementZone}
@@ -3526,7 +3315,7 @@ function DisplaySettingsPanel({
             <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
               Arabic/English gap
             </span>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 @sm:grid-cols-2">
               {languageLayerGapOptions.map((option) => (
                 <DisplayOptionButton
                   active={option.value === display.languageLayerGap}
@@ -3545,7 +3334,7 @@ function DisplaySettingsPanel({
       <DisplayLanguageControls display={display} onChange={presenter.setDisplay} />
 
       <PresentationTextControls
-        content={presenter.selectedContent}
+        content={presenter.liveContent}
         display={display}
         onChange={presenter.updateActiveContent}
       />

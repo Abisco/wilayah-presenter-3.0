@@ -1,21 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { BlankedPreview } from './blanked-preview'
+import { ConsoleActionRow } from './console-action-row'
 import { OnAirStatus } from './on-air-status'
-import { PreviewNavigationControls } from './preview-navigation-controls'
 
 const noop = () => undefined
 
-function renderControls(blanked: boolean) {
+function renderControls(blanked: boolean, selectionOnAir = true) {
   return renderToStaticMarkup(
-    <PreviewNavigationControls
+    <ConsoleActionRow
       blanked={blanked}
       nextContent={null}
       onNext={noop}
+      onPresent={noop}
       onPrevious={noop}
       onToggleBlank={noop}
       previousContent={null}
+      selectionOnAir={selectionOnAir}
     />,
   )
 }
@@ -44,14 +45,6 @@ describe('on-air status', () => {
     // The announced text depends on blank, never on the slide title.
     expect(live).toContain('Output is live')
     expect(live.replace(/Al-Fatihah 1:1/, '')).toContain('role="status">Output is live')
-  })
-
-  it('shows a visible blank preview that keeps the stage size', () => {
-    const html = renderToStaticMarkup(<BlankedPreview />)
-
-    expect(html).toContain('aspect-video')
-    expect(html).toContain('Output is blank')
-    expect(html).toMatch(/class="[^"]*\bp-4\b/)
   })
 })
 

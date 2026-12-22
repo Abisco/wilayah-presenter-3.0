@@ -3,10 +3,15 @@ import type { ContentItem } from '@wilayah/domain'
 import type { PresentNowOptions } from './output-look-resolution'
 import { applyPresenterHotkeyAction } from './presenter-hotkeys'
 import type { PresenterDisplayHotkeyAction } from './presenter-hotkeys'
-import { applyContentSnapshots, presentContent } from './presenter-content-snapshots'
+import {
+  applyContentSnapshots,
+  presentContent,
+  selectContent,
+} from './presenter-content-snapshots'
 import type { ResolvePresenterContent } from './presenter-content-snapshots'
 import {
   carryLive,
+  isSelectionOnAir,
   present,
   removeEntryKeepingLive,
   select,
@@ -21,10 +26,16 @@ import type {
   PresenterSourceNavigation,
 } from './presenter-state'
 
-/** Every operator action that moves the selection or what is on air. */
+/**
+ * Every operator action that moves the selection or what is on air. Only `present-content`,
+ * `present-selection`, `step` and its hydrated landing, and `remove-entry` for the on-air
+ * row can change what the hall sees. The rest move the selection and leave the output alone.
+ */
 export type PresenterSessionAction =
   | { type: 'set-mode'; mode: PresenterMode }
+  | { type: 'select-content'; content: ContentItem }
   | { type: 'present-content'; content: ContentItem; options?: PresentNowOptions }
+  | { type: 'present-selection' }
   | { type: 'select-entry'; index: number }
   | { type: 'remove-entry'; entryId: string }
   | {
@@ -52,13 +63,15 @@ export function applyPresenterSessionAction(
 
   switch (action.type) {
     case 'set-mode':
-      return withSnapshots(present(select(current, { kind: 'mode', mode: action.mode })))
+      return withSnapshots(select(current, { kind: 'mode', mode: action.mode }))
+    case 'select-content':
+      return selectContent(current, action.content)
     case 'present-content':
       return presentContent(current, action.content, action.options)
+    case 'present-selection':
+      return isSelectionOnAir(current) ? current : withSnapshots(present(current))
     case 'select-entry':
-      return withSnapshots(
-        present(select(current, { kind: 'queue', index: action.index })),
-      )
+      return withSnapshots(select(current, { kind: 'queue', index: action.index }))
     case 'remove-entry':
       return withSnapshots(removeEntryKeepingLive(current, action.entryId))
     case 'step':

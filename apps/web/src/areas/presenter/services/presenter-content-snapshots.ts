@@ -1,7 +1,11 @@
 import { isReligiousContent } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
 
-import { createLiveContentSnapshot } from './manual-timer-live-content'
+import {
+  createLiveContentSnapshot,
+  createSelectionContentSnapshot,
+  hasRunningTimer,
+} from './manual-timer-live-content'
 import { present, select } from './presenter-live'
 import { getActiveQueueEntry, withoutActiveContentSnapshot } from './presenter-state'
 import type { PresenterLivePointer, PresenterSessionState } from './presenter-state'
@@ -16,7 +20,7 @@ function isSourceBrowsableContent(content: ContentItem): boolean {
   return isReligiousContent(content.kind)
 }
 
-function withActiveContentSnapshot(
+function withSelectionSnapshot(
   state: PresenterSessionState,
   content: ContentItem | undefined,
   currentState?: PresenterSessionState,
@@ -39,56 +43,48 @@ function withActiveContentSnapshot(
 
   return {
     ...stateWithoutSnapshot,
-    activeContentSnapshot: createLiveContentSnapshot(content),
+    activeContentSnapshot: createSelectionContentSnapshot(content),
   }
 }
 
 /**
- * Gives the selection and the live item each their own snapshot of content the
- * library cannot rebuild. A live item that is not the selection keeps the
- * snapshot it already had, so browsing never restarts an on-air timer.
+ * The live item's own copy of content the library cannot rebuild. A timer starts here,
+ * when its content goes on air, and never when it is only selected. A timer already
+ * running for the same item keeps running, unless the operator presented it again on purpose.
  */
-export function applyContentSnapshots(
-  nextState: PresenterSessionState,
-  currentState: PresenterSessionState,
-  resolveContent: ResolvePresenterContent,
-): PresenterSessionState {
-  const queueSnapshot = getActiveQueueEntry(nextState)?.contentSnapshot
-  const content =
-    queueSnapshot?.id === nextState.selectedContentId
-      ? queueSnapshot
-      : resolveContent(nextState.selectedContentId, currentState.activeContentSnapshot)
-  const selected = withActiveContentSnapshot(
-    nextState,
-    content ?? undefined,
-    currentState,
-  )
-  const live = selected.live
-
-  if (!live) {
-    return selected
-  }
-
-  if (live.contentId === selected.selectedContentId) {
-    return {
-      ...selected,
-      live: withLiveContentSnapshot(live, selected.activeContentSnapshot),
-    }
-  }
-
-  const previousSnapshot =
+function getLiveSnapshot(input: {
+  currentState: PresenterSessionState
+  live: PresenterLivePointer
+  now: Date
+  resolveContent: ResolvePresenterContent
+  restartTimer: boolean
+  selected: PresenterSessionState
+}): ContentItem | undefined {
+  const { currentState, live, now, resolveContent, restartTimer, selected } = input
+  const previous =
     currentState.live?.contentId === live.contentId
       ? currentState.live.contentSnapshot
-      : live.contentSnapshot
-  const liveContent = resolveContent(live.contentId, previousSnapshot)
-  const snapshot =
-    !liveContent || isSourceBrowsableContent(liveContent)
-      ? undefined
-      : previousSnapshot?.id === live.contentId
-        ? previousSnapshot
-        : createLiveContentSnapshot(liveContent)
+      : undefined
+  const running =
+    !restartTimer && previous?.id === live.contentId && hasRunningTimer(previous)
+      ? previous
+      : undefined
+  const own =
+    live.contentSnapshot?.id === live.contentId ? live.contentSnapshot : undefined
+  const selection =
+    live.contentId === selected.selectedContentId
+      ? selected.activeContentSnapshot
+      : undefined
+  const source = running ?? own ?? selection ?? resolveContent(live.contentId, previous)
 
-  return { ...selected, live: withLiveContentSnapshot(live, snapshot) }
+  if (!source || isSourceBrowsableContent(source)) {
+    return undefined
+  }
+
+  return createLiveContentSnapshot(
+    restartTimer ? createSelectionContentSnapshot(source) : source,
+    { now },
+  )
 }
 
 function withLiveContentSnapshot(
@@ -101,29 +97,97 @@ function withLiveContentSnapshot(
   return contentSnapshot ? { ...next, contentSnapshot } : next
 }
 
-/** Select and present in one step: what the operator's "present now" actions do. */
+/**
+ * Settles the live item's snapshot after the selection or live changed. When the live
+ * item is also the selection they share one snapshot, so the preview shows the same
+ * running timer the hall does.
+ */
+function settleLiveSnapshot(
+  selected: PresenterSessionState,
+  currentState: PresenterSessionState,
+  resolveContent: ResolvePresenterContent,
+  options: { now: Date; restartTimer: boolean },
+): PresenterSessionState {
+  const live = selected.live
+
+  if (!live) {
+    return selected
+  }
+
+  const snapshot = getLiveSnapshot({
+    currentState,
+    live,
+    resolveContent,
+    selected,
+    ...options,
+  })
+  const settled = { ...selected, live: withLiveContentSnapshot(live, snapshot) }
+
+  return snapshot && live.contentId === selected.selectedContentId
+    ? { ...settled, activeContentSnapshot: snapshot }
+    : settled
+}
+
+/**
+ * Gives the selection and the live item each their own snapshot of content the
+ * library cannot rebuild. A live item that is not the selection keeps the
+ * snapshot it already had, so browsing never restarts an on-air timer.
+ */
+export function applyContentSnapshots(
+  nextState: PresenterSessionState,
+  currentState: PresenterSessionState,
+  resolveContent: ResolvePresenterContent,
+  now: Date = new Date(),
+): PresenterSessionState {
+  const queueSnapshot = getActiveQueueEntry(nextState)?.contentSnapshot
+  const content =
+    queueSnapshot?.id === nextState.selectedContentId
+      ? queueSnapshot
+      : resolveContent(nextState.selectedContentId, currentState.activeContentSnapshot)
+  const selected = withSelectionSnapshot(nextState, content ?? undefined, currentState)
+
+  return settleLiveSnapshot(selected, currentState, resolveContent, {
+    now,
+    restartTimer: false,
+  })
+}
+
+/** Moves the selection onto content the operator chose; nothing goes on air. */
+export function selectContent(
+  state: PresenterSessionState,
+  content: ContentItem,
+  now: Date = new Date(),
+): PresenterSessionState {
+  const selected = select(state, {
+    kind: isSourceBrowsableContent(content) ? 'source' : 'temporary',
+    contentId: content.id,
+  })
+
+  return settleLiveSnapshot(
+    withSelectionSnapshot(selected, content),
+    state,
+    (contentId, snapshot) => (contentId === content.id ? content : (snapshot ?? null)),
+    { now, restartTimer: false },
+  )
+}
+
+/** Select and present in one step: what the operator's "Present now" actions do. */
 export function presentContent(
   state: PresenterSessionState,
   content: ContentItem,
   options: PresentNowOptions = {},
+  now: Date = new Date(),
 ): PresenterSessionState {
-  const sourceBrowsable = isSourceBrowsableContent(content)
+  const selected = selectContent(state, content, now)
   const presented = present(
-    select(state, {
-      kind: sourceBrowsable ? 'source' : 'temporary',
-      contentId: content.id,
-    }),
-    sourceBrowsable ? {} : { outputLook: options.outputLookOverride },
+    selected,
+    isSourceBrowsableContent(content) ? {} : { outputLook: options.outputLookOverride },
   )
 
-  const withSnapshot = withActiveContentSnapshot(presented, content)
-
-  return presented.live
-    ? {
-        ...withSnapshot,
-        live: withLiveContentSnapshot(presented.live, withSnapshot.activeContentSnapshot),
-      }
-    : withSnapshot
+  return settleLiveSnapshot(presented, state, () => content, {
+    now,
+    restartTimer: true,
+  })
 }
 
 /** An edit to content updates every place that holds it: selection, live and queue. */
@@ -138,19 +202,25 @@ export function applyContentEdit(
     return state
   }
 
-  const contentSnapshot = createLiveContentSnapshot(content)
+  const liveSnapshot = createLiveContentSnapshot(content)
+  const selectionSnapshot = createSelectionContentSnapshot(content)
   const queue = state.queue.map((entry, index) =>
     entry.contentId === content.id &&
     ((state.mode === 'playlist' && index === state.activeIndex) ||
       entry.id === state.live?.queueEntryId)
-      ? { ...entry, contentSnapshot }
+      ? { ...entry, contentSnapshot: selectionSnapshot }
       : entry,
   )
 
   return {
     ...state,
     queue,
-    ...(isSelected ? { activeContentSnapshot: contentSnapshot } : {}),
-    live: isLive && state.live ? { ...state.live, contentSnapshot } : state.live,
+    ...(isSelected
+      ? { activeContentSnapshot: isLive ? liveSnapshot : selectionSnapshot }
+      : {}),
+    live:
+      isLive && state.live
+        ? { ...state.live, contentSnapshot: liveSnapshot }
+        : state.live,
   }
 }

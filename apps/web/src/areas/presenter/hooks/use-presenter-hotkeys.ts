@@ -31,6 +31,11 @@ export function usePresenterHotkeys(
       if (target) {
         descriptor.targetTagName = target.tagName
         descriptor.targetIsContentEditable = target.isContentEditable
+        descriptor.targetUsesEnter = Boolean(
+          target.closest(
+            'button, a[href], summary, [role="button"], dialog, [role="dialog"], [aria-modal="true"]',
+          ),
+        )
       }
 
       const action = getPresenterHotkeyAction(descriptor)

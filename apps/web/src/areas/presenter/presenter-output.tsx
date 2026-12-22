@@ -81,6 +81,19 @@ export function PresenterOutput() {
     )
   }
 
+  if (!liveContent && presenter.state.live) {
+    // Something is on air but its content has not been hydrated yet. Show the output
+    // background only: no loading text, and never the idle message, which would say
+    // that nothing was presented.
+    return (
+      <main
+        className="min-h-svh"
+        data-output-state="hydrating"
+        style={{ background: getOutputDocumentBackgroundColor(presenter.state.display) }}
+      />
+    )
+  }
+
   if (!liveContent) {
     return (
       <main className="grid min-h-svh place-items-center bg-transparent p-6 text-white">

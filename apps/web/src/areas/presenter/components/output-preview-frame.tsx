@@ -81,6 +81,7 @@ export interface OutputPreviewFrameProps {
   busyBackground?: boolean
   className?: string
   backgroundAsset?: BackgroundAsset | null | undefined
+  labelPrefix?: string
   mode?: OutputPreviewMode | undefined
   overlay?: ReactNode
   onTextFitChange?: (textFit: TextFitResult) => void
@@ -94,6 +95,7 @@ export function OutputPreviewFrame({
   busyBackground = false,
   className,
   backgroundAsset,
+  labelPrefix,
   mode = 'exact',
   onTextFitChange,
   overlay,
@@ -174,6 +176,7 @@ export function OutputPreviewFrame({
           display={display}
           frame={frame}
           backgroundAsset={backgroundAsset}
+          {...(labelPrefix ? { labelPrefix } : {})}
           onTextFitChange={setTextFit}
           overlay={overlay}
           {...(overlayPlacement ? { overlayPlacement } : {})}

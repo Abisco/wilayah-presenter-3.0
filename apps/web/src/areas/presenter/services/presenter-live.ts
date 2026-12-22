@@ -54,6 +54,21 @@ export function present(
   }
 }
 
+/** Whether the hall already shows exactly what Present would put on air. */
+export function isSelectionOnAir(state: PresenterSessionState): boolean {
+  const live = state.live
+
+  if (!live || state.blanked) {
+    return false
+  }
+
+  const pointer = createLivePointerFromSelection(state)
+
+  return (
+    live.contentId === pointer.contentId && live.queueEntryId === pointer.queueEntryId
+  )
+}
+
 /** The output goes to its background with no text. Live stays, so unblank brings it back. */
 export function blank(state: PresenterSessionState): PresenterSessionState {
   return state.blanked ? state : { ...state, blanked: true }
@@ -69,7 +84,8 @@ export function toggleBlank(state: PresenterSessionState): PresenterSessionState
 
 /**
  * Moves the selection one slide and, if something is on air, carries live with it
- * and unblanks. A step that goes nowhere leaves a blank alone.
+ * and unblanks. A step that goes nowhere changes nothing: re-presenting would put an
+ * unpresented selection on air, or unblank a hall the operator blanked.
  */
 export function step(
   state: PresenterSessionState,
@@ -81,8 +97,7 @@ export function step(
       ? goToNextPresenterItem(state, navigation)
       : goToPreviousPresenterItem(state, navigation)
 
-  // A step with nowhere to go must not re-present, or it would unblank the hall.
-  if (state.blanked && hasSameSelection(state, moved)) {
+  if (hasSameSelection(state, moved)) {
     return state
   }
 

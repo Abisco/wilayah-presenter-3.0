@@ -80,18 +80,13 @@ function expectLiveFollowsSelection(state: PresenterSessionState) {
   }
 }
 
-describe('applyPresenterSessionAction keeps live on the selection', () => {
+describe('applyPresenterSessionAction carries live onto the selection', () => {
   const followingActions: readonly [string, () => PresenterSessionState][] = [
     [
-      'set-mode to playlist',
-      () => apply(playlistSession(), { type: 'set-mode', mode: 'playlist' }),
-    ],
-    [
-      'set-mode back to source-browse',
+      'present-selection after a set-mode',
       () =>
         apply(apply(playlistSession(), { type: 'set-mode', mode: 'playlist' }), {
-          type: 'set-mode',
-          mode: 'source-browse',
+          type: 'present-selection',
         }),
     ],
     [
@@ -111,14 +106,22 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
           options: { outputLookOverride: 'full' },
         }),
     ],
-    ['select-entry', () => apply(playlistSession(), { type: 'select-entry', index: 2 })],
+    [
+      'present-selection after a select-entry',
+      () =>
+        apply(apply(playlistSession(), { type: 'select-entry', index: 2 }), {
+          type: 'present-selection',
+        }),
+    ],
     [
       'remove-entry of the selected, on-air row',
       () =>
-        apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
-          type: 'remove-entry',
-          entryId: 'queue:1',
-        }),
+        apply(
+          apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
+            type: 'present-selection',
+          }),
+          { type: 'remove-entry', entryId: 'queue:1' },
+        ),
     ],
     [
       'step next in source browse',
@@ -132,11 +135,12 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
     [
       'step previous in the playlist',
       () =>
-        apply(apply(playlistSession(), { type: 'select-entry', index: 2 }), {
-          type: 'step',
-          direction: 'previous',
-          navigation,
-        }),
+        apply(
+          apply(apply(playlistSession(), { type: 'select-entry', index: 2 }), {
+            type: 'present-selection',
+          }),
+          { type: 'step', direction: 'previous', navigation },
+        ),
     ],
     [
       'step-to-hydrated-source while still on the starting item',
@@ -197,6 +201,99 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
   })
 })
 
+describe('applyPresenterSessionAction selecting never changes the hall', () => {
+  const quranTwo = quranItems[1] as ContentItem
+  const onAirOne = present(
+    select(createPresenterSessionState(), {
+      kind: 'source',
+      contentId: quranItems[0]!.id,
+    }),
+  )
+  const selectOnly: readonly [string, PresenterSessionAction][] = [
+    ['select-content for library content', { type: 'select-content', content: quranTwo }],
+    [
+      'select-content for content the library cannot rebuild',
+      { type: 'select-content', content: announcement },
+    ],
+    ['select-entry', { type: 'select-entry', index: 2 }],
+    ['set-mode to playlist', { type: 'set-mode', mode: 'playlist' }],
+    ['set-mode to source-browse', { type: 'set-mode', mode: 'source-browse' }],
+  ]
+
+  function withQueue(state: PresenterSessionState): PresenterSessionState {
+    return { ...playlistSession(), live: state.live, blanked: state.blanked }
+  }
+
+  it.each(selectOnly)('%s leaves live exactly as it was', (_, action) => {
+    const before = withQueue(onAirOne)
+    const after = apply(before, action)
+
+    expect(after.live).toEqual(before.live)
+    expect(after.blanked).toBe(false)
+  })
+
+  it.each(selectOnly)('%s keeps a blank', (_, action) => {
+    const blanked = withQueue({ ...onAirOne, blanked: true })
+
+    expect(apply(blanked, action).blanked).toBe(true)
+    expect(apply(blanked, action).live).toEqual(blanked.live)
+  })
+
+  it.each(selectOnly)('%s leaves nothing on air when nothing was', (_, action) => {
+    const nothingLive = { ...playlistSession(), live: null }
+
+    expect(apply(nothingLive, action).live).toBeNull()
+  })
+
+  it('select-content moves only the selection, with an idle copy of custom content', () => {
+    const after = apply(onAirOne, { type: 'select-content', content: announcement })
+
+    expect(after.selectedContentId).toBe(announcement.id)
+    expect(after.activeContentSnapshot?.id).toBe(announcement.id)
+    expect(after.live).toEqual(onAirOne.live)
+  })
+
+  it('present-selection puts exactly the selection on air and unblanks', () => {
+    const browsing = apply(
+      { ...onAirOne, blanked: true },
+      { type: 'select-content', content: quranTwo },
+    )
+    const after = apply(browsing, { type: 'present-selection' })
+
+    expect(after.live).toMatchObject({ contentId: quranTwo.id, mode: 'source-browse' })
+    expect(after.selectedContentId).toBe(quranTwo.id)
+    expect(after.blanked).toBe(false)
+  })
+
+  it('present-selection is a no-op while the selection is already on air', () => {
+    expect(apply(onAirOne, { type: 'present-selection' })).toBe(onAirOne)
+  })
+
+  it('present-selection unblanks a blanked hall showing the selection', () => {
+    const blanked = apply(onAirOne, { type: 'toggle-blank' })
+    const after = apply(blanked, { type: 'present-selection' })
+
+    expect(after.blanked).toBe(false)
+    expect(after.live).toEqual(onAirOne.live)
+  })
+
+  it('present-selection from a session with nothing on air puts the selection on air', () => {
+    const nothingLive = { ...createPresenterSessionState(), live: null }
+
+    expect(apply(nothingLive, { type: 'present-selection' }).live?.contentId).toBe(
+      nothingLive.selectedContentId,
+    )
+  })
+
+  it('present-selection records the queue row that went on air', () => {
+    const after = apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
+      type: 'present-selection',
+    })
+
+    expect(after.live).toMatchObject({ mode: 'playlist', queueEntryId: 'queue:1' })
+  })
+})
+
 describe('applyPresenterSessionAction keeps live off the selection when it should', () => {
   function browsingElsewhere(): PresenterSessionState {
     const onAir = present(
@@ -230,7 +327,9 @@ describe('applyPresenterSessionAction keeps live off the selection when it shoul
   })
 
   it('never changes what is on air when removing a row that is not the on-air selection', () => {
-    const onAir = apply(playlistSession(), { type: 'select-entry', index: 2 })
+    const onAir = apply(apply(playlistSession(), { type: 'select-entry', index: 2 }), {
+      type: 'present-selection',
+    })
     const browsing = select(onAir, { kind: 'queue', index: 0 })
     const after = apply(browsing, { type: 'remove-entry', entryId: 'queue:0' })
 
@@ -260,22 +359,22 @@ describe('applyPresenterSessionAction blanking', () => {
     expect(apply(blanked, { type: 'toggle-blank' })).toEqual(onAir)
   })
 
-  it('unblanks when presenting content, selecting a queue row or stepping', () => {
+  it('unblanks when presenting content or stepping, but not when only selecting', () => {
     const blanked = apply(onAir, { type: 'toggle-blank' })
-    const actions: PresenterSessionAction[] = [
+    const unblanking: PresenterSessionAction[] = [
       { type: 'present-content', content: announcement },
+      { type: 'present-selection' },
       { type: 'step', direction: 'next', navigation },
-      { type: 'set-mode', mode: 'source-browse' },
     ]
 
-    for (const action of actions) {
+    for (const action of unblanking) {
       expect(apply(blanked, action).blanked).toBe(false)
     }
 
-    const queued = playlistSession()
-    const blankedQueue = apply(present(queued), { type: 'toggle-blank' })
+    const blankedQueue = apply(present(playlistSession()), { type: 'toggle-blank' })
 
-    expect(apply(blankedQueue, { type: 'select-entry', index: 1 }).blanked).toBe(false)
+    expect(apply(blankedQueue, { type: 'select-entry', index: 1 }).blanked).toBe(true)
+    expect(apply(blanked, { type: 'set-mode', mode: 'source-browse' }).blanked).toBe(true)
   })
 
   it('keeps a blank through display hotkeys', () => {
@@ -287,7 +386,9 @@ describe('applyPresenterSessionAction blanking', () => {
   })
 
   it('keeps a blank when removing a row nobody is following or the row on air', () => {
-    const onAirRow = apply(playlistSession(), { type: 'select-entry', index: 2 })
+    const onAirRow = apply(apply(playlistSession(), { type: 'select-entry', index: 2 }), {
+      type: 'present-selection',
+    })
     const blanked = apply(onAirRow, { type: 'toggle-blank' })
     const browsing = select(blanked, { kind: 'queue', index: 0 })
 
@@ -350,7 +451,9 @@ describe('applyPresenterSessionAction blanking', () => {
       blanked,
     )
 
-    const lastRow = apply(playlistSession(), { type: 'select-entry', index: 3 })
+    const lastRow = apply(apply(playlistSession(), { type: 'select-entry', index: 3 }), {
+      type: 'present-selection',
+    })
     const blankedLast = apply(lastRow, { type: 'toggle-blank' })
 
     expect(apply(blankedLast, { type: 'step', direction: 'next', navigation })).toBe(

@@ -46,6 +46,28 @@ describe('presenter hotkeys', () => {
     expect(getPresenterHotkeyAction({ key: 'ArrowLeft', repeat: true })).toBe('previous')
   })
 
+  it('presents the selection on Enter, outside controls that already use Enter', () => {
+    expect(getPresenterHotkeyAction({ key: 'Enter' })).toBe('present-selection')
+    expect(getPresenterHotkeyAction({ key: 'Enter', code: 'NumpadEnter' })).toBe(
+      'present-selection',
+    )
+    expect(getPresenterHotkeyAction({ key: 'Enter', targetUsesEnter: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter', repeat: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter', targetTagName: 'input' })).toBeNull()
+    expect(
+      getPresenterHotkeyAction({ key: 'Enter', targetTagName: 'textarea' }),
+    ).toBeNull()
+    expect(
+      getPresenterHotkeyAction({ key: 'Enter', targetIsContentEditable: true }),
+    ).toBeNull()
+  })
+
+  it('leaves modified Enter to the page', () => {
+    for (const modifier of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey'] as const) {
+      expect(getPresenterHotkeyAction({ key: 'Enter', [modifier]: true })).toBeNull()
+    }
+  })
+
   it('ignores B while typing in a field', () => {
     for (const targetTagName of ['input', 'textarea', 'select']) {
       expect(getPresenterHotkeyAction({ key: 'b', targetTagName })).toBeNull()
