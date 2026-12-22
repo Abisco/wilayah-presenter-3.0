@@ -7,6 +7,7 @@ import {
   waitForOutputTitle,
 } from '../operator-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
+import { createQueueSteps } from './quick-present-queue'
 
 type Expectation = {
   /** Live output title, such as "Al-Baqarah 2:255". */
@@ -507,6 +508,7 @@ export function createQuickPresentFlow(): Flow {
           expectSelection(browser, 255, 'on-air')
         },
       },
+      ...createQueueSteps({ onConsole, onOutput }),
     ],
   }
 }
