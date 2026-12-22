@@ -397,9 +397,29 @@ the Queue, with a Start button. What it decided beyond D7:
   otherwise the arrows follow the Library, anchored at the selection (a v5
   session with a stale browse anchor used to jump the hall to an unrelated
   slide on the first Next). Live and selection are untouched.
-- **Emptying the Queue returns the selection to the last Library pick.**
-  Removing the last row moves the selection, not the room: nothing changes on
-  air until the operator presents. The help menu says so.
+- **Emptying the Queue anchors the Library at what is on air.** When the last
+  row goes while the arrows follow the Queue and something is on air, the
+  selection and the Library anchor move to the on-air slide, so Next and
+  Previous count from what the room shows and never from an older Library pick
+  (which made Next carry the hall backwards). With nothing on air the last
+  Library pick stays. Nothing changes in the room until the operator steps or
+  presents. An item that is not in a sequence (a notice) has no neighbours, so
+  the arrows then do nothing rather than going somewhere else.
+- **The status says when the hall already shows the selection.** A Queue row
+  and the status use the live pointer. If the hall shows the selected slide
+  through the other list entry, the status reads "Already on air from a Queue
+  row" (or "the Library") instead of "Not on air".
+- **A first row that never loads is reported.** After five seconds Start says the
+  first slide could not be loaded and to remove row 1; it recovers if the slide
+  arrives.
+- **Start stays near the hall below 1280px.** A compact bar under the stage
+  holds the row count, a short reason and Start, at a fixed height so no stage
+  slot moves. At 1280px and wider the Queue is beside the stage and the bar is
+  hidden.
+- **The on-air action in the Announcements form is apart from Add to Queue and
+  never moves after typing.** The tools column no longer scrolls smoothly, which
+  had animated focus scrolling for about 300ms after typing. Present now sits
+  below the fields; Add to Queue stays beside the text label.
 - **Countdown previews never read longer than the timer.** The preview clock is
   set when the output frame mounts, so a timer started later could read a few
   seconds above its set time for up to a second. The display now clamps to the
