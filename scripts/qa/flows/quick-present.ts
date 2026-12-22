@@ -443,42 +443,32 @@ export function createQuickPresentFlow(): Flow {
         (browser) => browser.run(['click', 'button[aria-label^="Next:"]']),
         256,
       ),
-      selectOnly('Selecting 2:254 leaves /output on 2:256', 254, 256),
+      selectOnly('Selecting 2:255 leaves /output on 2:256', 255, 256),
       {
-        name: 'Space on a focused Next steps the selection each time and never presents it',
+        name: 'Space on a focused Previous steps again each time and never just presents the selection',
         run({ browser }) {
           onConsole(browser)
-          browser.run(['focus', 'button[aria-label^="Next:"]'])
+          browser.run(['focus', 'button[aria-label^="Previous:"]'])
           browser.run(['press', 'Space'])
-          expectSelection(browser, 255, 'pending')
-          expectFocusOn(browser, 'Next:')
-          browser.run(['press', 'Space'])
-          // A press that presented would have left 2:255 selected and on air.
-          expectSelection(browser, 256, 'on-air')
-          expectFocusOn(browser, 'Next:')
           onOutput(browser)
-          waitForOutput(browser, both(256))
+          waitForOutput(browser, both(254))
+          onConsole(browser)
+          expectFocusOn(browser, 'Previous:')
+          browser.run(['press', 'Space'])
+          // Presenting instead of stepping would leave 2:254 selected and on air.
+          onOutput(browser)
+          waitForOutputTitle(browser, verseTitle(253))
+          onConsole(browser)
+          expectSelection(browser, 253, 'on-air')
+          expectFocusOn(browser, 'Previous:')
         },
       },
-      selectOnly('Selecting 2:254 again leaves /output on 2:256', 254, 256),
-      {
-        name: 'Next with the selection off air only moves the selection, then Enter presents it',
-        run({ browser }) {
-          onConsole(browser)
-          browser.run(['click', 'button[aria-label^="Next:"]'])
-          expectSelection(browser, 255, 'pending')
-          expectFocusOnPresent(browser)
-          onOutput(browser)
-          waitForOutput(browser, both(256))
-          onConsole(browser)
-          browser.run(['press', 'Enter'])
-          onOutput(browser)
-          waitForOutput(browser, both(255))
-          onConsole(browser)
-          expectSelection(browser, 255, 'on-air')
-        },
-      },
-      selectOnly('Selecting 2:256 leaves /output on 2:255', 256, 255),
+      stepVerse(
+        'Next with 2:253 on air carries the output back to 2:254',
+        (browser) => browser.run(['click', 'button[aria-label^="Next:"]']),
+        254,
+      ),
+      selectOnly('Selecting 2:255 leaves /output on 2:254', 255, 254),
       {
         name: 'A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows',
         run({ browser, screenshot }) {
@@ -503,18 +493,18 @@ export function createQuickPresentFlow(): Flow {
           ) {
             throw new Error('the edit reached the hall before Present')
           }
-          waitForOutput(browser, both(255))
+          waitForOutput(browser, both(254))
           onConsole(browser)
           browser.run(['click', 'button[data-present-state="pending"]'])
           onOutput(browser)
           browser.run([
             'wait',
             '--fn',
-            `document.body.innerText.includes('${token}') && document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label') === ${JSON.stringify(`Live output: ${verseTitle(256)}`)}`,
+            `document.body.innerText.includes('${token}') && document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label') === ${JSON.stringify(`Live output: ${verseTitle(255)}`)}`,
           ])
           screenshot('output-edited')
           onConsole(browser)
-          expectSelection(browser, 256, 'on-air')
+          expectSelection(browser, 255, 'on-air')
         },
       },
     ],

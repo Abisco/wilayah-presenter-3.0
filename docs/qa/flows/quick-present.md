@@ -53,12 +53,11 @@ after the first depends on the one before it, so a failure skips the rest.
 18. Clicking the 2:255 tile and pressing Enter puts it on /output, with no blur in between
 19. Enter after clicking Next or Previous leaves the output where the step put it and never steps again
 20. Next with 2:255 on air carries the output to 2:256
-21. Selecting 2:254 leaves /output on 2:256
-22. Space on a focused Next steps the selection each time and never presents it
-23. Selecting 2:254 again leaves /output on 2:256
-24. Next with the selection off air only moves the selection, then Enter presents it
-25. Selecting 2:256 leaves /output on 2:255
-26. A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows
+21. Selecting 2:255 leaves /output on 2:256
+22. Space on a focused Previous steps again each time and never just presents the selection
+23. Next with 2:253 on air carries the output back to 2:254
+24. Selecting 2:255 leaves /output on 2:254
+25. A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -79,7 +78,7 @@ focus, since hotkeys ignore form fields and the language radios of steps 3 to 5 
 click the **Next** and **Previous** cards (labels start `Next:` and
 `Previous:`). Step 13 presses the right arrow.
 
-Steps 14 to 26 cover select versus present (#230). Clicking a preview tile
+Steps 14 to 25 cover select versus present (#230). Clicking a preview tile
 changes only the selection, so the console's **Selected** card and **Present**
 button turn pending (`data-selection-state` and `data-present-state` read
 `pending`) and the console preview, labelled `Selected slide: <title>`, follows
@@ -91,14 +90,17 @@ after any select-only click, and the step asserts that before it presses Enter.
 Without that, Enter would click the tile again, or step again after Next or
 Previous. Step 19 waits 600 ms after Enter and checks the output did not move.
 With the selection on air, Enter there is a no-op, so step 19 only proves nothing stepped.
-Focus moves only after a pointer click: step 22 activates **Next** from the keyboard
-and checks focus stays on it, so the second Space steps again (2:255, then 2:256, which
-is on air) instead of presenting. Step 24 clicks **Next** while the selection is off air:
-nothing is carried because the selection is not on air, the output stays on 2:256, and
-Enter then presents 2:255.
-Step 26 types into the Prepared text editor while 2:256 is selected but off air. The panel
-says the hall sees the edit when it is presented, so the step asserts the hall does not show
-it yet, presses Present, and asserts `/output` then shows the edited text.
+Focus moves only after a pointer click: step 22 activates **Previous** from the keyboard
+with 2:255 selected and 2:256 on air, and checks focus stays on it. The first Space
+carries the output to 2:254, and the second steps again to 2:253 (it has no pinned text,
+so only the title is checked). A press that moved focus to **Present** would have turned
+the second Space into a present of 2:254. Next and Previous carry the output whenever
+anything is on air, so nothing is ever left pending by them here; the case with nothing on
+air, where they only preview, cannot be reached from the console and is covered by
+`presenter-session-actions.test.ts`. Step 25 types into the Prepared text editor while
+2:255 is selected but off air. The panel says the hall sees the edit when it is presented,
+so the step asserts the hall does not show it yet, presses Present, and asserts `/output`
+then shows the edited text.
 The header button that opens the output
 window is labelled **Output** (its title is `Open the live output window`).
 
