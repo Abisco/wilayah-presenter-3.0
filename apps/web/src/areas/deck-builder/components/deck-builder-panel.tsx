@@ -461,7 +461,7 @@ export function DeckBuilderPanel({
               {parsedDraft?.title || 'No set parsed yet'}
             </h4>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-soft px-2 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
             <FileStack aria-hidden="true" size={12} />
             {slideCount} slides
           </span>

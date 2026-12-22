@@ -162,6 +162,7 @@ export {
   buildPresenterContentPreviewText,
   getShortContentTitle,
   isRtlPreviewText,
+  splitTitleReference,
 } from './presenter-preview-text'
 export {
   isCacheablePresenterContentItem,

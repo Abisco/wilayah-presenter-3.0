@@ -113,6 +113,18 @@ export function getShortContentTitle(item: ContentItem): string {
   return item.title.length > 28 ? `${item.title.slice(0, 25)}...` : item.title
 }
 
+/** Splits a trailing reference such as "2:255" off a title, so only the name is ever shortened. */
+export function splitTitleReference(title: string): {
+  name: string
+  reference: string | null
+} {
+  const match = /^(.*\S)\s+(\d+:\d+(?:[-–]\d+)?)$/.exec(title)
+
+  return match
+    ? { name: match[1]!, reference: match[2]! }
+    : { name: title, reference: null }
+}
+
 export function isRtlPreviewText(direction: TextDirection): boolean {
   return direction === 'rtl'
 }

@@ -270,6 +270,21 @@ decided beyond D1 to D8:
   it is, so Space on a focused Next steps again instead of presenting. Enter on a
   button the operator focused themselves still activates that button, and the
   help text says so.
+- **Edited religious text never enters a content cache, and says so.** The
+  session-held edit lives only on the selection or live snapshot. The fetched-content
+  caches (in memory and persisted) skip it, so a dropped edit cannot return from a cache
+  and the console cannot disagree with a `/output` window that fetches library text.
+  Resetting to the original, or Present now from a library card, drops the held copy,
+  and a queue row never receives one. The On air and Selected cards carry an **Edited**
+  tag while the text differs from the library. Tradeoff: an edit does not survive
+  navigating away.
+- **No TTL on an unpresented edit.** An edit made while the slide is selected survives
+  a reload for as long as the slide stays selected. To confirm with the maintainer.
+- **Follow room devices always show the library text.** The follow room publishes
+  segment text, not Prepared text, and keys its publish on `updatedAt`, which the
+  editor does not bump. So a device never sees an operator's edit while the hall does.
+  Intended and safer: an unreviewed edit never reaches personal devices. Recorded, not
+  changed; the help text says so.
 - **Show only buttons need the selection on air.** They change the global display
   while reading the selected slide's text fit, so with the selection off air they
   are disabled, with the reason on screen, rather than changing the hall by

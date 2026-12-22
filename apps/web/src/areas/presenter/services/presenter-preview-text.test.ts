@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import type { ContentItem } from '@wilayah/domain'
 
-import { buildPresenterContentPreviewText } from './presenter-preview-text'
+import {
+  buildPresenterContentPreviewText,
+  splitTitleReference,
+} from './presenter-preview-text'
 
 describe('presenter preview text', () => {
   it('surfaces Arabic original text and English translation separately', () => {
@@ -105,3 +108,23 @@ function createContentItem(input: { segments: ContentItem['segments'] }): Conten
     updatedAt: '2026-06-27T00:00:00.000Z',
   }
 }
+
+describe('splitTitleReference', () => {
+  it('splits a trailing verse reference off the name', () => {
+    expect(splitTitleReference('Al-Baqarah 2:255')).toEqual({
+      name: 'Al-Baqarah',
+      reference: '2:255',
+    })
+    expect(splitTitleReference('Al-Baqarah 2:255-257')).toEqual({
+      name: 'Al-Baqarah',
+      reference: '2:255-257',
+    })
+  })
+
+  it('leaves a title with no reference whole', () => {
+    expect(splitTitleReference('Parking notice')).toEqual({
+      name: 'Parking notice',
+      reference: null,
+    })
+  })
+})

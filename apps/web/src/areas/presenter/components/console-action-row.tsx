@@ -8,9 +8,9 @@ import { cn } from '@wilayah/ui/lib/cn'
 
 import {
   buildPresenterContentPreviewText,
-  getShortContentTitle,
   isRtlPreviewText,
   shouldMovePresentFocus,
+  splitTitleReference,
 } from '../services'
 
 export interface ConsoleActionRowProps {
@@ -134,12 +134,9 @@ function StepButton({
   primary?: boolean
 }) {
   const label = direction === 'previous' ? 'Previous' : 'Next'
-  const itemTitle = item
-    ? getShortContentTitle(item)
-    : direction === 'previous'
-      ? 'Start'
-      : 'End'
+  const itemTitle = item ? item.title : direction === 'previous' ? 'Start' : 'End'
   const previewText = item ? buildPresenterContentPreviewText(item) : null
+  const titleParts = splitTitleReference(itemTitle)
   const originalPreview = previewText?.originalText || itemTitle
 
   return (
@@ -167,8 +164,11 @@ function StepButton({
         <span className="block max-w-full truncate text-[9px] font-bold uppercase opacity-65">
           {label}
         </span>
-        <span className="block max-w-full truncate text-[11px] font-bold">
-          {itemTitle}
+        <span className="flex max-w-full text-[11px] font-bold">
+          <span className="min-w-0 truncate">{titleParts.name}</span>
+          {titleParts.reference ? (
+            <span className="shrink-0 whitespace-pre">{` ${titleParts.reference}`}</span>
+          ) : null}
         </span>
         {item ? (
           <span

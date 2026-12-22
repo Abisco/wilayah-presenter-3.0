@@ -260,9 +260,11 @@ export function PresentationTextControls({
                 value={layer.id}
               />
               <span className="pointer-events-none absolute inset-0 rounded-compact peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-saffron" />
-              <span className="flex min-w-0 items-center justify-between gap-2">
-                <span className="truncate text-sm font-bold">{layer.label}</span>
-                <span className="flex shrink-0 items-center gap-1">
+              <span className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <span className="min-w-0 break-words text-sm font-bold">
+                  {layer.label}
+                </span>
+                <span className="flex flex-wrap items-center gap-1">
                   {hidden ? (
                     <span className="rounded-full bg-ink/10 px-1.5 py-0.5 text-[10px] font-bold uppercase">
                       Hidden
