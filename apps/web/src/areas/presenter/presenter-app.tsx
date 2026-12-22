@@ -99,6 +99,7 @@ import {
 } from './components'
 import {
   useBackgroundAssetCatalog,
+  useFollowRoomPublishKey,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
   usePresenterPreviewStrips,
@@ -122,7 +123,6 @@ import type {
 import {
   buildPresenterContentPreviewText,
   createBrowserFollowRoomServices,
-  createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
@@ -637,23 +637,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     state: presenter.state,
     stripWindow: previewStripWindow,
   })
-  const followRoomPublishKey = useMemo(
-    () =>
-      presenter.liveContent
-        ? createFollowRoomPublishKey({
-            audienceNavigationMode: followRoomState.audienceNavigationMode,
-            content: presenter.liveContent,
-            presenterState: presenter.state,
-            previewStrip: followRoomPreviewStrip,
-          })
-        : '',
-    [
-      followRoomState.audienceNavigationMode,
-      presenter.liveContent,
-      presenter.state,
-      followRoomPreviewStrip,
-    ],
-  )
+  const { content: followRoomContent, key: followRoomPublishKey } =
+    useFollowRoomPublishKey({
+      audienceNavigationMode: followRoomState.audienceNavigationMode,
+      liveContent: presenter.liveContent,
+      presenterState: presenter.state,
+      previewStrip: followRoomPreviewStrip,
+    })
   const activeFollowRoomJoinUrl = isFollowRoomActiveState(followRoomState)
     ? getFollowRoomJoinUrl(followRoomState.joinCode)
     : ''
@@ -1027,7 +1017,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       if (
         !followRoomServices.ok ||
         cloudAuth.state.status !== 'signed-in' ||
-        !presenter.liveContent ||
+        !followRoomContent ||
         !isFollowRoomActiveState(followRoomState)
       ) {
         return
@@ -1048,7 +1038,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         const published = await followRoomServices.repository.publishSnapshot(
           createFollowRoomPublishInput({
             audienceNavigationMode: activeRoom.audienceNavigationMode,
-            content: presenter.liveContent,
+            content: followRoomContent,
             presenterState: presenter.state,
             previewStrip: followRoomPreviewStrip,
             revision: activeRoom.revision + 1,
@@ -1095,7 +1085,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       followRoomPublishKey,
       followRoomServices,
       followRoomState,
-      presenter.liveContent,
+      followRoomContent,
       presenter.state,
       followRoomPreviewStrip,
       signedInUserId,
@@ -1106,7 +1096,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     if (
       !followRoomServices.ok ||
       cloudAuth.state.status !== 'signed-in' ||
-      !presenter.liveContent ||
+      !followRoomContent ||
       !followRoomPublishKey ||
       !isFollowRoomActiveState(followRoomState) ||
       followRoomState.status !== 'active' ||
@@ -1128,7 +1118,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     followRoomPublishKey,
     followRoomServices.ok,
     followRoomState,
-    presenter.liveContent,
+    followRoomContent,
     publishCurrentFollowRoom,
   ])
 

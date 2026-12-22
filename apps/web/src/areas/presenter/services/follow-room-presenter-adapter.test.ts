@@ -7,6 +7,7 @@ import {
   createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
+  resolveFollowRoomPublishContent,
 } from './follow-room-presenter-adapter'
 import { buildPresenterContentPreviewText } from './presenter-preview-text'
 import type { PresenterPreviewStrip } from './presenter-preview-strip'
@@ -215,7 +216,7 @@ describe('follow room publishing while blanked', () => {
       ...base,
       items: [
         live,
-        { ...live, id: 'strip:duplicate', current: false, queueIndex: 3 },
+        { ...live, id: 'strip:duplicate', current: false },
         {
           ...live,
           id: 'strip:quran:1:2',
@@ -261,6 +262,44 @@ describe('follow room publishing while blanked', () => {
     expect(next).toMatchObject({ title: 'Al-Fatihah 1:2', current: false })
     expect(next?.item).toBeDefined()
     expect(next?.blanked).toBeUndefined()
+  })
+
+  it('still publishes a blank when the on-air item cannot be resolved', () => {
+    const state = blank(onAir)
+    const standIn = resolveFollowRoomPublishContent(null, state)
+
+    expect(standIn?.id).toBe('quran:1:1')
+    expect(resolveFollowRoomPublishContent(content, state)).toBe(content)
+    expect(resolveFollowRoomPublishContent(null, onAir)).toBeNull()
+
+    const published = createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content: standIn as ContentItem,
+      presenterState: state,
+      previewStrip: createPreviewStrip(),
+      revision: 5,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+
+    expect(published.state.currentContentId).toBe('quran:1:1')
+    expect(published.snapshot.currentItem).toMatchObject({
+      blanked: true,
+      segments: [],
+    })
+  })
+
+  it('falls back to the selection for the stand-in when nothing was ever on air', () => {
+    const state = blank({
+      ...select(createPresenterSessionState(), {
+        kind: 'source',
+        contentId: 'quran:36:1',
+      }),
+      live: null,
+    })
+
+    expect(resolveFollowRoomPublishContent(null, state)?.id).toBe('quran:36:1')
   })
 
   it('republishes when the operator blanks or unblanks', () => {

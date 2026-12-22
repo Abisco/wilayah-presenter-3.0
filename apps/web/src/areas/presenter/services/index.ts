@@ -170,6 +170,7 @@ export {
   createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
+  resolveFollowRoomPublishContent,
 } from './follow-room-presenter-adapter'
 export { createFollowRoomQrCodeSvgDataUrl } from './follow-room-qr-code'
 export {

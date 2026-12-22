@@ -57,6 +57,32 @@ export function generateFollowRoomJoinCode(
     .join('')
 }
 
+/**
+ * The content a follow room publishes for. A blanked hall must still publish when the
+ * on-air item cannot be resolved (it can still be hydrating), so followers go blank
+ * instead of keeping the previous slide. The stand-in carries only an id.
+ */
+export function resolveFollowRoomPublishContent(
+  liveContent: ContentItem | null,
+  presenterState: PresenterSessionState,
+): ContentItem | null {
+  if (liveContent || !presenterState.blanked) {
+    return liveContent
+  }
+
+  return {
+    id: presenterState.live?.contentId ?? presenterState.selectedContentId,
+    kind: 'custom_text',
+    title: '',
+    segments: [],
+    source: { sourceKind: 'manual', label: '' },
+    tags: [],
+    moderationState: 'private',
+    createdAt: '',
+    updatedAt: '',
+  }
+}
+
 export function createFollowRoomPublishInput({
   audienceNavigationMode,
   content,
