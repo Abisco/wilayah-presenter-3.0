@@ -57,6 +57,32 @@ export function generateFollowRoomJoinCode(
     .join('')
 }
 
+/**
+ * The content a follow room publishes for. A blanked hall must still publish when the
+ * on-air item cannot be resolved (it can still be hydrating), so followers go blank
+ * instead of keeping the previous slide. The stand-in carries only an id.
+ */
+export function resolveFollowRoomPublishContent(
+  liveContent: ContentItem | null,
+  presenterState: PresenterSessionState,
+): ContentItem | null {
+  if (liveContent || !presenterState.blanked) {
+    return liveContent
+  }
+
+  return {
+    id: presenterState.live?.contentId ?? presenterState.selectedContentId,
+    kind: 'custom_text',
+    title: '',
+    segments: [],
+    source: { sourceKind: 'manual', label: '' },
+    tags: [],
+    moderationState: 'private',
+    createdAt: '',
+    updatedAt: '',
+  }
+}
+
 export function createFollowRoomPublishInput({
   audienceNavigationMode,
   content,
@@ -83,11 +109,18 @@ export function createFollowRoomPublishInput({
       roomId,
       revision,
       audienceNavigationMode,
-      currentItem: contentItemToSnapshotItem(content),
+      currentItem: presenterState.blanked
+        ? createBlankedSnapshotItem(content)
+        : contentItemToSnapshotItem(content),
       generatedAt: updatedAt,
       stripItems:
         audienceNavigationMode === 'browse_allowed'
-          ? previewStrip.items.map(previewStripItemToFollowRoomStripItem)
+          ? previewStrip.items.map((item) =>
+              previewStripItemToFollowRoomStripItem(
+                item,
+                presenterState.blanked && item.contentId === content.id,
+              ),
+            )
           : [],
     }),
   }
@@ -103,6 +136,7 @@ export function createFollowRoomPublishKey({
     audienceNavigationMode,
     contentId: content.id,
     contentUpdatedAt: content.updatedAt,
+    blanked: presenterState.blanked,
     mode: presenterState.live?.mode ?? null,
     liveContentId: presenterState.live?.contentId ?? null,
     activeQueueEntryId: presenterState.live?.queueEntryId ?? null,
@@ -166,6 +200,17 @@ function contentItemToSnapshotItem(content: ContentItem): FollowRoomSnapshotItem
   }
 }
 
+function createBlankedSnapshotItem(content: ContentItem): FollowRoomSnapshotItem {
+  return {
+    contentId: content.id,
+    kind: content.kind,
+    title: '',
+    sourceLabel: '',
+    segments: [],
+    blanked: true,
+  }
+}
+
 function textSegmentToSnapshotSegment(
   segment: ContentItem['segments'][number],
 ): FollowRoomSnapshotSegment {
@@ -180,7 +225,22 @@ function textSegmentToSnapshotSegment(
 
 function previewStripItemToFollowRoomStripItem(
   item: PresenterPreviewStrip['items'][number],
+  blanked: boolean,
 ): FollowRoomSnapshotStripItem {
+  // While blanked, every row for the live content (the current one and any queue
+  // duplicate of it) keeps its id and order but no text, so a browse device cannot read it.
+  if (blanked) {
+    return {
+      id: item.id,
+      contentId: item.contentId,
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: item.current,
+      blanked: true,
+    }
+  }
+
   return {
     id: item.id,
     contentId: item.contentId,

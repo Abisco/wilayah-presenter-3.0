@@ -56,6 +56,11 @@ export interface FollowRoomSnapshotItem {
   title: string
   sourceLabel: string
   segments: readonly FollowRoomSnapshotSegment[]
+  /**
+   * The operator blanked the output. The item carries no text, only the id the
+   * room state points at, so a device shows blank and never a stale slide.
+   */
+  blanked?: true
 }
 
 export interface FollowRoomSnapshotStripItem {
@@ -66,6 +71,8 @@ export interface FollowRoomSnapshotStripItem {
   summary: string
   current: boolean
   item?: FollowRoomSnapshotItem
+  /** Row for the blanked live content: no text at all, but id and order stay so the strip works. */
+  blanked?: true
 }
 
 export interface FollowRoomSnapshot {
@@ -171,7 +178,7 @@ export function createFollowRoomSnapshot({
     roomId,
     revision,
     audienceNavigationMode,
-    currentItem,
+    currentItem: copyFollowRoomSnapshotItem(currentItem),
     generatedAt,
     stripItems:
       audienceNavigationMode === 'live_only'
@@ -198,9 +205,11 @@ export function createFollowRoomAudienceViewState({
     }
   }
 
-  const detachedItem = detachedContentId
-    ? snapshot.stripItems.find((item) => item.contentId === detachedContentId)
-    : undefined
+  // A strip copy of the current item still holds its text, so it can never stand in for a blank.
+  const detachedItem =
+    detachedContentId && detachedContentId !== snapshot.currentItem.contentId
+      ? snapshot.stripItems.find((item) => item.contentId === detachedContentId)
+      : undefined
   const visibleItem = detachedItem?.item ?? snapshot.currentItem
   const contentId = visibleItem.contentId
   const detached = contentId !== snapshot.currentItem.contentId
@@ -220,6 +229,19 @@ export function createFollowRoomAudienceViewState({
 function sanitizeFollowRoomStripItem(
   item: FollowRoomSnapshotStripItem,
 ): FollowRoomSnapshotStripItem {
+  if (item.blanked) {
+    // A blanked row has no text and no readable item, whatever a hostile or older payload carried.
+    return {
+      id: item.id,
+      contentId: item.contentId,
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: item.current,
+      blanked: true as const,
+    }
+  }
+
   const readableItem =
     item.item?.contentId === item.contentId ? copyFollowRoomSnapshotItem(item.item) : null
 
@@ -234,9 +256,24 @@ function sanitizeFollowRoomStripItem(
   }
 }
 
+/**
+ * The one copy every snapshot goes through, realtime parse and database read alike,
+ * so a blanked item is text-free here whatever the payload carried.
+ */
 function copyFollowRoomSnapshotItem(
   item: FollowRoomSnapshotItem,
 ): FollowRoomSnapshotItem {
+  if (item.blanked) {
+    return {
+      contentId: item.contentId,
+      kind: item.kind,
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true as const,
+    }
+  }
+
   return {
     contentId: item.contentId,
     kind: item.kind,

@@ -148,6 +148,86 @@ describe('follow room domain contracts', () => {
       contentId: 'quran:1:1',
     })
   })
+
+  it('shows a blanked current item, even to an audience detached to the same content', () => {
+    const blankedItem = createSnapshotItem({
+      contentId: 'quran:1:1',
+      segments: [],
+      title: '',
+      sourceLabel: '',
+      blanked: true,
+    })
+    const snapshot = createFollowRoomSnapshot({
+      audienceNavigationMode: 'browse_allowed',
+      currentItem: blankedItem,
+      generatedAt: '2026-06-25T19:30:00.000Z',
+      revision: 6,
+      roomId: 'follow_room_1',
+      stripItems: [
+        createStripItem({
+          contentId: 'quran:1:1',
+          current: true,
+          item: createSnapshotItem({ contentId: 'quran:1:1' }),
+        }),
+      ],
+    })
+
+    for (const detachedContentId of [undefined, 'quran:1:1']) {
+      expect(
+        createFollowRoomAudienceViewState({
+          snapshot,
+          ...(detachedContentId ? { detachedContentId } : {}),
+        }),
+      ).toMatchObject({ state: 'live', item: blankedItem })
+    }
+  })
+
+  it('strips every word from a blanked item or row, however the payload got here', () => {
+    const snapshot = createFollowRoomSnapshot({
+      audienceNavigationMode: 'browse_allowed',
+      currentItem: createSnapshotItem({ contentId: 'quran:1:1', blanked: true }),
+      generatedAt: '2026-06-25T19:30:00.000Z',
+      revision: 7,
+      roomId: 'follow_room_1',
+      stripItems: [
+        createStripItem({
+          contentId: 'quran:1:1',
+          blanked: true,
+          item: createSnapshotItem({ contentId: 'quran:1:1' }),
+        }),
+        createStripItem({
+          contentId: 'quran:1:2',
+          item: createSnapshotItem({ contentId: 'quran:1:2', blanked: true }),
+        }),
+      ],
+    })
+
+    expect(snapshot.currentItem).toEqual({
+      contentId: 'quran:1:1',
+      kind: 'quran_verse',
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true,
+    })
+    expect(snapshot.stripItems[0]).toEqual({
+      id: 'strip:quran:1:1',
+      contentId: 'quran:1:1',
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: false,
+      blanked: true,
+    })
+    expect(snapshot.stripItems[1]?.item).toMatchObject({
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true,
+    })
+    expect(JSON.stringify(snapshot.currentItem)).not.toContain('Al-Fatihah')
+    expect(JSON.stringify(snapshot.stripItems[0])).not.toContain('Al-Fatihah')
+  })
 })
 
 function createRoom(overrides: Partial<FollowRoom> = {}): FollowRoom {

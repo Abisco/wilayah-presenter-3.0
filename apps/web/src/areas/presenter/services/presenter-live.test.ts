@@ -5,6 +5,7 @@ import type { ContentItem } from '@wilayah/domain'
 
 import {
   addQueueEntry,
+  blank,
   createPresenterSessionState,
   createQueueEntryFromContent,
   getLivePresenterView,
@@ -14,6 +15,8 @@ import {
   resolveOnAirOutputLook,
   select,
   step,
+  toggleBlank,
+  unblank,
 } from './index'
 import type {
   PresenterSelectTarget,
@@ -416,5 +419,103 @@ describe('removeEntryKeepingLive', () => {
     const nothingLive = { ...threeRowSession(), live: null }
 
     expect(removeEntryKeepingLive(nothingLive, 'queue:plain').live).toBeNull()
+  })
+})
+
+describe('blank', () => {
+  it('blanks the output without touching what is on air or selected', () => {
+    const onAir = select(onAirAt('quran:36:1'), {
+      kind: 'source',
+      contentId: 'quran:2:1',
+    })
+    const blanked = blank(onAir)
+
+    expect(blanked.blanked).toBe(true)
+    expect(blanked.live).toEqual(onAir.live)
+    expect(blanked.selectedContentId).toBe('quran:2:1')
+  })
+
+  it('is not the same as having nothing on air', () => {
+    const nothingOnAir = { ...createPresenterSessionState(), live: null }
+
+    expect(nothingOnAir.blanked).toBe(false)
+    expect(blank(nothingOnAir)).toMatchObject({ blanked: true, live: null })
+    expect(blank(onAirAt('quran:36:1')).live).not.toBeNull()
+  })
+
+  it('starts unblanked and returns the same session when already in that state', () => {
+    const state = onAirAt('quran:36:1')
+
+    expect(state.blanked).toBe(false)
+    expect(unblank(state)).toBe(state)
+    const blanked = blank(state)
+
+    expect(blank(blanked)).toBe(blanked)
+  })
+
+  it('unblanks back to the same item that was on air', () => {
+    const onAir = onAirAt('quran:36:1')
+    const unblanked = unblank(blank(onAir))
+
+    expect(unblanked.blanked).toBe(false)
+    expect(unblanked.live).toEqual(onAir.live)
+  })
+
+  it('toggles', () => {
+    const onAir = onAirAt('quran:36:1')
+
+    expect(toggleBlank(onAir).blanked).toBe(true)
+    expect(toggleBlank(toggleBlank(onAir)).blanked).toBe(false)
+  })
+
+  it('keeps a blank, and what is on air, when only the selection moves', () => {
+    const blanked = blank(onAirAt('quran:36:1'))
+    const selected = select(blanked, { kind: 'source', contentId: 'quran:2:255' })
+
+    expect(selected.blanked).toBe(true)
+    expect(selected.selectedContentId).toBe('quran:2:255')
+    expect(selected.live).toEqual(blanked.live)
+  })
+
+  it('unblanks when something is presented, whatever the selection was', () => {
+    const blanked = blank(onAirAt('quran:36:1'))
+    const presented = present(
+      select(blanked, { kind: 'source', contentId: 'quran:2:255' }),
+    )
+
+    expect(presented.blanked).toBe(false)
+    expect(presented.live?.contentId).toBe('quran:2:255')
+  })
+
+  it('unblanks when the blanked item itself is presented again', () => {
+    expect(present(blank(onAirAt('quran:36:1'))).blanked).toBe(false)
+  })
+
+  it.each(['next', 'previous'] as const)(
+    'unblanks when stepping %s while something is on air',
+    (direction) => {
+      const stepped = step(blank(onAirAt('quran:36:1')), direction, navigation)
+
+      expect(stepped.blanked).toBe(false)
+      expect(stepped.live?.contentId).toBe(stepped.selectedContentId)
+    },
+  )
+
+  it('keeps a blank when selecting, which never changes the output', () => {
+    const blanked = blank(onAirAt('quran:36:1'))
+    const selected = select(blanked, { kind: 'source', contentId: 'quran:2:255' })
+
+    expect(selected.blanked).toBe(true)
+    expect(selected.live).toEqual(blanked.live)
+  })
+
+  it('keeps a blank when removing a queue row moves live onto the next row', () => {
+    const queued = withQueue(createPresenterSessionState())
+    const playing = present(select(queued, { kind: 'queue', index: 0 }))
+    const blanked = blank(playing)
+    const removed = removeEntryKeepingLive(blanked, 'queue:parking')
+
+    expect(removed.blanked).toBe(true)
+    expect(removed.live?.queueEntryId).toBe('queue:plain')
   })
 })

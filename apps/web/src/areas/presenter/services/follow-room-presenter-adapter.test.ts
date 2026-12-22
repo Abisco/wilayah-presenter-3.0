@@ -7,6 +7,7 @@ import {
   createFollowRoomPublishKey,
   createFollowRoomPublishInput,
   generateFollowRoomJoinCode,
+  resolveFollowRoomPublishContent,
 } from './follow-room-presenter-adapter'
 import { buildPresenterContentPreviewText } from './presenter-preview-text'
 import type { PresenterPreviewStrip } from './presenter-preview-strip'
@@ -14,7 +15,7 @@ import {
   createPresenterSessionState,
   createQueueEntryFromContent,
 } from './presenter-state'
-import { present, select } from './presenter-live'
+import { blank, present, select } from './presenter-live'
 
 describe('follow room presenter adapter', () => {
   it('generates non-ambiguous follow room join codes', () => {
@@ -166,6 +167,173 @@ describe('follow room presenter adapter', () => {
         previewStrip,
       }),
     )
+  })
+})
+
+describe('follow room publishing while blanked', () => {
+  const content = createContentItem({ id: 'quran:1:1' })
+  const onAir = present(
+    select(createPresenterSessionState(), { kind: 'source', contentId: content.id }),
+  )
+  const publish = (presenterState: ReturnType<typeof createPresenterSessionState>) =>
+    createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content,
+      presenterState,
+      previewStrip: createPreviewStrip(),
+      revision: 4,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+
+  it('publishes a blank current item with no text, so a device shows blank', () => {
+    const published = publish(blank(onAir))
+
+    expect(published.state.currentContentId).toBe('quran:1:1')
+    expect(published.snapshot.currentItem).toMatchObject({
+      contentId: 'quran:1:1',
+      blanked: true,
+      segments: [],
+      title: '',
+    })
+    expect(JSON.stringify(published.snapshot)).not.toContain('In the Name of Allah')
+  })
+
+  it('publishes the normal item once unblanked', () => {
+    const published = publish(onAir)
+
+    expect(published.snapshot.currentItem.blanked).toBeUndefined()
+    expect(published.snapshot.currentItem.segments.length).toBeGreaterThan(0)
+  })
+
+  it('strips every text field from rows of the live content, duplicates included', () => {
+    const base = createPreviewStrip()
+    const live = base.items[0]
+    if (!live) throw new Error('fixture strip is empty')
+    const other = createContentItem({ id: 'quran:1:2', title: 'Al-Fatihah 1:2' })
+    const previewStrip: PresenterPreviewStrip = {
+      ...base,
+      items: [
+        live,
+        { ...live, id: 'strip:duplicate', current: false },
+        {
+          ...live,
+          id: 'strip:quran:1:2',
+          contentId: 'quran:1:2',
+          current: false,
+          content: other,
+          title: 'Al-Fatihah 1:2',
+          summary: 'The All-beneficent, the All-merciful.',
+        },
+      ],
+    }
+    const published = createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content,
+      presenterState: blank(onAir),
+      previewStrip,
+      revision: 4,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+    const [current, duplicate, next] = published.snapshot.stripItems
+
+    expect(current).toEqual({
+      id: 'strip:quran:1:1',
+      contentId: 'quran:1:1',
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: true,
+      blanked: true,
+    })
+    expect(duplicate).toEqual({
+      id: 'strip:duplicate',
+      contentId: 'quran:1:1',
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: false,
+      blanked: true,
+    })
+    expect(JSON.stringify([current, duplicate])).not.toContain('In the Name of Allah')
+    expect(next).toMatchObject({ title: 'Al-Fatihah 1:2', current: false })
+    expect(next?.item).toBeDefined()
+    expect(next?.blanked).toBeUndefined()
+  })
+
+  it('still publishes a blank when the on-air item cannot be resolved', () => {
+    const state = blank(onAir)
+    const standIn = resolveFollowRoomPublishContent(null, state)
+
+    expect(standIn?.id).toBe('quran:1:1')
+    expect(resolveFollowRoomPublishContent(content, state)).toBe(content)
+    expect(resolveFollowRoomPublishContent(null, onAir)).toBeNull()
+
+    const published = createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content: standIn as ContentItem,
+      presenterState: state,
+      previewStrip: createPreviewStrip(),
+      revision: 5,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+
+    expect(published.state.currentContentId).toBe('quran:1:1')
+    expect(published.snapshot.currentItem).toMatchObject({
+      blanked: true,
+      segments: [],
+    })
+  })
+
+  it('starts a room while blanked by publishing a text-free first snapshot', () => {
+    const started = createFollowRoomPublishInput({
+      audienceNavigationMode: 'live_only',
+      content,
+      presenterState: blank(onAir),
+      previewStrip: createPreviewStrip(),
+      revision: 1,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+
+    expect(started.snapshot.currentItem).toEqual({
+      contentId: content.id,
+      kind: content.kind,
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true,
+    })
+  })
+
+  it('falls back to the selection for the stand-in when nothing was ever on air', () => {
+    const state = blank({
+      ...select(createPresenterSessionState(), {
+        kind: 'source',
+        contentId: 'quran:36:1',
+      }),
+      live: null,
+    })
+
+    expect(resolveFollowRoomPublishContent(null, state)?.id).toBe('quran:36:1')
+  })
+
+  it('republishes when the operator blanks or unblanks', () => {
+    const key = (state: typeof onAir) =>
+      createFollowRoomPublishKey({
+        audienceNavigationMode: 'live_only',
+        content,
+        presenterState: state,
+        previewStrip: createPreviewStrip(),
+      })
+
+    expect(key(blank(onAir))).not.toBe(key(onAir))
   })
 })
 

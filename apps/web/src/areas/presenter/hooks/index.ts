@@ -5,6 +5,7 @@ export type {
 } from './use-phase-one-content-library'
 export { useBackgroundAssetCatalog } from './use-background-asset-catalog'
 export type { BackgroundAssetCatalogState } from './use-background-asset-catalog'
+export { useFollowRoomPublishKey } from './use-follow-room-publish-key'
 export { usePresenterHotkeys } from './use-presenter-hotkeys'
 export { usePresenterPreviewStrips } from './use-presenter-preview-strips'
 export { usePresenterSession } from './use-presenter-session'

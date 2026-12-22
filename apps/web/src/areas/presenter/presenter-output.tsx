@@ -68,6 +68,19 @@ export function PresenterOutput() {
     return () => window.clearTimeout(timeoutId)
   }, [followRoomInvite, setFollowRoomInvite])
 
+  if (presenter.state.blanked) {
+    // Painted by the markup itself: the document effect runs after the first paint, so a
+    // blank that relied on it would flash the operator page colour first.
+    return (
+      <main
+        aria-label="Output blank"
+        className="min-h-svh"
+        data-output-state="blank"
+        style={{ background: getOutputDocumentBackgroundColor(presenter.state.display) }}
+      />
+    )
+  }
+
   if (!liveContent) {
     return (
       <main className="grid min-h-svh place-items-center bg-transparent p-6 text-white">

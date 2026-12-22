@@ -11,6 +11,7 @@ import type {
 
 import { FollowRoomView } from './follow-room-page'
 import type { FollowRoomAudiencePageState } from './follow-room-page'
+import { getFollowRoomStripLabel } from './services'
 
 describe('FollowRoomView', () => {
   it('renders a room-code join form before a follower joins', () => {
@@ -101,6 +102,82 @@ describe('FollowRoomView', () => {
     expect(html).toContain('Go live')
     expect(html).toContain('Al-Fatihah 1:2')
     expect(html).toContain('Visible room items')
+  })
+
+  describe('a blanked output', () => {
+    // Built by hand, as a hostile or older payload would reach the page, bypassing the data boundary.
+    function hostileBlankedSnapshot(): FollowRoomSnapshot {
+      return {
+        roomId: 'room_1',
+        revision: 4,
+        audienceNavigationMode: 'browse_allowed',
+        generatedAt: '2026-06-27T16:00:00.000Z',
+        currentItem: createSnapshotItem({ title: 'Secret title', blanked: true }),
+        stripItems: [
+          createStripItem({
+            contentId: 'quran:1:1',
+            current: false,
+            title: 'Secret title',
+            summary: 'Secret summary',
+            blanked: true,
+            item: createSnapshotItem({ title: 'Secret title' }),
+          }),
+          createStripItem({
+            contentId: 'quran:1:2',
+            current: false,
+            title: 'Al-Fatihah 1:2',
+            sourceLabel: 'Quran 1:2',
+            item: createSnapshotItem({ contentId: 'quran:1:2' }),
+          }),
+        ],
+      }
+    }
+
+    function renderBlanked(detachedContentId?: string): string {
+      return renderView({
+        codeInput: 'AB7KM9',
+        state: {
+          status: 'ready',
+          code: 'AB7KM9',
+          roomId: 'room_1',
+          snapshot: hostileBlankedSnapshot(),
+          syncStatus: 'live',
+          ...(detachedContentId ? { detachedContentId } : {}),
+        },
+      })
+    }
+
+    it('renders no text from a blanked item or row, even from a hostile payload', () => {
+      const html = renderBlanked()
+
+      expect(html).not.toContain('Secret title')
+      expect(html).not.toContain('Secret summary')
+      expect(html).not.toContain('Quran 1:1')
+      expect(html).not.toContain('الرَّحِيمِ')
+      expect(html).toContain('The screen is blank.')
+      expect(html).toContain('>Blank</h2>')
+    })
+
+    it('labels the blank strip row Blank for a viewer detached to the same content', () => {
+      const html = renderBlanked('quran:1:1')
+
+      expect(html).toContain('>Blank</span>')
+      expect(html).not.toContain('Reading')
+      expect(html).not.toContain(
+        '<h2 class="text-xl font-bold leading-tight sm:text-2xl"></h2>',
+      )
+    })
+
+    it('gives a blank row a deterministic label in every state', () => {
+      const row = createStripItem({ blanked: true, title: '', sourceLabel: '' })
+
+      expect(getFollowRoomStripLabel(row, false)).toBe('Blank')
+      expect(getFollowRoomStripLabel(row, true)).toBe('Blank')
+      expect(getFollowRoomStripLabel({ ...row, current: true }, true)).toBe('Blank')
+      expect(getFollowRoomStripLabel(createStripItem({ current: false }), true)).toBe(
+        'Reading',
+      )
+    })
   })
 })
 

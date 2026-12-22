@@ -145,6 +145,7 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
           type: 'step-to-hydrated-source',
           fromContentId: 'quran:1:1',
           contentId: 'quran:1:2',
+          blankedAtRequest: false,
         }),
     ],
   ]
@@ -174,6 +175,7 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
         type: 'step-to-hydrated-source',
         fromContentId: 'quran:1:1',
         contentId: 'quran:1:2',
+        blankedAtRequest: false,
       }),
     ).toBe(moved)
   })
@@ -189,6 +191,7 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
         type: 'step-to-hydrated-source',
         fromContentId: 'quran:1:1',
         contentId: 'quran:1:2',
+        blankedAtRequest: false,
       }).live,
     ).toBeNull()
   })
@@ -238,5 +241,123 @@ describe('applyPresenterSessionAction keeps live off the selection when it shoul
     const state = playlistSession()
 
     expect(apply(state, { type: 'remove-entry', entryId: 'queue:missing' })).toBe(state)
+  })
+})
+
+describe('applyPresenterSessionAction blanking', () => {
+  const onAir = present(
+    select(createPresenterSessionState(), {
+      kind: 'source',
+      contentId: quranItems[0]!.id,
+    }),
+  )
+
+  it('toggles blank and back without changing what is on air', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+
+    expect(blanked.blanked).toBe(true)
+    expect(blanked.live).toEqual(onAir.live)
+    expect(apply(blanked, { type: 'toggle-blank' })).toEqual(onAir)
+  })
+
+  it('unblanks when presenting content, selecting a queue row or stepping', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+    const actions: PresenterSessionAction[] = [
+      { type: 'present-content', content: announcement },
+      { type: 'step', direction: 'next', navigation },
+      { type: 'set-mode', mode: 'source-browse' },
+    ]
+
+    for (const action of actions) {
+      expect(apply(blanked, action).blanked).toBe(false)
+    }
+
+    const queued = playlistSession()
+    const blankedQueue = apply(present(queued), { type: 'toggle-blank' })
+
+    expect(apply(blankedQueue, { type: 'select-entry', index: 1 }).blanked).toBe(false)
+  })
+
+  it('keeps a blank through display hotkeys', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+
+    expect(
+      apply(blanked, { type: 'display-hotkey', action: 'toggle-arabic' }).blanked,
+    ).toBe(true)
+  })
+
+  it('keeps a blank when removing a row nobody is following or the row on air', () => {
+    const onAirRow = apply(playlistSession(), { type: 'select-entry', index: 2 })
+    const blanked = apply(onAirRow, { type: 'toggle-blank' })
+    const browsing = select(blanked, { kind: 'queue', index: 0 })
+
+    const otherRowGone = apply(browsing, { type: 'remove-entry', entryId: 'queue:0' })
+    const onAirRowGone = apply(blanked, { type: 'remove-entry', entryId: 'queue:2' })
+
+    expect(otherRowGone.queue.map((entry) => entry.id)).not.toContain('queue:0')
+    expect(otherRowGone.blanked).toBe(true)
+    expect(onAirRowGone.queue.map((entry) => entry.id)).not.toContain('queue:2')
+    expect(onAirRowGone.blanked).toBe(true)
+  })
+
+  it('unblanks when a hydrated step lands for a Next pressed while blanked', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+    const hydrated = apply(blanked, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+      blankedAtRequest: true,
+    })
+
+    expect(hydrated.selectedContentId).toBe(quranItems[1]!.id)
+    expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
+    expect(hydrated.blanked).toBe(false)
+  })
+
+  it('stays blanked when the operator blanked during the fetch', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+    const hydrated = apply(blanked, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+      blankedAtRequest: false,
+    })
+
+    expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
+    expect(hydrated.blanked).toBe(true)
+  })
+
+  it('stays unblanked when a hydrated step lands on an unblanked hall', () => {
+    const hydrated = apply(onAir, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+      blankedAtRequest: false,
+    })
+
+    expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
+    expect(hydrated.blanked).toBe(false)
+  })
+
+  it('stays blanked, and does not re-present, when a step has nowhere to go', () => {
+    const atEnd: PresenterSourceNavigation = {
+      getNextContentId: (contentId) => contentId,
+      getPreviousContentId: (contentId) => contentId,
+    }
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+
+    expect(apply(blanked, { type: 'step', direction: 'next', navigation: atEnd })).toBe(
+      blanked,
+    )
+
+    const lastRow = apply(playlistSession(), { type: 'select-entry', index: 3 })
+    const blankedLast = apply(lastRow, { type: 'toggle-blank' })
+
+    expect(apply(blankedLast, { type: 'step', direction: 'next', navigation })).toBe(
+      blankedLast,
+    )
+    expect(
+      apply(blankedLast, { type: 'step', direction: 'previous', navigation }).blanked,
+    ).toBe(false)
   })
 })

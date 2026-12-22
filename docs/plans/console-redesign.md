@@ -101,7 +101,10 @@ be reviewed and tested alone before the new UI exists. The new actions are:
 - `blank` / `unblank` (`B`, the Blank button): the output shows the output's
   background colour (black by default, #186) with no text. Blank is a visible
   state in the console ("On air: Blank"), never silent. Presenting while blank
-  unblanks.
+  unblanks, and so does a Next or Previous that moves. A step that has to wait
+  for a fetch (a sparse source boundary) remembers whether the hall was blanked
+  when it was pressed: it unblanks when the item lands, unless the operator
+  blanked during the fetch.
 
 Persisted session version 6 adds the fields (version 5 was already taken by the
 output background default). An older stored session loads with live equal to
@@ -112,6 +115,27 @@ the hall. A stored live pointer that cannot be trusted (a queue entry that no
 longer exists, or a custom-content snapshot that cannot be read) also falls back
 to the selection. A session with no live content renders the existing idle
 output, not a loading state.
+
+Slice 3 (#229) added `blanked` to the session as its own boolean, never as a
+state of `live`. `live: null` means nothing was ever put on air and `blanked`
+means the operator cleared the output, and they are tested apart so a blank can
+never be read as "not hydrated yet". `live` keeps what unblank brings back.
+`blanked` is an additive optional field of persisted version 6, so there is no
+version 7: a version 6 session saved before this slice has no field and loads
+unblanked, an older or newer version loads unblanked, and an unreadable live
+pointer still keeps a stored blank, because a refresh must never turn a blank
+into text. A version 6 `blanked` value that is present but not literally `false`
+also loads blanked, so a corrupt value fails closed. The follow room carries
+blank in the existing `current_item_payload` (a `blanked` item with no text, and
+text-free strip rows for the live content), so no database migration was needed.
+The realtime parser accepts empty text only on items and rows flagged
+`blanked`; everything else stays strict. The database read is an unvalidated
+cast and cannot reject, so both paths end in the shared snapshot normaliser
+(`createFollowRoomSnapshot`), which empties the title, source label, summary and
+segments of any item or row flagged `blanked` and drops the row's readable
+`item`, even if an older or hostile payload still carried text. The audience
+page also never renders a blanked item's title or source, and labels a blank
+strip row "Blank" in every state.
 
 Why not leave selection as live and add only a preview: the whole point of the
 redesign is that a volunteer can look ahead without the hall seeing it.
@@ -299,7 +323,13 @@ Slice 10 can run any time after #206 is decided. All slices are agent-startable.
   the default session (Al-Fatihah on air) until it is refreshed; the version
   check in this build only protects against future bumps. Reload all console and
   `/output` windows before a service after a persisted-session version bump,
-  and refresh `/output` right after deploying one.
+  and refresh `/output` right after deploying one. The blank slice (#229) adds
+  `blanked` without a version bump, so it skews the same way: an `/output` tab on
+  the previous build ignores `blanked` and keeps showing text while the console
+  says "On air: Blank". Reload every console and `/output` window after this
+  deploy, before the service, and check `/output` goes black. Because the follow
+  room carries blank as a flagged item, a device on the previous build also keeps
+  the old slide until it reloads.
 - **Follow room.** Audience devices must see what is on air, not the selection.
   Slice 2 changes the publish source and runs the follow room mock run.
 - **Silent clipping in the stage.** The prototype found flex squashing a 4:3

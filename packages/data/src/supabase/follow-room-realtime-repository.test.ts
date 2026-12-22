@@ -156,6 +156,129 @@ describe('Supabase follow room realtime repository', () => {
     ).toBeNull()
   })
 
+  describe('blanked output', () => {
+    const blankedItem = (): FollowRoomSnapshotItem => ({
+      contentId: 'quran:1:1',
+      kind: 'quran_verse',
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true,
+    })
+    const blankedRow = (overrides: Partial<FollowRoomSnapshotStripItem> = {}) =>
+      createStripItem({
+        title: '',
+        sourceLabel: '',
+        summary: '',
+        blanked: true,
+        ...overrides,
+      })
+
+    it('round-trips a blanked live_only snapshot instead of dropping it', () => {
+      const published = createPublishedSnapshot({
+        room: createRoom({ audienceNavigationMode: 'live_only' }),
+        snapshot: createSnapshot({
+          audienceNavigationMode: 'live_only',
+          currentItem: blankedItem(),
+          stripItems: [],
+        }),
+      })
+
+      const parsed = followRoomPublishedSnapshotFromRealtimePayload(
+        followRoomPublishedSnapshotToRealtimePayload(published),
+      )
+
+      expect(parsed?.snapshot.currentItem).toEqual(blankedItem())
+    })
+
+    it('round-trips a blanked browse_allowed snapshot with a text-free current row', () => {
+      const published = createPublishedSnapshot({
+        snapshot: createSnapshot({
+          currentItem: blankedItem(),
+          stripItems: [
+            blankedRow({ current: true }),
+            createStripItem({ contentId: 'quran:1:2', current: false }),
+          ],
+        }),
+      })
+
+      const parsed = followRoomPublishedSnapshotFromRealtimePayload(
+        followRoomPublishedSnapshotToRealtimePayload(published),
+      )
+
+      expect(parsed?.snapshot.currentItem.blanked).toBe(true)
+      expect(parsed?.snapshot.stripItems[0]).toEqual(blankedRow({ current: true }))
+      expect(parsed?.snapshot.stripItems[1]?.summary).not.toBe('')
+    })
+
+    it('delivers a blank to a subscribed device, which never keeps the old slide', () => {
+      const client = createRealtimeClient()
+      const received: FollowRoomSnapshot[] = []
+      createSupabaseFollowRoomRealtimeRepository(client).subscribeToRoomSnapshots(
+        'room_1',
+        (published) => received.push(published.snapshot),
+      )
+
+      expectSingleChannel(client).emitBroadcast({
+        payload: followRoomPublishedSnapshotToRealtimePayload(
+          createPublishedSnapshot({
+            snapshot: createSnapshot({
+              currentItem: blankedItem(),
+              stripItems: [blankedRow({ current: true })],
+            }),
+          }),
+        ),
+      })
+
+      expect(received).toHaveLength(1)
+      expect(received[0]?.currentItem.blanked).toBe(true)
+    })
+
+    it('strips text from a blanked item and row a hostile payload still carried', () => {
+      const payload = followRoomPublishedSnapshotToRealtimePayload(
+        createPublishedSnapshot({
+          snapshot: createSnapshot({
+            currentItem: createSnapshotItem({ blanked: true }),
+            stripItems: [createStripItem({ current: true, blanked: true })],
+          }),
+        }),
+      )
+
+      const parsed = followRoomPublishedSnapshotFromRealtimePayload(payload)
+
+      expect(parsed?.snapshot.currentItem).toEqual(blankedItem())
+      expect(parsed?.snapshot.stripItems[0]).toEqual(blankedRow({ current: true }))
+    })
+
+    it('still rejects a non-blank item or row with empty text', () => {
+      const payload = followRoomPublishedSnapshotToRealtimePayload(
+        createPublishedSnapshot(),
+      )
+      const withItem = (item: unknown) =>
+        followRoomPublishedSnapshotFromRealtimePayload({
+          ...payload,
+          snapshot: { ...payload.snapshot, currentItem: item },
+        })
+      const withRow = (row: unknown) =>
+        followRoomPublishedSnapshotFromRealtimePayload({
+          ...payload,
+          snapshot: { ...payload.snapshot, stripItems: [row] },
+        })
+      const item = payload.snapshot.currentItem
+      const row = payload.snapshot.stripItems[0]
+
+      expect(withItem({ ...item, title: '' })).toBeNull()
+      expect(withItem({ ...item, sourceLabel: '' })).toBeNull()
+      expect(withItem({ ...item, segments: undefined })).toBeNull()
+      expect(withItem({ ...item, title: '', blanked: 'true' })).toBeNull()
+      expect(withItem({ ...item, title: '', blanked: false })).toBeNull()
+      expect(withRow({ ...row, summary: '' })).toBeNull()
+      expect(withRow({ ...row, title: '' })).toBeNull()
+      expect(withRow({ ...row, summary: '', blanked: 1 })).toBeNull()
+      expect(withRow({ ...row, summary: '', blanked: false })).toBeNull()
+    })
+  })
+
   it('throws when Supabase rejects the broadcast publish', async () => {
     const client = createRealtimeClient({
       httpSendResult: {

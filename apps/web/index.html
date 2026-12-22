@@ -5,6 +5,48 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Wilayah Presenter</title>
+    <script data-preboot="blank-output">
+      // Paints a blanked /output before React mounts, so a reload never flashes the
+      // operator page colour. It mirrors parsePresenterSessionState and
+      // getOutputDocumentBackgroundColor; preboot-blank-output.test.ts pins it to them.
+      ;(function () {
+        try {
+          if (/^\/output\/*$/.test(location.pathname)) {
+            var session = JSON.parse(
+              localStorage.getItem('wilayah-presenter:v3:presenter-session'),
+            )
+            var state = session && session.state
+            var isRecord = function (value) {
+              return typeof value === 'object' && value !== null
+            }
+
+            if (
+              isRecord(session) &&
+              isRecord(state) &&
+              session.version === 6 &&
+              state.blanked !== undefined &&
+              state.blanked !== false
+            ) {
+              var stored = isRecord(state.display)
+                ? state.display.outputBackgroundColor
+                : undefined
+              var hex = typeof stored === 'string' ? stored.trim() : ''
+              var color = /^#[0-9a-fA-F]{6}$/.test(hex)
+                ? hex
+                : stored === null && isRecord(state.display)
+                  ? null
+                  : '#000000'
+
+              if (color) {
+                document.documentElement.style.background = color
+              }
+            }
+          }
+        } catch (error) {
+          // Nothing to paint early: the app paints the blank itself once it mounts.
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

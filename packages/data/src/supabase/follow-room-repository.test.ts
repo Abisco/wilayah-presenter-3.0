@@ -123,6 +123,52 @@ describe('Supabase follow room repository', () => {
     ])
   })
 
+  it('keeps a blanked item and its text-free rows when an audience device reads', async () => {
+    const blankedItem = {
+      contentId: 'quran:1:3',
+      kind: 'quran_verse',
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true,
+    }
+    const blankedRow = createStripItem({
+      contentId: 'quran:1:3',
+      current: true,
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      blanked: true,
+    })
+    const client = createQueuedClient([
+      {
+        data: {
+          status: 'found',
+          room_id: 'room_1',
+          revision: 3,
+          audience_navigation_mode: 'browse_allowed',
+          current_item_payload: blankedItem,
+          strip_items_payload: [blankedRow],
+          generated_at: '2026-06-26T20:15:00.000Z',
+        },
+        error: null,
+      },
+    ])
+    const repository = createSupabaseFollowRoomRepository(client, {
+      hashJoinCode: (joinCode) => Promise.resolve(`hash-${joinCode.toLowerCase()}`),
+    })
+
+    const result = await repository.readAudienceSnapshot({
+      joinCode: 'ab7-km9',
+      nowIso: '2026-06-26T20:16:00.000Z',
+    })
+
+    expect(result).toMatchObject({
+      status: 'found',
+      snapshot: { currentItem: blankedItem, stripItems: [blankedRow] },
+    })
+  })
+
   it('returns invalid_code before hashing malformed human room codes', async () => {
     const repository = createSupabaseFollowRoomRepository(createQueuedClient([]), {
       hashJoinCode: () => {

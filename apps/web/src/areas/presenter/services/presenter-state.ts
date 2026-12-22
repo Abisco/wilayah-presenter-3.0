@@ -82,6 +82,12 @@ export interface PresenterSessionState {
   browseContentId: string
   activeContentSnapshot?: ContentItem
   live: PresenterLivePointer | null
+  /**
+   * The operator has blanked the output. Separate from `live` on purpose: `live`
+   * keeps what unblank brings back, and `live: null` means nothing was ever put
+   * on air, which is not the same as a deliberate blank.
+   */
+  blanked: boolean
 }
 
 export const defaultPresenterDisplaySettings: PresenterDisplaySettings = {
@@ -143,6 +149,7 @@ export const emptyPresenterSessionState: PresenterSessionState = {
     contentId: defaultQuranBrowseContentId,
     mode: 'source-browse',
   },
+  blanked: false,
 }
 
 export function createPresenterSessionState(
@@ -179,12 +186,15 @@ export function createPresenterSessionState(
       : {}),
   }
 
+  const blanked = input.blanked ?? false
+
   return {
     ...selection,
     live:
       input.live === undefined
-        ? createLivePointerFromSelection({ ...selection, live: null })
+        ? createLivePointerFromSelection({ ...selection, live: null, blanked })
         : input.live,
+    blanked,
   }
 }
 
