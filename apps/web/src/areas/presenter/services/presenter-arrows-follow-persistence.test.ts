@@ -115,7 +115,52 @@ describe('a stored mode keeps deciding which list the arrows follow', () => {
     expect(state.mode).toBe('source-browse')
     expect(state.selectedContentId).toBe('quran:36:1')
     expect(state.live).toMatchObject({ contentId: 'quran:36:1' })
-    expect(nextContentId(state)).toBe('quran:1:1+library')
+    expect(nextContentId(state)).toBe('quran:36:1+library')
+  })
+
+  it.each([5, 6])(
+    'never steps a stored version %i hall to a stale browse position',
+    (version) => {
+      const base = {
+        mode: 'playlist',
+        queue,
+        selectedContentId: 'quran:36:1',
+        browseContentId: 'quran:2:102',
+        display: {},
+      }
+      const followed = parsePresenterSessionState({
+        version,
+        state: { ...base, activeIndex: 1 },
+      })
+      const mismatched = parsePresenterSessionState({
+        version,
+        state: { ...base, activeIndex: 0 },
+      })
+
+      expect(followed.mode).toBe('playlist')
+      expect(nextContentId(followed)).toBe('quran:36:1')
+      expect(mismatched.mode).toBe('source-browse')
+      expect(mismatched.selectedContentId).toBe('quran:36:1')
+      expect(mismatched.browseContentId).toBe('quran:36:1')
+      expect(nextContentId(mismatched)).toBe('quran:36:1+library')
+    },
+  )
+
+  it('steps the Queue from a stored row index, whatever the browse anchor was', () => {
+    const state = parsePresenterSessionState({
+      version: 6,
+      state: {
+        mode: 'playlist',
+        queue: [...queue, { ...queue[0], id: 'queue:c', contentId: 'quran:2:262' }],
+        activeIndex: 1,
+        selectedContentId: 'quran:36:1',
+        browseContentId: 'quran:2:102',
+        live: { contentId: 'quran:36:1', mode: 'playlist', queueEntryId: 'queue:b' },
+        display: {},
+      },
+    })
+
+    expect(nextContentId(state)).toBe('quran:2:262')
   })
 
   it('gives the same answer after a save and a restore', () => {
