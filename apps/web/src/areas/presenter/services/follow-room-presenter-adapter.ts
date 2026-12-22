@@ -90,7 +90,10 @@ export function createFollowRoomPublishInput({
       stripItems:
         audienceNavigationMode === 'browse_allowed'
           ? previewStrip.items.map((item) =>
-              previewStripItemToFollowRoomStripItem(item, presenterState.blanked),
+              previewStripItemToFollowRoomStripItem(
+                item,
+                presenterState.blanked && item.contentId === content.id,
+              ),
             )
           : [],
     }),
@@ -198,14 +201,17 @@ function previewStripItemToFollowRoomStripItem(
   item: PresenterPreviewStrip['items'][number],
   blanked: boolean,
 ): FollowRoomSnapshotStripItem {
-  if (blanked && item.current) {
+  // While blanked, every row for the live content (the current one and any queue
+  // duplicate of it) keeps its id and order but no text, so a browse device cannot read it.
+  if (blanked) {
     return {
       id: item.id,
       contentId: item.contentId,
-      title: item.title,
-      sourceLabel: item.sourceLabel,
+      title: '',
+      sourceLabel: '',
       summary: '',
-      current: true,
+      current: item.current,
+      blanked: true,
     }
   }
 

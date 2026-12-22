@@ -17,7 +17,6 @@ export const grandfatheredMaxLines = {
   'apps/web/src/areas/workspaces/components/program-prep-page.tsx': 838,
   'apps/web/src/areas/workspaces/components/workspace-shell-page.tsx': 879,
   'apps/web/src/areas/workspaces/services/supabase-workspace-repositories.ts': 821,
-  'packages/data/src/supabase/follow-room-realtime-repository.ts': 505,
   'packages/data/src/supabase/follow-room-repository.ts': 516,
 }
 

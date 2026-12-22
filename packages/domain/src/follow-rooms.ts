@@ -71,6 +71,8 @@ export interface FollowRoomSnapshotStripItem {
   summary: string
   current: boolean
   item?: FollowRoomSnapshotItem
+  /** Row for the blanked live content: no text at all, but id and order stay so the strip works. */
+  blanked?: true
 }
 
 export interface FollowRoomSnapshot {
@@ -238,6 +240,7 @@ function sanitizeFollowRoomStripItem(
     summary: item.summary,
     current: item.current,
     ...(readableItem ? { item: readableItem } : {}),
+    ...(item.blanked ? { blanked: true as const } : {}),
   }
 }
 

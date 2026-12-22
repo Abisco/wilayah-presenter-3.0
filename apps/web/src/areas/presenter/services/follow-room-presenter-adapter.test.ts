@@ -206,6 +206,63 @@ describe('follow room publishing while blanked', () => {
     expect(published.snapshot.currentItem.segments.length).toBeGreaterThan(0)
   })
 
+  it('strips every text field from rows of the live content, duplicates included', () => {
+    const base = createPreviewStrip()
+    const live = base.items[0]
+    if (!live) throw new Error('fixture strip is empty')
+    const other = createContentItem({ id: 'quran:1:2', title: 'Al-Fatihah 1:2' })
+    const previewStrip: PresenterPreviewStrip = {
+      ...base,
+      items: [
+        live,
+        { ...live, id: 'strip:duplicate', current: false, queueIndex: 3 },
+        {
+          ...live,
+          id: 'strip:quran:1:2',
+          contentId: 'quran:1:2',
+          current: false,
+          content: other,
+          title: 'Al-Fatihah 1:2',
+          summary: 'The All-beneficent, the All-merciful.',
+        },
+      ],
+    }
+    const published = createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content,
+      presenterState: blank(onAir),
+      previewStrip,
+      revision: 4,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+    const [current, duplicate, next] = published.snapshot.stripItems
+
+    expect(current).toEqual({
+      id: 'strip:quran:1:1',
+      contentId: 'quran:1:1',
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: true,
+      blanked: true,
+    })
+    expect(duplicate).toEqual({
+      id: 'strip:duplicate',
+      contentId: 'quran:1:1',
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: false,
+      blanked: true,
+    })
+    expect(JSON.stringify([current, duplicate])).not.toContain('In the Name of Allah')
+    expect(next).toMatchObject({ title: 'Al-Fatihah 1:2', current: false })
+    expect(next?.item).toBeDefined()
+    expect(next?.blanked).toBeUndefined()
+  })
+
   it('republishes when the operator blanks or unblanks', () => {
     const key = (state: typeof onAir) =>
       createFollowRoomPublishKey({

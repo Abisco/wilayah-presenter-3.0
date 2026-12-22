@@ -501,7 +501,7 @@ function FollowRoomStrip({
                 {label}
               </span>
               <span className="mt-1 line-clamp-2 block text-sm font-bold leading-tight">
-                {item.title}
+                {item.blanked ? 'Blank' : item.title}
               </span>
               <span className="mt-1 line-clamp-2 block text-xs font-semibold text-muted">
                 {item.summary}
