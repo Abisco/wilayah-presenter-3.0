@@ -77,8 +77,10 @@ Step 10 checks more than the end state. It reloads `/output` in a full-window
 iframe on the output tab and watches every document that load creates, from the
 moment the document exists: a `MutationObserver` on each new document, backed by
 a 1 ms poll and a frame loop. Any state with visible text, a `Live output`
-section or a loading message fails the step, and so does a load that never
-reaches the blank. agent-browser cannot add an init script to a running
+section or a loading message fails the step, and so does any sampled frame, once
+the document has a body, whose document element is not painted the blank colour
+(the operator cream before React mounts; an inline script in `index.html` paints
+it first), and so does a load that never reaches the blank. agent-browser cannot add an init script to a running
 session, so the iframe stands in for a reload; it runs the same code against the
 same storage. Then it reloads the real tab and checks the end state.
 

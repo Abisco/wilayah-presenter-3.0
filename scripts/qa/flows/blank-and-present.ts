@@ -92,11 +92,13 @@ type LoadWatch = { sawBlank: boolean; samples: number; violations: string[] }
  * document it creates, from the moment the document exists. A MutationObserver is
  * attached to each new document, with a 1ms poll and a frame loop as backstops. It
  * records any state that shows text, a "Live output" section or a loading message,
- * which a reload-then-read check could miss because it only sees the end state.
+ * and any sampled frame whose document element is not painted the blank colour once the
+ * document has a body (the operator cream before React mounts), which a reload-then-read check could miss because it only sees the end state.
  * agent-browser cannot install an init script on a running session, so the reload
  * happens in an iframe of the same origin; it runs the same code on the same storage.
  */
 const watchOutputLoad = `(async () => {
+  const blankColor = ${JSON.stringify(blackBackground)}
   const violations = []
   let sawBlank = false
   let samples = 0
@@ -109,6 +111,8 @@ const watchOutputLoad = `(async () => {
     const live = doc.querySelector('section[aria-label^="Live output"]')
     if (doc.querySelector('main[data-output-state="blank"]')) sawBlank = true
     if (text || live) violations.push((live ? 'live section' : 'text') + ': ' + text.slice(0, 80))
+    const background = doc.defaultView.getComputedStyle(doc.documentElement).backgroundColor
+    if (background !== blankColor) violations.push('document background ' + background + ' instead of ' + blankColor)
   }
   let watched = null
   const watch = () => {
