@@ -177,15 +177,18 @@ function StepButton({
       {direction === 'previous' ? (
         <ArrowLeft aria-hidden="true" className="shrink-0" size={15} />
       ) : null}
-      <span className="min-w-0 max-w-full flex-1 overflow-hidden text-left leading-tight">
+      <span className="@container min-w-0 max-w-full flex-1 overflow-hidden text-left leading-tight">
         <span className="flex max-w-full items-center gap-1 text-[9px] font-bold uppercase">
-          <span className="opacity-65">{label}</span>
+          {/* The list tag always fits; the Previous or Next word only when the button is wide enough. */}
+          <span className="hidden opacity-65 @[7rem]:inline">{label}</span>
           <span
+            data-step-tag="true"
             className={cn(
-              'rounded-compact px-1 py-px text-[9px] leading-none tracking-wide',
+              'shrink-0 rounded-compact px-1 py-px text-[9px] leading-none tracking-wide',
+              // Solid fills with their own text colour: readable on the light and the dark button.
               arrowsFollow === 'queue'
                 ? 'bg-blue text-surface'
-                : 'bg-saffron/30 text-ink',
+                : 'bg-saffron text-[#101418]',
             )}
           >
             {list}
@@ -194,7 +197,10 @@ function StepButton({
         <span className="flex max-w-full text-[11px] font-bold">
           <span className="min-w-0 truncate">{titleParts.name}</span>
           {titleParts.reference ? (
-            <span className="shrink-0 whitespace-pre">{` ${titleParts.reference}`}</span>
+            <span
+              className="shrink-0 whitespace-pre"
+              data-step-reference="true"
+            >{` ${titleParts.reference}`}</span>
           ) : null}
         </span>
         {item ? (
