@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useId } from 'react'
-import type { Ref } from 'react'
+import type { MouseEvent, RefObject } from 'react'
 
 import type { ContentItem } from '@wilayah/domain'
 import { Button } from '@wilayah/ui/components'
@@ -10,6 +10,7 @@ import {
   buildPresenterContentPreviewText,
   getShortContentTitle,
   isRtlPreviewText,
+  shouldMovePresentFocus,
 } from '../services'
 
 export interface ConsoleActionRowProps {
@@ -19,8 +20,8 @@ export interface ConsoleActionRowProps {
   onPresent: () => void
   onPrevious: () => void
   onToggleBlank: () => void
-  /** Where focus goes after a select-only action, so Enter presents instead of re-clicking it. */
-  presentButtonRef?: Ref<HTMLButtonElement>
+  /** Where focus goes after a pointer click, so Enter presents instead of re-clicking it. */
+  presentButtonRef: RefObject<HTMLButtonElement | null>
   previousContent: ContentItem | null
   selectionOnAir: boolean
 }
@@ -38,23 +39,39 @@ export function ConsoleActionRow({
   selectionOnAir,
 }: ConsoleActionRowProps) {
   const presentHintId = useId()
+  // Only a pointer click moves focus; Enter or Space on a focused button leaves it there.
+  const afterClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (shouldMovePresentFocus(event)) {
+      presentButtonRef.current?.focus({ preventScroll: true })
+    }
+  }
 
   return (
-    // Below 640px: Previous and Next on one line, Blank and Present on the next, so each
-    // card keeps room for its label. From 640px it is one fixed line in a fixed order.
+    // Below 640px two rows of two; from 640px one line. Tab order is the visual order in
+    // both: Previous, Blank, Present, Next.
     <div
       className="grid h-[7.5rem] shrink-0 grid-cols-2 gap-2 sm:flex sm:h-14 sm:items-stretch"
       data-console-action-row="true"
     >
-      <StepButton direction="previous" item={previousContent} onClick={onPrevious} />
+      <StepButton
+        direction="previous"
+        item={previousContent}
+        onClick={(event) => {
+          onPrevious()
+          afterClick(event)
+        }}
+      />
       <Button
         aria-keyshortcuts="B"
         aria-pressed={blanked}
         className={cn(
-          'order-3 h-14 w-full shrink-0 flex-col gap-0 px-2 sm:order-none sm:w-20',
+          'h-14 w-full shrink-0 flex-col gap-0 px-2 sm:w-20',
           blanked && 'border-red bg-red text-surface hover:bg-red/90',
         )}
-        onClick={onToggleBlank}
+        onClick={(event) => {
+          onToggleBlank()
+          afterClick(event)
+        }}
         title={blanked ? 'Unblank the output (B)' : 'Blank the output (B)'}
         type="button"
       >
@@ -67,7 +84,7 @@ export function ConsoleActionRow({
         aria-describedby={presentHintId}
         aria-keyshortcuts="Enter"
         className={cn(
-          'order-4 h-14 w-full shrink-0 flex-col gap-0 px-2 sm:order-none sm:w-28',
+          'h-14 w-full shrink-0 flex-col gap-0 px-2 sm:w-28',
           selectionOnAir && 'border-line bg-soft text-muted shadow-none',
         )}
         data-present-state={selectionOnAir ? 'on-air' : 'pending'}
@@ -92,7 +109,15 @@ export function ConsoleActionRow({
           ? 'The selected slide is already on air.'
           : 'The selected slide is not on air. Press to put it on air.'}
       </span>
-      <StepButton direction="next" item={nextContent} onClick={onNext} primary />
+      <StepButton
+        direction="next"
+        item={nextContent}
+        onClick={(event) => {
+          onNext()
+          afterClick(event)
+        }}
+        primary
+      />
     </div>
   )
 }
@@ -105,7 +130,7 @@ function StepButton({
 }: {
   direction: 'previous' | 'next'
   item: ContentItem | null
-  onClick: () => void
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void
   primary?: boolean
 }) {
   const label = direction === 'previous' ? 'Previous' : 'Next'
@@ -124,10 +149,7 @@ function StepButton({
           ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText}`
           : `${label}: no item`
       }
-      className={cn(
-        'h-14 min-w-[5.5rem] flex-1 justify-start gap-1 overflow-hidden px-2 py-1 sm:order-none',
-        direction === 'previous' ? 'order-1' : 'order-2',
-      )}
+      className="h-14 min-w-[5.5rem] flex-1 justify-start gap-1 overflow-hidden px-2 py-1"
       disabled={!item}
       intent={primary ? 'primary' : 'secondary'}
       onClick={onClick}

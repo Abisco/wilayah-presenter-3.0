@@ -25,7 +25,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Selected and On air',
         description:
-          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, playlist row, Next or Previous, focus moves to Present, so Enter then presents. Enter on a button you focused yourself, such as by tabbing, activates that button instead, which is why Enter can seem to do nothing else. Press Enter in search to present the first or highlighted result.',
+          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, playlist row, Next or Previous with a mouse or touch, focus moves to Present, so Enter then presents. From the keyboard, Enter or Space on a focused button only activates that button and focus stays on it, so a second press repeats it; Tab to Present to put the selection on air. Press Enter in search to present the first or highlighted result.',
       },
       {
         title: 'Browse',
@@ -87,7 +87,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Text size',
         description:
-          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output. If it must go under 12px, a red warning appears under the preview with Show only Arabic and Show only English buttons; nothing on the live output changes until you click one.',
+          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output. If it must go under 12px, a red warning appears under the preview with Show only Arabic and Show only English buttons. They change the room, so they stay greyed out, with a note, until the selected slide is on air; nothing on the live output changes until you click one.',
       },
       {
         title: 'Arabic and Translation',
@@ -97,7 +97,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Prepared text',
         description:
-          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. The rest of the Display panel changes what is on air.',
+          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. Edits to Quran and Hadith text last only while that slide is selected or on air; once it is neither, it goes back to the library text. The rest of the Display panel changes what is on air.',
       },
       {
         title: 'Colors',

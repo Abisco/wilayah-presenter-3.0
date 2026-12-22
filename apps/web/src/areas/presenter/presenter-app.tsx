@@ -121,6 +121,7 @@ import {
   getDeckChorusTarget,
   getOnAirTitle,
   getPreparedTextTarget,
+  shouldMovePresentFocus,
   getShortContentTitle,
   isDeckChorusContent,
   isImeComposition,
@@ -563,10 +564,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     closeSearch()
   }
 
-  function selectSearchResult(result: ContentItem): void {
+  function selectSearchResult(result: ContentItem, event: MouseEvent<HTMLElement>): void {
     presenter.selectContent(result)
     closeSearch()
-    focusPresentButton()
+    focusPresentButtonAfter(event)
   }
 
   function addSearchResult(result: ContentItem): void {
@@ -606,19 +607,25 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   }
 
   // A clicked card keeps focus in Chrome, so a following Enter would click it again, and
-  // after Next or Previous would step again. Present is where Enter should land.
-  function focusPresentButton(): void {
-    presentButtonRef.current?.focus({ preventScroll: true })
+  // after Next or Previous would step again. After a pointer click Present is where Enter
+  // should land; a keyboard activation keeps focus so Space repeats the same control.
+  function focusPresentButtonAfter(activation: { detail: number }): void {
+    if (shouldMovePresentFocus(activation)) {
+      presentButtonRef.current?.focus({ preventScroll: true })
+    }
   }
 
-  function selectPreviewStripItem(item: PresenterPreviewStripItem): void {
+  function selectPreviewStripItem(
+    item: PresenterPreviewStripItem,
+    event: MouseEvent<HTMLElement>,
+  ): void {
     if (item.type === 'playlist') {
       presenter.selectEntry(item.queueIndex)
     } else {
       presenter.selectContent(item.content)
     }
 
-    focusPresentButton()
+    focusPresentButtonAfter(event)
   }
 
   function loadEarlierPreviewStripPage(): void {
@@ -1412,7 +1419,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                         >
                           <button
                             className="min-w-0 cursor-pointer text-left"
-                            onClick={() => selectSearchResult(result.item)}
+                            onClick={(event) => selectSearchResult(result.item, event)}
                             onFocus={() => setFocusedSearchIndex(index)}
                             title="Preview this result without putting it on air"
                             type="button"
@@ -1498,15 +1505,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             actions={{
               blanked: presenter.state.blanked,
               nextContent: presenter.nextContent,
-              onNext: () => {
-                presenter.next()
-                focusPresentButton()
-              },
+              onNext: presenter.next,
               onPresent: presenter.presentSelection,
-              onPrevious: () => {
-                presenter.previous()
-                focusPresentButton()
-              },
+              onPrevious: presenter.previous,
               onToggleBlank: presenter.toggleBlank,
               presentButtonRef,
               previousContent: presenter.previousContent,
@@ -1561,9 +1562,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 onAirEntryId={presenter.state.live?.queueEntryId ?? null}
                 onRemove={presenter.removeEntry}
                 blanked={presenter.state.blanked}
-                onSelect={(index) => {
+                onSelect={(index, event) => {
                   presenter.selectEntry(index)
-                  focusPresentButton()
+                  focusPresentButtonAfter(event)
                 }}
                 queue={presenter.state.queue}
               />
@@ -2460,7 +2461,7 @@ function PresenterPreviewStrip({
   strip,
 }: {
   mode: 'playlist' | 'source-browse'
-  onItemSelect: (item: PresenterPreviewStripItem) => void
+  onItemSelect: (item: PresenterPreviewStripItem, event: MouseEvent<HTMLElement>) => void
   onLoadEarlier: () => void
   onLoadLater: () => void
   strip: {
@@ -2590,7 +2591,7 @@ function PresenterPreviewStrip({
       return
     }
 
-    onItemSelect(item)
+    onItemSelect(item, event)
   }
 
   return (
@@ -2713,7 +2714,7 @@ function PlaylistPanel({
   mode: 'playlist' | 'source-browse'
   onAirEntryId: string | null
   onRemove: (entryId: string) => void
-  onSelect: (index: number) => void
+  onSelect: (index: number, event: MouseEvent<HTMLElement>) => void
   queue: ReturnType<typeof usePresenterSession>['state']['queue']
 }) {
   return (
@@ -2733,11 +2734,11 @@ function PlaylistPanel({
                     : 'border-line bg-surface hover:border-saffron hover:bg-soft',
                 ].join(' ')}
                 key={entry.id}
-                onClick={() => onSelect(index)}
+                onClick={(event) => onSelect(index, event)}
               >
                 <button
                   className="min-w-0 cursor-pointer text-left"
-                  onClick={() => onSelect(index)}
+                  onClick={(event) => onSelect(index, event)}
                   type="button"
                 >
                   <span className="flex items-center gap-1.5 text-xs font-bold text-red">

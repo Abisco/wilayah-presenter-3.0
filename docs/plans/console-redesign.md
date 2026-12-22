@@ -242,26 +242,45 @@ decided beyond D1 to D8:
   still reaches the hall. Tradeoff: preparing the next slide while one is on air
   works, but an operator who selects another slide and then edits text changes
   that slide, not the one in the hall.
+- **Quran and Hadith edits are session-local, and live only while the slide is
+  selected or on air.** On main the edit already reached the hall (the plan for
+  text annotations calls it session-local on purpose) but was lost at the next
+  step or present. It now survives Present and selection changes while the slide
+  is selected or on air, and is dropped once it is neither, returning to library
+  text. Unedited library text is never copied into the session, so a snapshot
+  can never silently diverge from the corpus. Tradeoff: an edited verse the
+  operator navigates away from loses the edit, which the Prepared text note says.
+  Persisting edits across slides waits for the persistence work (U5).
 - **Removing the row that is on air keeps its content on air.** This holds when
   the row was also the selection: live detaches from the row, like removing any
   other on-air row, and only the selection moves to the neighbour, so the next
-  row goes on air with Present, never by housekeeping. Tradeoff: after a removal
+  row goes on air with Present, never by housekeeping. A per-row output look
+  moves onto the live pointer, so the hall keeps the look the row had, and the
+  follow strip points at the detached item, not the neighbour row. Tradeoff: after a removal
   the Present button turns green until the operator presents the neighbour.
 - **Present while blanked and already on air only unblanks.** Rebuilding live
   from the selection would drop the look a present-now item went on air with.
 - **A step that waits on a fetch lands only if the hall is where it left it.**
   The request records what was on air; if nothing was, or something else is by
   the time the item arrives, the step moves the selection and leaves the hall alone.
-- **Enter lands on Present.** A clicked card keeps focus in Chrome, so Enter would
-  re-click it (or re-step after Next or Previous). After any select-only click the
-  console moves focus to **Present**. Enter on a button the operator focused
-  themselves still activates that button, and the help text says so. `/output`
+- **Enter lands on Present after a pointer click.** A clicked card keeps focus in
+  Chrome, so Enter would re-click it (or re-step after Next or Previous). After a
+  pointer click on a card, Next, Previous or Blank the console moves focus to
+  **Present**. A keyboard activation (`click` with `detail` 0) keeps focus where
+  it is, so Space on a focused Next steps again instead of presenting. Enter on a
+  button the operator focused themselves still activates that button, and the
+  help text says so.
+- **Show only buttons need the selection on air.** They change the global display
+  while reading the selected slide's text fit, so with the selection off air they
+  are disabled, with the reason on screen, rather than changing the hall by
+  surprise. `/output`
   never acts on Enter: it only follows the console.
 - **Enter is also left to tabs, options, menu items, switches, checkboxes, the
   help and account dialogs, and an IME that is composing.**
 - **A stalled hydration is shown on the console only.** If the on-air item stays
-  unresolved for 3 seconds the status row says so; `/output` stays background
-  only.
+  unresolved for 3 seconds the status row says "Hall shows background only."
+  (the consequence first, short enough for the fixed card at 390px);
+  `/output` stays background only.
 - **The stage previews the selection even while blanked.** The blanked preview
   block is deleted; blanking shows in the status row and the Blank button, and
   the stage never changes size.
@@ -282,8 +301,8 @@ output window`) is unchanged, so flows and screen readers still find it.
 - **The stage is a fixed set of slots.** The status row, a 16:9 preview slot, the
   action row and the 56px text-size warning slot never change size. The output is
   letterboxed inside the preview slot, so a 16:10 or 4:3 output window does not
-  push the action row down. Below 640px the action row is two lines: Previous and
-  Next, then Blank and Present. When the window is too short, the whole centre
+  push the action row down. Below 640px the action row is two lines of two, in tab
+  order: Previous and Blank, then Present and Next. When the window is too short, the whole centre
   column scrolls, with a shadow that shows more is above or below, rather than
   clipping one card.
 - **Console preview label.** The console frame is labelled `Selected slide:`

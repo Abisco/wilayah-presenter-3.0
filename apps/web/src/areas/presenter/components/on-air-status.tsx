@@ -30,15 +30,15 @@ export function OnAirStatus({ state, title }: { state: OnAirState; title: string
     <p
       data-on-air-state={state}
       className={[
-        'mb-0.5 flex min-w-0 items-center gap-1.5 text-xs font-bold uppercase',
+        'mb-0.5 flex min-w-0 items-start gap-1.5 text-xs font-bold uppercase',
         state === 'blank' ? 'text-red' : 'text-muted',
       ].join(' ')}
     >
       <span
         aria-hidden="true"
-        className={['size-2 shrink-0 rounded-full', dotClassNames[state]].join(' ')}
+        className={['mt-1 size-2 shrink-0 rounded-full', dotClassNames[state]].join(' ')}
       />
-      <span className="min-w-0 truncate" data-on-air-label="true">
+      <span className="line-clamp-2 min-w-0 break-words" data-on-air-label="true">
         {getVisibleText(state, title)}
       </span>
       {/* Only state transitions are announced, not every slide change. */}

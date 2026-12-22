@@ -16,6 +16,7 @@ function renderControls(blanked: boolean, selectionOnAir = true) {
       onPresent={noop}
       onPrevious={noop}
       onToggleBlank={noop}
+      presentButtonRef={{ current: null }}
       previousContent={null}
       selectionOnAir={selectionOnAir}
     />,
@@ -98,7 +99,7 @@ describe('Selected card', () => {
       <ConsoleStatusRow
         liveDetail="Content is still loading"
         liveTitle="Loading"
-        liveWarning="Still loading the on-air slide. The hall shows only its background."
+        liveWarning="Hall shows background only."
         onAirState="live"
         selectedTitle="Al-Baqarah 2:255"
         selectionOnAir={false}

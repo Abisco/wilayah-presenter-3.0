@@ -30,6 +30,8 @@ export {
   operatorHelpDetailSections,
   operatorHelpQuickStartSteps,
 } from './operator-help-content'
+export { shouldMovePresentFocus } from './present-focus'
+export { keepStalledKey } from './stalled-key'
 export { getPreparedTextTarget } from './prepared-text-target'
 export type { PreparedTextTarget } from './prepared-text-target'
 export { applyPresenterSessionAction } from './presenter-session-actions'

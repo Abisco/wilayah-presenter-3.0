@@ -46,7 +46,7 @@ export function ConsoleStage({ actions, children, preview, status }: ConsoleStag
       {/* A fixed 16:9 slot: the preview is letterboxed inside it, so the stage below never
           moves when the output window has another aspect ratio. */}
       <div
-        className="presenter-preview-stage grid aspect-video w-full shrink-0 place-items-center overflow-hidden rounded-panel bg-ink [container-type:size]"
+        className="presenter-preview-stage grid aspect-video w-full xl:max-h-[calc(100dvh-20.5rem)] xl:min-h-40 shrink-0 place-items-center overflow-hidden rounded-panel bg-ink [container-type:size]"
         data-console-preview="true"
       >
         {frame ? (
@@ -79,6 +79,7 @@ export function ConsoleStage({ actions, children, preview, status }: ConsoleStag
           display={preview.display}
           frame={frame}
           onChange={preview.onDisplayChange}
+          selectionOnAir={actions.selectionOnAir}
           textFit={textFit}
         />
       ) : (

@@ -44,8 +44,7 @@ export interface ConsoleStatusView {
 /** How long a loading on-air item may go unresolved before the console says so. */
 export const onAirLoadingWarningDelayMs = 3000
 
-export const onAirLoadingWarning =
-  'Still loading the on-air slide. The hall shows only its background.'
+export const onAirLoadingWarning = 'Hall shows background only.'
 
 /** Nothing on air, and on air but still hydrating, are different things to tell the operator. */
 export function getOnAirTitle({ live, liveContent }: OnAirLabelInput): string {
