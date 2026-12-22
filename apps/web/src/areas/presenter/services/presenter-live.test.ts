@@ -468,6 +468,15 @@ describe('blank', () => {
     expect(toggleBlank(toggleBlank(onAir)).blanked).toBe(false)
   })
 
+  it('keeps a blank, and what is on air, when only the selection moves', () => {
+    const blanked = blank(onAirAt('quran:36:1'))
+    const selected = select(blanked, { kind: 'source', contentId: 'quran:2:255' })
+
+    expect(selected.blanked).toBe(true)
+    expect(selected.selectedContentId).toBe('quran:2:255')
+    expect(selected.live).toEqual(blanked.live)
+  })
+
   it('unblanks when something is presented, whatever the selection was', () => {
     const blanked = blank(onAirAt('quran:36:1'))
     const presented = present(

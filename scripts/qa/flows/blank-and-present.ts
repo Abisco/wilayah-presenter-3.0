@@ -20,6 +20,15 @@ const blankTitle = 'Blank the output (B)'
 const unblankTitle = 'Unblank the output (B)'
 const blackBackground = 'rgb(0, 0, 0)'
 
+/** Rewrites the stored session to have nothing on air (`live: null`, as if never presented). */
+const nothingOnAir = (blanked: boolean) => `(() => {
+  const key = 'wilayah-presenter:v3:presenter-session'
+  const stored = JSON.parse(localStorage.getItem(key))
+  stored.state.live = null
+  stored.state.blanked = ${blanked}
+  localStorage.setItem(key, JSON.stringify(stored))
+})()`
+
 const readOutput = `(() => JSON.stringify({
   blank: document.querySelector('main[data-output-state="blank"]') !== null,
   liveTitle: (document.querySelector('section[aria-label^="Live output"]')?.getAttribute('aria-label') ?? '').replace('Live output: ', ''),
@@ -28,9 +37,15 @@ const readOutput = `(() => JSON.stringify({
 }))()`
 
 const readConsole = `(() => JSON.stringify({
-  status: document.querySelector('[role="status"]')?.textContent?.trim() ?? '',
+  status: document.querySelector('p[data-on-air-state] > span:nth-child(2)')?.textContent?.trim() ?? '',
+  announced: document.querySelector('p[data-on-air-state] [role="status"]')?.textContent?.trim() ?? '',
   pressed: document.querySelector('button[title="${blankTitle}"], button[title="${unblankTitle}"]')?.getAttribute('aria-pressed') ?? '',
 }))()`
+
+/** Lets a wrongly fired hotkey reach the other window before a negative check reads it. */
+function settle(browser: Browser) {
+  browser.run(['wait', '400'])
+}
 
 function readOutputTab(browser: Browser) {
   return JSON.parse(String(browser.evaluate(readOutput))) as OutputReading
@@ -70,6 +85,68 @@ function expectOutputBlank(browser: Browser) {
   }
 }
 
+type LoadWatch = { sawBlank: boolean; samples: number; violations: string[] }
+
+/**
+ * Loads /output again in a full-window iframe on the output tab and watches every
+ * document it creates, from the moment the document exists. A MutationObserver is
+ * attached to each new document, with a 1ms poll and a frame loop as backstops. It
+ * records any state that shows text, a "Live output" section or a loading message,
+ * which a reload-then-read check could miss because it only sees the end state.
+ * agent-browser cannot install an init script on a running session, so the reload
+ * happens in an iframe of the same origin; it runs the same code on the same storage.
+ */
+const watchOutputLoad = `(async () => {
+  const violations = []
+  let sawBlank = false
+  let samples = 0
+  const frame = document.createElement('iframe')
+  frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:2147483647;background:#fff'
+  const inspect = (doc) => {
+    if (!doc || !doc.body || doc.location.pathname !== '/output') return
+    samples += 1
+    const text = (doc.body.innerText || '').trim()
+    const live = doc.querySelector('section[aria-label^="Live output"]')
+    if (doc.querySelector('main[data-output-state="blank"]')) sawBlank = true
+    if (text || live) violations.push((live ? 'live section' : 'text') + ': ' + text.slice(0, 80))
+  }
+  let watched = null
+  const watch = () => {
+    const doc = frame.contentDocument
+    if (doc && doc !== watched && doc.location.pathname === '/output') {
+      watched = doc
+      new MutationObserver(() => inspect(doc)).observe(doc, { subtree: true, childList: true, characterData: true, attributes: true })
+    }
+    inspect(doc)
+  }
+  const poll = setInterval(watch, 1)
+  let frameId = 0
+  const loop = () => { watch(); frameId = requestAnimationFrame(loop) }
+  loop()
+  document.body.appendChild(frame)
+  frame.src = '/output'
+  const deadline = Date.now() + 15000
+  while (Date.now() < deadline && !sawBlank) await new Promise((r) => setTimeout(r, 20))
+  await new Promise((r) => setTimeout(r, 500))
+  clearInterval(poll)
+  cancelAnimationFrame(frameId)
+  frame.remove()
+  return JSON.stringify({ sawBlank, samples, violations: violations.slice(0, 3) })
+})()`
+
+/** A reload while blanked must never show a frame with verse text or a loading message. */
+function expectNoTextWhileLoading(browser: Browser) {
+  const watch = JSON.parse(String(browser.evaluate(watchOutputLoad))) as LoadWatch
+  if (!watch.sawBlank) {
+    throw new Error(`the reloaded output never went blank (${watch.samples} samples)`)
+  }
+  if (watch.violations.length > 0) {
+    throw new Error(
+      `the reloading output showed content before or instead of the blank: ${watch.violations.join(' | ')}`,
+    )
+  }
+}
+
 function expectOutputShows(browser: Browser, title: string) {
   waitForLiveTitle(browser, title)
   const reading = readOutputTab(browser)
@@ -87,7 +164,8 @@ function expectConsoleBlank(browser: Browser, blanked: boolean) {
       `(() => {
         const r = ${readConsole}
         const c = JSON.parse(r)
-        return (c.status === 'On air: Blank') === ${expected} && c.pressed === '${expected}'
+        return (c.status === 'On air: Blank') === ${expected} && c.pressed === '${expected}' &&
+          c.announced === '${expected ? 'Output is blank' : 'Output is live'}'
       })()`,
     ])
   } catch {
@@ -164,7 +242,7 @@ export function createBlankAndPresentFlow(): Flow {
 
   return {
     title:
-      'Blank and present: blank the output, see On air: Blank, present or step to unblank, B toggles, refresh keeps it blank',
+      'Blank and present: blank the output, see On air: Blank, present or step to unblank, B toggles, refresh keeps it blank, other keys and browsing do not blank',
     steps: [
       {
         name: 'Console opens and Present opens /output in a second window',
@@ -208,9 +286,10 @@ export function createBlankAndPresentFlow(): Flow {
         browser.run(['press', 'b']),
       ),
       {
-        name: 'Refreshing /output while blanked keeps it blank, with no loading state',
+        name: 'Refreshing /output while blanked keeps it blank, and no frame ever shows text or a loading message',
         run({ browser, screenshot }) {
           onOutput(browser)
+          expectNoTextWhileLoading(browser)
           browser.run(['reload'])
           expectOutputBlank(browser)
           screenshot('output')
@@ -232,6 +311,72 @@ export function createBlankAndPresentFlow(): Flow {
         'Al-Baqarah 2:256',
         (browser) => browser.run(['press', 'b']),
       ),
+      showing(
+        'Ctrl+B and Cmd+B do not blank the output',
+        'Al-Baqarah 2:256',
+        (browser) => {
+          browser.run(['press', 'Control+b'])
+          browser.run(['press', 'Meta+b'])
+          settle(browser)
+        },
+      ),
+      {
+        name: 'B while typing in the search field types the letter and does not blank',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          browser.run(['fill', searchInput, ''])
+          browser.run(['click', searchInput])
+          browser.run(['press', 'b'])
+          settle(browser)
+          const typed = browser.evaluate(
+            `document.querySelector(${JSON.stringify(searchInput)}).value`,
+          )
+          if (typed !== 'b') {
+            throw new Error(
+              `B should have been typed into the search field, saw "${String(typed)}"`,
+            )
+          }
+          expectConsoleBlank(browser, false)
+          screenshot('console')
+          onOutput(browser)
+          expectOutputShows(browser, 'Al-Baqarah 2:256')
+        },
+      },
+      {
+        name: 'Browsing another result while blanked keeps the output blank',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          browser.run(['fill', searchInput, ''])
+          leaveSearchBox(browser)
+          browser.run(['press', 'b'])
+          expectConsoleBlank(browser, true)
+          browser.run(['fill', searchInput, '1:1'])
+          browser.run([
+            'wait',
+            '--fn',
+            `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === 'Al-Fatihah 1:1')`,
+          ])
+          settle(browser)
+          expectConsoleBlank(browser, true)
+          screenshot('console')
+          onOutput(browser)
+          expectOutputBlank(browser)
+        },
+      },
+      {
+        name: 'A blank with nothing on air shows a blank output, not "No live content selected"',
+        run({ browser, screenshot }) {
+          onOutput(browser)
+          // First prove the edit leaves nothing on air, so the blank below is not vacuous.
+          browser.evaluate(nothingOnAir(false))
+          browser.run(['reload'])
+          browser.run(['wait', '--text', 'No live content selected'])
+          browser.evaluate(nothingOnAir(true))
+          browser.run(['reload'])
+          expectOutputBlank(browser)
+          screenshot('output')
+        },
+      },
     ],
   }
 }

@@ -121,8 +121,12 @@ never be read as "not hydrated yet". `live` keeps what unblank brings back.
 version 7: a version 6 session saved before this slice has no field and loads
 unblanked, an older or newer version loads unblanked, and an unreadable live
 pointer still keeps a stored blank, because a refresh must never turn a blank
-into text. The follow room carries blank in the existing `current_item_payload`
-(a `blanked` item with no text), so no database migration was needed.
+into text. A version 6 `blanked` value that is present but not literally `false`
+also loads blanked, so a corrupt value fails closed. The follow room carries
+blank in the existing `current_item_payload` (a `blanked` item with no text, and
+text-free strip rows for the live content), so no database migration was needed.
+Realtime and database reads accept empty text only on items and rows flagged
+`blanked`; everything else stays strict.
 
 Why not leave selection as live and add only a preview: the whole point of the
 redesign is that a volunteer can look ahead without the hall seeing it.
@@ -310,7 +314,13 @@ Slice 10 can run any time after #206 is decided. All slices are agent-startable.
   the default session (Al-Fatihah on air) until it is refreshed; the version
   check in this build only protects against future bumps. Reload all console and
   `/output` windows before a service after a persisted-session version bump,
-  and refresh `/output` right after deploying one.
+  and refresh `/output` right after deploying one. The blank slice (#229) adds
+  `blanked` without a version bump, so it skews the same way: an `/output` tab on
+  the previous build ignores `blanked` and keeps showing text while the console
+  says "On air: Blank". Reload every console and `/output` window after this
+  deploy, before the service, and check `/output` goes black. Because the follow
+  room carries blank as a flagged item, a device on the previous build also keeps
+  the old slide until it reloads.
 - **Follow room.** Audience devices must see what is on air, not the selection.
   Slice 2 changes the publish source and runs the follow room mock run.
 - **Silent clipping in the stage.** The prototype found flex squashing a 4:3

@@ -45,16 +45,21 @@ after the first depends on the one before it, so a failure skips the rest.
 7. B blanks the output once more
 8. Next while blanked unblanks and shows 2:256
 9. B blanks the output before a refresh
-10. Refreshing /output while blanked keeps it blank, with no loading state
+10. Refreshing /output while blanked keeps it blank, and no frame ever shows text or a loading message
 11. Refreshing the console while blanked still says On air: Blank
 12. B after the refresh unblanks and brings 2:256 back
+13. Ctrl+B and Cmd+B do not blank the output
+14. B while typing in the search field types the letter and does not blank
+15. Browsing another result while blanked keeps the output blank
+16. A blank with nothing on air shows a blank output, not "No live content selected"
 
 Each step acts on the console tab and asserts both windows. The console is
 driven at 1440x900 and the output is checked at 1920x1080.
 
-On the console, blanked means the status line (`role="status"`) reads exactly
-`On air: Blank` and the Blank button has `aria-pressed="true"`. Unblanked means
-the line does not say Blank and the button is not pressed.
+On the console, blanked means the on-air line reads exactly `On air: Blank`, its
+screen-reader announcement (`role="status"`) reads `Output is blank`, and the
+Blank button has `aria-pressed="true"`. Unblanked means the line does not say
+Blank, the announcement reads `Output is live` and the button is not pressed.
 
 On `/output`, blank means a `main[data-output-state="blank"]` element, no
 `Live output` section, no visible text at all, and the body background computed
@@ -68,6 +73,25 @@ hotkeys ignore typing targets. Step 8 clicks the **Next** card. Steps 10 and 11
 reload each tab with the session blanked, which proves the blank survives a
 refresh on the output window and on the console.
 
+Step 10 checks more than the end state. It reloads `/output` in a full-window
+iframe on the output tab and watches every document that load creates, from the
+moment the document exists: a `MutationObserver` on each new document, backed by
+a 1 ms poll and a frame loop. Any state with visible text, a `Live output`
+section or a loading message fails the step, and so does a load that never
+reaches the blank. agent-browser cannot add an init script to a running
+session, so the iframe stands in for a reload; it runs the same code against the
+same storage. Then it reloads the real tab and checks the end state.
+
+Step 13 presses Control+B and Meta+B with focus outside the search box and
+waits 400 ms, so a wrongly fired hotkey has time to reach the other window.
+Step 14 also checks that the `b` landed in the search field. Step 15 types `1:1` in search and waits for its result without pressing Enter.
+No control in this build selects without presenting (that arrives with the later
+console slices), so this is the closest end-to-end check that browsing leaves a
+blank alone; the unit tests cover `select` on a blanked session. Step 16 edits the stored session to
+`live: null` to model "never presented", first reloads with it unblanked to
+prove the edit leaves the idle message, then reloads blanked and expects the
+blank output.
+
 ## What good looks like
 
 - `03-console.png`: the preview header reads "On air: Blank" in red, the Blank
@@ -76,6 +100,7 @@ refresh on the output window and on the console.
 - `03-output.png`: a plain black screen. Nothing else.
 - `04-output.png`: Al-Baqarah 2:255 back, laid out as before.
 - `10-output.png`: still black after the reload, not a flash of text.
+- `16-output.png`: black again, with nothing on air.
 
 ## Evidence
 
