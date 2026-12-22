@@ -189,6 +189,10 @@ export function createDualMonitorFlow(): Flow {
             [390, 844],
           ] as const) {
             setViewport(browser, width, height)
+            // Below 1024px the tools start collapsed behind a toggle.
+            browser.evaluate(
+              `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
+            )
             const openSections = `[...document.querySelectorAll('summary')].filter((s) => /more options|details/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`
             browser.run(['click', 'button[aria-label^="Recitations"]'])
             browser.evaluate(openSections)
