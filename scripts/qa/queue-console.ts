@@ -18,6 +18,9 @@ export type QueueReading = {
   selectedTitle: string
   presentState: string
   nextLabel: string
+  /** The list tag on the Next and Previous buttons. */
+  nextFollows: string
+  previousFollows: string
 }
 
 const readQueueScript = `(() => {
@@ -26,13 +29,15 @@ const readQueueScript = `(() => {
   const reasonId = start?.getAttribute('aria-describedby')
   return JSON.stringify({
     arrowsFollow: document.querySelector('[data-arrows-follow]')?.getAttribute('data-arrows-follow') ?? '',
-    rows: rows.map((row) => row.querySelector('.truncate.font-bold')?.textContent?.trim() ?? ''),
+    rows: rows.map((row) => row.querySelector('[data-queue-row-title]')?.textContent?.trim() ?? ''),
     followingRow: Number(rows.find((row) => row.hasAttribute('data-queue-row-following'))?.getAttribute('data-queue-row') ?? 0),
     startDisabled: start?.disabled ?? false,
     startReason: reasonId ? (document.getElementById(reasonId)?.textContent?.trim() ?? '') : '',
     selectedTitle: (document.querySelector('section[aria-label^="Selected slide"]')?.getAttribute('aria-label') ?? '').replace('Selected slide: ', ''),
     presentState: document.querySelector('[data-present-state]')?.getAttribute('data-present-state') ?? '',
     nextLabel: document.querySelector('button[aria-label^="Next:"]')?.getAttribute('aria-label') ?? '',
+    nextFollows: document.querySelector('button[aria-label^="Next:"]')?.getAttribute('data-arrows-follow') ?? '',
+    previousFollows: document.querySelector('button[aria-label^="Previous:"]')?.getAttribute('data-arrows-follow') ?? '',
   })
 })()`
 
@@ -52,6 +57,15 @@ export function readFocus(browser: Browser) {
 
 /** Types a reference and waits for the result with this id. Console tab active. */
 export function searchFor(browser: Browser, query: string, contentId: string) {
+  // Below 1024px the search section is collapsed behind its header, as for an operator.
+  const collapsed = String(
+    browser.evaluate(
+      `(() => { const toggle = document.querySelector('[aria-label="Quran search"] > button[aria-expanded="false"]'); return toggle !== null && toggle.offsetParent !== null })()`,
+    ),
+  )
+  if (collapsed === 'true') {
+    browser.run(['click', '[aria-label="Quran search"] > button[aria-expanded="false"]'])
+  }
   browser.run(['fill', searchInput, query])
   browser.run(['wait', `[data-search-result-id="${contentId}"]`])
 }
@@ -81,7 +95,7 @@ export function selectSearchResult(browser: Browser, query: string, contentId: s
 }
 
 export function clickQueueRow(browser: Browser, row: number) {
-  browser.run(['click', `[data-queue-row="${row}"] button[title^="Preview"]`])
+  browser.run(['click', `[data-queue-row="${row}"] [data-queue-row-select]`])
 }
 
 export function removeQueueRow(browser: Browser, title: string) {

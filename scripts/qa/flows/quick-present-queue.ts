@@ -23,7 +23,7 @@ type Windows = {
 }
 
 /**
- * Steps 26 to 33 of quick-present: the Queue, Start, and the arrows following the list the
+ * Steps 26 to 35 of quick-present: the Queue, Start, and the arrows following the list the
  * last selection came from (#234). The Queue holds 2:255, 2:260 and 2:262, which is not the
  * Library's order, so an arrow that follows the wrong list lands on the wrong verse.
  */
@@ -90,6 +90,8 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
             followingRow: 1,
             selectedTitle: title(255),
             presentState: 'on-air',
+            nextFollows: 'queue',
+            previousFollows: 'queue',
           },
           'after Start',
         )
@@ -132,6 +134,8 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
             followingRow: 0,
             selectedTitle: title(253),
             presentState: 'pending',
+            nextFollows: 'library',
+            previousFollows: 'library',
           },
           'after picking a Library verse',
         )
@@ -225,6 +229,71 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         }
         await expectOutputStill(browser, 262, 'emptying the Queue')
         screenshot('console-queue-empty')
+      },
+    },
+    {
+      name: 'Start from the keyboard leaves focus on Present, and Enter afterwards never restarts the Queue',
+      async run({ browser, screenshot }) {
+        onConsole(browser)
+        addToQueue(browser, '2:255', 'quran:2:255')
+        addToQueue(browser, '2:255', 'quran:2:255')
+        addToQueue(browser, '2:260', 'quran:2:260')
+        browser.run(['focus', 'button[data-queue-start]'])
+        browser.run(['press', 'Enter'])
+        expectOutput(browser, 255)
+        expectFocusOnPresent(browser)
+        expectQueue(
+          browser,
+          { arrowsFollow: 'queue', followingRow: 1, presentState: 'on-air' },
+          'after keyboard Start',
+        )
+        browser.run(['click', nextCard])
+        expectOutput(browser, 255)
+        browser.run(['focus', 'button[data-present-state]'])
+        browser.run(['press', 'Enter'])
+        await expectOutputStill(browser, 255, 'Enter after Start')
+        expectQueue(
+          browser,
+          { followingRow: 2, startDisabled: true },
+          'Enter after Start must not restart the Queue',
+        )
+        if (!readQueue(browser).startReason.includes('already running')) {
+          throw new Error(
+            `a running Queue must say why Start is off, saw "${readQueue(browser).startReason}"`,
+          )
+        }
+        screenshot('console-running')
+      },
+    },
+    {
+      name: 'Next names the next row even when it holds the same verse, and keeps focus at the end of the Queue',
+      run({ browser }) {
+        onConsole(browser)
+        // Row 2 is a second 2:255, row 3 is 2:260: the Next card must name row 3 from row 2.
+        if (!readQueue(browser).nextLabel.includes(title(260))) {
+          throw new Error(
+            `Next from row 2 should name 2:260, saw "${readQueue(browser).nextLabel}"`,
+          )
+        }
+        browser.run(['click', nextCard])
+        expectOutput(browser, 260)
+        browser.run(['focus', nextCard])
+        browser.run(['press', 'Space'])
+        // At the end of the Queue Next goes nowhere, and focus stays on it instead of dropping.
+        expectOutput(browser, 260)
+        const focus = readFocus(browser)
+        if (!focus.startsWith('Next:')) {
+          throw new Error(
+            `focus should stay on Next at the end of the Queue, saw ${focus}`,
+          )
+        }
+        const label = readQueue(browser).nextLabel
+        if (!label.includes('no item')) {
+          throw new Error(`Next at the end should say there is no item, saw "${label}"`)
+        }
+        removeQueueRow(browser, title(260))
+        removeQueueRow(browser, title(255))
+        removeQueueRow(browser, title(255))
       },
     },
   ]

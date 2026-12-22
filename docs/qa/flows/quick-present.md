@@ -66,6 +66,8 @@ after the first depends on the one before it, so a failure skips the rest.
 31. Clicking Queue row 2 only selects it, and Next then follows the Queue to row 3, 2:262
 32. Removing the on-air row keeps 2:262 on /output and moves only the selection to 2:260
 33. Removing every row disables Start with its reason, hands the arrows to the Library and leaves /output alone
+34. Start from the keyboard leaves focus on Present, and Enter afterwards never restarts the Queue
+35. Next names the next row even when it holds the same verse, and keeps focus at the end of the Queue
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -112,7 +114,7 @@ then shows the edited text.
 The header button that opens the output
 window is labelled **Output** (its title is `Open the live output window`).
 
-Steps 26 to 33 cover the Queue and which list the arrows follow (#234). There is no
+Steps 26 to 35 cover the Queue and which list the arrows follow (#234). There is no
 Browse or Playlist switch: the last thing picked decides. The Queue panel says so
 (`[data-arrows-follow]` reads `library` or `queue`), marks the row the arrows continue
 from (`data-queue-row-following`), and the **Next** card names the slide the arrow goes
@@ -125,7 +127,14 @@ search result with its preview button, which only selects. Steps 31 to 33 click 
 select button, then remove rows: removing the on-air row keeps its verse on `/output` and
 moves only the selection, and an emptied Queue leaves Start disabled with its reason
 visible and the arrows on the Library. Every "stays on" check waits 500 ms and then
-reads, so a late change is caught. The unit tests in `presenter-arrows-follow.test.ts` cover
+reads, so a late change is caught. Step 34 adds 2:255 twice and 2:260, presses Enter on a focused **Start**, and checks focus is on
+**Present** (not Start), so the next Enter presents and cannot restart the Queue; with row 2
+selected Start is disabled and says the Queue is already running. Step 35 relies on the same
+queue: from row 2 (a second 2:255) the **Next** card must still name row 3, 2:260; at the last
+row, Space on the focused **Next** goes nowhere and focus stays on it (the button is
+`aria-disabled`, not `disabled`, so keyboard focus is not dropped). The **Next** and
+**Previous** buttons carry a Library or Queue tag (`data-arrows-follow`), which steps 27 and
+29 assert. The unit tests in `presenter-arrows-follow.test.ts` cover
 the transitions this flow cannot reach, such as Start while blanked.
 
 ## What good looks like
