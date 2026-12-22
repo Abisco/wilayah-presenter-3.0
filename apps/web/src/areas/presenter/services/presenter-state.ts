@@ -246,6 +246,15 @@ export function createQueueEntryFromContent(
   }
 }
 
+let queueEntrySequence = 0
+
+/** Unique even for two Adds in the same millisecond, which Date.now() alone is not. */
+export function createQueueEntryId(contentId: string, now: number = Date.now()): string {
+  queueEntrySequence += 1
+
+  return `queue:${contentId}:${now}:${queueEntrySequence}`
+}
+
 export function addQueueEntry(
   state: PresenterSessionState,
   entry: PresenterQueueEntry,
