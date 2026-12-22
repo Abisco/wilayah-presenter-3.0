@@ -9,7 +9,10 @@ import {
   applyPresenterSessionAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
+  getLiveReference,
   present,
+  presentContent,
+  resolveOnAirOutputLook,
   select,
 } from './index'
 import type {
@@ -114,16 +117,6 @@ describe('applyPresenterSessionAction carries live onto the selection', () => {
         }),
     ],
     [
-      'remove-entry of the selected, on-air row',
-      () =>
-        apply(
-          apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
-            type: 'present-selection',
-          }),
-          { type: 'remove-entry', entryId: 'queue:1' },
-        ),
-    ],
-    [
       'step next in source browse',
       () =>
         apply(createPresenterSessionState(), {
@@ -150,6 +143,7 @@ describe('applyPresenterSessionAction carries live onto the selection', () => {
           fromContentId: 'quran:1:1',
           contentId: 'quran:1:2',
           blankedAtRequest: false,
+          liveAtRequest: getLiveReference(createPresenterSessionState()),
         }),
     ],
   ]
@@ -180,6 +174,7 @@ describe('applyPresenterSessionAction carries live onto the selection', () => {
         fromContentId: 'quran:1:1',
         contentId: 'quran:1:2',
         blankedAtRequest: false,
+        liveAtRequest: getLiveReference(moved),
       }),
     ).toBe(moved)
   })
@@ -196,6 +191,7 @@ describe('applyPresenterSessionAction carries live onto the selection', () => {
         fromContentId: 'quran:1:1',
         contentId: 'quran:1:2',
         blankedAtRequest: false,
+        liveAtRequest: null,
       }).live,
     ).toBeNull()
   })
@@ -408,6 +404,7 @@ describe('applyPresenterSessionAction blanking', () => {
       fromContentId: quranItems[0]!.id,
       contentId: quranItems[1]!.id,
       blankedAtRequest: true,
+      liveAtRequest: getLiveReference(onAir),
     })
 
     expect(hydrated.selectedContentId).toBe(quranItems[1]!.id)
@@ -422,6 +419,7 @@ describe('applyPresenterSessionAction blanking', () => {
       fromContentId: quranItems[0]!.id,
       contentId: quranItems[1]!.id,
       blankedAtRequest: false,
+      liveAtRequest: getLiveReference(onAir),
     })
 
     expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
@@ -434,6 +432,7 @@ describe('applyPresenterSessionAction blanking', () => {
       fromContentId: quranItems[0]!.id,
       contentId: quranItems[1]!.id,
       blankedAtRequest: false,
+      liveAtRequest: getLiveReference(onAir),
     })
 
     expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
@@ -462,5 +461,120 @@ describe('applyPresenterSessionAction blanking', () => {
     expect(
       apply(blankedLast, { type: 'step', direction: 'previous', navigation }).blanked,
     ).toBe(false)
+  })
+})
+
+describe('applyPresenterSessionAction present while blanked', () => {
+  it('only unblanks a present-now item, keeping the look it went on air with', () => {
+    const live = presentContent(createPresenterSessionState(), announcement, {
+      outputLookOverride: 'alert-banner',
+    })
+    const blanked = apply(live, { type: 'toggle-blank' })
+    const after = apply(blanked, { type: 'present-selection' })
+
+    expect(after.blanked).toBe(false)
+    expect(after.live).toEqual(live.live)
+    expect(after.live?.outputLook).toBe('alert-banner')
+    expect(resolveOnAirOutputLook(after)).toEqual({
+      look: 'alert-banner',
+      source: 'present-now',
+    })
+  })
+
+  it('unblanks a playlist row without rebuilding its live pointer', () => {
+    const onAirRow = apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
+      type: 'present-selection',
+    })
+    const blanked = apply(onAirRow, { type: 'toggle-blank' })
+    const after = apply(blanked, { type: 'present-selection' })
+
+    expect(after.blanked).toBe(false)
+    expect(after.live).toBe(onAirRow.live)
+  })
+
+  it('still puts a different selection on air when blanked', () => {
+    const onAirRow = apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
+      type: 'present-selection',
+    })
+    const blanked = apply(onAirRow, { type: 'toggle-blank' })
+    const after = apply(apply(blanked, { type: 'select-entry', index: 2 }), {
+      type: 'present-selection',
+    })
+
+    expect(after.blanked).toBe(false)
+    expect(after.live?.queueEntryId).toBe('queue:2')
+  })
+})
+
+describe('applyPresenterSessionAction removing the selected, on-air row', () => {
+  it('keeps its content on air, detached, and moves only the selection', () => {
+    const onAirRow = apply(apply(playlistSession(), { type: 'select-entry', index: 1 }), {
+      type: 'present-selection',
+    })
+    const after = apply(onAirRow, { type: 'remove-entry', entryId: 'queue:1' })
+
+    expect(after.live?.contentId).toBe(onAirRow.live?.contentId)
+    expect(after.live?.queueEntryId).toBeUndefined()
+    expect(after.selectedContentId).toBe(after.queue[after.activeIndex]?.contentId)
+    expect(after.selectedContentId).not.toBe(onAirRow.live?.contentId)
+    expect(after.blanked).toBe(false)
+    expect(after.display).toEqual(onAirRow.display)
+  })
+})
+
+describe('applyPresenterSessionAction hydrated steps that land late', () => {
+  const landing = (
+    state: PresenterSessionState,
+    liveAtRequest: ReturnType<typeof getLiveReference>,
+  ) =>
+    apply(state, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+      blankedAtRequest: false,
+      liveAtRequest,
+    })
+  const onAir = present(
+    select(createPresenterSessionState(), {
+      kind: 'source',
+      contentId: quranItems[0]!.id,
+    }),
+  )
+
+  it('does not put anything on air when nothing was on air at request time', () => {
+    const nothingLive = { ...onAir, live: null }
+    const landed = landing(nothingLive, null)
+
+    expect(landed.selectedContentId).toBe(quranItems[1]!.id)
+    expect(landed.live).toBeNull()
+  })
+
+  it('leaves the hall alone when the operator presented the same item meanwhile', () => {
+    const nothingLive = { ...onAir, live: null }
+    const request = getLiveReference(nothingLive)
+    const presentedMeanwhile = apply(nothingLive, { type: 'present-selection' })
+    const landed = landing(presentedMeanwhile, request)
+
+    expect(landed.selectedContentId).toBe(quranItems[1]!.id)
+    expect(landed.live).toEqual(presentedMeanwhile.live)
+    expect(landed.live?.contentId).toBe(quranItems[0]!.id)
+  })
+
+  it('leaves the hall alone when something else went on air meanwhile', () => {
+    const request = getLiveReference(onAir)
+    const otherOnAir = apply(onAir, { type: 'present-content', content: announcement })
+    const reselected = select(otherOnAir, {
+      kind: 'source',
+      contentId: quranItems[0]!.id,
+    })
+    const landed = landing(reselected, request)
+
+    expect(landed.live?.contentId).toBe(announcement.id)
+  })
+
+  it('still carries live when the same item stayed on air', () => {
+    const landed = landing(onAir, getLiveReference(onAir))
+
+    expect(landed.live?.contentId).toBe(quranItems[1]!.id)
   })
 })

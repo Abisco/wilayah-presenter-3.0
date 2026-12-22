@@ -1,0 +1,146 @@
+// Operator help copy. Keep it in step with what the console does; see the help rule in AGENTS.md.
+export const operatorHelpQuickStartSteps = [
+  'Search for the ayah, dua, ziyarat, recitation, or note.',
+  'Click a result or slide to preview it. Nothing changes for the room yet.',
+  'Press Present (or Enter) to put it on air, then use Next and Previous.',
+] as const
+
+export const operatorHelpDetailSections: ReadonlyArray<{
+  title: string
+  summary: string
+  items: ReadonlyArray<{
+    title: string
+    description: string
+  }>
+}> = [
+  {
+    title: 'Find and choose content',
+    summary: 'Search, the selected slide, Browse, and Playlist.',
+    items: [
+      {
+        title: 'Search',
+        description:
+          'Type a reference, title, or words from the text. Use filters when you already know the source.',
+      },
+      {
+        title: 'Selected and On air',
+        description:
+          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, playlist row, Next or Previous, focus moves to Present, so Enter then presents. Enter on a button you focused yourself, such as by tabbing, activates that button instead, which is why Enter can seem to do nothing else. Press Enter in search to present the first or highlighted result.',
+      },
+      {
+        title: 'Browse',
+        description:
+          'Use Browse when you want Next and Previous to follow the current source in order.',
+      },
+      {
+        title: 'Playlist',
+        description:
+          'Use Playlist when tonight needs a prepared order across different sources or custom slides.',
+      },
+    ],
+  },
+  {
+    title: 'Present and share',
+    summary: 'Projector output and Follow rooms.',
+    items: [
+      {
+        title: 'Output',
+        description:
+          'Output opens the separate output window for the projector, stream, or room display.',
+      },
+      {
+        title: 'Next and Previous',
+        description:
+          'Next and Previous move the selection one slide. When something is on air, the new selection goes on air too, counted from the selection and not from what the room sees, so the room can skip slides you only previewed. Press Present or Enter first if the room should stay in step with you. With nothing on air they only preview.',
+      },
+      {
+        title: 'Blank',
+        description:
+          'Press B or the Blank button to clear the output to its background colour, with no text. The console says On air: Blank until you present, step, or press B again. The preview keeps showing your selection. Follow room devices go blank too.',
+      },
+      {
+        title: 'Follow',
+        description:
+          'When Follow is available, sign in to start a room and show a code or QR card for personal devices.',
+      },
+      {
+        title: 'Operator control',
+        description:
+          'Browse, Playlist, Display, and Next stay under your control while the room follows along.',
+      },
+    ],
+  },
+  {
+    title: 'Advanced display',
+    summary: 'Style, layout, backgrounds, colors, and text size.',
+    items: [
+      {
+        title: 'Visual style and background',
+        description:
+          'Choose the overall look for the output. The output starts as plain black, ready to layer in OBS as a Browser Source. Pick a colour, a style background (the pattern) or an image to change it. These change the room display, not the operator controls.',
+      },
+      {
+        title: 'Layout',
+        description:
+          'Pick the output shape that fits the screen, stream, or lower-third use case. A prepared announcement or deck set can ask for its own layout while it is live; Return brings back the layout you chose, and picking a layout here takes over for that item.',
+      },
+      {
+        title: 'Text size',
+        description:
+          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output. If it must go under 12px, a red warning appears under the preview with Show only Arabic and Show only English buttons; nothing on the live output changes until you click one.',
+      },
+      {
+        title: 'Arabic and Translation',
+        description:
+          'Hide either text layer when the room needs a simpler view or only one language.',
+      },
+      {
+        title: 'Prepared text',
+        description:
+          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. The rest of the Display panel changes what is on air.',
+      },
+      {
+        title: 'Colors',
+        description:
+          'Adjust box, Arabic, translation, metadata, and opacity when the selected style needs a small override.',
+      },
+    ],
+  },
+  {
+    title: 'Create program content',
+    summary: 'Recitations, announcements, timers, and countdowns.',
+    items: [
+      {
+        title: 'Recitations',
+        description:
+          'Build noha, matam, marshiya, and qasida slide sets. Present and Add all refuse a set the output window cannot load. Sets found through search can still show a blank output.',
+      },
+      {
+        title: 'Announcements',
+        description:
+          'Create quick text, alerts, notes, and other one-off slides for the current program.',
+      },
+      {
+        title: 'Timers and salaat countdowns',
+        description:
+          'Use timed announcement content when the room needs a countdown or a visible time reminder.',
+      },
+    ],
+  },
+  {
+    title: 'Account and feedback',
+    summary: 'Saved work, workspace access, bugs, and suggestions.',
+    items: [
+      {
+        title: 'Account',
+        description:
+          'Sign in when you need saved work, workspace access, or Follow room features.',
+      },
+      {
+        title: 'Feedback',
+        description:
+          'Send bugs or suggestions from the operator screen. If sending fails, the note stays local.',
+      },
+    ],
+  },
+]

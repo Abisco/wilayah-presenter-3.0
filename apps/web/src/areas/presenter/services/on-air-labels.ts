@@ -8,6 +8,45 @@ interface OnAirLabelInput {
   liveContent: ContentItem | null
 }
 
+/** The three things the on-air status can mean, so colour never has to carry them alone. */
+export type OnAirState = 'blank' | 'empty' | 'live'
+
+export function getOnAirState({
+  blanked,
+  live,
+}: Pick<OnAirLabelInput, 'blanked' | 'live'>): OnAirState {
+  if (blanked) {
+    return 'blank'
+  }
+
+  return live ? 'live' : 'empty'
+}
+
+/** On air, but the content behind it has not been fetched, so /output shows its background only. */
+export function isOnAirLoading({
+  live,
+  liveContent,
+}: Pick<OnAirLabelInput, 'live' | 'liveContent'>): boolean {
+  return live !== null && liveContent === null
+}
+
+/** What the console status row shows, so the hook that builds it and the row agree. */
+export interface ConsoleStatusView {
+  liveDetail: string
+  liveTitle: string
+  onAirState: OnAirState
+  selectedTitle: string
+  selectionOnAir: boolean
+  /** Set when the on-air item has stayed unresolved too long; the hall may be showing nothing. */
+  liveWarning?: string | null
+}
+
+/** How long a loading on-air item may go unresolved before the console says so. */
+export const onAirLoadingWarningDelayMs = 3000
+
+export const onAirLoadingWarning =
+  'Still loading the on-air slide. The hall shows only its background.'
+
 /** Nothing on air, and on air but still hydrating, are different things to tell the operator. */
 export function getOnAirTitle({ live, liveContent }: OnAirLabelInput): string {
   if (!live) {
@@ -17,7 +56,12 @@ export function getOnAirTitle({ live, liveContent }: OnAirLabelInput): string {
   return liveContent?.title ?? 'Loading'
 }
 
-export function getOnAirDetail({ blanked, live, liveContent }: OnAirLabelInput): string {
+export function getOnAirDetail({
+  blanked,
+  live,
+  liveContent,
+  loadingStalled = false,
+}: OnAirLabelInput & { loadingStalled?: boolean }): string {
   if (blanked) {
     return 'The output shows its background only'
   }
@@ -26,5 +70,9 @@ export function getOnAirDetail({ blanked, live, liveContent }: OnAirLabelInput):
     return 'Nothing has been presented yet'
   }
 
-  return liveContent?.source.label ?? 'Content is still loading'
+  if (!liveContent) {
+    return loadingStalled ? onAirLoadingWarning : 'Content is still loading'
+  }
+
+  return liveContent.source.label
 }

@@ -2,7 +2,6 @@ import type { OutputLookKind } from '@wilayah/domain'
 
 import {
   createLivePointerFromSelection,
-  getActiveQueueEntry,
   goToNextPresenterItem,
   goToPreviousPresenterItem,
   removeQueueEntry,
@@ -25,6 +24,34 @@ export type PresenterSelectTarget =
   | { kind: 'mode'; mode: PresenterMode }
 
 export type PresenterStepDirection = 'next' | 'previous'
+
+/** Which item was on air, as far as a step waiting on a fetch needs to recognise it. */
+export interface PresenterLiveReference {
+  contentId: string
+  queueEntryId?: string | undefined
+}
+
+export function getLiveReference(
+  state: PresenterSessionState,
+): PresenterLiveReference | null {
+  const live = state.live
+
+  return live ? { contentId: live.contentId, queueEntryId: live.queueEntryId } : null
+}
+
+export function isLiveUnchanged(
+  state: PresenterSessionState,
+  reference: PresenterLiveReference | null,
+): boolean {
+  const current = getLiveReference(state)
+
+  return (
+    current !== null &&
+    reference !== null &&
+    current.contentId === reference.contentId &&
+    current.queueEntryId === reference.queueEntryId
+  )
+}
 
 /** Moves the selection only. The live pointer, and so the output, never changes. */
 export function select(
@@ -56,9 +83,14 @@ export function present(
 
 /** Whether the hall already shows exactly what Present would put on air. */
 export function isSelectionOnAir(state: PresenterSessionState): boolean {
+  return !state.blanked && isSelectionLive(state)
+}
+
+/** Whether the selection is the live item, whether or not the hall is blanked. */
+export function isSelectionLive(state: PresenterSessionState): boolean {
   const live = state.live
 
-  if (!live || state.blanked) {
+  if (!live) {
     return false
   }
 
@@ -114,9 +146,8 @@ function hasSameSelection(a: PresenterSessionState, b: PresenterSessionState): b
 }
 
 /**
- * Removes a queue row without ever blanking or silently swapping the hall.
- * Live only moves when it was following the removed row as the selection; if the
- * removed row was merely on air, its content stays up, detached from the row.
+ * Removes a queue row without blanking or swapping the hall. Live keeps the removed
+ * content, detached from the row, even if it was also the selection; only the selection moves.
  */
 export function removeEntryKeepingLive(
   state: PresenterSessionState,
@@ -127,19 +158,9 @@ export function removeEntryKeepingLive(
   }
 
   const live = state.live
-  const liveWasThisRow = live?.queueEntryId === entryId
-  const liveFollowedSelection =
-    liveWasThisRow &&
-    state.mode === 'playlist' &&
-    getActiveQueueEntry(state)?.id === entryId
   const removed = removeQueueEntry(state, entryId)
 
-  if (liveFollowedSelection) {
-    // Housekeeping must not unblank a hall the operator blanked.
-    return { ...present(removed), blanked: state.blanked }
-  }
-
-  if (!live || !liveWasThisRow) {
+  if (!live || live.queueEntryId !== entryId) {
     return { ...removed, live }
   }
 

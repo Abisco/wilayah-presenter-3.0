@@ -17,13 +17,28 @@ export {
   presentContent,
   selectContent,
 } from './presenter-content-snapshots'
-export { getOnAirDetail, getOnAirTitle } from './on-air-labels'
+export {
+  getOnAirDetail,
+  getOnAirState,
+  getOnAirTitle,
+  isOnAirLoading,
+  onAirLoadingWarning,
+  onAirLoadingWarningDelayMs,
+} from './on-air-labels'
+export type { ConsoleStatusView, OnAirState } from './on-air-labels'
+export {
+  operatorHelpDetailSections,
+  operatorHelpQuickStartSteps,
+} from './operator-help-content'
+export { getPreparedTextTarget } from './prepared-text-target'
+export type { PreparedTextTarget } from './prepared-text-target'
 export { applyPresenterSessionAction } from './presenter-session-actions'
 export type { PresenterSessionAction } from './presenter-session-actions'
 export {
   blank,
   carryLive,
   getLivePresenterView,
+  getLiveReference,
   isSelectionOnAir,
   present,
   removeEntryKeepingLive,
@@ -32,7 +47,11 @@ export {
   toggleBlank,
   unblank,
 } from './presenter-live'
-export type { PresenterSelectTarget, PresenterStepDirection } from './presenter-live'
+export type {
+  PresenterLiveReference,
+  PresenterSelectTarget,
+  PresenterStepDirection,
+} from './presenter-live'
 export {
   addQueueEntry,
   createLivePointerFromSelection,
@@ -110,7 +129,9 @@ export type {
 } from './presenter-preview-strip'
 export {
   applyPresenterHotkeyAction,
+  doesTargetChainUseEnter,
   getPresenterHotkeyAction,
+  isImeComposition,
   presenterHotkeyHelpGroups,
 } from './presenter-hotkeys'
 export {
@@ -205,7 +226,9 @@ export type {
   PresenterHotkeyHelpGroup,
   PresenterHotkeyHelpItem,
   PresenterHotkeyAction,
+  PresenterHotkeySurface,
   PresenterKeyboardDescriptor,
+  PresenterKeyTargetShape,
 } from './presenter-hotkeys'
 export type { PhaseOneQuranLibrary } from './phase-one-content'
 export type {

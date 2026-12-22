@@ -8,8 +8,12 @@ import {
   applyPresenterSessionAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
+  getLiveReference,
   getOnAirDetail,
+  getOnAirState,
   getOnAirTitle,
+  isOnAirLoading,
+  onAirLoadingWarning,
   getSelectedDisplaySettings,
   isSelectionOnAir,
   present,
@@ -144,6 +148,7 @@ describe('hydrated steps land on the selection, not the hall', () => {
       fromContentId: state.browseContentId,
       contentId: 'quran:2:256',
       blankedAtRequest: false,
+      liveAtRequest: getLiveReference(state),
     })
 
   it('carries live when something else is on air', () => {
@@ -183,6 +188,7 @@ describe('hydrated steps land on the selection, not the hall', () => {
         fromContentId: 'quran:2:255',
         contentId: 'quran:2:256',
         blankedAtRequest: false,
+        liveAtRequest: getLiveReference(browsing),
       }),
     ).toBe(moved)
   })
@@ -343,5 +349,28 @@ describe('on-air labels', () => {
     expect(
       getOnAirDetail({ blanked: false, live: state.live, liveContent: notice }),
     ).toBe(notice.source.label)
+  })
+
+  it('names the three on-air states, blank first', () => {
+    expect(getOnAirState({ blanked: false, live: null })).toBe('empty')
+    expect(getOnAirState({ blanked: false, live: state.live })).toBe('live')
+    expect(getOnAirState({ blanked: true, live: state.live })).toBe('blank')
+    expect(getOnAirState({ blanked: true, live: null })).toBe('blank')
+  })
+
+  it('knows when what is on air has no content yet', () => {
+    expect(isOnAirLoading({ live: state.live, liveContent: null })).toBe(true)
+    expect(isOnAirLoading({ live: state.live, liveContent: notice })).toBe(false)
+    expect(isOnAirLoading({ live: null, liveContent: null })).toBe(false)
+  })
+
+  it('warns only once loading has stalled, and never while blank', () => {
+    const loading = { blanked: false, live: state.live, liveContent: null }
+
+    expect(getOnAirDetail(loading)).toBe('Content is still loading')
+    expect(getOnAirDetail({ ...loading, loadingStalled: true })).toBe(onAirLoadingWarning)
+    expect(getOnAirDetail({ ...loading, blanked: true, loadingStalled: true })).toMatch(
+      /background only/,
+    )
   })
 })

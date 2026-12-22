@@ -10,6 +10,7 @@ import {
   createPresenterSessionState,
   createQueueEntryFromContent,
   getNextSourceBrowseContentId,
+  getLiveReference,
   getOnAirPresenterState,
   getPreviousSourceBrowseContentId,
   getSelectedDisplaySettings,
@@ -288,6 +289,7 @@ export function usePresenterSession(
 
       const startingContentId = current.browseContentId
       const blankedAtRequest = current.blanked
+      const liveAtRequest = getLiveReference(current)
 
       void hydrateSequentialSourceContentItem(
         startingContentId,
@@ -303,6 +305,7 @@ export function usePresenterSession(
             fromContentId: startingContentId,
             contentId: content.id,
             blankedAtRequest,
+            liveAtRequest,
           }),
         )
       })
