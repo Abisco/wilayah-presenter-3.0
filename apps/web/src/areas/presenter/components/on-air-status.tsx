@@ -49,8 +49,8 @@ export function OnAirStatus({
       />
       <span className="line-clamp-2 min-w-0 break-words" data-on-air-label="true">
         {getVisibleText(state, title)}
-        {edited ? <EditedMarker scope="on-air" /> : null}
       </span>
+      {edited ? <EditedMarker scope="on-air" /> : null}
       {/* Only state transitions are announced, not every slide change. */}
       <span className="sr-only" role="status">
         {announcements[state]}

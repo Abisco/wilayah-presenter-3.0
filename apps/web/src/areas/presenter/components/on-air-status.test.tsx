@@ -133,6 +133,17 @@ describe('Edited marker', () => {
     expect(row(false, true)).toContain('data-edited-marker="selected"')
   })
 
+  it('keeps the tag out of the clamped title, with a space before it', () => {
+    const html = row(true, true)
+
+    expect(html).toMatch(
+      /data-on-air-label="true">On air: Hadith 1<\/span> <span[^>]*data-edited-marker="on-air"/,
+    )
+    expect(html).toMatch(
+      /Selected: Hadith 2<\/span> <span[^>]*data-edited-marker="selected"/,
+    )
+  })
+
   it('shows no tag for library text', () => {
     expect(row(false, false)).not.toContain('data-edited-marker')
   })

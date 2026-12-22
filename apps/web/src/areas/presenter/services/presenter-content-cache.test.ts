@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { createPresentationTextDocument } from '@wilayah/domain'
+
 import { createMemoryStorage } from '../../../lib/browser-storage'
 
 import {
+  isCacheablePresenterContentItem,
   mergePresenterContentCacheItems,
   readPresenterContentCache,
   writePresenterContentCache,
@@ -49,6 +52,29 @@ describe('presenter content cache', () => {
     expect(readPresenterContentCache(storage)).toEqual([item])
   })
 
+  it('refuses an edited hadith, and drops one already stored by an earlier build', () => {
+    const plain = createContentItem({
+      id: 'corpus:hadith:3',
+      title: 'Plain',
+      text: 'Library text.',
+      updatedAt: '2026-06-22T00:00:00.000Z',
+    })
+    const edited = withEdit(plain)
+    const storage = createMemoryStorage({
+      'wilayah-presenter:v3:presenter-content-cache': JSON.stringify({
+        schemaVersion: 1,
+        items: [edited, { ...plain, id: 'corpus:hadith:4' }],
+      }),
+    })
+
+    expect(isCacheablePresenterContentItem(edited)).toBe(false)
+    expect(isCacheablePresenterContentItem(plain)).toBe(true)
+    expect(readPresenterContentCache(storage).map((item) => item.id)).toEqual([
+      'corpus:hadith:4',
+    ])
+    expect(mergePresenterContentCacheItems([plain], [edited])).toEqual([plain])
+  })
+
   it('does not store Quran items because the Quran library is already local', () => {
     const storage = createMemoryStorage()
     const quranItem = {
@@ -66,6 +92,22 @@ describe('presenter content cache', () => {
     expect(readPresenterContentCache(storage)).toEqual([])
   })
 })
+
+function withEdit(item: ContentItem): ContentItem {
+  const [first, ...rest] = item.segments
+
+  return {
+    ...item,
+    segments: [
+      {
+        ...first!,
+        presentationText: createPresentationTextDocument({ plainText: 'Edited' })
+          .document!,
+      },
+      ...rest,
+    ],
+  }
+}
 
 function createContentItem(input: {
   id: string

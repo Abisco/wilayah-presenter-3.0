@@ -26,7 +26,7 @@ export function useConsoleStatus(
 
   return {
     liveDetail: getOnAirDetail({ ...labelInput, loadingStalled }),
-    liveEdited: hasPresentationEdit(presenter.liveContent),
+    liveEdited: !blanked && hasPresentationEdit(presenter.liveContent),
     liveTitle: getOnAirTitle(labelInput),
     liveWarning: loadingStalled ? onAirLoadingWarning : null,
     onAirState: getOnAirState(labelInput),

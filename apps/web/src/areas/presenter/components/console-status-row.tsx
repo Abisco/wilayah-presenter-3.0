@@ -58,10 +58,12 @@ export function ConsoleStatusRow({
         data-selection-state={selectionOnAir ? 'on-air' : 'pending'}
       >
         <p
-          className="line-clamp-2 break-words text-xs font-bold uppercase text-ink"
+          className="flex min-w-0 items-start gap-1 text-xs font-bold uppercase text-ink"
           title={selectedTitle}
         >
-          Selected: {selectedTitle}
+          <span className="line-clamp-2 min-w-0 break-words">
+            Selected: {selectedTitle}
+          </span>
           {selectedEdited ? <EditedMarker scope="selected" /> : null}
         </p>
         <p className="line-clamp-2 text-[11px] font-semibold leading-[13px] text-muted">

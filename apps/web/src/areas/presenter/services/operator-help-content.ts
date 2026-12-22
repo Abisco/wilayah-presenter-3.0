@@ -97,7 +97,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Prepared text',
         description:
-          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. Edits to religious text (Quran, Hadith, dua, ziyarat, and prepared sets) last only while that slide is selected or on air; once it is neither, it goes back to the library text. An Edited tag on the On air or Selected card means the text differs from the library. Present now on a search card always shows the library text and discards the edit. Follow room devices always show the library text, never your edit. The rest of the Display panel changes what is on air.',
+          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. Edits to religious text (Quran, Hadith, dua, ziyarat, and prepared sets) last only while that slide is selected or on air; once it is neither, it goes back to the library text. An Edited tag on the On air or Selected card means the text differs from the library. Present now (or Enter in search) on a verse that is on air with edits replaces the edits with library text. Follow room devices always show the library text, never your edit. The rest of the Display panel changes what is on air.',
       },
       {
         title: 'Colors',

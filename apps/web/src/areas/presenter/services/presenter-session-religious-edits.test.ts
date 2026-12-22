@@ -181,3 +181,54 @@ describe('the fetched-content cache never holds an edit', () => {
     expect(editedText(resolved)).toBeUndefined()
   })
 })
+
+describe('a hadith that resolves only through the fetched-content map', () => {
+  const [verse] = quranItems as [ContentItem]
+  const hadith: ContentItem = { ...verse, id: 'hadith:test:1', kind: 'hadith' }
+  const byId = new Map<string, ContentItem>([
+    [hadith.id, hadith],
+    [verse.id, verse],
+  ])
+  const applyViaMap = (state: PresenterSessionState, action: PresenterSessionAction) =>
+    applyPresenterSessionAction(state, action, (contentId, snapshot) =>
+      snapshot?.id === contentId ? snapshot : (byId.get(contentId) ?? null),
+    )
+  const selecting = (content: ContentItem) =>
+    applyViaMap(
+      { ...createPresenterSessionState({ selectedContentId: content.id }), live: null },
+      { type: 'select-content', content },
+    )
+
+  it('keeps the edit while selected or on air, and returns library text once neither', () => {
+    const edited = applyContentEdit(
+      selecting(hadith),
+      edit(hadith, 'Edited for the room'),
+    )
+    const live = applyViaMap(edited, { type: 'present-selection' })
+    const away = applyViaMap(live, { type: 'select-content', content: verse })
+    const back = applyViaMap(away, { type: 'select-content', content: hadith })
+
+    expect(editedText(live.live?.contentSnapshot)).toBe('Edited for the room')
+    expect(editedText(away.live?.contentSnapshot)).toBe('Edited for the room')
+    expect(editedText(back.activeContentSnapshot)).toBe('Edited for the room')
+
+    const gone = applyViaMap(
+      applyViaMap(back, { type: 'select-content', content: verse }),
+      { type: 'present-content', content: verse, options: {} },
+    )
+    const reselected = applyViaMap(gone, { type: 'select-content', content: hadith })
+
+    expect(gone.live?.contentSnapshot).toBeUndefined()
+    expect(reselected.activeContentSnapshot).toBeUndefined()
+    expect(
+      editedText(
+        getPresenterContentItem(
+          hadith.id,
+          { quran: phaseOneFallbackQuranLibrary },
+          byId,
+          reselected.activeContentSnapshot,
+        ),
+      ),
+    ).toBeUndefined()
+  })
+})
