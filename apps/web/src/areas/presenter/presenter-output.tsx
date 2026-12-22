@@ -36,7 +36,7 @@ export function PresenterOutput() {
   )
   const presenter = usePresenterSession(contentLibrary)
   const backgroundAssetCatalog = useBackgroundAssetCatalog()
-  usePresenterHotkeys(presenter)
+  usePresenterHotkeys(presenter, { surface: 'output' })
   useOutputViewportReport()
   useOutputDocumentBackground(getOutputDocumentBackgroundColor(presenter.state.display))
   const liveContent = presenter.liveContent
@@ -87,6 +87,8 @@ export function PresenterOutput() {
     // that nothing was presented.
     return (
       <main
+        aria-label="Output loading"
+        aria-busy="true"
         className="min-h-svh"
         data-output-state="hydrating"
         style={{ background: getOutputDocumentBackgroundColor(presenter.state.display) }}

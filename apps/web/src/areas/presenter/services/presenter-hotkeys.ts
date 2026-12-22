@@ -25,6 +25,63 @@ export interface PresenterKeyboardDescriptor {
   targetIsContentEditable?: boolean
   /** A control or dialog that uses Enter itself, so Enter must not also present. */
   targetUsesEnter?: boolean
+  /** Set while an input method editor owns the key, such as choosing a kana or pinyin. */
+  isComposing?: boolean
+  /** Browsers that report a composition keydown as keyCode 229 and nothing else. */
+  keyCode?: number
+}
+
+/** Where the keydown happened. Console-only keys do nothing on the projector window. */
+export type PresenterHotkeySurface = 'console' | 'output'
+
+/** The parts of one element the Enter guard reads, so it runs without a DOM. */
+export interface PresenterKeyTargetShape {
+  tagName: string
+  role?: string | null | undefined
+  ariaModal?: string | null | undefined
+  hasHref?: boolean | undefined
+}
+
+const enterUsingRoles = new Set([
+  'button',
+  'tab',
+  'option',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'switch',
+  'checkbox',
+  'radio',
+  'dialog',
+])
+
+/**
+ * Whether Enter on this target, or inside this ancestry, already does something for the
+ * control or dialog it belongs to. The chain is the target first, then each ancestor.
+ */
+export function doesTargetChainUseEnter(
+  chain: readonly PresenterKeyTargetShape[],
+): boolean {
+  return chain.some((element) => {
+    const tagName = element.tagName.toLowerCase()
+
+    return (
+      tagName === 'button' ||
+      tagName === 'summary' ||
+      tagName === 'dialog' ||
+      (tagName === 'a' && element.hasHref === true) ||
+      element.ariaModal === 'true' ||
+      (element.role ? enterUsingRoles.has(element.role.toLowerCase()) : false)
+    )
+  })
+}
+
+/** Enter that confirms an IME candidate is not a command, however the browser reports it. */
+export function isImeComposition(event: {
+  isComposing?: boolean | undefined
+  keyCode?: number | undefined
+}): boolean {
+  return event.isComposing === true || event.keyCode === 229
 }
 
 export interface PresenterHotkeyHelpGroup {
@@ -88,8 +145,9 @@ type TextSizeHotkeyAction = keyof typeof textSizeHotkeys
 
 export function getPresenterHotkeyAction(
   descriptor: PresenterKeyboardDescriptor,
+  surface: PresenterHotkeySurface = 'console',
 ): PresenterHotkeyAction | null {
-  if (isTypingTarget(descriptor)) {
+  if (isTypingTarget(descriptor) || isImeComposition(descriptor)) {
     return null
   }
 
@@ -139,7 +197,10 @@ export function getPresenterHotkeyAction(
   if (key === 'enter') {
     // Enter on a button, link or dialog already acts on that control. A held Enter
     // re-presents nothing new, so repeats are ignored like B.
-    return descriptor.targetUsesEnter || descriptor.repeat ? null : 'present-selection'
+    // The projector window only follows the console. It never puts anything on air.
+    return surface === 'output' || descriptor.targetUsesEnter || descriptor.repeat
+      ? null
+      : 'present-selection'
   }
 
   if (key === 'b') {

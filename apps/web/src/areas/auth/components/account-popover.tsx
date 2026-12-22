@@ -82,6 +82,7 @@ export function AccountPopover({
   return (
     <section
       aria-labelledby={titleId}
+      role="dialog"
       className="fixed left-4 right-4 top-24 z-40 rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:absolute sm:left-0 sm:right-auto sm:top-[calc(100%+8px)] sm:w-[min(360px,calc(100vw-32px))]"
       ref={popoverRef}
     >

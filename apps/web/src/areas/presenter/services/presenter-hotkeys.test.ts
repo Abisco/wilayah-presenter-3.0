@@ -4,7 +4,9 @@ import {
   applyPresenterHotkeyAction,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
+  doesTargetChainUseEnter,
   getPresenterHotkeyAction,
+  isImeComposition,
   presenterHotkeyHelpGroups,
 } from './index'
 
@@ -60,6 +62,43 @@ describe('presenter hotkeys', () => {
     expect(
       getPresenterHotkeyAction({ key: 'Enter', targetIsContentEditable: true }),
     ).toBeNull()
+  })
+
+  it('never presents from the projector window, but keeps the other keys', () => {
+    expect(getPresenterHotkeyAction({ key: 'Enter' }, 'output')).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter' }, 'console')).toBe(
+      'present-selection',
+    )
+    expect(getPresenterHotkeyAction({ key: 'ArrowRight' }, 'output')).toBe('next')
+    expect(getPresenterHotkeyAction({ key: 'b' }, 'output')).toBe('toggle-blank')
+  })
+
+  it('ignores keys that confirm or continue an input method composition', () => {
+    expect(getPresenterHotkeyAction({ key: 'Enter', isComposing: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'Enter', keyCode: 229 })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'b', isComposing: true })).toBeNull()
+    expect(isImeComposition({ isComposing: false, keyCode: 13 })).toBe(false)
+    expect(isImeComposition({ keyCode: 229 })).toBe(true)
+  })
+
+  it('treats ancestry that uses Enter itself as a reason not to present', () => {
+    const usesEnter = (...chain: Parameters<typeof doesTargetChainUseEnter>[0]) =>
+      doesTargetChainUseEnter(chain)
+    const roles = ['button', 'tab', 'option', 'menuitem', 'switch', 'checkbox', 'dialog']
+
+    expect(usesEnter({ tagName: 'BUTTON' })).toBe(true)
+    expect(usesEnter({ tagName: 'A', hasHref: true })).toBe(true)
+    expect(usesEnter({ tagName: 'A', hasHref: false })).toBe(false)
+    expect(usesEnter({ tagName: 'SUMMARY' })).toBe(true)
+    expect(usesEnter({ tagName: 'DIALOG' })).toBe(true)
+    expect(usesEnter({ tagName: 'DIV', ariaModal: 'true' })).toBe(true)
+    for (const role of roles) {
+      expect(usesEnter({ tagName: 'DIV', role })).toBe(true)
+    }
+    expect(usesEnter({ tagName: 'SPAN' }, { tagName: 'LI', role: 'option' })).toBe(true)
+    expect(usesEnter({ tagName: 'DIV' }, { tagName: 'MAIN' })).toBe(false)
+    expect(usesEnter({ tagName: 'DIV', role: 'region' })).toBe(false)
+    expect(usesEnter()).toBe(false)
   })
 
   it('leaves modified Enter to the page', () => {
