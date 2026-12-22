@@ -25,6 +25,7 @@ export function usePresenterHotkeys(
         shiftKey: event.shiftKey,
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey,
+        repeat: event.repeat,
       }
 
       if (target) {

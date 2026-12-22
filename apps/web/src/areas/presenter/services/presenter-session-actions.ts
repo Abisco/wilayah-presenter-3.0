@@ -61,7 +61,11 @@ export function applyPresenterSessionAction(
     case 'step-to-hydrated-source':
       return current.mode === 'source-browse' &&
         current.browseContentId === action.fromContentId
-        ? withSnapshots(carryLive(selectSourceBrowseContent(current, action.contentId)))
+        ? // A late hydration is housekeeping, so it must not unblank a blanked hall.
+          withSnapshots({
+            ...carryLive(selectSourceBrowseContent(current, action.contentId)),
+            blanked: current.blanked,
+          })
         : current
     case 'toggle-blank':
       return toggleBlank(current)

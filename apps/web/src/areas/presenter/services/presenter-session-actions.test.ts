@@ -275,11 +275,60 @@ describe('applyPresenterSessionAction blanking', () => {
     expect(apply(blankedQueue, { type: 'select-entry', index: 1 }).blanked).toBe(false)
   })
 
-  it('keeps a blank through display hotkeys and removing a row nobody is following', () => {
+  it('keeps a blank through display hotkeys', () => {
     const blanked = apply(onAir, { type: 'toggle-blank' })
 
     expect(
       apply(blanked, { type: 'display-hotkey', action: 'toggle-arabic' }).blanked,
     ).toBe(true)
+  })
+
+  it('keeps a blank when removing a row nobody is following or the row on air', () => {
+    const onAirRow = apply(playlistSession(), { type: 'select-entry', index: 2 })
+    const blanked = apply(onAirRow, { type: 'toggle-blank' })
+    const browsing = select(blanked, { kind: 'queue', index: 0 })
+
+    const otherRowGone = apply(browsing, { type: 'remove-entry', entryId: 'queue:0' })
+    const onAirRowGone = apply(blanked, { type: 'remove-entry', entryId: 'queue:2' })
+
+    expect(otherRowGone.queue.map((entry) => entry.id)).not.toContain('queue:0')
+    expect(otherRowGone.blanked).toBe(true)
+    expect(onAirRowGone.queue.map((entry) => entry.id)).not.toContain('queue:2')
+    expect(onAirRowGone.blanked).toBe(true)
+  })
+
+  it('stays blanked when a hydration lands after the operator blanked', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+    const hydrated = apply(blanked, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+    })
+
+    expect(hydrated.selectedContentId).toBe(quranItems[1]!.id)
+    expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
+    expect(hydrated.blanked).toBe(true)
+  })
+
+  it('stays blanked, and does not re-present, when a step has nowhere to go', () => {
+    const atEnd: PresenterSourceNavigation = {
+      getNextContentId: (contentId) => contentId,
+      getPreviousContentId: (contentId) => contentId,
+    }
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+
+    expect(apply(blanked, { type: 'step', direction: 'next', navigation: atEnd })).toBe(
+      blanked,
+    )
+
+    const lastRow = apply(playlistSession(), { type: 'select-entry', index: 3 })
+    const blankedLast = apply(lastRow, { type: 'toggle-blank' })
+
+    expect(apply(blankedLast, { type: 'step', direction: 'next', navigation })).toBe(
+      blankedLast,
+    )
+    expect(
+      apply(blankedLast, { type: 'step', direction: 'previous', navigation }).blanked,
+    ).toBe(false)
   })
 })

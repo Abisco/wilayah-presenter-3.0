@@ -87,10 +87,14 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
   const followRoomInvite = parseFollowRoomInvite(value.state.followRoomInvite)
   const temporaryOutputLook = readString(value.state.temporaryOutputLook)
 
-  // `blanked` is an additive version 6 field, so older sessions and sessions from a
-  // newer build (whose live pointer is not trusted either) load unblanked.
+  // `blanked` is an additive version 6 field: absent means unblanked, and so do older
+  // versions and a newer build's (whose live pointer is not trusted either). Any present
+  // value other than a literal `false` counts as blanked, so a corrupt value fails closed
+  // and a refresh never turns a blank into text.
   const blanked =
-    value.version === presenterSessionVersion && value.state.blanked === true
+    value.version === presenterSessionVersion &&
+    value.state.blanked !== undefined &&
+    value.state.blanked !== false
 
   const session = createPresenterSessionState({
     queue,

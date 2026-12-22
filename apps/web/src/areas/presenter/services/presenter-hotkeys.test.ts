@@ -38,6 +38,14 @@ describe('presenter hotkeys', () => {
     expect(getPresenterHotkeyAction({ key: 'b', shiftKey: true })).toBeNull()
   })
 
+  it('ignores the auto-repeat of a held B but lets arrows keep repeating', () => {
+    expect(getPresenterHotkeyAction({ key: 'b', repeat: false })).toBe('toggle-blank')
+    expect(getPresenterHotkeyAction({ key: 'b', repeat: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'и', code: 'KeyB', repeat: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'ArrowRight', repeat: true })).toBe('next')
+    expect(getPresenterHotkeyAction({ key: 'ArrowLeft', repeat: true })).toBe('previous')
+  })
+
   it('ignores B while typing in a field', () => {
     for (const targetTagName of ['input', 'textarea', 'select']) {
       expect(getPresenterHotkeyAction({ key: 'b', targetTagName })).toBeNull()

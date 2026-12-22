@@ -67,7 +67,10 @@ export function toggleBlank(state: PresenterSessionState): PresenterSessionState
   return state.blanked ? unblank(state) : blank(state)
 }
 
-/** Moves the selection one slide and carries live (unblanking) only if something is on air. */
+/**
+ * Moves the selection one slide and, if something is on air, carries live with it
+ * and unblanks. A step that goes nowhere leaves a blank alone.
+ */
 export function step(
   state: PresenterSessionState,
   direction: PresenterStepDirection,
@@ -78,7 +81,21 @@ export function step(
       ? goToNextPresenterItem(state, navigation)
       : goToPreviousPresenterItem(state, navigation)
 
+  // A step with nowhere to go must not re-present, or it would unblank the hall.
+  if (state.blanked && hasSameSelection(state, moved)) {
+    return state
+  }
+
   return carryLive(moved)
+}
+
+function hasSameSelection(a: PresenterSessionState, b: PresenterSessionState): boolean {
+  return (
+    a.mode === b.mode &&
+    a.selectedContentId === b.selectedContentId &&
+    a.browseContentId === b.browseContentId &&
+    a.activeIndex === b.activeIndex
+  )
 }
 
 /**

@@ -18,6 +18,8 @@ export interface PresenterKeyboardDescriptor {
   shiftKey?: boolean
   ctrlKey?: boolean
   metaKey?: boolean
+  /** True for the auto-repeat keydowns of a held key. */
+  repeat?: boolean
   targetTagName?: string
   targetIsContentEditable?: boolean
 }
@@ -127,7 +129,8 @@ export function getPresenterHotkeyAction(
   }
 
   if (key === 'b') {
-    return 'toggle-blank'
+    // A held B must not strobe the hall; arrows may keep repeating.
+    return descriptor.repeat ? null : 'toggle-blank'
   }
 
   if (/^\d$/.test(key)) {

@@ -305,9 +305,49 @@ describe('presenter session live pointer persistence', () => {
     expect(state.live?.contentId).toBe('quran:36:1')
   })
 
-  it('only trusts a literal true for blanked', () => {
+  it('keeps a blank when the stored live pointer reads but its snapshot does not', () => {
+    const state = parsePresenterSessionState({
+      version: 6,
+      state: {
+        selectedContentId: 'quran:36:1',
+        browseContentId: 'quran:36:1',
+        live: {
+          contentId: 'announcement:gone',
+          mode: 'source-browse',
+          contentSnapshot: { id: 'announcement:gone' },
+        },
+        blanked: true,
+        display: {},
+      },
+    })
+
+    expect(state.blanked).toBe(true)
+    expect(state.live?.contentId).toBe('quran:36:1')
+  })
+
+  it('fails closed on a corrupt blanked value in a version 6 session', () => {
+    for (const blanked of [true, 'true', 'yes', 1, null, {}, [], 0, '']) {
+      expect(
+        parsePresenterSessionState({ version: 6, state: { blanked } }).blanked,
+        `blanked: ${JSON.stringify(blanked)}`,
+      ).toBe(true)
+    }
+  })
+
+  it('loads as unblanked only when blanked is absent or literally false', () => {
+    expect(parsePresenterSessionState({ version: 6, state: {} }).blanked).toBe(false)
     expect(
-      parsePresenterSessionState({ version: 6, state: { blanked: 'yes' } }).blanked,
+      parsePresenterSessionState({ version: 6, state: { blanked: false } }).blanked,
     ).toBe(false)
+  })
+
+  it('ignores a corrupt blanked value on any other version', () => {
+    for (const version of [1, 5, 7]) {
+      for (const blanked of [true, 'true', 1, null, {}]) {
+        expect(parsePresenterSessionState({ version, state: { blanked } }).blanked).toBe(
+          false,
+        )
+      }
+    }
   })
 })
