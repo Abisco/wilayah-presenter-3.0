@@ -12,12 +12,12 @@ import type {
   FollowRoomAudienceNavigationMode,
   FollowRoomSnapshot,
   FollowRoomSnapshotItem,
-  FollowRoomSnapshotSegment,
   FollowRoomSnapshotStripItem,
 } from '@wilayah/domain'
 import { Badge, Button, Panel, TextField } from '@wilayah/ui/components'
 import { CheckCircle2, Home, Radio, RefreshCw, Search, Wifi, WifiOff } from 'lucide-react'
 
+import { FollowRoomItemBody } from './components'
 import { createBrowserFollowRoomServices } from './services'
 
 type FollowRoomReadStatus = Exclude<
@@ -421,9 +421,7 @@ function FollowRoomReader({
         </div>
 
         <div className="mt-5 grid flex-1 content-start gap-4">
-          {viewState.item.segments.map((segment) => (
-            <FollowRoomSegment key={segment.id} segment={segment} />
-          ))}
+          <FollowRoomItemBody item={viewState.item} />
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs font-semibold text-muted">
@@ -513,26 +511,6 @@ function FollowRoomStrip({
         })}
       </div>
     </Panel>
-  )
-}
-
-function FollowRoomSegment({ segment }: { segment: FollowRoomSnapshotSegment }) {
-  const primary = segment.role === 'primary'
-  const rtl = segment.direction === 'rtl'
-
-  return (
-    <p
-      className={[
-        primary
-          ? 'text-2xl font-bold leading-loose sm:text-4xl'
-          : 'text-base font-semibold leading-relaxed text-muted sm:text-lg',
-        rtl ? 'text-right font-arabic' : 'text-left',
-      ].join(' ')}
-      dir={segment.direction}
-      lang={segment.language}
-    >
-      {segment.text}
-    </p>
   )
 }
 

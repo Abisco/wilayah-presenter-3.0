@@ -55,6 +55,7 @@ export interface UsePresenterSessionResult {
   addContentToQueue: (content: ContentItem, options?: PresentNowOptions) => void
   removeEntry: (entryId: string) => void
   selectEntry: (index: number) => void
+  toggleBlank: () => void
   next: () => void
   previous: () => void
   applyHotkeyAction: (
@@ -421,6 +422,9 @@ export function usePresenterSession(
     },
     [applyAction, navigationContentLibrary, requestSparseSourceBrowseHydration],
   )
+  const toggleBlank = useCallback(() => {
+    setState((current) => applyAction(current, { type: 'toggle-blank' }))
+  }, [applyAction])
   const next = useCallback(() => stepSession('next'), [stepSession])
   const previous = useCallback(() => stepSession('previous'), [stepSession])
 
@@ -431,9 +435,14 @@ export function usePresenterSession(
         return
       }
 
+      if (action === 'toggle-blank') {
+        toggleBlank()
+        return
+      }
+
       setState((current) => applyAction(current, { type: 'display-hotkey', action }))
     },
-    [applyAction, stepSession],
+    [applyAction, stepSession, toggleBlank],
   )
 
   const openOutputWindow = useCallback(() => {
@@ -457,6 +466,7 @@ export function usePresenterSession(
     addContentToQueue,
     removeEntry,
     selectEntry,
+    toggleBlank,
     next,
     previous,
     applyHotkeyAction,

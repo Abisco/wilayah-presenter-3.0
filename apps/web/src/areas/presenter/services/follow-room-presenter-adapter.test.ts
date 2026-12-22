@@ -14,7 +14,7 @@ import {
   createPresenterSessionState,
   createQueueEntryFromContent,
 } from './presenter-state'
-import { present, select } from './presenter-live'
+import { blank, present, select } from './presenter-live'
 
 describe('follow room presenter adapter', () => {
   it('generates non-ambiguous follow room join codes', () => {
@@ -166,6 +166,56 @@ describe('follow room presenter adapter', () => {
         previewStrip,
       }),
     )
+  })
+})
+
+describe('follow room publishing while blanked', () => {
+  const content = createContentItem({ id: 'quran:1:1' })
+  const onAir = present(
+    select(createPresenterSessionState(), { kind: 'source', contentId: content.id }),
+  )
+  const publish = (presenterState: ReturnType<typeof createPresenterSessionState>) =>
+    createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content,
+      presenterState,
+      previewStrip: createPreviewStrip(),
+      revision: 4,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+
+  it('publishes a blank current item with no text, so a device shows blank', () => {
+    const published = publish(blank(onAir))
+
+    expect(published.state.currentContentId).toBe('quran:1:1')
+    expect(published.snapshot.currentItem).toMatchObject({
+      contentId: 'quran:1:1',
+      blanked: true,
+      segments: [],
+      title: '',
+    })
+    expect(JSON.stringify(published.snapshot)).not.toContain('In the Name of Allah')
+  })
+
+  it('publishes the normal item once unblanked', () => {
+    const published = publish(onAir)
+
+    expect(published.snapshot.currentItem.blanked).toBeUndefined()
+    expect(published.snapshot.currentItem.segments.length).toBeGreaterThan(0)
+  })
+
+  it('republishes when the operator blanks or unblanks', () => {
+    const key = (state: typeof onAir) =>
+      createFollowRoomPublishKey({
+        audienceNavigationMode: 'live_only',
+        content,
+        presenterState: state,
+        previewStrip: createPreviewStrip(),
+      })
+
+    expect(key(blank(onAir))).not.toBe(key(onAir))
   })
 })
 

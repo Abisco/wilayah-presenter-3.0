@@ -5,6 +5,7 @@ import {
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   getPresenterHotkeyAction,
+  presenterHotkeyHelpGroups,
 } from './index'
 
 describe('presenter hotkeys', () => {
@@ -25,6 +26,33 @@ describe('presenter hotkeys', () => {
     )
     expect(getPresenterHotkeyAction({ key: 'f' })).toBe('open-output')
     expect(getPresenterHotkeyAction({ key: '3' })).toBe('focus-search')
+    expect(getPresenterHotkeyAction({ key: 'b' })).toBe('toggle-blank')
+    expect(getPresenterHotkeyAction({ key: 'B', code: 'KeyB' })).toBe('toggle-blank')
+  })
+
+  it('reads B from the physical key on other keyboard layouts and ignores modified B', () => {
+    expect(getPresenterHotkeyAction({ key: 'и', code: 'KeyB' })).toBe('toggle-blank')
+    expect(getPresenterHotkeyAction({ key: 'b', ctrlKey: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'b', metaKey: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'b', altKey: true })).toBeNull()
+    expect(getPresenterHotkeyAction({ key: 'b', shiftKey: true })).toBeNull()
+  })
+
+  it('ignores B while typing in a field', () => {
+    for (const targetTagName of ['input', 'textarea', 'select']) {
+      expect(getPresenterHotkeyAction({ key: 'b', targetTagName })).toBeNull()
+    }
+    expect(
+      getPresenterHotkeyAction({ key: 'b', targetIsContentEditable: true }),
+    ).toBeNull()
+  })
+
+  it('lists B in the shortcut help', () => {
+    const keys = presenterHotkeyHelpGroups.flatMap((group) =>
+      group.items.map((item) => item.keys.join('+')),
+    )
+
+    expect(keys).toContain('B')
   })
 
   it('uses physical key codes when alt-key characters are localized by the OS', () => {

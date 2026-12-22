@@ -68,6 +68,12 @@ export function PresenterOutput() {
     return () => window.clearTimeout(timeoutId)
   }, [followRoomInvite, setFollowRoomInvite])
 
+  if (presenter.state.blanked) {
+    return (
+      <main aria-label="Output blank" data-output-state="blank" className="min-h-svh" />
+    )
+  }
+
   if (!liveContent) {
     return (
       <main className="grid min-h-svh place-items-center bg-transparent p-6 text-white">

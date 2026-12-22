@@ -20,7 +20,6 @@ import type {
   FollowRoomAudienceNavigationMode,
   OutputLookKind,
   ResolvedDisplayTemplate,
-  TextDirection,
   ThemePreset,
 } from '@wilayah/domain'
 import {
@@ -87,11 +86,14 @@ import {
   createNotifyingFeedbackProvider,
 } from '../feedback'
 import {
+  BlankedPreview,
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
+  OnAirStatus,
   OutputLookSourceHint,
   OutputPreviewWithFitWarning,
   PresentationTextControls,
+  PreviewNavigationControls,
   TextFitControls,
   getVisibleLines,
 } from './components'
@@ -127,7 +129,9 @@ import {
   getDeckChorusTarget,
   getEffectivePresenterBackgroundAsset,
   getPresenterBackgroundAssetOptions,
+  getShortContentTitle,
   isDeckChorusContent,
+  isRtlPreviewText,
   keepOnAirLook,
   presenterBackgroundColorPresets,
   presenterHotkeyHelpGroups,
@@ -378,6 +382,11 @@ const operatorHelpDetailSections: ReadonlyArray<{
         title: 'Present',
         description:
           'Present opens the separate output window for the projector, stream, or room display.',
+      },
+      {
+        title: 'Blank',
+        description:
+          'Press B or the Blank button to clear the output to its background colour, with no text. The console says On air: Blank until you present, step, or press B again. Follow room devices go blank too.',
       },
       {
         title: 'Follow',
@@ -1689,13 +1698,18 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           >
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="mb-1 text-xs font-bold uppercase text-muted">Preview</p>
+                <OnAirStatus
+                  blanked={presenter.state.blanked}
+                  title={presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
+                />
                 <h2 className="truncate text-base font-bold text-ink sm:text-lg">
                   {presenter.liveContent?.title ?? 'Al-Fatihah 1:1'}
                 </h2>
               </div>
               <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto">
                 <PreviewNavigationControls
+                  blanked={presenter.state.blanked}
+                  onToggleBlank={presenter.toggleBlank}
                   nextContent={presenter.nextContent}
                   onNext={presenter.next}
                   onPrevious={presenter.previous}
@@ -1705,7 +1719,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             </div>
 
             <div className="presenter-preview-stage mt-3 shrink-0">
-              {activeFrame ? (
+              {presenter.state.blanked ? (
+                <BlankedPreview />
+              ) : activeFrame ? (
                 <OutputPreviewWithFitWarning
                   frame={activeFrame}
                   display={presenter.state.display}
@@ -2413,103 +2429,6 @@ function CollapsibleOperatorSection({
         {children}
       </div>
     </Panel>
-  )
-}
-
-function PreviewNavigationControls({
-  nextContent,
-  onNext,
-  onPrevious,
-  previousContent,
-}: {
-  nextContent: ContentItem | null
-  onNext: () => void
-  onPrevious: () => void
-  previousContent: ContentItem | null
-}) {
-  return (
-    <div className="flex w-full min-w-0 shrink-0 items-stretch gap-1.5 sm:w-auto">
-      <PreviewStepButton
-        direction="previous"
-        item={previousContent}
-        onClick={onPrevious}
-      />
-      <PreviewStepButton direction="next" item={nextContent} onClick={onNext} primary />
-    </div>
-  )
-}
-
-function PreviewStepButton({
-  direction,
-  item,
-  onClick,
-  primary = false,
-}: {
-  direction: 'previous' | 'next'
-  item: ContentItem | null
-  onClick: () => void
-  primary?: boolean
-}) {
-  const label = direction === 'previous' ? 'Previous' : 'Next'
-  const itemTitle = item
-    ? getShortContentTitle(item)
-    : direction === 'previous'
-      ? 'Start'
-      : 'End'
-  const previewText = item ? buildPresenterContentPreviewText(item) : null
-  const originalPreview = previewText?.originalText || itemTitle
-
-  return (
-    <Button
-      aria-label={
-        item && previewText
-          ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText}`
-          : `${label}: no item`
-      }
-      className="h-14 min-w-0 flex-1 justify-start gap-1 overflow-hidden px-1.5 py-1 sm:w-44 sm:flex-none sm:px-2"
-      disabled={!item}
-      intent={primary ? 'primary' : 'secondary'}
-      onClick={onClick}
-      title={
-        item && previewText
-          ? `${label}\n${previewText.hoverText}`
-          : `No ${label.toLowerCase()} item`
-      }
-      type="button"
-    >
-      {direction === 'previous' ? (
-        <ArrowLeft aria-hidden="true" className="shrink-0" size={15} />
-      ) : null}
-      <span className="min-w-0 max-w-full flex-1 overflow-hidden text-left leading-tight">
-        <span className="block max-w-full truncate text-[9px] font-bold uppercase opacity-65">
-          {label}
-        </span>
-        <span className="block max-w-full truncate text-[10px] font-bold sm:text-[11px]">
-          {itemTitle}
-        </span>
-        {item ? (
-          <span
-            className={[
-              'block max-w-full truncate text-[10px] font-semibold opacity-75',
-              previewText && isRtlPreviewText(previewText.originalDirection)
-                ? 'font-arabic text-right'
-                : '',
-            ].join(' ')}
-            dir={
-              previewText?.originalDirection === 'auto'
-                ? undefined
-                : previewText?.originalDirection
-            }
-            lang={previewText?.originalLanguage}
-          >
-            {originalPreview}
-          </span>
-        ) : null}
-      </span>
-      {direction === 'next' ? (
-        <ArrowRight aria-hidden="true" className="shrink-0" size={15} />
-      ) : null}
-    </Button>
   )
 }
 
@@ -4315,10 +4234,6 @@ function SearchResultPreviewText({ item, query }: { item: ContentItem; query: st
   )
 }
 
-function getShortContentTitle(item: ContentItem): string {
-  return item.title.length > 28 ? `${item.title.slice(0, 25)}...` : item.title
-}
-
 function hasDistinctTranslation(
   previewText: ReturnType<typeof buildPresenterContentPreviewText>,
 ): boolean {
@@ -4326,10 +4241,6 @@ function hasDistinctTranslation(
     Boolean(previewText.translationText) &&
     previewText.translationText !== previewText.originalText
   )
-}
-
-function isRtlPreviewText(direction: TextDirection): boolean {
-  return direction === 'rtl'
 }
 
 function getSearchFilterOption(filter: PresenterSearchFilter): {

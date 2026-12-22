@@ -83,11 +83,15 @@ export function createFollowRoomPublishInput({
       roomId,
       revision,
       audienceNavigationMode,
-      currentItem: contentItemToSnapshotItem(content),
+      currentItem: presenterState.blanked
+        ? createBlankedSnapshotItem(content)
+        : contentItemToSnapshotItem(content),
       generatedAt: updatedAt,
       stripItems:
         audienceNavigationMode === 'browse_allowed'
-          ? previewStrip.items.map(previewStripItemToFollowRoomStripItem)
+          ? previewStrip.items.map((item) =>
+              previewStripItemToFollowRoomStripItem(item, presenterState.blanked),
+            )
           : [],
     }),
   }
@@ -103,6 +107,7 @@ export function createFollowRoomPublishKey({
     audienceNavigationMode,
     contentId: content.id,
     contentUpdatedAt: content.updatedAt,
+    blanked: presenterState.blanked,
     mode: presenterState.live?.mode ?? null,
     liveContentId: presenterState.live?.contentId ?? null,
     activeQueueEntryId: presenterState.live?.queueEntryId ?? null,
@@ -166,6 +171,17 @@ function contentItemToSnapshotItem(content: ContentItem): FollowRoomSnapshotItem
   }
 }
 
+function createBlankedSnapshotItem(content: ContentItem): FollowRoomSnapshotItem {
+  return {
+    contentId: content.id,
+    kind: content.kind,
+    title: '',
+    sourceLabel: '',
+    segments: [],
+    blanked: true,
+  }
+}
+
 function textSegmentToSnapshotSegment(
   segment: ContentItem['segments'][number],
 ): FollowRoomSnapshotSegment {
@@ -180,7 +196,19 @@ function textSegmentToSnapshotSegment(
 
 function previewStripItemToFollowRoomStripItem(
   item: PresenterPreviewStrip['items'][number],
+  blanked: boolean,
 ): FollowRoomSnapshotStripItem {
+  if (blanked && item.current) {
+    return {
+      id: item.id,
+      contentId: item.contentId,
+      title: item.title,
+      sourceLabel: item.sourceLabel,
+      summary: '',
+      current: true,
+    }
+  }
+
   return {
     id: item.id,
     contentId: item.contentId,

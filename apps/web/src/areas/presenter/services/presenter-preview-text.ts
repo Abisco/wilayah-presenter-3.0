@@ -108,3 +108,11 @@ function joinSegmentText(segments: readonly TextSegment[]): string {
     .filter(Boolean)
     .join('\n')
 }
+
+export function getShortContentTitle(item: ContentItem): string {
+  return item.title.length > 28 ? `${item.title.slice(0, 25)}...` : item.title
+}
+
+export function isRtlPreviewText(direction: TextDirection): boolean {
+  return direction === 'rtl'
+}

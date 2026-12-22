@@ -9,6 +9,7 @@ export type PresenterHotkeyAction =
   | 'toggle-translation'
   | 'open-output'
   | 'focus-search'
+  | 'toggle-blank'
 
 export interface PresenterKeyboardDescriptor {
   key: string
@@ -41,6 +42,7 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
     items: [
       { label: 'Previous', keys: ['←'] },
       { label: 'Next', keys: ['→'] },
+      { label: 'Blank / unblank output', keys: ['B'] },
       { label: 'Open output', keys: ['F'] },
     ],
   },
@@ -124,6 +126,10 @@ export function getPresenterHotkeyAction(
     return 'open-output'
   }
 
+  if (key === 'b') {
+    return 'toggle-blank'
+  }
+
   if (/^\d$/.test(key)) {
     return 'focus-search'
   }
@@ -134,7 +140,7 @@ export function getPresenterHotkeyAction(
 /** Display hotkeys only. Stepping stays in the session hook, which also hydrates sparse sources. */
 export type PresenterDisplayHotkeyAction = Exclude<
   PresenterHotkeyAction,
-  'next' | 'previous' | 'focus-search' | 'open-output'
+  'next' | 'previous' | 'focus-search' | 'open-output' | 'toggle-blank'
 >
 
 export function applyPresenterHotkeyAction(

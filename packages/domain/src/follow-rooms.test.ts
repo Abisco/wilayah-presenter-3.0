@@ -148,6 +148,39 @@ describe('follow room domain contracts', () => {
       contentId: 'quran:1:1',
     })
   })
+
+  it('shows a blanked current item, even to an audience detached to the same content', () => {
+    const blankedItem = createSnapshotItem({
+      contentId: 'quran:1:1',
+      segments: [],
+      title: '',
+      sourceLabel: '',
+      blanked: true,
+    })
+    const snapshot = createFollowRoomSnapshot({
+      audienceNavigationMode: 'browse_allowed',
+      currentItem: blankedItem,
+      generatedAt: '2026-06-25T19:30:00.000Z',
+      revision: 6,
+      roomId: 'follow_room_1',
+      stripItems: [
+        createStripItem({
+          contentId: 'quran:1:1',
+          current: true,
+          item: createSnapshotItem({ contentId: 'quran:1:1' }),
+        }),
+      ],
+    })
+
+    for (const detachedContentId of [undefined, 'quran:1:1']) {
+      expect(
+        createFollowRoomAudienceViewState({
+          snapshot,
+          ...(detachedContentId ? { detachedContentId } : {}),
+        }),
+      ).toMatchObject({ state: 'live', item: blankedItem })
+    }
+  })
 })
 
 function createRoom(overrides: Partial<FollowRoom> = {}): FollowRoom {

@@ -56,6 +56,11 @@ export interface FollowRoomSnapshotItem {
   title: string
   sourceLabel: string
   segments: readonly FollowRoomSnapshotSegment[]
+  /**
+   * The operator blanked the output. The item carries no text, only the id the
+   * room state points at, so a device shows blank and never a stale slide.
+   */
+  blanked?: true
 }
 
 export interface FollowRoomSnapshotStripItem {
@@ -198,9 +203,11 @@ export function createFollowRoomAudienceViewState({
     }
   }
 
-  const detachedItem = detachedContentId
-    ? snapshot.stripItems.find((item) => item.contentId === detachedContentId)
-    : undefined
+  // A strip copy of the current item still holds its text, so it can never stand in for a blank.
+  const detachedItem =
+    detachedContentId && detachedContentId !== snapshot.currentItem.contentId
+      ? snapshot.stripItems.find((item) => item.contentId === detachedContentId)
+      : undefined
   const visibleItem = detachedItem?.item ?? snapshot.currentItem
   const contentId = visibleItem.contentId
   const detached = contentId !== snapshot.currentItem.contentId
@@ -249,5 +256,6 @@ function copyFollowRoomSnapshotItem(
       language: segment.language,
       direction: segment.direction,
     })),
+    ...(item.blanked ? { blanked: true as const } : {}),
   }
 }

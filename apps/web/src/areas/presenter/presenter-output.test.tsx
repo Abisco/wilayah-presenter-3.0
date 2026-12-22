@@ -11,11 +11,13 @@ import {
   parseDeckSetDraft,
 } from '../deck-builder'
 import {
+  blank,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   present,
   savePresenterSessionState,
   select,
+  unblank,
   writePresenterContentCache,
 } from './services'
 import { PresenterOutput } from './presenter-output'
@@ -173,6 +175,65 @@ describe('PresenterOutput', () => {
     expect(html).toContain('No live content selected')
     expect(html).not.toMatch(/loading/i)
     expect(html).not.toContain('Al-Fatihah')
+  })
+
+  it('shows only the background, with no text and no loading state, when the operator blanked the output', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    savePresenterSessionState(
+      storage,
+      blank(
+        present(
+          select(createPresenterSessionState(), { kind: 'source', contentId: item.id }),
+        ),
+      ),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('data-output-state="blank"')
+    expect(html).not.toContain(item.title)
+    expect(html).not.toContain('No live content selected')
+    expect(html).not.toMatch(/loading/i)
+    expect(html.replace(/<[^>]*>/g, '').trim()).toBe('')
+  })
+
+  it('shows a blank with nothing on air as blank, not as the idle message', () => {
+    const storage = createMemoryStorage()
+
+    savePresenterSessionState(
+      storage,
+      blank({ ...createPresenterSessionState(), live: null }),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('data-output-state="blank"')
+    expect(html).not.toContain('No live content selected')
+  })
+
+  it('brings the item back when the output is unblanked', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    const onAir = present(
+      select(createPresenterSessionState(), { kind: 'source', contentId: item.id }),
+    )
+    savePresenterSessionState(storage, unblank(blank(onAir)))
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain(item.title)
+    expect(html).not.toContain('data-output-state="blank"')
   })
 
   it('shows a present-now look on the output window while keeping the operator layout', () => {
