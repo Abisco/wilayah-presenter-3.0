@@ -25,6 +25,7 @@ export {
   onAirLoadingWarning,
   onAirLoadingWarningDelayMs,
 } from './on-air-labels'
+export { getSelectionElsewhereNote } from './selection-elsewhere-note'
 export type { ConsoleStatusView, OnAirState } from './on-air-labels'
 export {
   operatorHelpDetailSections,
@@ -91,7 +92,11 @@ export {
   getQueueNeighbourContent,
   getQueueNeighbourEntry,
 } from './presenter-queue-neighbours'
-export { getStartBlock, startBlockReasons } from './presenter-queue-start'
+export {
+  getStartBlock,
+  startBlockReasons,
+  startBlockShortReasons,
+} from './presenter-queue-start'
 export type { StartBlock } from './presenter-queue-start'
 export {
   defaultOutputViewport,

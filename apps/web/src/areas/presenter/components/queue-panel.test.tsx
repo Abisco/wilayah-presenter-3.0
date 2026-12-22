@@ -50,6 +50,15 @@ describe('queue panel', () => {
     expect(html).toMatch(/aria-describedby="([^"]+)"[\s\S]*id="\1"/)
   })
 
+  it('says the first slide could not be loaded, and what to do, once loading stalls', () => {
+    const html = render({ startBlock: 'failed' })
+
+    expect(html).toMatch(/<button[^>]*data-queue-start[^>]*disabled/)
+    expect(html).toContain('could not be loaded. Remove row 1 to continue')
+    expect(html).toContain('role="alert"')
+    expect(render({ startBlock: 'loading' })).toContain('Loading the first slide')
+  })
+
   it('enables Start once the Queue has a row', () => {
     const html = render()
 

@@ -35,7 +35,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Next and Previous follow your last pick',
         description:
-          'There is no Browse or Playlist switch. Pick a Library slide or a search result and the arrows follow the Library, one slide at a time. Pick a Queue row, or press Start, and they follow the Queue. Both the Next and Previous buttons carry a Library or Queue tag, the Queue panel says it too, and the buttons show the slide they will go to. Glance at the tag before you press: the arrows carry the room along. At the end of the Queue the arrows stop: they never jump to the Library by themselves. Removing the last Queue row hands the arrows back to the Library, and the room keeps what it was showing; your selection goes back to the last Library slide you picked, and nothing changes in the room until you present. Notices and other temporary slides are picked outside the Library order, so the arrows continue from the last Library slide you picked, which may not be where you were. If the tag says Library, check the slide on Next first. Start is greyed out, with the reason, while the Queue is running, while its first slide is still loading, and while the Queue is empty; it always leaves focus on Present.',
+          'There is no Browse or Playlist switch. Pick a Library slide or a search result and the arrows follow the Library, one slide at a time. Pick a Queue row, or press Start, and they follow the Queue. Both the Next and Previous buttons carry a Library or Queue tag, the Queue panel says it too, and the buttons show the slide they will go to. Glance at the tag before you press: the arrows carry the room along. At the end of the Queue the arrows stop: they never jump to the Library by themselves. Removing the last Queue row hands the arrows back to the Library, and the room keeps what it was showing; if something is on air, your selection moves to that slide, so Next and Previous count from what the room shows, and nothing changes until you press them or Present. Notices and other temporary slides are picked outside the Library order, so the arrows continue from the last Library slide you picked, which may not be where you were. If the tag says Library, check the slide on Next first. Start is greyed out, with the reason, while the Queue is running, while its first slide is still loading (or could not be loaded: remove row 1), and while the Queue is empty; below 1280 pixels wide a Start bar under the stage keeps it next to the hall. Start always leaves focus on Present.',
       },
     ],
   },
@@ -118,7 +118,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Announcements',
         description:
-          'Create quick text, alerts, notes, and other one-off slides for the current program.',
+          'Create quick text, alerts, notes, and other one-off slides for the current program. Add to Queue sits beside the text label and only queues the slide; Present now is the green button below the fields and puts it on air at once, as does Enter in a field.',
       },
       {
         title: 'Timers and salaat countdowns',

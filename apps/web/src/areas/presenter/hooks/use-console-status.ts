@@ -2,6 +2,7 @@ import {
   getOnAirDetail,
   getOnAirState,
   getOnAirTitle,
+  getSelectionElsewhereNote,
   hasPresentationEdit,
   isOnAirLoading,
   onAirLoadingWarning,
@@ -32,6 +33,7 @@ export function useConsoleStatus(
     onAirState: getOnAirState(labelInput),
     selectedEdited: hasPresentationEdit(presenter.selectedContent),
     selectedTitle: presenter.selectedContent?.title ?? 'Loading',
+    selectionElsewhereNote: getSelectionElsewhereNote(presenter.state),
     selectionOnAir: presenter.selectionOnAir,
   }
 }

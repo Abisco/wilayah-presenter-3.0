@@ -219,7 +219,50 @@ describe('removing a Queue row', () => {
     expect(emptied.selectedContentId).toBe(emptied.browseContentId)
     expect(emptied.live).toMatchObject({ contentId: notice.id })
     expect(emptied.live?.queueEntryId).toBeUndefined()
-    expect(isSelectionOnAir(emptied)).toBe(false)
+    expect(emptied.selectedContentId).toBe(notice.id)
+  })
+
+  it('anchors the Library at the on-air slide when the Queue empties, so Next never goes backwards', () => {
+    const onAir = present(
+      apply(libraryAt(verseOne.id), { type: 'select-entry', index: 1 }),
+    )
+    const emptied = ['queue:0', 'queue:2', 'queue:1'].reduce<PresenterSessionState>(
+      (current, entryId) => apply(current, { type: 'remove-entry', entryId }),
+      onAir,
+    )
+
+    expect(emptied.mode).toBe('source-browse')
+    expect(emptied.live?.contentId).toBe(verseThree.id)
+    expect(emptied.selectedContentId).toBe(verseThree.id)
+    expect(emptied.browseContentId).toBe(verseThree.id)
+    expect(isSelectionOnAir(emptied)).toBe(true)
+    expect(previous(emptied).selectedContentId).toBe(verseTwo.id)
+    expect(previous(emptied).live?.contentId).toBe(verseTwo.id)
+  })
+
+  it('keeps the last Library pick when nothing is on air as the Queue empties', () => {
+    const picked: PresenterSessionState = {
+      ...apply(libraryAt(verseOne.id), { type: 'select-entry', index: 1 }),
+      live: null,
+    }
+    const emptied = ['queue:0', 'queue:2', 'queue:1'].reduce<PresenterSessionState>(
+      (current, entryId) => apply(current, { type: 'remove-entry', entryId }),
+      picked,
+    )
+
+    expect(emptied.live).toBeNull()
+    expect(emptied.selectedContentId).toBe(verseOne.id)
+    expect(next(emptied).selectedContentId).toBe(verseTwo.id)
+  })
+
+  it('leaves the selection where it is when the Queue empties while the Library is followed', () => {
+    const emptied = ['queue:0', 'queue:2', 'queue:1'].reduce<PresenterSessionState>(
+      (current, entryId) => apply(current, { type: 'remove-entry', entryId }),
+      present(libraryAt(verseOne.id)),
+    )
+
+    expect(emptied.selectedContentId).toBe(verseOne.id)
+    expect(next(emptied).selectedContentId).toBe(verseTwo.id)
   })
 
   it('leaves the selection and the Library arrows alone when the Library was last picked', () => {

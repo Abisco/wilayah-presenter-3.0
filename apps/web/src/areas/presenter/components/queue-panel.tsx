@@ -71,7 +71,15 @@ export function QueuePanel({
         </Button>
       </div>
       {startBlock && !empty ? (
-        <p className="text-xs font-semibold text-muted" id={reasonId}>
+        <p
+          className={
+            startBlock === 'failed'
+              ? 'text-xs font-bold text-red'
+              : 'text-xs font-semibold text-muted'
+          }
+          id={reasonId}
+          role={startBlock === 'failed' ? 'alert' : undefined}
+        >
           {startBlockReasons[startBlock]}
         </p>
       ) : null}

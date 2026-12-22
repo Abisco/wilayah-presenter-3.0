@@ -24,7 +24,7 @@ export function presentSelection(
     : applyContentSnapshots(present(current), current, resolveContent)
 }
 
-export type StartBlock = 'empty' | 'running' | 'loading'
+export type StartBlock = 'empty' | 'running' | 'loading' | 'failed'
 
 export const startBlockReasons: Record<StartBlock, string> = {
   empty:
@@ -32,10 +32,20 @@ export const startBlockReasons: Record<StartBlock, string> = {
   running:
     'The Queue is already running. Pick a row and press Present, or use Next and Previous.',
   loading: 'Loading the first slide. Start is ready once it has loaded.',
+  failed:
+    'The first slide could not be loaded. Remove row 1 to continue, or check the connection and wait.',
 }
 
 // Why Start would do nothing. Running: it would send the hall back to row one. Loading:
 // an unresolved first row would put a background-only hall on air.
+// Where the full reasons do not fit, beside Start in the stage bar.
+export const startBlockShortReasons: Record<StartBlock, string> = {
+  empty: 'Queue is empty',
+  running: 'Queue is running',
+  loading: 'Loading row 1',
+  failed: 'Row 1 failed to load',
+}
+
 export function getStartBlock(
   state: PresenterSessionState,
   resolveContent: ResolvePresenterContent,

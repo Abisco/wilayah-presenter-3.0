@@ -86,6 +86,7 @@ import {
   OutputLookSourceHint,
   PresentationTextControls,
   QueueSection,
+  QueueStartBarSection,
   TextFitControls,
 } from './components'
 import {
@@ -607,18 +608,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     focusPresentButtonAfter(event)
   }
 
-  function loadEarlierPreviewStripPage(): void {
-    setPreviewStripWindow((window) => ({
-      ...window,
-      beforeCount: window.beforeCount + previewStripPageSize,
-    }))
-  }
-
-  function loadLaterPreviewStripPage(): void {
-    setPreviewStripWindow((window) => ({
-      ...window,
-      afterCount: window.afterCount + previewStripPageSize,
-    }))
+  function loadPreviewStripPage(side: 'beforeCount' | 'afterCount'): void {
+    setPreviewStripWindow((w) => ({ ...w, [side]: w[side] + previewStripPageSize }))
   }
 
   // The Queue is the top of the right column. Scroll only that column, never the page:
@@ -1490,6 +1481,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               previousContent: presenter.previousContent,
               selectionOnAir: presenter.selectionOnAir,
             }}
+            queueBar={
+              <QueueStartBarSection
+                presentButtonRef={presentButtonRef}
+                presenter={presenter}
+              />
+            }
             preview={{
               backgroundAsset: selected.backgroundAsset,
               display: selected.display,
@@ -1515,8 +1512,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 <PresenterPreviewStrip
                   mode={presenter.state.mode}
                   onItemSelect={selectPreviewStripItem}
-                  onLoadEarlier={loadEarlierPreviewStripPage}
-                  onLoadLater={loadLaterPreviewStripPage}
+                  onLoadEarlier={() => loadPreviewStripPage('beforeCount')}
+                  onLoadLater={() => loadPreviewStripPage('afterCount')}
                   strip={previewStrip}
                 />
               </div>
@@ -2267,7 +2264,7 @@ function OperatorToolsPanel({
       </div>
 
       <div
-        className="max-h-[48svh] min-h-0 flex-1 overflow-y-auto pr-1 scroll-smooth lg:max-h-[calc(100svh-420px)]"
+        className="max-h-[48svh] min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-[calc(100svh-420px)]"
         data-operator-tools-body="true"
         ref={toolsBodyRef}
       >

@@ -39,6 +39,7 @@ export interface ConsoleStatusView {
   selectedEdited?: boolean
   selectedTitle: string
   selectionOnAir: boolean
+  selectionElsewhereNote?: string | null
   /** Set when the on-air item has stayed unresolved too long; the hall may be showing nothing. */
   liveWarning?: string | null
 }

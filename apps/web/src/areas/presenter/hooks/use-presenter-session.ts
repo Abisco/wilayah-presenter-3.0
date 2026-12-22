@@ -42,6 +42,10 @@ import type {
 } from '../services'
 import { phaseOneFallbackQuranLibrary } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
+import { useStalledKey } from './use-stalled-key'
+
+// How long the first Queue row may stay unresolved before Start says it failed.
+const startLoadingFailureDelayMs = 5000
 
 export interface UsePresenterSessionResult {
   /** The session with the on-air look in `display`. The selection is `selectedContent`. */
@@ -342,9 +346,16 @@ export function usePresenterSession(
   const selectedDisplay = useMemo(() => getSelectedDisplaySettings(state), [state])
   const lookupContent = (contentId: string) =>
     getPresenterContentItem(contentId, contentLibrary, contentById)
-  const startBlock = getStartBlock(state, (contentId, snapshot) =>
+  const loadingStartBlock = getStartBlock(state, (contentId, snapshot) =>
     getPresenterContentItem(contentId, contentLibrary, contentById, snapshot),
   )
+  // A first row that stays unresolved is a failure the operator must be able to act on.
+  const firstRowStalled = useStalledKey(
+    loadingStartBlock === 'loading' ? (state.queue[0]?.id ?? null) : null,
+    startLoadingFailureDelayMs,
+  )
+  const startBlock =
+    loadingStartBlock === 'loading' && firstRowStalled ? 'failed' : loadingStartBlock
   const previousContentId = getPreviousSourceBrowseContentId(
     state.browseContentId,
     navigationContentLibrary,
