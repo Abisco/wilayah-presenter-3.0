@@ -48,12 +48,12 @@ describe('getDeckLiveBlockReason', () => {
     expect(getDeckLiveBlockReason(null, items)).not.toBeNull()
   })
 
-  it('words the refusal for adding to the playlist differently from presenting', () => {
+  it('words the refusal for adding to the Queue differently from presenting', () => {
     const items = createContentItemsFromDeckSetDraft(createSampleDraft())
 
     expect(
       getDeckLiveBlockReason(createMemoryStorage(), items, 'add-to-playlist'),
-    ).toMatch(/not added to the playlist/i)
+    ).toMatch(/not added to the Queue/i)
     expect(getDeckLiveBlockReason(createMemoryStorage(), items)).toMatch(/not sent live/i)
   })
 })

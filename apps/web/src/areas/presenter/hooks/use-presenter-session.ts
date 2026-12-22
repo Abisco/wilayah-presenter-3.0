@@ -32,7 +32,6 @@ import type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterHotkeyAction,
-  PresenterMode,
   PresenterSessionAction,
   PresenterSessionState,
   PresenterStepDirection,
@@ -53,10 +52,10 @@ export interface UsePresenterSessionResult {
   setOutputLook: (look: OutputLookKind) => void
   setDisplay: (display: Partial<PresenterDisplaySettings>) => void
   setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
-  setMode: (mode: PresenterMode) => void
   outputLookSource: OutputLookSource
   selectContent: (content: ContentItem) => void
   presentSelection: () => void
+  startQueue: () => void
   presentContentNow: (content: ContentItem, options?: PresentNowOptions) => void
   updateActiveContent: (content: ContentItem) => void
   addContentToQueue: (content: ContentItem, options?: PresentNowOptions) => void
@@ -359,13 +358,6 @@ export function usePresenterSession(
     setState((current) => setPresenterFollowRoomInvite(current, invite))
   }, [])
 
-  const setMode = useCallback(
-    (mode: PresenterMode) => {
-      setState((current) => applyAction(current, { type: 'set-mode', mode }))
-    },
-    [applyAction],
-  )
-
   const selectContent = useCallback(
     (content: ContentItem) => {
       rememberHydratedContentItems([content])
@@ -376,6 +368,10 @@ export function usePresenterSession(
 
   const presentSelection = useCallback(() => {
     setState((current) => applyAction(current, { type: 'present-selection' }))
+  }, [applyAction])
+
+  const startQueue = useCallback(() => {
+    setState((current) => applyAction(current, { type: 'start-queue' }))
   }, [applyAction])
 
   const presentContentNow = useCallback(
@@ -491,9 +487,9 @@ export function usePresenterSession(
     setOutputLook,
     setDisplay,
     setFollowRoomInvite,
-    setMode,
     selectContent,
     presentSelection,
+    startQueue,
     presentContentNow,
     updateActiveContent,
     addContentToQueue,

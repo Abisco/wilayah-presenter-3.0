@@ -20,7 +20,6 @@ import {
   selectQueueIndex,
   selectSourceBrowseContent,
   selectTemporaryContent,
-  setPresenterMode,
   updatePresenterDisplaySettings,
 } from './index'
 
@@ -133,14 +132,17 @@ describe('presenter session state', () => {
     expect(state.display.outputLook).toBe(defaultPresenterDisplaySettings.outputLook)
   })
 
-  it('keeps the live playlist item as the Browse anchor when leaving Playlist Mode', () => {
+  it('keeps the queue item as the Browse anchor when the Library is picked from next', () => {
     const entry = createQueueEntryFromContent(quranContent)
     const queuedState = addQueueEntry(
       selectSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
       entry,
     )
-    const playlistState = setPresenterMode(queuedState, 'playlist')
-    const browseState = setPresenterMode(playlistState, 'source-browse')
+    const playlistState = selectQueueIndex(queuedState, 0)
+    const browseState = selectSourceBrowseContent(
+      playlistState,
+      playlistState.selectedContentId,
+    )
 
     expect(playlistState).toMatchObject({
       mode: 'playlist',
@@ -155,7 +157,7 @@ describe('presenter session state', () => {
     })
   })
 
-  it('uses the playlist item as the sequential navigation anchor after switching to Browse Mode', () => {
+  it('uses the queue item as the sequential navigation anchor once it is picked from the Library', () => {
     const lineTwo = {
       id: 'queue:ziyarat-ashura-line-2',
       contentId: 'ziyarat:ashura:passage:002',
@@ -172,7 +174,10 @@ describe('presenter session state', () => {
       addQueueEntry(addQueueEntry(createPresenterSessionState(), lineTwo), lineThree),
       1,
     )
-    const browseState = setPresenterMode(playlistState, 'source-browse')
+    const browseState = selectSourceBrowseContent(
+      playlistState,
+      playlistState.selectedContentId,
+    )
 
     const previousState = goToPreviousPresenterItem(browseState, {
       getNextContentId: () => 'ziyarat:ashura:passage:004',
@@ -215,7 +220,10 @@ describe('presenter session state', () => {
       'quran:36:1',
     )
     const temporaryState = selectTemporaryContent(browseState, 'announcement:parking')
-    const returnedState = setPresenterMode(temporaryState, 'source-browse')
+    const returnedState = selectSourceBrowseContent(
+      temporaryState,
+      temporaryState.browseContentId,
+    )
 
     expect(temporaryState).toMatchObject({
       mode: 'source-browse',

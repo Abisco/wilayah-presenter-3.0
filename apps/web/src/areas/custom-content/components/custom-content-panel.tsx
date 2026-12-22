@@ -819,7 +819,7 @@ export function CustomContentPanel({
             </Button>
             <Button onClick={() => void handleAction('add')} size="sm" type="button">
               <Plus aria-hidden="true" size={17} />
-              Add to playlist
+              Add to Queue
             </Button>
             <Button intent="success" size="sm" type="submit">
               <MessageSquareText aria-hidden="true" size={17} />
@@ -1176,8 +1176,8 @@ function getActionStatusMessage(input: {
   }
 
   return input.loadedSavedContent
-    ? 'Updated and added to playlist.'
-    : 'Saved and added to playlist.'
+    ? 'Updated and added to the Queue.'
+    : 'Saved and added to the Queue.'
 }
 
 function getCustomContentKindLabel(kind: CustomContentKind): string {

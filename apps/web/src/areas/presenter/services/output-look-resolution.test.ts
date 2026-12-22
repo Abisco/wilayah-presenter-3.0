@@ -92,7 +92,7 @@ describe('on-air output look', () => {
       { outputLookOverride: 'full' },
     )
     const returned = present(
-      select(presentedNow, { kind: 'mode', mode: 'source-browse' }),
+      select(presentedNow, { kind: 'source', contentId: 'quran:36:1' }),
     )
 
     expect(resolveOnAirOutputLook(returned)).toEqual({

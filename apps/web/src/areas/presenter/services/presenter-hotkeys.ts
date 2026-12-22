@@ -100,7 +100,7 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
     items: [
       { label: 'Start reference search', keys: ['0-9'] },
       { label: 'Present the first or highlighted result', keys: ['Enter'] },
-      { label: 'Add the highlighted result to the playlist', keys: ['Shift', 'Enter'] },
+      { label: 'Add the highlighted result to the Queue', keys: ['Shift', 'Enter'] },
     ],
   },
   {

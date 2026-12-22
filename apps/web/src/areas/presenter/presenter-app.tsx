@@ -47,13 +47,12 @@ import {
   Sparkles,
   Square,
   Sun,
-  Trash2,
   UserCircle,
   X,
 } from 'lucide-react'
 
 import { getBrowserStorage } from '../../lib/browser-storage'
-import { createBrowserAnalytics, trackPresentationModeChanged } from '../analytics'
+import { createBrowserAnalytics } from '../analytics'
 import { AccountPopover, useCloudAuth } from '../auth'
 import {
   CustomContentPanel,
@@ -86,6 +85,7 @@ import {
   FollowRoomInviteOverlay,
   OutputLookSourceHint,
   PresentationTextControls,
+  QueuePanel,
   TextFitControls,
 } from './components'
 import {
@@ -307,9 +307,9 @@ const builtInBackgroundAssetById = new Map(
   builtInBackgroundAssets.map((asset) => [asset.id, asset]),
 )
 const searchResultInteraction: {
-  closePopoverAfterAddToPlaylist: boolean
+  closePopoverAfterAddToQueue: boolean
 } = {
-  closePopoverAfterAddToPlaylist: true,
+  closePopoverAfterAddToQueue: true,
 }
 const previewStripPageSize = 12
 const searchInputDebounceMs = 220
@@ -573,9 +573,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
-    revealPlaylist()
+    revealQueue()
     setSearchFilterMenuOpen(false)
-    if (searchResultInteraction.closePopoverAfterAddToPlaylist) {
+    if (searchResultInteraction.closePopoverAfterAddToQueue) {
       setSearchOpen(false)
     }
     searchInputRef.current?.blur()
@@ -583,28 +583,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   function toggleOperatorTheme(): void {
     setOperatorTheme((theme) => (theme === 'dark' ? 'light' : 'dark'))
-  }
-
-  function setPresentationMode(mode: 'playlist' | 'source-browse'): void {
-    if (mode === 'playlist') {
-      revealPlaylist()
-    }
-
-    if (mode === 'playlist' && presenter.state.queue.length === 0) {
-      return
-    }
-
-    const previousMode = presenter.state.mode
-
-    presenter.setMode(mode)
-
-    if (previousMode !== mode) {
-      void trackPresentationModeChanged(analytics, {
-        mode,
-        previousMode,
-        trigger: 'mode_toggle',
-      })
-    }
   }
 
   // A clicked card keeps focus in Chrome, so a following Enter would click it again, and
@@ -643,24 +621,28 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }))
   }
 
-  function revealPlaylist(): void {
-    document
-      .getElementById('console-playlist')
-      ?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
+  // The Queue is the top of the right column. Scroll only that column, never the page:
+  // scrollIntoView would also scroll every ancestor and move the stage.
+  function revealQueue(): void {
+    const column = document.querySelector<HTMLElement>('[data-operator-side-column]')
+
+    if (column && column.scrollHeight > column.clientHeight) {
+      column.scrollTop = 0
+    }
   }
 
   function presentCustomContentNow(item: ContentItem, look: OutputLookKind): void {
     presenter.presentContentNow(item, { outputLookOverride: look })
   }
 
-  function addCustomContentToPlaylist(
+  function addCustomContentToQueue(
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ): void {
     presenter.addContentToQueue(item, {
       outputLookOverride: preferredOutputLook,
     })
-    revealPlaylist()
+    revealQueue()
   }
 
   function saveDeck(
@@ -674,7 +656,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     presenter.presentContentNow(item, { outputLookOverride: look })
   }
 
-  function addDeckSetToPlaylist(
+  function addDeckSetToQueue(
     items: readonly ContentItem[],
     preferredOutputLook: OutputLookKind,
   ): void {
@@ -683,7 +665,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         outputLookOverride: preferredOutputLook,
       })
     }
-    revealPlaylist()
+    revealQueue()
   }
 
   function showDeckChorus(): void {
@@ -1299,13 +1281,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 ) : null}
               </div>
             </div>
-            <div className="col-start-2 row-start-2 self-center justify-self-end lg:order-1">
-              <ModeToggle
-                hasTemporaryContent={presenter.hasTemporaryContent}
-                mode={presenter.state.mode}
-                onModeChange={setPresentationMode}
-              />
-            </div>
           </div>
         </header>
 
@@ -1454,7 +1429,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                               onClick={() => addSearchResult(result.item)}
                               onFocus={() => setFocusedSearchIndex(index)}
                               size="sm"
-                              title="Add to playlist"
+                              title="Add to the Queue"
                             >
                               <Plus aria-hidden="true" size={14} />
                               Add
@@ -1483,8 +1458,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 canSaveCustomContent={customContentLibrary.canSave}
                 customContentSaveMessage={customContentLibrary.message}
                 createTemporaryCustomContent={customContentLibrary.createTemporaryContent}
-                onAddCustomContentToPlaylist={addCustomContentToPlaylist}
-                onAddDeckSetToPlaylist={addDeckSetToPlaylist}
+                onAddCustomContentToQueue={addCustomContentToQueue}
+                onAddDeckSetToQueue={addDeckSetToQueue}
                 onDeleteCustomContent={customContentLibrary.deleteContent}
                 onDeleteCustomTemplate={customContentTemplates.deleteTemplate}
                 onSectionChange={setActiveToolSection}
@@ -1548,23 +1523,27 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           </ConsoleStage>
 
           <Panel
-            aria-label="playlist and display"
+            aria-label="queue and display"
             className="@container order-3 flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3 lg:col-span-2 xl:col-span-1"
             data-operator-side-column="true"
           >
             <ToolSection
-              description="Build and adjust the mixed-source queue for the program."
-              id="playlist"
-              title="Playlist"
+              description="Tonight's order across sources. Start runs it from the first row."
+              id="queue"
+              title="Queue"
             >
-              <PlaylistPanel
+              <QueuePanel
                 activeIndex={presenter.state.activeIndex}
-                mode={presenter.state.mode}
+                arrowsFollowQueue={presenter.state.mode === 'playlist'}
+                blanked={presenter.state.blanked}
                 onAirEntryId={presenter.state.live?.queueEntryId ?? null}
                 onRemove={presenter.removeEntry}
-                blanked={presenter.state.blanked}
                 onSelect={(index, event) => {
                   presenter.selectEntry(index)
+                  focusPresentButtonAfter(event)
+                }}
+                onStart={(event) => {
+                  presenter.startQueue()
                   focusPresentButtonAfter(event)
                 }}
                 queue={presenter.state.queue}
@@ -1815,8 +1794,8 @@ function FollowRoomPanel({
                   : 'Sign in to start'}
             </Button>
             <p className="text-xs font-semibold text-muted">
-              Starts a temporary room for the current presenter view. Movement in Browse
-              or Playlist will sync automatically.
+              Starts a temporary room for the current presenter view. Movement through the
+              Library or Queue will sync automatically.
             </p>
           </div>
         )}
@@ -1896,68 +1875,6 @@ function getFollowRoomErrorMessage(error: unknown): string {
   }
 
   return 'Follow room action failed.'
-}
-
-function ModeToggle({
-  hasTemporaryContent,
-  mode,
-  onModeChange,
-}: {
-  hasTemporaryContent: boolean
-  mode: 'playlist' | 'source-browse'
-  onModeChange: (mode: 'playlist' | 'source-browse') => void
-}) {
-  const options = [
-    {
-      icon: <BookOpen aria-hidden="true" size={13} />,
-      label: hasTemporaryContent ? 'Return' : 'Browse',
-      mode: 'source-browse' as const,
-      title: hasTemporaryContent
-        ? 'Return to the last Browse position'
-        : 'Browse the current source in order',
-    },
-    {
-      icon: <ListMusic aria-hidden="true" size={13} />,
-      label: 'Playlist',
-      mode: 'playlist' as const,
-      title: 'Advance through the prepared playlist',
-    },
-  ]
-
-  return (
-    <div
-      aria-label="Presentation mode"
-      className="inline-flex rounded-compact border border-line bg-surface p-0.5"
-      role="group"
-    >
-      {options.map((option) => {
-        const active = option.mode === mode && !hasTemporaryContent
-        const temporaryBrowseReturn =
-          hasTemporaryContent && option.mode === 'source-browse'
-
-        return (
-          <button
-            aria-pressed={active}
-            className={[
-              'inline-flex h-8 cursor-pointer items-center gap-1 rounded-compact border px-1.5 text-xs font-semibold transition-colors lg:h-6',
-              active
-                ? 'border-blue/45 bg-blue/15 text-ink'
-                : temporaryBrowseReturn
-                  ? 'border-saffron/55 bg-saffron/15 text-ink hover:bg-saffron/20'
-                  : 'border-transparent text-muted hover:bg-soft hover:text-ink',
-            ].join(' ')}
-            key={option.mode}
-            onClick={() => onModeChange(option.mode)}
-            title={option.title}
-            type="button"
-          >
-            {option.icon}
-            {option.label}
-          </button>
-        )
-      })}
-    </div>
-  )
 }
 
 function haveSameSearchResults(
@@ -2225,9 +2142,9 @@ function OperatorToolsPanel({
   createTemporaryDeckResult,
   customContentTemplates,
   customContentSaveMessage,
-  onAddDeckSetToPlaylist,
+  onAddDeckSetToQueue,
   onDeleteCustomContent,
-  onAddCustomContentToPlaylist,
+  onAddCustomContentToQueue,
   onPresentCustomContentNow,
   onPresentDeckSetNow,
   onSaveCustomContent,
@@ -2246,11 +2163,11 @@ function OperatorToolsPanel({
   createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
   customContentTemplates: readonly CustomContentTemplate[]
   customContentSaveMessage: string
-  onAddDeckSetToPlaylist: (
+  onAddDeckSetToQueue: (
     items: readonly ContentItem[],
     preferredOutputLook: OutputLookKind,
   ) => void
-  onAddCustomContentToPlaylist: (
+  onAddCustomContentToQueue: (
     item: ContentItem,
     preferredOutputLook: OutputLookKind,
   ) => void
@@ -2380,7 +2297,7 @@ function OperatorToolsPanel({
             <DeckBuilderPanel
               canSaveDeck={canSaveDeck}
               createTemporaryDeckResult={createTemporaryDeckResult}
-              onAddSetToPlaylist={onAddDeckSetToPlaylist}
+              onAddSetToPlaylist={onAddDeckSetToQueue}
               onPresentSetNow={onPresentDeckSetNow}
               onSaveDeck={onSaveDeck}
               saveDeckUnavailableMessage={saveDeckMessage}
@@ -2399,7 +2316,7 @@ function OperatorToolsPanel({
             <CustomContentPanel
               canSaveContent={canSaveCustomContent}
               createTemporaryContent={createTemporaryCustomContent}
-              onAddToPlaylist={onAddCustomContentToPlaylist}
+              onAddToPlaylist={onAddCustomContentToQueue}
               onDeleteSavedContent={onDeleteCustomContent}
               onDeleteTemplate={onDeleteCustomTemplate}
               onPresentNow={onPresentCustomContentNow}
@@ -2482,8 +2399,7 @@ function PresenterPreviewStrip({
     startY: 0,
     suppressClick: false,
   })
-  const ariaLabel =
-    mode === 'playlist' ? 'Playlist preview strip' : 'Browse preview strip'
+  const ariaLabel = mode === 'playlist' ? 'Queue preview strip' : 'Library preview strip'
   const currentItemId = strip.items.find((item) => item.current)?.id ?? null
 
   useEffect(() => {
@@ -2695,89 +2611,6 @@ function PresenterPreviewStrip({
           </Button>
         ) : null}
       </div>
-    </div>
-  )
-}
-
-function PlaylistPanel({
-  activeIndex,
-  blanked,
-  mode,
-  onAirEntryId,
-  onRemove,
-  onSelect,
-  queue,
-}: {
-  activeIndex: number
-  blanked: boolean
-  mode: 'playlist' | 'source-browse'
-  onAirEntryId: string | null
-  onRemove: (entryId: string) => void
-  onSelect: (index: number, event: MouseEvent<HTMLElement>) => void
-  queue: ReturnType<typeof usePresenterSession>['state']['queue']
-}) {
-  return (
-    <div className="min-h-0">
-      {queue.length ? (
-        <div className="grid gap-2">
-          {queue.map((entry, index) => {
-            const active = mode === 'playlist' && index === activeIndex
-            const onAir = entry.id === onAirEntryId
-
-            return (
-              <div
-                className={[
-                  'grid cursor-pointer grid-cols-[1fr_auto] items-center gap-2 rounded-panel border p-3 transition',
-                  active
-                    ? 'border-blue/45 bg-blue/15 text-ink hover:border-blue/55 hover:bg-blue/20'
-                    : 'border-line bg-surface hover:border-saffron hover:bg-soft',
-                ].join(' ')}
-                key={entry.id}
-                onClick={(event) => onSelect(index, event)}
-              >
-                <button
-                  className="min-w-0 cursor-pointer text-left"
-                  onClick={(event) => onSelect(index, event)}
-                  type="button"
-                >
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-red">
-                    {String(index + 1).padStart(2, '0')}
-                    {onAir ? (
-                      <span
-                        className={[
-                          'rounded-compact px-1.5 text-[10px] uppercase',
-                          blanked ? 'bg-red/15 text-red' : 'bg-green/15 text-green',
-                        ].join(' ')}
-                      >
-                        {blanked ? 'Blank' : 'On air'}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="block truncate text-sm font-bold">{entry.title}</span>
-                  <span className="block truncate text-sm text-muted">
-                    {entry.sourceLabel}
-                  </span>
-                </button>
-                <Button
-                  aria-label={`Remove ${entry.title}`}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onRemove(entry.id)
-                  }}
-                  size="icon"
-                  title={`Remove ${entry.title}`}
-                >
-                  <Trash2 aria-hidden="true" size={16} />
-                </Button>
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="rounded-panel border border-dashed border-line bg-surface p-4 text-sm font-semibold text-muted">
-          Add search results here when tonight needs a prepared order.
-        </p>
-      )}
     </div>
   )
 }

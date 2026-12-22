@@ -282,7 +282,7 @@ export function DeckBuilderPanel({
     onAddSetToPlaylist(result.items, result.draft.preferredOutputLook)
     setStatusMessage({
       tone: 'info',
-      text: `Added ${result.items.length} slides to playlist.`,
+      text: `Added ${result.items.length} slides to the Queue.`,
     })
   }
 

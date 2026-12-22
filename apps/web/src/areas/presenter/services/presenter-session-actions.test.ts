@@ -85,13 +85,7 @@ function expectLiveFollowsSelection(state: PresenterSessionState) {
 
 describe('applyPresenterSessionAction carries live onto the selection', () => {
   const followingActions: readonly [string, () => PresenterSessionState][] = [
-    [
-      'present-selection after a set-mode',
-      () =>
-        apply(apply(playlistSession(), { type: 'set-mode', mode: 'playlist' }), {
-          type: 'present-selection',
-        }),
-    ],
+    ['start-queue', () => apply(playlistSession(), { type: 'start-queue' })],
     [
       'present-content for source content',
       () =>
@@ -212,8 +206,6 @@ describe('applyPresenterSessionAction selecting never changes the hall', () => {
       { type: 'select-content', content: announcement },
     ],
     ['select-entry', { type: 'select-entry', index: 2 }],
-    ['set-mode to playlist', { type: 'set-mode', mode: 'playlist' }],
-    ['set-mode to source-browse', { type: 'set-mode', mode: 'source-browse' }],
   ]
 
   function withQueue(state: PresenterSessionState): PresenterSessionState {
@@ -370,7 +362,9 @@ describe('applyPresenterSessionAction blanking', () => {
     const blankedQueue = apply(present(playlistSession()), { type: 'toggle-blank' })
 
     expect(apply(blankedQueue, { type: 'select-entry', index: 1 }).blanked).toBe(true)
-    expect(apply(blanked, { type: 'set-mode', mode: 'source-browse' }).blanked).toBe(true)
+    expect(
+      apply(blanked, { type: 'select-content', content: quranItems[2]! }).blanked,
+    ).toBe(true)
   })
 
   it('keeps a blank through display hotkeys', () => {

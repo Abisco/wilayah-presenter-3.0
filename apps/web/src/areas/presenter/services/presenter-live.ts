@@ -10,11 +10,9 @@ import {
   selectQueueIndex,
   selectSourceBrowseContent,
   selectTemporaryContent,
-  setPresenterMode,
 } from './presenter-state'
 import type {
   PresenterLivePointer,
-  PresenterMode,
   PresenterSessionState,
   PresenterSourceNavigation,
 } from './presenter-state'
@@ -23,7 +21,6 @@ export type PresenterSelectTarget =
   | { kind: 'source'; contentId: string }
   | { kind: 'temporary'; contentId: string }
   | { kind: 'queue'; index: number }
-  | { kind: 'mode'; mode: PresenterMode }
 
 export type PresenterStepDirection = 'next' | 'previous'
 
@@ -67,8 +64,6 @@ export function select(
       return selectTemporaryContent(state, target.contentId)
     case 'queue':
       return selectQueueIndex(state, target.index)
-    case 'mode':
-      return setPresenterMode(state, target.mode)
   }
 }
 

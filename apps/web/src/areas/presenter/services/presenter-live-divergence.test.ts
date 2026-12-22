@@ -208,7 +208,7 @@ describe('timers start when their content goes on air', () => {
     expect(selected.live?.contentId).toBe('quran:1:1')
   })
 
-  it('does not start a timer selected from the queue or by changing mode', () => {
+  it('does not start a timer selected from the queue', () => {
     const queued = addQueueEntry(
       createPresenterSessionState(),
       createQueueEntryFromContent(timer, { id: 'queue:timer' }),
@@ -216,11 +216,6 @@ describe('timers start when their content goes on air', () => {
     const selected = apply(queued, { type: 'select-entry', index: 0 })
 
     expect(startedAt(selected.activeContentSnapshot)).toBeUndefined()
-    expect(
-      startedAt(
-        apply(queued, { type: 'set-mode', mode: 'playlist' }).activeContentSnapshot,
-      ),
-    ).toBeUndefined()
   })
 
   it('starts the timer when the selection is presented, and shows it running in both places', () => {
