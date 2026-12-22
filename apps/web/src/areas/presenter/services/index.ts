@@ -153,6 +153,7 @@ export {
   defaultOutputBackgroundColor,
   presenterBackgroundColorPresets,
 } from './presenter-background-colors'
+export { getFollowRoomStripLabel } from './follow-room-strip-label'
 export { getOutputDocumentBackgroundColor } from './output-document-background'
 export type { PresenterBackgroundColorPreset } from './presenter-background-colors'
 export type {

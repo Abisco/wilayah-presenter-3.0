@@ -178,7 +178,7 @@ export function createFollowRoomSnapshot({
     roomId,
     revision,
     audienceNavigationMode,
-    currentItem,
+    currentItem: copyFollowRoomSnapshotItem(currentItem),
     generatedAt,
     stripItems:
       audienceNavigationMode === 'live_only'
@@ -229,6 +229,19 @@ export function createFollowRoomAudienceViewState({
 function sanitizeFollowRoomStripItem(
   item: FollowRoomSnapshotStripItem,
 ): FollowRoomSnapshotStripItem {
+  if (item.blanked) {
+    // A blanked row has no text and no readable item, whatever a hostile or older payload carried.
+    return {
+      id: item.id,
+      contentId: item.contentId,
+      title: '',
+      sourceLabel: '',
+      summary: '',
+      current: item.current,
+      blanked: true as const,
+    }
+  }
+
   const readableItem =
     item.item?.contentId === item.contentId ? copyFollowRoomSnapshotItem(item.item) : null
 
@@ -240,13 +253,27 @@ function sanitizeFollowRoomStripItem(
     summary: item.summary,
     current: item.current,
     ...(readableItem ? { item: readableItem } : {}),
-    ...(item.blanked ? { blanked: true as const } : {}),
   }
 }
 
+/**
+ * The one copy every snapshot goes through, realtime parse and database read alike,
+ * so a blanked item is text-free here whatever the payload carried.
+ */
 function copyFollowRoomSnapshotItem(
   item: FollowRoomSnapshotItem,
 ): FollowRoomSnapshotItem {
+  if (item.blanked) {
+    return {
+      contentId: item.contentId,
+      kind: item.kind,
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true as const,
+    }
+  }
+
   return {
     contentId: item.contentId,
     kind: item.kind,
@@ -259,6 +286,5 @@ function copyFollowRoomSnapshotItem(
       language: segment.language,
       direction: segment.direction,
     })),
-    ...(item.blanked ? { blanked: true as const } : {}),
   }
 }

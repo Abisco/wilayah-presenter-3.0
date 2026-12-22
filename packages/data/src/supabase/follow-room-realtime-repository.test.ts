@@ -234,6 +234,22 @@ describe('Supabase follow room realtime repository', () => {
       expect(received[0]?.currentItem.blanked).toBe(true)
     })
 
+    it('strips text from a blanked item and row a hostile payload still carried', () => {
+      const payload = followRoomPublishedSnapshotToRealtimePayload(
+        createPublishedSnapshot({
+          snapshot: createSnapshot({
+            currentItem: createSnapshotItem({ blanked: true }),
+            stripItems: [createStripItem({ current: true, blanked: true })],
+          }),
+        }),
+      )
+
+      const parsed = followRoomPublishedSnapshotFromRealtimePayload(payload)
+
+      expect(parsed?.snapshot.currentItem).toEqual(blankedItem())
+      expect(parsed?.snapshot.stripItems[0]).toEqual(blankedRow({ current: true }))
+    })
+
     it('still rejects a non-blank item or row with empty text', () => {
       const payload = followRoomPublishedSnapshotToRealtimePayload(
         createPublishedSnapshot(),
