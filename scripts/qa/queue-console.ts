@@ -149,3 +149,69 @@ const readQueueClippingScript = `(() => {
 export function readQueueClipping(browser: Browser): string[] {
   return JSON.parse(String(browser.evaluate(readQueueClippingScript))) as string[]
 }
+
+export type StepButtonReading = {
+  tag: string
+  /** The tag, the reference and the arrow all lie inside the button and nothing is cut off. */
+  contained: boolean
+  referenceVisible: boolean
+  /** WCAG contrast of the tag's text on its own fill. */
+  contrast: number
+}
+
+const readStepButtonsScript = `(() => {
+  const toRgb = (css) => {
+    const ctx = document.createElement('canvas').getContext('2d')
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = css
+    ctx.fillRect(0, 0, 1, 1)
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+  }
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const read = (selector) => {
+    const button = document.querySelector(selector)
+    const tag = button?.querySelector('[data-step-tag]')
+    if (!button || !tag) return null
+    const outer = button.getBoundingClientRect()
+    const box = tag.getBoundingClientRect()
+    const holder = tag.parentElement.parentElement.getBoundingClientRect()
+    const within = (r, o) => r.left >= o.left - 0.5 && r.right <= o.right + 0.5 && r.top >= o.top - 0.5 && r.bottom <= o.bottom + 0.5
+    const inside = (r) => within(r, outer) && within(r, holder)
+    const reference = button.querySelector('[data-step-reference]')
+    const referenceBox = reference?.getBoundingClientRect()
+    const style = getComputedStyle(tag)
+    const [a, b] = [luminance(toRgb(style.color)), luminance(toRgb(style.backgroundColor))]
+    return {
+      tag: tag.textContent.trim(),
+      contained: inside(box) && tag.scrollWidth <= tag.clientWidth + 1,
+      referenceVisible: !reference || (referenceBox.width > 0 && inside(referenceBox)),
+      contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+    }
+  }
+  return JSON.stringify({ next: read('button[aria-label^="Next:"]'), previous: read('button[aria-label^="Previous:"]') })
+})()`
+
+/** The list tag, reference and contrast of the Next and Previous buttons. Console tab active. */
+export function readStepButtons(browser: Browser) {
+  return JSON.parse(String(browser.evaluate(readStepButtonsScript))) as Record<
+    'next' | 'previous',
+    StepButtonReading | null
+  >
+}
+
+/** Where the compact Start bar sits against the visible window; null where it is hidden. */
+export function readStartBar(browser: Browser) {
+  return JSON.parse(
+    String(
+      browser.evaluate(`(() => {
+        const bar = document.querySelector('[data-queue-start-bar]')
+        const box = bar?.getBoundingClientRect()
+        const visible = box && box.width > 0 && getComputedStyle(bar).display !== 'none'
+        return JSON.stringify(visible ? { top: box.top, bottom: box.bottom, height: window.innerHeight, scrollX: window.scrollX } : null)
+      })()`),
+    ),
+  ) as { top: number; bottom: number; height: number; scrollX: number } | null
+}

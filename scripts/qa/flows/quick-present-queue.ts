@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import type { Browser } from '../agent-browser'
-import { readOutputTitle, waitForOutputTitle } from '../operator-console'
+import { readOutputTitle, setViewport, waitForOutputTitle } from '../operator-console'
 import {
   addToQueue,
   clickQueueRow,
@@ -9,6 +9,8 @@ import {
   expectQueue,
   readFocus,
   readQueue,
+  readStartBar,
+  readStepButtons,
   removeQueueRow,
   selectSearchResult,
 } from '../queue-console'
@@ -23,7 +25,7 @@ type Windows = {
 }
 
 /**
- * Steps 26 to 35 of quick-present: the Queue, Start, and the arrows following the list the
+ * Steps 26 to 38 of quick-present: the Queue, Start, and the arrows following the list the
  * last selection came from (#234). The Queue holds 2:255, 2:260 and 2:262, which is not the
  * Library's order, so an arrow that follows the wrong list lands on the wrong verse.
  */
@@ -294,6 +296,112 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         removeQueueRow(browser, title(260))
         removeQueueRow(browser, title(255))
         removeQueueRow(browser, title(255))
+      },
+    },
+    {
+      name: 'The Queue and Library tags sit fully inside Next and Previous, beside the reference, at 4.5:1 contrast, at 1440, 1280, 1024 and 390',
+      async run({ browser, screenshot }) {
+        onConsole(browser)
+        addToQueue(browser, '2:255', 'quran:2:255')
+        addToQueue(browser, '2:260', 'quran:2:260')
+        const states: [string, () => void][] = [
+          ['Library', () => selectSearchResult(browser, '2:253', 'quran:2:253')],
+          ['Queue', () => clickQueueRow(browser, 1)],
+        ]
+        for (const [list, pick] of states) {
+          pick()
+          for (const [width, height] of [
+            [1440, 900],
+            [1280, 720],
+            [1024, 768],
+            [390, 844],
+          ] as const) {
+            setViewport(browser, width, height)
+            await delay(300)
+            const buttons = readStepButtons(browser)
+            screenshot(`console-step-tags-${list.toLowerCase()}-${width}`)
+            for (const [name, reading] of Object.entries(buttons)) {
+              if (!reading) {
+                throw new Error(`${name} has no list tag at ${width}x${height}`)
+              }
+              const problems = [
+                reading.tag.toLowerCase() === list.toLowerCase()
+                  ? ''
+                  : `says ${reading.tag}`,
+                reading.contained ? '' : 'the tag overhangs or is cut off',
+                reading.referenceVisible ? '' : 'the reference is not visible',
+                reading.contrast >= 4.5
+                  ? ''
+                  : `contrast ${reading.contrast.toFixed(2)}:1`,
+              ].filter(Boolean)
+              if (problems.length > 0) {
+                throw new Error(
+                  `${name} while following the ${list} at ${width}x${height}: ${problems.join(', ')}`,
+                )
+              }
+            }
+          }
+          setViewport(browser, 1440, 900)
+        }
+        removeQueueRow(browser, title(260))
+        removeQueueRow(browser, title(255))
+      },
+    },
+    {
+      name: 'Emptying a running Queue anchors the arrows at the on-air slide, so Next goes on from it, not from the older Library pick',
+      run({ browser, screenshot }) {
+        onConsole(browser)
+        addToQueue(browser, '2:255', 'quran:2:255')
+        addToQueue(browser, '2:260', 'quran:2:260')
+        clickStart(browser)
+        expectOutput(browser, 255)
+        browser.run(['click', nextCard])
+        expectOutput(browser, 260)
+        removeQueueRow(browser, title(255))
+        removeQueueRow(browser, title(260))
+        expectQueue(
+          browser,
+          { arrowsFollow: 'library', presentState: 'on-air' },
+          'after emptying',
+        )
+        if (readQueue(browser).selectedTitle !== title(260)) {
+          throw new Error(
+            `the selection should move to the on-air ${title(260)}, saw ${readQueue(browser).selectedTitle}`,
+          )
+        }
+        screenshot('console-emptied-anchor')
+        browser.run(['click', nextCard])
+        expectOutput(browser, 261)
+      },
+    },
+    {
+      name: 'Start stays in view next to the hall at 1024x768 and 390x844, and a real click on it starts the Queue',
+      async run({ browser, screenshot }) {
+        onConsole(browser)
+        for (const [width, height] of [
+          [1024, 768],
+          [390, 844],
+        ] as const) {
+          setViewport(browser, width, height)
+          await delay(600)
+          addToQueue(browser, '2:255', 'quran:2:255')
+          addToQueue(browser, '2:260', 'quran:2:260')
+          browser.evaluate('window.scrollTo(0, 0)')
+          await delay(300)
+          const bar = readStartBar(browser)
+          screenshot(`console-start-bar-${width}x${height}`)
+          if (!bar || bar.top < 0 || bar.bottom > bar.height || bar.scrollX !== 0) {
+            throw new Error(
+              `the Start bar is not in view at ${width}x${height}: ${JSON.stringify(bar)}`,
+            )
+          }
+          browser.run(['click', 'button[data-queue-start-compact]'])
+          expectOutput(browser, 255)
+          expectFocusOnPresent(browser)
+          removeQueueRow(browser, title(260))
+          removeQueueRow(browser, title(255))
+        }
+        setViewport(browser, 1440, 900)
       },
     },
   ]

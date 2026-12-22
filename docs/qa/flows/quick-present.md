@@ -68,6 +68,9 @@ after the first depends on the one before it, so a failure skips the rest.
 33. Removing every row disables Start with its reason, hands the arrows to the Library and leaves /output alone
 34. Start from the keyboard leaves focus on Present, and Enter afterwards never restarts the Queue
 35. Next names the next row even when it holds the same verse, and keeps focus at the end of the Queue
+36. The Queue and Library tags sit fully inside Next and Previous, beside the reference, at 4.5:1 contrast, at 1440, 1280, 1024 and 390
+37. Emptying a running Queue anchors the arrows at the on-air slide, so Next goes on from it, not from the older Library pick
+38. Start stays in view next to the hall at 1024x768 and 390x844, and a real click on it starts the Queue
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -114,7 +117,7 @@ then shows the edited text.
 The header button that opens the output
 window is labelled **Output** (its title is `Open the live output window`).
 
-Steps 26 to 35 cover the Queue and which list the arrows follow (#234). There is no
+Steps 26 to 38 cover the Queue and which list the arrows follow (#234). There is no
 Browse or Playlist switch: the last thing picked decides. The Queue panel says so
 (`[data-arrows-follow]` reads `library` or `queue`), marks the row the arrows continue
 from (`data-queue-row-following`), and the **Next** card names the slide the arrow goes
@@ -136,6 +139,8 @@ row, Space on the focused **Next** goes nowhere and focus stays on it (the butto
 **Previous** buttons carry a Library or Queue tag (`data-arrows-follow`), which steps 27 and
 29 assert. The unit tests in `presenter-arrows-follow.test.ts` cover
 the transitions this flow cannot reach, such as Start while blanked.
+
+Step 36 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 37 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 38 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**.
 
 ## What good looks like
 

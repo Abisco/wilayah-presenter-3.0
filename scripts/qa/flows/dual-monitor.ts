@@ -340,6 +340,58 @@ export function createDualMonitorFlow(): Flow {
           setViewport(browser, 1440, 900)
         },
       },
+      {
+        name: 'Add to Queue and Present now sit apart and do not move for 600ms after typing in the Announcements form, at 1440x900, 1280x720, 1024x768 and 390x844',
+        async run({ browser, baseUrl, screenshot }) {
+          browser.run(['tab', consoleTab])
+          const readActions = () =>
+            String(
+              browser.evaluate(
+                `JSON.stringify(Object.fromEntries([...document.querySelectorAll('[data-custom-content-action]')].map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.customContentAction, [Math.round(r.top), Math.round(r.left), Math.round(r.bottom)]] })))`,
+              ),
+            )
+          for (const [width, height] of [
+            [1440, 900],
+            [1280, 720],
+            [1024, 768],
+            [390, 844],
+          ] as const) {
+            setViewport(browser, width, height)
+            try {
+              browser.run(['open', `${baseUrl}/`])
+            } catch (error) {
+              if (!String(error).includes('waiting for load state')) throw error
+            }
+            browser.run(['wait', '[data-console-status-row]'])
+            browser.evaluate(
+              `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
+            )
+            browser.run(['click', 'button[aria-label^="Announcements"]'])
+            await new Promise((resolve) => setTimeout(resolve, 900))
+            browser.run(['fill', 'input[placeholder="Parking notice"]', 'Hall notice'])
+            browser.run(['type', '#custom-content-primary-text', 'Doors open at seven'])
+            // Focus may scroll the field into view once, at typing time; nothing after that.
+            await new Promise((resolve) => setTimeout(resolve, 150))
+            const baseline = readActions()
+            await new Promise((resolve) => setTimeout(resolve, 600))
+            const later = readActions()
+            screenshot(`console-announcement-actions-${width}x${height}`)
+            if (baseline !== later) {
+              throw new Error(
+                `at ${width}x${height} the form moved after typing: ${baseline} then ${later}`,
+              )
+            }
+            const rects = JSON.parse(later) as Record<string, number[]>
+            const gap = Math.abs((rects.present?.[0] ?? 0) - (rects.add?.[2] ?? 0))
+            if (!rects.add || !rects.present || gap < 40) {
+              throw new Error(
+                `at ${width}x${height} Add to Queue and Present now are ${gap}px apart (${later})`,
+              )
+            }
+          }
+          setViewport(browser, 1440, 900)
+        },
+      },
     ],
   }
 }
