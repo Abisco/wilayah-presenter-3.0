@@ -32,7 +32,12 @@ export type PresenterSessionAction =
       direction: PresenterStepDirection
       navigation: PresenterSourceNavigation
     }
-  | { type: 'step-to-hydrated-source'; fromContentId: string; contentId: string }
+  | {
+      type: 'step-to-hydrated-source'
+      fromContentId: string
+      contentId: string
+      blankedAtRequest: boolean
+    }
   | { type: 'display-hotkey'; action: PresenterDisplayHotkeyAction }
   | { type: 'toggle-blank' }
 
@@ -61,15 +66,23 @@ export function applyPresenterSessionAction(
     case 'step-to-hydrated-source':
       return current.mode === 'source-browse' &&
         current.browseContentId === action.fromContentId
-        ? // A late hydration is housekeeping, so it must not unblank a blanked hall.
-          withSnapshots({
-            ...carryLive(selectSourceBrowseContent(current, action.contentId)),
-            blanked: current.blanked,
-          })
+        ? withSnapshots(landHydratedStep(current, action))
         : current
     case 'toggle-blank':
       return toggleBlank(current)
     case 'display-hotkey':
       return withSnapshots(applyPresenterHotkeyAction(current, action.action))
   }
+}
+
+/** The tail of an explicit step: it unblanks unless the operator blanked during the fetch. */
+function landHydratedStep(
+  current: PresenterSessionState,
+  action: Extract<PresenterSessionAction, { type: 'step-to-hydrated-source' }>,
+): PresenterSessionState {
+  const carried = carryLive(selectSourceBrowseContent(current, action.contentId))
+
+  return carried.live
+    ? { ...carried, blanked: !action.blankedAtRequest && current.blanked }
+    : carried
 }

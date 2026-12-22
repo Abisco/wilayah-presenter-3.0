@@ -145,6 +145,7 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
           type: 'step-to-hydrated-source',
           fromContentId: 'quran:1:1',
           contentId: 'quran:1:2',
+          blankedAtRequest: false,
         }),
     ],
   ]
@@ -174,6 +175,7 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
         type: 'step-to-hydrated-source',
         fromContentId: 'quran:1:1',
         contentId: 'quran:1:2',
+        blankedAtRequest: false,
       }),
     ).toBe(moved)
   })
@@ -189,6 +191,7 @@ describe('applyPresenterSessionAction keeps live on the selection', () => {
         type: 'step-to-hydrated-source',
         fromContentId: 'quran:1:1',
         contentId: 'quran:1:2',
+        blankedAtRequest: false,
       }).live,
     ).toBeNull()
   })
@@ -297,17 +300,43 @@ describe('applyPresenterSessionAction blanking', () => {
     expect(onAirRowGone.blanked).toBe(true)
   })
 
-  it('stays blanked when a hydration lands after the operator blanked', () => {
+  it('unblanks when a hydrated step lands for a Next pressed while blanked', () => {
     const blanked = apply(onAir, { type: 'toggle-blank' })
     const hydrated = apply(blanked, {
       type: 'step-to-hydrated-source',
       fromContentId: quranItems[0]!.id,
       contentId: quranItems[1]!.id,
+      blankedAtRequest: true,
     })
 
     expect(hydrated.selectedContentId).toBe(quranItems[1]!.id)
     expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
+    expect(hydrated.blanked).toBe(false)
+  })
+
+  it('stays blanked when the operator blanked during the fetch', () => {
+    const blanked = apply(onAir, { type: 'toggle-blank' })
+    const hydrated = apply(blanked, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+      blankedAtRequest: false,
+    })
+
+    expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
     expect(hydrated.blanked).toBe(true)
+  })
+
+  it('stays unblanked when a hydrated step lands on an unblanked hall', () => {
+    const hydrated = apply(onAir, {
+      type: 'step-to-hydrated-source',
+      fromContentId: quranItems[0]!.id,
+      contentId: quranItems[1]!.id,
+      blankedAtRequest: false,
+    })
+
+    expect(hydrated.live?.contentId).toBe(quranItems[1]!.id)
+    expect(hydrated.blanked).toBe(false)
   })
 
   it('stays blanked, and does not re-present, when a step has nowhere to go', () => {

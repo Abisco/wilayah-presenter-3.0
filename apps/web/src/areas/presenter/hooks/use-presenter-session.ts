@@ -280,6 +280,7 @@ export function usePresenterSession(
       }
 
       const startingContentId = current.browseContentId
+      const blankedAtRequest = current.blanked
 
       void hydrateSequentialSourceContentItem(
         startingContentId,
@@ -294,6 +295,7 @@ export function usePresenterSession(
             type: 'step-to-hydrated-source',
             fromContentId: startingContentId,
             contentId: content.id,
+            blankedAtRequest,
           }),
         )
       })
