@@ -2,21 +2,24 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import type { Browser } from './agent-browser'
 
-// The output window labels its frame "Live output"; the console previews the selection.
-const liveOutput =
-  'section[aria-label^="Live output"], section[aria-label^="Selected slide"]'
-const labelPrefixes = /^(Live output|Selected slide): /
+// The two windows name different things. /output labels its frame "Live output: <title>".
+// The console labels its preview "Selected slide: <title>", which follows the selection,
+// not the hall, and reports what is on air in `p[data-on-air-state]`. Every reader and
+// waiter below says which of them it reads, so a console check never reads the selection.
+const outputFrame = 'section[aria-label^="Live output"]'
+const selectedFrame = 'section[aria-label^="Selected slide"]'
+const onAirLabel = 'p[data-on-air-state] [data-on-air-label]'
 const readyTimeoutMs = 120_000
 
 export function setViewport(browser: Browser, width: number, height: number) {
   browser.run(['set', 'viewport', String(width), String(height)])
 }
 
-async function waitForLiveOutput(browser: Browser) {
+async function waitForFrame(browser: Browser, selector: string) {
   const deadline = Date.now() + readyTimeoutMs
   for (;;) {
     try {
-      browser.run(['wait', liveOutput])
+      browser.run(['wait', selector])
       return
     } catch (error) {
       if (Date.now() > deadline) throw error
@@ -34,7 +37,7 @@ export async function openConsole(browser: Browser, baseUrl: string) {
     // The page keeps loading, and navigating again would restart it.
     if (!String(error).includes('waiting for load state')) throw error
   }
-  await waitForLiveOutput(browser)
+  await waitForFrame(browser, selectedFrame)
   const consoleTab = findTab(browser, '/')
   if (!consoleTab) {
     throw new Error(`console is not open; tabs: ${listTabUrls(browser).join(', ')}`)
@@ -58,7 +61,7 @@ export async function openOutputWindow(browser: Browser) {
   // Background tabs are throttled by default, which stalls BroadcastChannel sync.
   browser.run(['tab', 'keep', 'live', outputTab])
   browser.run(['tab', outputTab])
-  await waitForLiveOutput(browser)
+  await waitForFrame(browser, outputFrame)
   return outputTab
 }
 
@@ -74,40 +77,89 @@ export function findTab(browser: Browser, pathname: string) {
   return listTabs(browser).find((tab) => URL.parse(tab.url)?.pathname === pathname)?.tabId
 }
 
-export function readLiveTitle(browser: Browser) {
-  const label = browser.evaluate(
-    `document.querySelector('${liveOutput}')?.getAttribute('aria-label') ?? ''`,
+function frameTitle(selector: string, prefix: string) {
+  return `(document.querySelector('${selector}')?.getAttribute('aria-label') ?? '').replace(${JSON.stringify(prefix)}, '')`
+}
+
+/** The on-air line of the console, such as `Al-Baqarah 2:255`; '' when nothing is on air. */
+const onAirTitleInPage = `(() => {
+  const text = document.querySelector('${onAirLabel}')?.textContent?.trim() ?? ''
+  return text.startsWith('On air: ') ? text.slice('On air: '.length) : ''
+})()`
+
+function readInPage(browser: Browser, expression: string) {
+  return String(browser.evaluate(expression))
+}
+
+function waitFor(browser: Browser, expression: string, failure: () => string) {
+  try {
+    browser.run(['wait', '--fn', expression])
+  } catch {
+    throw new Error(failure())
+  }
+}
+
+/** The title on `/output`. Run it with the output tab active. */
+export function readOutputTitle(browser: Browser) {
+  return readInPage(browser, frameTitle(outputFrame, 'Live output: '))
+}
+
+/** The title the console says is on air. Run it with the console tab active. */
+export function readOnAirTitle(browser: Browser) {
+  return readInPage(browser, onAirTitleInPage)
+}
+
+/** The title of the console preview, which is the selection. Console tab active. */
+export function readSelectedTitle(browser: Browser) {
+  return readInPage(browser, frameTitle(selectedFrame, 'Selected slide: '))
+}
+
+export function waitForOutputTitle(browser: Browser, title: string) {
+  waitFor(
+    browser,
+    `${frameTitle(outputFrame, 'Live output: ')} === ${JSON.stringify(title)}`,
+    () => `expected /output to show "${title}", saw "${readOutputTitle(browser)}"`,
   )
-  return String(label).replace(labelPrefixes, '')
 }
 
-export function waitForLiveTitle(browser: Browser, title: string) {
-  const expected = JSON.stringify(title)
-  try {
-    browser.run([
-      'wait',
-      '--fn',
-      `(document.querySelector('${liveOutput}')?.getAttribute('aria-label') ?? '').replace(${labelPrefixes}, '') === ${expected}`,
-    ])
-  } catch {
-    throw new Error(`expected live output "${title}", saw "${readLiveTitle(browser)}"`)
-  }
+export function waitForOnAirTitle(browser: Browser, title: string) {
+  waitFor(
+    browser,
+    `${onAirTitleInPage} === ${JSON.stringify(title)}`,
+    () =>
+      `expected the console to say "${title}" is on air, saw "${readOnAirTitle(browser)}"`,
+  )
 }
 
-export function waitForNewLiveTitle(browser: Browser, previous: string) {
-  const label = JSON.stringify(previous)
-  try {
-    browser.run([
-      'wait',
-      '--fn',
-      `(document.querySelector('${liveOutput}')?.getAttribute('aria-label') ?? '').replace(${labelPrefixes}, '') !== ${label}`,
-    ])
-  } catch {
-    throw new Error(`live output stayed on "${previous}"`)
-  }
-  return readLiveTitle(browser)
+export function waitForSelectedTitle(browser: Browser, title: string) {
+  waitFor(
+    browser,
+    `${frameTitle(selectedFrame, 'Selected slide: ')} === ${JSON.stringify(title)}`,
+    () =>
+      `expected the console to select "${title}", saw "${readSelectedTitle(browser)}"`,
+  )
 }
 
+export function waitForNewOutputTitle(browser: Browser, previous: string) {
+  waitFor(
+    browser,
+    `${frameTitle(outputFrame, 'Live output: ')} !== ${JSON.stringify(previous)}`,
+    () => `/output stayed on "${previous}"`,
+  )
+  return readOutputTitle(browser)
+}
+
+/** Waits for the console's on-air line to leave `previous` and returns the new title. */
+export function waitForNewOnAirTitle(browser: Browser, previous: string) {
+  waitFor(
+    browser,
+    `(() => { const title = ${onAirTitleInPage}; return title !== '' && title !== ${JSON.stringify(previous)} })()`,
+    () => `the console stayed on "${previous}" as on air`,
+  )
+  return readOnAirTitle(browser)
+}
+
+/** Types a reference in the console search and presses Enter. Console tab active. */
 export function presentFromSearch(browser: Browser, query: string, title: string) {
   browser.run(['fill', '[aria-label="Quran search"] input', query])
   const heading = JSON.stringify(title)
@@ -117,5 +169,81 @@ export function presentFromSearch(browser: Browser, query: string, title: string
     `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === ${heading})`,
   ])
   browser.run(['press', 'Enter'])
-  waitForLiveTitle(browser, title)
+  waitForOnAirTitle(browser, title)
+}
+
+const stageSlotSelectors = {
+  status: '[data-console-status-row]',
+  preview: '[data-console-preview]',
+  actions: '[data-console-action-row]',
+  warning: '[data-text-fit-warning-slot]',
+}
+
+export type StageRects = Record<keyof typeof stageSlotSelectors, number[]>
+
+/** The fixed slots of the console stage as [left, top, width, height], rounded to a pixel. */
+export function readStageRects(browser: Browser): StageRects {
+  return JSON.parse(
+    String(
+      browser.evaluate(`(() => {
+        const selectors = ${JSON.stringify(stageSlotSelectors)}
+        const rects = {}
+        for (const [name, selector] of Object.entries(selectors)) {
+          const box = document.querySelector(selector)?.getBoundingClientRect()
+          rects[name] = box ? [box.left, box.top, box.width, box.height].map(Math.round) : []
+        }
+        return JSON.stringify(rects)
+      })()`),
+    ),
+  ) as StageRects
+}
+
+/** Throws unless every stage slot has exactly the rect it had in the baseline. */
+export function expectStageUnmoved(baseline: StageRects, now: StageRects, what: string) {
+  const moved = (Object.keys(stageSlotSelectors) as (keyof StageRects)[]).filter(
+    (slot) => baseline[slot].length === 0 || baseline[slot].join() !== now[slot].join(),
+  )
+  if (moved.length > 0) {
+    throw new Error(
+      `the console stage moved ${what}: ${moved
+        .map((slot) => `${slot} ${baseline[slot].join(',')} -> ${now[slot].join(',')}`)
+        .join('; ')}`,
+    )
+  }
+}
+
+/**
+ * Makes the console believe the output window is `width` x `height`, the way the real output
+ * window's report arrives, and waits for the preview to adopt it. The harness shares one
+ * viewport between tabs, so a real second window cannot be held at another size while the
+ * console is measured. Run it with the console tab active.
+ */
+export function simulateOutputViewport(browser: Browser, width: number, height: number) {
+  browser.evaluate(`(() => {
+    const key = 'wilayah-presenter:v3:output-viewport'
+    const newValue = JSON.stringify({ width: ${width}, height: ${height} })
+    localStorage.setItem(key, newValue)
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
+  })()`)
+  waitFor(
+    browser,
+    `document.querySelector('[data-output-preview-canvas]')?.style.aspectRatio === '${width} / ${height}'`,
+    () => `the console preview did not adopt a ${width}x${height} output`,
+  )
+}
+
+/** The output canvas inside the preview slot: its aspect ratio and size, to prove it letterboxes. */
+export function readPreviewCanvas(browser: Browser) {
+  return JSON.parse(
+    String(
+      browser.evaluate(`(() => {
+        const canvas = document.querySelector('[data-output-preview-canvas]').getBoundingClientRect()
+        const slot = document.querySelector('[data-console-preview]').getBoundingClientRect()
+        return JSON.stringify({
+          canvas: [canvas.width, canvas.height].map(Math.round),
+          slot: [slot.width, slot.height].map(Math.round),
+        })
+      })()`),
+    ),
+  ) as { canvas: number[]; slot: number[] }
 }

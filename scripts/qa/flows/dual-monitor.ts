@@ -1,10 +1,16 @@
 import {
+  expectStageUnmoved,
   openConsole,
   openOutputWindow,
-  readLiveTitle,
+  presentFromSearch,
+  readOnAirTitle,
+  readOutputTitle,
+  readPreviewCanvas,
+  readStageRects,
   setViewport,
-  waitForLiveTitle,
-  waitForNewLiveTitle,
+  simulateOutputViewport,
+  waitForNewOnAirTitle,
+  waitForOutputTitle,
 } from '../operator-console'
 import type { Flow } from '../run-flow'
 
@@ -25,6 +31,12 @@ const readOutputScreen = `(() => {
   })
 })()`
 
+const outputSizes: [string, number, number][] = [
+  ['16:9', 1920, 1080],
+  ['16:10', 1920, 1200],
+  ['4:3', 1024, 768],
+]
+
 export function createDualMonitorFlow(): Flow {
   let consoleTab = ''
   let outputTab = ''
@@ -37,7 +49,8 @@ export function createDualMonitorFlow(): Flow {
         name: 'Console opens at 1440x900 with no page scroll',
         async run({ browser, baseUrl, screenshot }) {
           consoleTab = await openConsole(browser, baseUrl)
-          firstTitle = readLiveTitle(browser)
+          // The on-air line, not the preview: the preview follows the selection.
+          firstTitle = readOnAirTitle(browser)
           const overflow = browser.evaluate(
             `[document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight].join()`,
           )
@@ -77,10 +90,10 @@ export function createDualMonitorFlow(): Flow {
         name: 'Output shows the same item as the console',
         isIndependentCheck: true,
         run({ browser }) {
-          const outputTitle = readLiveTitle(browser)
+          const outputTitle = readOutputTitle(browser)
           if (outputTitle !== firstTitle) {
             throw new Error(
-              `console shows "${firstTitle}", output shows "${outputTitle}"`,
+              `console says "${firstTitle}" is on air, output shows "${outputTitle}"`,
             )
           }
         },
@@ -91,12 +104,76 @@ export function createDualMonitorFlow(): Flow {
           browser.run(['tab', consoleTab])
           setViewport(browser, 1440, 900)
           browser.run(['click', 'button[aria-label^="Next:"]'])
-          const nextTitle = waitForNewLiveTitle(browser, firstTitle)
+          const nextTitle = waitForNewOnAirTitle(browser, firstTitle)
           screenshot('console-after-next')
           browser.run(['tab', outputTab])
           setViewport(browser, 1920, 1080)
-          waitForLiveTitle(browser, nextTitle)
+          waitForOutputTitle(browser, nextTitle)
           screenshot('output-after-next')
+        },
+      },
+      {
+        name: 'The console stage does not move when the selection differs from what is on air',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          setViewport(browser, 1440, 900)
+          const onAir = readStageRects(browser)
+          browser.run(['click', 'button[aria-label^="Show Al-Fatihah 1:3."]'])
+          browser.run(['wait', '[data-selection-state="pending"]'])
+          screenshot('console-selection-differs')
+          expectStageUnmoved(
+            onAir,
+            readStageRects(browser),
+            'when the selection stopped being what is on air',
+          )
+        },
+      },
+      {
+        name: 'The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          setViewport(browser, 1440, 900)
+          simulateOutputViewport(browser, 1920, 1080)
+          const baseline = readStageRects(browser)
+          for (const [name, width, height] of outputSizes) {
+            simulateOutputViewport(browser, width, height)
+            const { canvas, slot } = readPreviewCanvas(browser)
+            const drawn = (canvas[0] ?? 0) / (canvas[1] ?? 1)
+            if (
+              Math.abs(drawn - width / height) > 0.03 ||
+              (canvas[0] ?? 0) > (slot[0] ?? 0)
+            ) {
+              throw new Error(
+                `a ${name} output should be letterboxed inside the ${slot.join('x')} slot, drawn ${canvas.join('x')}`,
+              )
+            }
+            screenshot(`console-${name.replace(':', 'x')}`)
+            expectStageUnmoved(baseline, readStageRects(browser), `for a ${name} output`)
+          }
+          simulateOutputViewport(browser, 1920, 1080)
+        },
+      },
+      {
+        name: 'The console stage does not move when the text-size warning appears or goes',
+        run({ browser, screenshot }) {
+          browser.run(['tab', consoleTab])
+          setViewport(browser, 1440, 900)
+          simulateOutputViewport(browser, 1024, 768)
+          const idle = readStageRects(browser)
+          presentFromSearch(browser, '2:282', 'Al-Baqarah 2:282')
+          try {
+            browser.run(['wait', '[data-text-fit-warning]'])
+          } catch {
+            throw new Error(
+              '2:282 in a 1024x768 output should raise the text-size warning',
+            )
+          }
+          screenshot('console-warning')
+          expectStageUnmoved(idle, readStageRects(browser), 'when the warning appeared')
+          presentFromSearch(browser, '1:1', 'Al-Fatihah 1:1')
+          browser.run(['wait', '[data-text-fit-warning-idle]'])
+          expectStageUnmoved(idle, readStageRects(browser), 'when the warning went')
+          simulateOutputViewport(browser, 1920, 1080)
         },
       },
     ],

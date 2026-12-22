@@ -50,7 +50,8 @@ after the first depends on the one before it, so a failure skips the rest.
 15. Present puts the selected 2:256 on /output and the console shows it on air
 16. Selecting 2:255 again leaves /output on 2:256
 17. Previous with 2:256 on air carries the output to 2:254, past the unpresented 2:255
-18. Selecting 2:255 and pressing Enter puts it on /output
+18. Clicking the 2:255 tile and pressing Enter puts it on /output, with no blur in between
+19. Enter after clicking Next or Previous presents the selection and never steps again
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -67,17 +68,22 @@ absent with the language. A step also fails if the output shows "loading" or
 Step 2 types in the search box and presses Enter with no result clicked and the
 the mouse moved to the top-left corner, away from the results. Steps 3 to 5 click the output language
 radios through their labels. Steps 6 to 9 press the hotkeys after dropping
-focus from the search box, since hotkeys ignore typing targets. Steps 10 to 12
+focus, since hotkeys ignore form fields and the language radios of steps 3 to 5 keep focus. Steps 10 to 12
 click the **Next** and **Previous** cards (labels start `Next:` and
 `Previous:`). Step 13 presses the right arrow.
 
-Steps 14 to 18 cover select versus present (#230). Clicking a preview tile
+Steps 14 to 19 cover select versus present (#230). Clicking a preview tile
 changes only the selection, so the console's **Selected** card and **Present**
 button turn pending (`data-selection-state` and `data-present-state` read
 `pending`) and the console preview, labelled `Selected slide: <title>`, follows
 the selection while `/output` stays put. Present or Enter puts the selection on
 air and both attributes read `on-air`. With something on air, Next and Previous
-carry the output with the selection. The header button that opens the output
+carry the output with the selection. Steps 18 and 19 never drop focus: a click
+on a card keeps focus in Chrome, so the app moves focus to the **Present** button
+after any select-only click, and the step asserts that before it presses Enter.
+Without that, Enter would click the tile again, or step again after Next or
+Previous. Step 19 waits 600 ms after Enter and checks the output did not move.
+The header button that opens the output
 window is labelled **Output** (its title is `Open the live output window`).
 
 ## What good looks like

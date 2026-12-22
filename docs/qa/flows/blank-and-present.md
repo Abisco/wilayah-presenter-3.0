@@ -48,10 +48,11 @@ after the first depends on the one before it, so a failure skips the rest.
 10. Refreshing /output while blanked keeps it blank, and no frame ever shows text or a loading message
 11. Refreshing the console while blanked still says On air: Blank
 12. B after the refresh unblanks and brings 2:256 back
-13. Ctrl+B and Cmd+B do not blank the output
-14. B while typing in the search field types the letter and does not blank
-15. Browsing another result while blanked keeps the output blank
-16. A blank with nothing on air shows a blank output, not "No live content selected"
+13. Enter while blanked, with 2:256 selected and on air, only unblanks it
+14. Ctrl+B and Cmd+B do not blank the output
+15. B while typing in the search field types the letter and does not blank
+16. Browsing another result while blanked keeps the output blank
+17. A blank with nothing on air shows a blank output, not "No live content selected"
 
 Each step acts on the console tab and asserts both windows. The console is
 driven at 1440x900 and the output is checked at 1920x1080.
@@ -84,11 +85,15 @@ it first), and so does a load that never reaches the blank. agent-browser cannot
 session, so the iframe stands in for a reload; it runs the same code against the
 same storage. Then it reloads the real tab and checks the end state.
 
-Step 13 presses Control+B and Meta+B with focus outside the search box and
-waits 400 ms, so a wrongly fired hotkey has time to reach the other window.
-Step 14 also checks that the `b` landed in the search field. Step 15 types `1:1` in search and clicks the result, which only selects it
-(the **Selected** card reads Al-Fatihah 1:1), then checks the output stayed
-blank; the unit tests cover `select` on a blanked session. Step 16 edits the stored session to
+Step 13 blanks with `b`, then presses Enter with 2:256 both selected and on air:
+the hall only unblanks, and the unit tests pin that the on-air look of a
+present-now item survives it. Step 14 presses Control+B and Meta+B with focus
+outside the search box and waits 400 ms, so a wrongly fired hotkey has time to
+reach the other window. Step 15 also checks that the `b` landed in the search
+field. Step 16 types `1:1` in search and clicks that result by its id
+(`quran:1:1`; typing `1:1` also ranks Al-Baqarah 2:1 first), which only selects
+it (the **Selected** card reads Al-Fatihah 1:1), then checks the output stayed
+blank; the unit tests cover `select` on a blanked session. Step 17 edits the stored session to
 `live: null` to model "never presented", first reloads with it unblanked to
 prove the edit leaves the idle message, then reloads blanked and expects the
 blank output.

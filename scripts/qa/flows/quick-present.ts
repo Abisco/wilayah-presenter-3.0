@@ -1,8 +1,10 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
 import {
   openConsole,
   openOutputWindow,
   setViewport,
-  waitForLiveTitle,
+  waitForOutputTitle,
 } from '../operator-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
 
@@ -154,8 +156,10 @@ export function createQuickPresentFlow(): Flow {
     setViewport(browser, 1920, 1080)
   }
 
-  // Hotkeys ignore typing targets, so drop focus from the search box first.
-  const leaveSearchBox = (browser: StepContext['browser']) => {
+  // Hotkeys ignore form fields, and the language radios the earlier steps click keep
+  // focus, so the hotkey steps drop focus first. Steps about Enter and clicks never do:
+  // they must work with focus wherever the operator's last click left it.
+  const dropFocus = (browser: StepContext['browser']) => {
     browser.evaluate(
       'document.activeElement instanceof HTMLElement && document.activeElement.blur()',
     )
@@ -181,7 +185,7 @@ export function createQuickPresentFlow(): Flow {
     name,
     run({ browser, screenshot }) {
       onConsole(browser)
-      leaveSearchBox(browser)
+      dropFocus(browser)
       browser.run(['press', key])
       onOutput(browser)
       waitForOutput(browser, expected)
@@ -203,7 +207,6 @@ export function createQuickPresentFlow(): Flow {
     name,
     run({ browser, screenshot }) {
       onConsole(browser)
-      leaveSearchBox(browser)
       action(browser)
       onOutput(browser)
       waitForOutput(browser, both(verse))
@@ -254,11 +257,22 @@ export function createQuickPresentFlow(): Flow {
     }
   }
 
+  /** After a select-only click, focus must sit on Present so the next Enter presents. */
+  const expectFocusOnPresent = (browser: StepContext['browser']) => {
+    const focus = String(
+      browser.evaluate(
+        `document.activeElement?.hasAttribute('data-present-state') ? 'present' : (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? 'nothing')`,
+      ),
+    )
+    if (focus !== 'present') {
+      throw new Error(`focus should be on the Present button after a click, saw ${focus}`)
+    }
+  }
+
   const selectOnly = (name: string, verse: number, liveVerse: number): FlowStep => ({
     name,
     run({ browser, screenshot }) {
       onConsole(browser)
-      leaveSearchBox(browser)
       selectTile(browser, verse)
       browser.run([
         'wait',
@@ -281,7 +295,8 @@ export function createQuickPresentFlow(): Flow {
         async run({ browser, baseUrl }) {
           consoleTab = await openConsole(browser, baseUrl)
           outputTab = await openOutputWindow(browser)
-          waitForLiveTitle(browser, 'Al-Fatihah 1:1')
+          // openOutputWindow leaves the output tab active.
+          waitForOutputTitle(browser, 'Al-Fatihah 1:1')
         },
       },
       {
@@ -373,17 +388,39 @@ export function createQuickPresentFlow(): Flow {
         254,
       ),
       {
-        name: 'Selecting 2:255 and pressing Enter puts it on /output',
+        name: 'Clicking the 2:255 tile and pressing Enter puts it on /output, with no blur in between',
         run({ browser }) {
           onConsole(browser)
-          leaveSearchBox(browser)
           selectTile(browser, 255)
-          leaveSearchBox(browser)
+          expectFocusOnPresent(browser)
           browser.run(['press', 'Enter'])
           onOutput(browser)
           waitForOutput(browser, both(255))
           onConsole(browser)
           expectSelection(browser, 255, 'on-air')
+        },
+      },
+      {
+        name: 'Enter after clicking Next or Previous presents the selection and never steps again',
+        async run({ browser }) {
+          onConsole(browser)
+          for (const [button, verse] of [
+            ['Next', 256],
+            ['Previous', 255],
+          ] as const) {
+            browser.run(['click', `button[aria-label^="${button}:"]`])
+            onOutput(browser)
+            waitForOutput(browser, both(verse))
+            onConsole(browser)
+            expectFocusOnPresent(browser)
+            browser.run(['press', 'Enter'])
+            // A second step would land within a few frames; give it far longer.
+            await delay(600)
+            onOutput(browser)
+            waitForOutput(browser, both(verse))
+            onConsole(browser)
+            expectSelection(browser, verse, 'on-air')
+          }
         },
       },
     ],

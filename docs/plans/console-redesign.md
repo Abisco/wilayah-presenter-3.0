@@ -234,13 +234,34 @@ decided beyond D1 to D8:
   keeps the idle message; a live pointer whose content has not resolved paints
   the background only (`data-output-state="hydrating"`), never text or a loading
   message.
-- **Display reads live.** The Display panel describes what the hall sees, so
-  every derived read (template, text-fit groups, background options) and the
-  Prepared text edit follow the live item. The stage previews the selection, so
-  the panel says it is "on air". Tradeoff: with a selection that differs from
-  what is on air, a Prepared text edit changes the live slide, not the preview.
-  Revisit if operators want to prepare the next slide while one is on air
-  (a later slice can add a "Selected" target).
+- **Display reads live, except Prepared text.** Layout, style, size, language and
+  background describe and edit what the hall sees, so their reads follow the live
+  item. Prepared text edits the **selected** slide, the one the preview shows,
+  and says so ("Editing selected: <title>", plus whether it is also on air). An
+  edit updates every holder of the content id, so editing the slide that is on air
+  still reaches the hall. Tradeoff: preparing the next slide while one is on air
+  works, but an operator who selects another slide and then edits text changes
+  that slide, not the one in the hall.
+- **Removing the row that is on air keeps its content on air.** This holds when
+  the row was also the selection: live detaches from the row, like removing any
+  other on-air row, and only the selection moves to the neighbour, so the next
+  row goes on air with Present, never by housekeeping. Tradeoff: after a removal
+  the Present button turns green until the operator presents the neighbour.
+- **Present while blanked and already on air only unblanks.** Rebuilding live
+  from the selection would drop the look a present-now item went on air with.
+- **A step that waits on a fetch lands only if the hall is where it left it.**
+  The request records what was on air; if nothing was, or something else is by
+  the time the item arrives, the step moves the selection and leaves the hall alone.
+- **Enter lands on Present.** A clicked card keeps focus in Chrome, so Enter would
+  re-click it (or re-step after Next or Previous). After any select-only click the
+  console moves focus to **Present**. Enter on a button the operator focused
+  themselves still activates that button, and the help text says so. `/output`
+  never acts on Enter: it only follows the console.
+- **Enter is also left to tabs, options, menu items, switches, checkboxes, the
+  help and account dialogs, and an IME that is composing.**
+- **A stalled hydration is shown on the console only.** If the on-air item stays
+  unresolved for 3 seconds the status row says so; `/output` stays background
+  only.
 - **The stage previews the selection even while blanked.** The blanked preview
   block is deleted; blanking shows in the status row and the Blank button, and
   the stage never changes size.
@@ -253,6 +274,18 @@ output window`) is unchanged, so flows and screen readers still find it.
   control stays reachable. Slice 8 moves the Queue and slice 9 deletes the Tools
   panel. The Display panel uses container queries, so it stacks inside a
   300px column instead of keying off the window width.
+- **Three columns from 1280px; two from 1024px.** The centre column needs about
+  480px for its action row, so below 1280px the Playlist and Display panel drops
+  under the other two columns and the page scrolls, instead of squeezing the stage
+  to a sliver. Below 1024px everything stacks, with the stage first. Tradeoff: at
+  1024px the Display panel is a scroll away.
+- **The stage is a fixed set of slots.** The status row, a 16:9 preview slot, the
+  action row and the 56px text-size warning slot never change size. The output is
+  letterboxed inside the preview slot, so a 16:10 or 4:3 output window does not
+  push the action row down. Below 640px the action row is two lines: Previous and
+  Next, then Blank and Present. When the window is too short, the whole centre
+  column scrolls, with a shadow that shows more is above or below, rather than
+  clipping one card.
 - **Console preview label.** The console frame is labelled `Selected slide:`
   and only `/output` says `Live output:`, so assistive tech and the flow scripts
   cannot mistake the preview for the hall.
