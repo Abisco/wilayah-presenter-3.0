@@ -921,7 +921,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       return
     }
 
-    if (!presenter.liveContent) {
+    if (!followRoomContent) {
       setFollowRoomState((current) => ({
         ...current,
         status: 'idle',
@@ -958,7 +958,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       const published = await followRoomServices.repository.publishSnapshot(
         createFollowRoomPublishInput({
           audienceNavigationMode,
-          content: presenter.liveContent,
+          content: followRoomContent,
           presenterState: presenter.state,
           previewStrip: followRoomPreviewStrip,
           revision: 1,
@@ -1452,7 +1452,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 {followRoomOpen ? (
                   <FollowRoomPanel
                     activeJoinUrl={activeFollowRoomJoinUrl}
-                    canStart={Boolean(presenter.liveContent)}
+                    canStart={Boolean(followRoomContent)}
                     configured={followRoomServices.ok}
                     inviteDisplayMode={followRoomInviteDisplayMode}
                     onAudienceNavigationModeChange={setFollowRoomAudienceNavigationMode}

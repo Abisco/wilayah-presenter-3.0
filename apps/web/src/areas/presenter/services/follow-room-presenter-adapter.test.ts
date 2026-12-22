@@ -290,6 +290,28 @@ describe('follow room publishing while blanked', () => {
     })
   })
 
+  it('starts a room while blanked by publishing a text-free first snapshot', () => {
+    const started = createFollowRoomPublishInput({
+      audienceNavigationMode: 'live_only',
+      content,
+      presenterState: blank(onAir),
+      previewStrip: createPreviewStrip(),
+      revision: 1,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+
+    expect(started.snapshot.currentItem).toEqual({
+      contentId: content.id,
+      kind: content.kind,
+      title: '',
+      sourceLabel: '',
+      segments: [],
+      blanked: true,
+    })
+  })
+
   it('falls back to the selection for the stand-in when nothing was ever on air', () => {
     const state = blank({
       ...select(createPresenterSessionState(), {
