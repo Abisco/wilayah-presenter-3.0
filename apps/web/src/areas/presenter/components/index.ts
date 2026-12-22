@@ -1,6 +1,7 @@
 export { FollowRoomInviteOverlay } from './follow-room-invite-overlay'
 export { FollowRoomItemBody } from './follow-room-item-body'
-export { BlankedPreview, OnAirStatus } from './on-air-status'
+export { BlankedPreview } from './blanked-preview'
+export { OnAirStatus } from './on-air-status'
 export { OutputFrame } from './output-frame'
 export { OutputLookSourceHint } from './output-look-source-hint'
 export { OutputPreviewFrame } from './output-preview-frame'

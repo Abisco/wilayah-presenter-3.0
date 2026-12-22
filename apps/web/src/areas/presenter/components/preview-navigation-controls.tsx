@@ -34,6 +34,7 @@ export function PreviewNavigationControls({
         onClick={onPrevious}
       />
       <Button
+        aria-keyshortcuts="B"
         aria-pressed={blanked}
         className={[
           'h-14 shrink-0 flex-col gap-0 px-3',
@@ -43,7 +44,9 @@ export function PreviewNavigationControls({
         title={blanked ? 'Unblank the output (B)' : 'Blank the output (B)'}
         type="button"
       >
-        <span className="text-[9px] font-bold uppercase opacity-65">B</span>
+        <span aria-hidden="true" className="text-[9px] font-bold uppercase opacity-65">
+          B
+        </span>
         <span className="text-[11px] font-bold">Blank</span>
       </Button>
       <PreviewStepButton direction="next" item={nextContent} onClick={onNext} primary />

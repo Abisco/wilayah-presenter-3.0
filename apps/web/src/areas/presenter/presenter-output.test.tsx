@@ -218,6 +218,31 @@ describe('PresenterOutput', () => {
     expect(html).not.toContain('No live content selected')
   })
 
+  it('paints the blank itself in the output colour, black by default, from the first render', () => {
+    const blankedWith = (display: Partial<typeof defaultPresenterDisplaySettings>) => {
+      const storage = createMemoryStorage()
+
+      savePresenterSessionState(
+        storage,
+        blank({
+          ...createPresenterSessionState(),
+          display: { ...defaultPresenterDisplaySettings, ...display },
+        }),
+      )
+
+      return withBrowserStorage(storage, () => renderToStaticMarkup(<PresenterOutput />))
+    }
+
+    expect(blankedWith({})).toContain('style="background:#000000"')
+    expect(blankedWith({ outputBackgroundColor: '#00ff00' })).toContain(
+      'style="background:#00ff00"',
+    )
+    // The operator chose the style background, which is transparent for a keyed output.
+    expect(blankedWith({ outputBackgroundColor: null })).toContain(
+      'style="background:transparent"',
+    )
+  })
+
   it('brings the item back when the output is unblanked', () => {
     const storage = createMemoryStorage()
     const item = createCorpusContentItem()
