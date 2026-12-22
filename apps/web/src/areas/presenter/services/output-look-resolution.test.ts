@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { quranFixtureVerses, quranVerseToContentItem } from '@wilayah/data'
+import { createTextSegment } from '@wilayah/domain'
+import type { ContentItem } from '@wilayah/domain'
 
 import {
   addQueueEntry,
@@ -9,20 +11,45 @@ import {
   getOnAirPresenterState,
   keepOnAirLook,
   parsePresenterSessionState,
-  presentSourceBrowseContent,
-  presentTemporaryContent,
+  present,
+  presentContent,
   resolveOnAirOutputLook,
   savePresenterSessionState,
-  selectQueueIndex,
+  select,
   setOperatorOutputLook,
-  setPresenterMode,
   updatePresenterDisplaySettings,
 } from './index'
+import type { PresenterSessionState } from './index'
 import { createMemoryStorage } from '../../../lib/browser-storage'
 
 const quranContent = quranVerseToContentItem(quranFixtureVerses[1]!, {
   now: '2026-06-20T00:00:00.000Z',
 })
+
+function announcementContent(id: string): ContentItem {
+  return {
+    id,
+    kind: 'announcement',
+    title: 'Announcement',
+    segments: [
+      createTextSegment({
+        id: `${id}:primary`,
+        role: 'primary',
+        text: 'Announcement text',
+        language: 'en',
+      }),
+    ],
+    source: { sourceKind: 'manual', label: 'Manual local entry' },
+    tags: [],
+    moderationState: 'private',
+    createdAt: '2026-06-26T18:00:00.000Z',
+    updatedAt: '2026-06-26T18:00:00.000Z',
+  }
+}
+
+function presentQueueIndex(state: PresenterSessionState, index: number) {
+  return present(select(state, { kind: 'queue', index }))
+}
 
 const announcementEntry = {
   id: 'queue:announcement',
@@ -33,7 +60,7 @@ const announcementEntry = {
 
 function lowerThirdBrowseState() {
   return updatePresenterDisplaySettings(
-    presentSourceBrowseContent(createPresenterSessionState(), quranContent.id),
+    presentContent(createPresenterSessionState(), quranContent),
     { outputLook: 'lower-third' },
   )
 }
@@ -47,10 +74,10 @@ describe('on-air output look', () => {
   })
 
   it('applies a present-now look to that content only and leaves the operator layout alone', () => {
-    const state = presentTemporaryContent(
+    const state = presentContent(
       lowerThirdBrowseState(),
-      announcementEntry.contentId,
-      { outputLook: 'full' },
+      announcementContent(announcementEntry.contentId),
+      { outputLookOverride: 'full' },
     )
 
     expect(state.display.outputLook).toBe('lower-third')
@@ -59,12 +86,14 @@ describe('on-air output look', () => {
   })
 
   it('is still the operator layout after Return, so verses come back as a lower third', () => {
-    const presentedNow = presentTemporaryContent(
+    const presentedNow = presentContent(
       lowerThirdBrowseState(),
-      announcementEntry.contentId,
-      { outputLook: 'full' },
+      announcementContent(announcementEntry.contentId),
+      { outputLookOverride: 'full' },
     )
-    const returned = setPresenterMode(presentedNow, 'source-browse')
+    const returned = present(
+      select(presentedNow, { kind: 'mode', mode: 'source-browse' }),
+    )
 
     expect(resolveOnAirOutputLook(returned)).toEqual({
       look: 'lower-third',
@@ -74,19 +103,19 @@ describe('on-air output look', () => {
   })
 
   it('drops the present-now look when other content is presented', () => {
-    const presentedNow = presentTemporaryContent(
+    const presentedNow = presentContent(
       lowerThirdBrowseState(),
-      announcementEntry.contentId,
-      { outputLook: 'full' },
+      announcementContent(announcementEntry.contentId),
+      { outputLookOverride: 'full' },
     )
 
     expect(
-      resolveOnAirOutputLook(presentTemporaryContent(presentedNow, 'announcement:other'))
-        .source,
+      resolveOnAirOutputLook(
+        presentContent(presentedNow, announcementContent('announcement:other')),
+      ).source,
     ).toBe('operator')
     expect(
-      resolveOnAirOutputLook(presentSourceBrowseContent(presentedNow, quranContent.id))
-        .source,
+      resolveOnAirOutputLook(presentContent(presentedNow, quranContent)).source,
     ).toBe('operator')
   })
 
@@ -97,8 +126,8 @@ describe('on-air output look', () => {
     const plain = createQueueEntryFromContent(quranFixtureContentOther(), {})
     const state = addQueueEntry(addQueueEntry(lowerThirdBrowseState(), entry), plain)
 
-    const onOverride = selectQueueIndex(state, 0)
-    const onPlain = selectQueueIndex(onOverride, 1)
+    const onOverride = presentQueueIndex(state, 0)
+    const onPlain = presentQueueIndex(onOverride, 1)
 
     expect(onOverride.display.outputLook).toBe('lower-third')
     expect(resolveOnAirOutputLook(onOverride)).toEqual({
@@ -112,10 +141,10 @@ describe('on-air output look', () => {
   })
 
   it('lets the operator win: choosing a layout replaces the present-now look', () => {
-    const presentedNow = presentTemporaryContent(
+    const presentedNow = presentContent(
       lowerThirdBrowseState(),
-      announcementEntry.contentId,
-      { outputLook: 'full' },
+      announcementContent(announcementEntry.contentId),
+      { outputLookOverride: 'full' },
     )
     const chosen = setOperatorOutputLook(presentedNow, 'transparent-key')
 
@@ -136,7 +165,7 @@ describe('on-air output look', () => {
       id: 'queue:announcement:2',
       outputLookOverride: 'full' as const,
     }
-    const live = selectQueueIndex(
+    const live = presentQueueIndex(
       addQueueEntry(addQueueEntry(lowerThirdBrowseState(), deckEntry), nextDeckEntry),
       0,
     )
@@ -153,7 +182,7 @@ describe('on-air output look', () => {
 
   it('lets following content keep a look the content itself asked for', () => {
     const entry = { ...announcementEntry, outputLookOverride: 'full' as const }
-    const live = selectQueueIndex(addQueueEntry(lowerThirdBrowseState(), entry), 0)
+    const live = presentQueueIndex(addQueueEntry(lowerThirdBrowseState(), entry), 0)
 
     expect(keepOnAirLook(live)).toEqual({ outputLookOverride: 'full' })
   })
@@ -164,10 +193,10 @@ describe('on-air output look', () => {
 
   it('keeps the present-now look through a save and restore', () => {
     const storage = createMemoryStorage()
-    const state = presentTemporaryContent(
+    const state = presentContent(
       lowerThirdBrowseState(),
-      announcementEntry.contentId,
-      { outputLook: 'full' },
+      announcementContent(announcementEntry.contentId),
+      { outputLookOverride: 'full' },
     )
 
     savePresenterSessionState(storage, state)

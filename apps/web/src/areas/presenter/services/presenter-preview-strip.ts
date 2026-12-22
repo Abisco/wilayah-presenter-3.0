@@ -9,6 +9,7 @@ import {
   buildPresenterContentPreviewText,
   type PresenterContentPreviewText,
 } from './presenter-preview-text'
+import { getLivePresenterView } from './presenter-live'
 import type { SourceBrowseContentLibrary } from './source-browse-navigation'
 import {
   getNextSourceBrowseContentId,
@@ -79,6 +80,16 @@ export function buildPresenterPreviewStrip({
     beforeCount,
     contentId: state.selectedContentId,
     contentLibrary,
+  })
+}
+
+/** The strip the follow room sees: it tracks what is on air, whatever is selected. */
+export function buildFollowRoomPreviewStrip(
+  input: BuildPresenterPreviewStripInput,
+): PresenterPreviewStrip {
+  return buildPresenterPreviewStrip({
+    ...input,
+    state: getLivePresenterView(input.state),
   })
 }
 

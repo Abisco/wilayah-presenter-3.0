@@ -1,4 +1,5 @@
 import {
+  createLivePointerFromSelection,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   isContentKind,
@@ -13,6 +14,7 @@ import type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterFollowRoomInviteDisplayMode,
+  PresenterLivePointer,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,
@@ -21,8 +23,10 @@ import type { KeyValueStorage } from '../../../lib/browser-storage'
 
 export const presenterSessionStorageKey = 'wilayah-presenter:v3:presenter-session'
 
+const presenterSessionVersion = 6
+
 interface PersistedPresenterSession {
-  version: 5
+  version: 6
   state: PresenterSessionState
 }
 
@@ -31,7 +35,7 @@ export function savePresenterSessionState(
   state: PresenterSessionState,
 ): void {
   const persisted: PersistedPresenterSession = {
-    version: 5,
+    version: 6,
     state,
   }
 
@@ -59,15 +63,7 @@ export function clearPresenterSessionState(storage: KeyValueStorage): void {
 }
 
 export function parsePresenterSessionState(value: unknown): PresenterSessionState {
-  if (
-    !isRecord(value) ||
-    !isRecord(value.state) ||
-    (value.version !== 1 &&
-      value.version !== 2 &&
-      value.version !== 3 &&
-      value.version !== 4 &&
-      value.version !== 5)
-  ) {
+  if (!isRecord(value) || !isRecord(value.state) || !isReadableVersion(value.version)) {
     return createPresenterSessionState()
   }
 
@@ -91,7 +87,7 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
   const followRoomInvite = parseFollowRoomInvite(value.state.followRoomInvite)
   const temporaryOutputLook = readString(value.state.temporaryOutputLook)
 
-  return createPresenterSessionState({
+  const session = createPresenterSessionState({
     queue,
     ...(mode ? { mode } : {}),
     ...(activeIndex !== undefined ? { activeIndex } : {}),
@@ -100,10 +96,86 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     ...(selectedContentId ? { selectedContentId } : {}),
     ...(browseContentId ? { browseContentId } : {}),
     ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
-    ...(temporaryOutputLook && isOutputLookKind(temporaryOutputLook)
-      ? { temporaryOutputLook }
-      : {}),
   })
+
+  if (value.version === presenterSessionVersion) {
+    const live = parseLivePointer(value.state.live, session)
+
+    if (live !== undefined) {
+      return { ...session, live }
+    }
+  }
+
+  // Before version 6, or from a build newer than this one that an open window cannot
+  // read, whatever was selected was on air. A refresh keeps the selection on air
+  // rather than dropping to the default session.
+  return {
+    ...session,
+    live: createLivePointerFromSelection(session, {
+      outputLook:
+        temporaryOutputLook && isOutputLookKind(temporaryOutputLook)
+          ? temporaryOutputLook
+          : undefined,
+    }),
+  }
+}
+
+/** `undefined` means unreadable: the caller falls back to the selection, never to a blank hall. */
+function parseLivePointer(
+  value: unknown,
+  session: PresenterSessionState,
+): PresenterLivePointer | null | undefined {
+  if (value === null) {
+    return null
+  }
+
+  if (!isRecord(value)) {
+    return undefined
+  }
+
+  const contentId = readString(value.contentId)
+  const mode = parseMode(value.mode)
+
+  if (!contentId || !mode) {
+    return undefined
+  }
+
+  const parsedSnapshot = parseContentItem(value.contentSnapshot)
+  const hadSnapshot =
+    value.contentSnapshot !== undefined && value.contentSnapshot !== null
+  const readableSnapshot = parsedSnapshot?.id === contentId ? parsedSnapshot : undefined
+  const contentSnapshot = readableSnapshot ?? getSelectionSnapshotFor(session, contentId)
+
+  // A snapshot that was saved but cannot be read would leave custom content with
+  // nothing to show, so use the selection's copy or fall back to the selection.
+  if (hadSnapshot && !readableSnapshot && !contentSnapshot) {
+    return undefined
+  }
+
+  const queueEntryId = readString(value.queueEntryId)
+  const outputLook = readString(value.outputLook)
+
+  return {
+    contentId,
+    mode,
+    ...(contentSnapshot ? { contentSnapshot } : {}),
+    ...(queueEntryId && session.queue.some((entry) => entry.id === queueEntryId)
+      ? { queueEntryId }
+      : {}),
+    ...(outputLook && isOutputLookKind(outputLook) && mode !== 'playlist'
+      ? { outputLook }
+      : {}),
+  }
+}
+
+function getSelectionSnapshotFor(
+  session: PresenterSessionState,
+  contentId: string,
+): ContentItem | undefined {
+  return session.selectedContentId === contentId &&
+    session.activeContentSnapshot?.id === contentId
+    ? session.activeContentSnapshot
+    : undefined
 }
 
 function parseFollowRoomInvite(value: unknown): PresenterFollowRoomInvite | null {
@@ -270,6 +342,11 @@ function parseContentItem(value: unknown): ContentItem | undefined {
   }
 
   return value as unknown as ContentItem
+}
+
+/** Every version up to this build's, and any newer one, whose selection fields stay readable. */
+function isReadableVersion(version: unknown): version is number {
+  return typeof version === 'number' && Number.isInteger(version) && version >= 1
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

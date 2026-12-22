@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  activateManualCountdownTimer,
-  createManualCountdownTimerSpec,
-} from '@wilayah/domain'
-import type { ContentItem } from '@wilayah/domain'
-
-import {
   addQueueEntry,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
@@ -17,6 +11,7 @@ import {
 } from './index'
 import type { PresenterQueueEntry } from './index'
 import { createMemoryStorage } from '../../../lib/browser-storage'
+import { createActiveTimerAnnouncement } from './presenter-persistence-fixtures'
 
 const quranEntry: PresenterQueueEntry = {
   id: 'queue:quran:17:80',
@@ -316,7 +311,7 @@ describe('presenter session persistence', () => {
 
     expect(JSON.parse(storage.getItem(presenterSessionStorageKey) ?? '{}')).toMatchObject(
       {
-        version: 5,
+        version: 6,
         state: {
           activeContentSnapshot: {
             id: 'announcement:maghrib-timer',
@@ -361,31 +356,3 @@ describe('presenter session persistence', () => {
     })
   })
 })
-
-function createActiveTimerAnnouncement(): ContentItem {
-  return {
-    id: 'announcement:maghrib-timer',
-    kind: 'announcement',
-    title: 'Maghrib timer',
-    segments: [],
-    source: {
-      sourceKind: 'manual',
-      label: 'Manual local entry',
-    },
-    tags: [],
-    moderationState: 'private',
-    createdAt: '2026-06-26T17:59:00.000Z',
-    updatedAt: '2026-06-26T17:59:00.000Z',
-    announcementTimer: activateManualCountdownTimer(
-      createManualCountdownTimerSpec({
-        label: 'Maghrib in:',
-        durationSeconds: 31 * 60,
-        language: 'en',
-      }),
-      {
-        startedAt: '2026-06-26T18:00:00.000Z',
-        endsAt: '2026-06-26T18:31:00.000Z',
-      },
-    ),
-  }
-}

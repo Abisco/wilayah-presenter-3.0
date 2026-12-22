@@ -13,7 +13,9 @@ import {
 import {
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
+  present,
   savePresenterSessionState,
+  select,
   writePresenterContentCache,
 } from './services'
 import { PresenterOutput } from './presenter-output'
@@ -135,6 +137,44 @@ describe('PresenterOutput', () => {
     expect(html).not.toContain('grid min-h-[28%] w-full')
   })
 
+  it('keeps showing what is on air while the operator selects something else', () => {
+    const storage = createMemoryStorage()
+    const item = createCorpusContentItem()
+
+    writePresenterContentCache(storage, [item])
+    const onAir = present(
+      select(createPresenterSessionState(), { kind: 'source', contentId: item.id }),
+    )
+    savePresenterSessionState(
+      storage,
+      select(onAir, { kind: 'source', contentId: 'quran:1:1' }),
+    )
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain(item.title)
+    expect(html).not.toContain('Al-Fatihah')
+  })
+
+  it('shows the existing idle output, not a loading state, when nothing is on air', () => {
+    const storage = createMemoryStorage()
+
+    savePresenterSessionState(storage, {
+      ...createPresenterSessionState({ selectedContentId: 'quran:1:1' }),
+      live: null,
+    })
+
+    const html = withBrowserStorage(storage, () =>
+      renderToStaticMarkup(<PresenterOutput />),
+    )
+
+    expect(html).toContain('No live content selected')
+    expect(html).not.toMatch(/loading/i)
+    expect(html).not.toContain('Al-Fatihah')
+  })
+
   it('shows a present-now look on the output window while keeping the operator layout', () => {
     const storage = createMemoryStorage()
     const item = createCorpusContentItem()
@@ -145,7 +185,7 @@ describe('PresenterOutput', () => {
       createPresenterSessionState({
         selectedContentId: item.id,
         display: { ...defaultPresenterDisplaySettings, outputLook: 'lower-third' },
-        temporaryOutputLook: 'full',
+        live: { contentId: item.id, mode: 'source-browse', outputLook: 'full' },
       }),
     )
 

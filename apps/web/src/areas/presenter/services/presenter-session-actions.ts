@@ -1,0 +1,67 @@
+import type { ContentItem } from '@wilayah/domain'
+
+import type { PresentNowOptions } from './output-look-resolution'
+import { applyPresenterHotkeyAction } from './presenter-hotkeys'
+import type { PresenterDisplayHotkeyAction } from './presenter-hotkeys'
+import { applyContentSnapshots, presentContent } from './presenter-content-snapshots'
+import type { ResolvePresenterContent } from './presenter-content-snapshots'
+import {
+  carryLive,
+  present,
+  removeEntryKeepingLive,
+  select,
+  step,
+} from './presenter-live'
+import type { PresenterStepDirection } from './presenter-live'
+import { selectSourceBrowseContent } from './presenter-state'
+import type {
+  PresenterMode,
+  PresenterSessionState,
+  PresenterSourceNavigation,
+} from './presenter-state'
+
+/** Every operator action that moves the selection or what is on air. */
+export type PresenterSessionAction =
+  | { type: 'set-mode'; mode: PresenterMode }
+  | { type: 'present-content'; content: ContentItem; options?: PresentNowOptions }
+  | { type: 'select-entry'; index: number }
+  | { type: 'remove-entry'; entryId: string }
+  | {
+      type: 'step'
+      direction: PresenterStepDirection
+      navigation: PresenterSourceNavigation
+    }
+  | { type: 'step-to-hydrated-source'; fromContentId: string; contentId: string }
+  | { type: 'display-hotkey'; action: PresenterDisplayHotkeyAction }
+
+/** The one place the hook turns an action into the next state, testable without a browser. */
+export function applyPresenterSessionAction(
+  current: PresenterSessionState,
+  action: PresenterSessionAction,
+  resolveContent: ResolvePresenterContent,
+): PresenterSessionState {
+  const withSnapshots = (next: PresenterSessionState) =>
+    next === current ? current : applyContentSnapshots(next, current, resolveContent)
+
+  switch (action.type) {
+    case 'set-mode':
+      return withSnapshots(present(select(current, { kind: 'mode', mode: action.mode })))
+    case 'present-content':
+      return presentContent(current, action.content, action.options)
+    case 'select-entry':
+      return withSnapshots(
+        present(select(current, { kind: 'queue', index: action.index })),
+      )
+    case 'remove-entry':
+      return withSnapshots(removeEntryKeepingLive(current, action.entryId))
+    case 'step':
+      return withSnapshots(step(current, action.direction, action.navigation))
+    case 'step-to-hydrated-source':
+      return current.mode === 'source-browse' &&
+        current.browseContentId === action.fromContentId
+        ? withSnapshots(carryLive(selectSourceBrowseContent(current, action.contentId)))
+        : current
+    case 'display-hotkey':
+      return withSnapshots(applyPresenterHotkeyAction(current, action.action))
+  }
+}

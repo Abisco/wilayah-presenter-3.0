@@ -4,7 +4,11 @@ import { createZiyaratAshuraFixtures } from '@wilayah/data'
 
 import { corpusItemToPresenterContentItem } from './corpus-presenter-adapter'
 import { createPhaseOneQuranLibraryFromQuranData } from './phase-one-content'
-import { buildPresenterPreviewStrip } from './presenter-preview-strip'
+import { present, select } from './presenter-live'
+import {
+  buildFollowRoomPreviewStrip,
+  buildPresenterPreviewStrip,
+} from './presenter-preview-strip'
 import {
   createPresenterSessionState,
   createQueueEntryFromContent,
@@ -141,6 +145,58 @@ describe('presenter preview strip', () => {
       'ziyarat:ashura:passage:002',
       'ziyarat:ashura:passage:003',
     ])
+  })
+})
+
+describe('follow room preview strip', () => {
+  const stripInput = { afterCount: 1, beforeCount: 1, contentLibrary: library }
+
+  it('keeps the current item on what is on air while the selection moves elsewhere', () => {
+    const onAir = present(
+      createPresenterSessionState({
+        browseContentId: 'quran:2:1',
+        mode: 'source-browse',
+        selectedContentId: 'quran:2:1',
+      }),
+    )
+    const browsing = select(onAir, { kind: 'source', contentId: 'quran:3:1' })
+
+    const consoleStrip = buildPresenterPreviewStrip({ ...stripInput, state: browsing })
+    const followRoomStrip = buildFollowRoomPreviewStrip({
+      ...stripInput,
+      state: browsing,
+    })
+
+    expect(consoleStrip.items.find((item) => item.current)?.contentId).toBe('quran:3:1')
+    expect(followRoomStrip.items.find((item) => item.current)?.contentId).toBe(
+      'quran:2:1',
+    )
+  })
+
+  it('keeps the playlist strip on the on-air entry while another row is selected', () => {
+    const queueItems = quranLibrary.items.slice(0, 4)
+    const queue = queueItems.map((item, index) =>
+      createQueueEntryFromContent(item, { id: `queue:${index}` }),
+    )
+    const onAir = present(
+      createPresenterSessionState({
+        activeIndex: 1,
+        mode: 'playlist',
+        queue,
+        selectedContentId: queueItems[1]?.id ?? '',
+      }),
+    )
+    const browsing = select(onAir, { kind: 'queue', index: 3 })
+
+    const followRoomStrip = buildFollowRoomPreviewStrip({
+      ...stripInput,
+      state: browsing,
+    })
+
+    expect(followRoomStrip.items.find((item) => item.current)).toMatchObject({
+      queueIndex: 1,
+      type: 'playlist',
+    })
   })
 })
 

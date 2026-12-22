@@ -16,10 +16,10 @@ import {
   goToPreviousPresenterItem,
   goToPreviousQueueItem,
   moveQueueEntry,
-  presentSourceBrowseContent,
-  presentTemporaryContent,
   removeQueueEntry,
   selectQueueIndex,
+  selectSourceBrowseContent,
+  selectTemporaryContent,
   setPresenterMode,
   updatePresenterDisplaySettings,
 } from './index'
@@ -136,7 +136,7 @@ describe('presenter session state', () => {
   it('keeps the live playlist item as the Browse anchor when leaving Playlist Mode', () => {
     const entry = createQueueEntryFromContent(quranContent)
     const queuedState = addQueueEntry(
-      presentSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
+      selectSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
       entry,
     )
     const playlistState = setPresenterMode(queuedState, 'playlist')
@@ -201,7 +201,7 @@ describe('presenter session state', () => {
       addQueueEntry(createPresenterSessionState(), entry),
       0,
     )
-    const state = presentSourceBrowseContent(playlistState, 'quran:36:1')
+    const state = selectSourceBrowseContent(playlistState, 'quran:36:1')
 
     expect(state.mode).toBe('source-browse')
     expect(state.selectedContentId).toBe('quran:36:1')
@@ -210,11 +210,11 @@ describe('presenter session state', () => {
   })
 
   it('presents temporary content without replacing the Browse anchor', () => {
-    const browseState = presentSourceBrowseContent(
+    const browseState = selectSourceBrowseContent(
       createPresenterSessionState(),
       'quran:36:1',
     )
-    const temporaryState = presentTemporaryContent(browseState, 'announcement:parking')
+    const temporaryState = selectTemporaryContent(browseState, 'announcement:parking')
     const returnedState = setPresenterMode(temporaryState, 'source-browse')
 
     expect(temporaryState).toMatchObject({
@@ -230,8 +230,8 @@ describe('presenter session state', () => {
   })
 
   it('advances temporary content from the saved Browse anchor', () => {
-    const temporaryState = presentTemporaryContent(
-      presentSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
+    const temporaryState = selectTemporaryContent(
+      selectSourceBrowseContent(createPresenterSessionState(), 'quran:36:1'),
       'announcement:parking',
     )
     const state = goToNextPresenterItem(temporaryState, {

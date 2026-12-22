@@ -6,6 +6,7 @@ export type {
 export { useBackgroundAssetCatalog } from './use-background-asset-catalog'
 export type { BackgroundAssetCatalogState } from './use-background-asset-catalog'
 export { usePresenterHotkeys } from './use-presenter-hotkeys'
+export { usePresenterPreviewStrips } from './use-presenter-preview-strips'
 export { usePresenterSession } from './use-presenter-session'
 export type { UsePresenterSessionResult } from './use-presenter-session'
 export { useOutputDocumentBackground } from './use-output-document-background'

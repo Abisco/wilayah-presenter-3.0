@@ -1,33 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  addQueueEntry,
   applyPresenterHotkeyAction,
   createPresenterSessionState,
   defaultPresenterDisplaySettings,
   getPresenterHotkeyAction,
-  selectQueueIndex,
 } from './index'
-import type { PresenterQueueEntry } from './index'
-
-const firstEntry: PresenterQueueEntry = {
-  id: 'queue:first',
-  contentId: 'quran:1:1',
-  contentKind: 'quran_verse',
-  title: 'Al-Fatihah 1:1',
-}
-
-const secondEntry: PresenterQueueEntry = {
-  id: 'queue:second',
-  contentId: 'quran:17:80',
-  contentKind: 'quran_verse',
-  title: 'Al-Isra 17:80',
-}
-
-const navigation = {
-  getNextContentId: () => 'quran:1:2',
-  getPreviousContentId: () => 'quran:1:1',
-}
 
 describe('presenter hotkeys', () => {
   it('maps v2 hotkeys to actions', () => {
@@ -74,28 +52,15 @@ describe('presenter hotkeys', () => {
     ).toBeNull()
   })
 
-  it('applies navigation and display actions to session state', () => {
-    const state = selectQueueIndex(
-      addQueueEntry(
-        addQueueEntry(createPresenterSessionState(), firstEntry),
-        secondEntry,
-      ),
-      0,
-    )
+  it('applies display actions to session state', () => {
+    const state = createPresenterSessionState()
 
-    const nextState = applyPresenterHotkeyAction(state, 'next', navigation)
-    const largerArabicState = applyPresenterHotkeyAction(
-      nextState,
-      'arabic-size-up',
-      navigation,
-    )
+    const largerArabicState = applyPresenterHotkeyAction(state, 'arabic-size-up')
     const noTranslationState = applyPresenterHotkeyAction(
       largerArabicState,
       'toggle-translation',
-      navigation,
     )
 
-    expect(nextState.activeIndex).toBe(1)
     expect(largerArabicState.display.arabicMaxFontSize).toBe(48)
     expect(largerArabicState.display.translationMaxFontSize).toBe(30)
     expect(noTranslationState.display.showTranslation).toBe(false)
@@ -111,7 +76,6 @@ describe('presenter hotkeys', () => {
           display: { ...defaultPresenterDisplaySettings, ...display },
         }),
         action,
-        navigation,
       ).display
 
     expect(apply({}, 'arabic-size-down').arabicMaxFontSize).toBe(44)
@@ -143,26 +107,16 @@ describe('presenter hotkeys', () => {
     })
 
     expect(
-      applyPresenterHotkeyAction(arabicOnlyState, 'toggle-arabic', navigation).display,
+      applyPresenterHotkeyAction(arabicOnlyState, 'toggle-arabic').display,
     ).toMatchObject({
       showArabic: false,
       showTranslation: true,
     })
     expect(
-      applyPresenterHotkeyAction(englishOnlyState, 'toggle-translation', navigation)
-        .display,
+      applyPresenterHotkeyAction(englishOnlyState, 'toggle-translation').display,
     ).toMatchObject({
       showArabic: true,
       showTranslation: false,
-    })
-  })
-
-  it('navigates Browse Mode without requiring playlist items', () => {
-    expect(
-      applyPresenterHotkeyAction(createPresenterSessionState(), 'next', navigation),
-    ).toMatchObject({
-      mode: 'source-browse',
-      selectedContentId: 'quran:1:2',
     })
   })
 })

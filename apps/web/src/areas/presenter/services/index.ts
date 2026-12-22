@@ -10,7 +10,24 @@ export type {
   PresentNowOptions,
 } from './output-look-resolution'
 export {
+  applyContentEdit,
+  applyContentSnapshots,
+  presentContent,
+} from './presenter-content-snapshots'
+export { applyPresenterSessionAction } from './presenter-session-actions'
+export type { PresenterSessionAction } from './presenter-session-actions'
+export {
+  carryLive,
+  getLivePresenterView,
+  present,
+  removeEntryKeepingLive,
+  select,
+  step,
+} from './presenter-live'
+export type { PresenterSelectTarget, PresenterStepDirection } from './presenter-live'
+export {
   addQueueEntry,
+  createLivePointerFromSelection,
   createPresenterSessionState,
   createQueueEntryFromContent,
   defaultPresenterDisplaySettings,
@@ -27,10 +44,10 @@ export {
   isContentKind,
   isOutputLookKind,
   moveQueueEntry,
-  presentSourceBrowseContent,
-  presentTemporaryContent,
   removeQueueEntry,
   selectQueueIndex,
+  selectSourceBrowseContent,
+  selectTemporaryContent,
   setPresenterFollowRoomInvite,
   setPresenterMode,
   stepTextMaxFontSize,
@@ -75,7 +92,10 @@ export {
   getSequentialSourceBrowseContentId,
 } from './source-browse-navigation'
 export type { SourceBrowseContentLibrary } from './source-browse-navigation'
-export { buildPresenterPreviewStrip } from './presenter-preview-strip'
+export {
+  buildFollowRoomPreviewStrip,
+  buildPresenterPreviewStrip,
+} from './presenter-preview-strip'
 export type {
   PresenterPreviewStrip,
   PresenterPreviewStripItem,
@@ -191,6 +211,7 @@ export type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterFollowRoomInviteDisplayMode,
+  PresenterLivePointer,
   PresenterMode,
   PresenterQueueEntry,
   PresenterSessionState,

@@ -1,10 +1,10 @@
-import {
-  getActivePlaylistEntry,
-  updatePresenterDisplaySettings,
-  withoutTemporaryOutputLook,
-} from './presenter-state'
+import { updatePresenterDisplaySettings } from './presenter-state'
 import type { OutputLookKind } from '@wilayah/domain'
-import type { PresenterSessionState } from './presenter-state'
+import type {
+  PresenterLivePointer,
+  PresenterQueueEntry,
+  PresenterSessionState,
+} from './presenter-state'
 
 /** Who chose the look on air: the operator, a present-now item, or a playlist entry. */
 export type OutputLookSource = 'operator' | 'present-now' | 'playlist-entry'
@@ -14,16 +14,24 @@ export interface OnAirOutputLook {
   source: OutputLookSource
 }
 
-/** `display.outputLook` stays the operator's layout; content looks are layered on top. */
+function getLiveQueueEntry(state: PresenterSessionState): PresenterQueueEntry | null {
+  const queueEntryId = state.live?.queueEntryId
+
+  return queueEntryId
+    ? (state.queue.find((entry) => entry.id === queueEntryId) ?? null)
+    : null
+}
+
+/** `display.outputLook` stays the operator's layout; content looks come from the live item. */
 export function resolveOnAirOutputLook(state: PresenterSessionState): OnAirOutputLook {
-  const playlistEntry = getActivePlaylistEntry(state)
+  const playlistEntry = getLiveQueueEntry(state)
 
   if (playlistEntry?.outputLookOverride) {
     return { look: playlistEntry.outputLookOverride, source: 'playlist-entry' }
   }
 
-  if (state.mode === 'source-browse' && state.temporaryOutputLook) {
-    return { look: state.temporaryOutputLook, source: 'present-now' }
+  if (state.live?.mode === 'source-browse' && state.live.outputLook) {
+    return { look: state.live.outputLook, source: 'present-now' }
   }
 
   return { look: state.display.outputLook, source: 'operator' }
@@ -47,11 +55,12 @@ export function setOperatorOutputLook(
   state: PresenterSessionState,
   look: OutputLookKind,
 ): PresenterSessionState {
-  const rest = withoutTemporaryOutputLook(state)
+  const liveQueueEntryId = state.live?.queueEntryId
   const withoutItemLook: PresenterSessionState = {
-    ...rest,
-    queue: rest.queue.map((entry, index) => {
-      if (index !== state.activeIndex || state.mode !== 'playlist') {
+    ...state,
+    live: state.live ? withoutLiveOutputLook(state.live) : null,
+    queue: state.queue.map((entry) => {
+      if (entry.id !== liveQueueEntryId) {
         return entry
       }
 
@@ -75,4 +84,11 @@ export function keepOnAirLook(state: PresenterSessionState): PresentNowOptions {
   const onAir = resolveOnAirOutputLook(state)
 
   return onAir.source === 'operator' ? {} : { outputLookOverride: onAir.look }
+}
+
+function withoutLiveOutputLook(live: PresenterLivePointer): PresenterLivePointer {
+  const next = { ...live }
+  delete next.outputLook
+
+  return next
 }

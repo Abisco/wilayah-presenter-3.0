@@ -103,13 +103,9 @@ export function createFollowRoomPublishKey({
     audienceNavigationMode,
     contentId: content.id,
     contentUpdatedAt: content.updatedAt,
-    mode: presenterState.mode,
-    selectedContentId: presenterState.selectedContentId,
-    activeIndex: presenterState.activeIndex,
-    activeQueueEntryId:
-      presenterState.mode === 'playlist'
-        ? presenterState.queue[presenterState.activeIndex]?.id
-        : null,
+    mode: presenterState.live?.mode ?? null,
+    liveContentId: presenterState.live?.contentId ?? null,
+    activeQueueEntryId: presenterState.live?.queueEntryId ?? null,
     stripItems:
       audienceNavigationMode === 'browse_allowed'
         ? previewStrip.items.map((item) => ({
@@ -149,17 +145,13 @@ function getRandomIndexes({
 function getFollowRoomPresenterMode(
   state: PresenterSessionState,
 ): FollowRoomPresenterMode {
-  return state.mode === 'playlist' ? 'playlist' : 'source_browse'
+  return state.live?.mode === 'playlist' ? 'playlist' : 'source_browse'
 }
 
 function getCurrentPlaylistEntryId(
   state: PresenterSessionState,
 ): { currentPlaylistEntryId: string } | Record<string, never> {
-  if (state.mode !== 'playlist') {
-    return {}
-  }
-
-  const entryId = state.queue[state.activeIndex]?.id
+  const entryId = state.live?.queueEntryId
 
   return entryId ? { currentPlaylistEntryId: entryId } : {}
 }

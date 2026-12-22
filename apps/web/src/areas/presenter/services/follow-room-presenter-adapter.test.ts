@@ -14,6 +14,7 @@ import {
   createPresenterSessionState,
   createQueueEntryFromContent,
 } from './presenter-state'
+import { present, select } from './presenter-live'
 
 describe('follow room presenter adapter', () => {
   it('generates non-ambiguous follow room join codes', () => {
@@ -183,6 +184,53 @@ function createDeterministicCrypto(values: readonly number[]): Crypto {
     },
   } as Crypto
 }
+
+describe('follow room publishing reads what is on air', () => {
+  const content = createContentItem({ id: 'quran:1:1' })
+  const publishInput = (presenterState: ReturnType<typeof createPresenterSessionState>) =>
+    createFollowRoomPublishInput({
+      audienceNavigationMode: 'browse_allowed',
+      content,
+      presenterState,
+      previewStrip: createPreviewStrip(),
+      revision: 1,
+      roomId: 'room_1',
+      updatedAt: '2026-06-27T15:00:00.000Z',
+      updatedByUserId: 'user_1',
+    })
+  const publishKey = (presenterState: ReturnType<typeof createPresenterSessionState>) =>
+    createFollowRoomPublishKey({
+      audienceNavigationMode: 'browse_allowed',
+      content,
+      presenterState,
+      previewStrip: createPreviewStrip(),
+    })
+
+  it('does not republish when the operator only selects something else', () => {
+    const queueEntry = createQueueEntryFromContent(content, { id: 'queue_1' })
+    const onAir = present(
+      select(createPresenterSessionState({ queue: [queueEntry] }), {
+        kind: 'queue',
+        index: 0,
+      }),
+    )
+    const browsing = select(onAir, { kind: 'source', contentId: 'quran:36:1' })
+
+    expect(publishKey(browsing)).toBe(publishKey(onAir))
+    expect(publishInput(browsing)).toEqual(publishInput(onAir))
+    expect(publishInput(browsing).state).toMatchObject({
+      presenterMode: 'playlist',
+      currentPlaylistEntryId: 'queue_1',
+    })
+  })
+
+  it('republishes when what is on air changes', () => {
+    const first = present(createPresenterSessionState())
+    const second = present(select(first, { kind: 'source', contentId: 'quran:36:1' }))
+
+    expect(publishKey(second)).not.toBe(publishKey(first))
+  })
+})
 
 function createPreviewStrip(): PresenterPreviewStrip {
   const content = createContentItem({ id: 'quran:1:1' })
