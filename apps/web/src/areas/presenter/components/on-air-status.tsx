@@ -1,22 +1,49 @@
-export function OnAirStatus({ blanked, title }: { blanked: boolean; title: string }) {
+import type { OnAirState } from '../services'
+
+const dotClassNames: Record<OnAirState, string> = {
+  blank: 'bg-red',
+  // Hollow, so "nothing yet" never looks like the green of a live hall.
+  empty: 'border-2 border-muted',
+  live: 'bg-green',
+}
+
+function getVisibleText(state: OnAirState, title: string): string {
+  switch (state) {
+    case 'blank':
+      return 'On air: Blank'
+    case 'empty':
+      return 'Nothing on air yet'
+    case 'live':
+      return `On air: ${title}`
+  }
+}
+
+// What a screen reader hears when the state changes; it never depends on the slide title.
+const announcements: Record<OnAirState, string> = {
+  blank: 'Output is blank',
+  empty: 'Nothing is on air',
+  live: 'Output is live',
+}
+
+export function OnAirStatus({ state, title }: { state: OnAirState; title: string }) {
   return (
     <p
-      data-on-air-state={blanked ? 'blank' : 'live'}
+      data-on-air-state={state}
       className={[
         'mb-0.5 flex min-w-0 items-center gap-1.5 text-xs font-bold uppercase',
-        blanked ? 'text-red' : 'text-muted',
+        state === 'blank' ? 'text-red' : 'text-muted',
       ].join(' ')}
     >
       <span
         aria-hidden="true"
-        className={['size-2 shrink-0 rounded-full', blanked ? 'bg-red' : 'bg-green'].join(
-          ' ',
-        )}
+        className={['size-2 shrink-0 rounded-full', dotClassNames[state]].join(' ')}
       />
-      <span className="min-w-0 truncate">On air: {blanked ? 'Blank' : title}</span>
-      {/* Only the blank and unblank transitions are announced, not every slide change. */}
+      <span className="min-w-0 truncate" data-on-air-label="true">
+        {getVisibleText(state, title)}
+      </span>
+      {/* Only state transitions are announced, not every slide change. */}
       <span className="sr-only" role="status">
-        {blanked ? 'Output is blank' : 'Output is live'}
+        {announcements[state]}
       </span>
     </p>
   )

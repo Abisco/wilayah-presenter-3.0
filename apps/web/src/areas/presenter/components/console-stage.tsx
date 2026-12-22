@@ -40,12 +40,18 @@ export function ConsoleStage({ actions, children, preview, status }: ConsoleStag
   return (
     <Panel
       aria-label="selected slide preview"
-      className="order-1 flex min-h-0 min-w-0 flex-col gap-2 self-start overflow-y-auto p-3 lg:order-2 lg:h-full lg:self-stretch"
+      className="console-stage-scroll order-1 flex min-h-0 min-w-0 flex-col gap-2 self-start p-3 lg:order-2 xl:h-full xl:self-stretch xl:overflow-y-auto"
     >
       <ConsoleStatusRow {...status} />
-      <div className="presenter-preview-stage shrink-0" data-console-preview="true">
+      {/* A fixed 16:9 slot: the preview is letterboxed inside it, so the stage below never
+          moves when the output window has another aspect ratio. */}
+      <div
+        className="presenter-preview-stage grid aspect-video w-full shrink-0 place-items-center overflow-hidden rounded-panel bg-ink [container-type:size]"
+        data-console-preview="true"
+      >
         {frame ? (
           <OutputPreviewFrame
+            contain
             backgroundAsset={preview.backgroundAsset}
             busyBackground
             display={preview.display}
@@ -57,8 +63,13 @@ export function ConsoleStage({ actions, children, preview, status }: ConsoleStag
             template={preview.template}
           />
         ) : (
-          <div className="grid aspect-video w-full place-items-center rounded-panel bg-ink text-surface">
-            Ready to present
+          // No frame means the selection has not been fetched yet, never that it is ready.
+          <div
+            aria-busy="true"
+            className="grid size-full place-items-center text-surface"
+            data-console-preview-state="loading"
+          >
+            Loading the selected slide
           </div>
         )}
       </div>
@@ -71,7 +82,7 @@ export function ConsoleStage({ actions, children, preview, status }: ConsoleStag
           textFit={textFit}
         />
       ) : (
-        <div className="mt-2 h-28 sm:h-14" data-text-fit-warning-slot="true" />
+        <div className="mt-2 h-28 shrink-0 sm:h-14" data-text-fit-warning-slot="true" />
       )}
       {children}
     </Panel>

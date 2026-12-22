@@ -13,7 +13,7 @@ export const grandfatheredMaxLines = {
   'apps/web/src/areas/presenter/components/output-frame.test.tsx': 751,
   'apps/web/src/areas/presenter/components/output-frame.tsx': 743,
   'apps/web/src/areas/presenter/follow-room-page.tsx': 612,
-  'apps/web/src/areas/presenter/presenter-app.tsx': 3882,
+  'apps/web/src/areas/presenter/presenter-app.tsx': 3776,
   'apps/web/src/areas/workspaces/components/program-prep-page.tsx': 838,
   'apps/web/src/areas/workspaces/components/workspace-shell-page.tsx': 879,
   'apps/web/src/areas/workspaces/services/supabase-workspace-repositories.ts': 821,

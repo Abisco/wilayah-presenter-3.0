@@ -91,6 +91,7 @@ import {
 import {
   useBackgroundAssetCatalog,
   useConsoleOutputViews,
+  useConsoleStatus,
   useFollowRoomPublishKey,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
@@ -118,13 +119,16 @@ import {
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
   getDeckChorusTarget,
-  getOnAirDetail,
   getOnAirTitle,
+  getPreparedTextTarget,
   getShortContentTitle,
   isDeckChorusContent,
+  isImeComposition,
   isRtlPreviewText,
   keepOnAirLook,
   presenterBackgroundColorPresets,
+  operatorHelpDetailSections,
+  operatorHelpQuickStartSteps,
   presenterHotkeyHelpGroups,
 } from './services'
 import type { PresenterBackgroundAssetOption } from './services'
@@ -318,152 +322,6 @@ export interface PresenterAppProps {
   backgroundAssetCatalogOverride?: BackgroundAssetCatalogState | undefined
 }
 
-const operatorHelpQuickStartSteps = [
-  'Search for the ayah, dua, ziyarat, recitation, or note.',
-  'Click a result or slide to preview it. Nothing changes for the room yet.',
-  'Press Present (or Enter) to put it on air, then use Next and Previous.',
-] as const
-
-const operatorHelpDetailSections: ReadonlyArray<{
-  title: string
-  summary: string
-  items: ReadonlyArray<{
-    title: string
-    description: string
-  }>
-}> = [
-  {
-    title: 'Find and choose content',
-    summary: 'Search, the selected slide, Browse, and Playlist.',
-    items: [
-      {
-        title: 'Search',
-        description:
-          'Type a reference, title, or words from the text. Use filters when you already know the source.',
-      },
-      {
-        title: 'Selected and On air',
-        description:
-          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. Press Enter in search to present the first or highlighted result.',
-      },
-      {
-        title: 'Browse',
-        description:
-          'Use Browse when you want Next and Previous to follow the current source in order.',
-      },
-      {
-        title: 'Playlist',
-        description:
-          'Use Playlist when tonight needs a prepared order across different sources or custom slides.',
-      },
-    ],
-  },
-  {
-    title: 'Present and share',
-    summary: 'Projector output and Follow rooms.',
-    items: [
-      {
-        title: 'Output',
-        description:
-          'Output opens the separate output window for the projector, stream, or room display.',
-      },
-      {
-        title: 'Next and Previous',
-        description:
-          'Next and Previous move the selection. When something is on air they carry it along; when the selection has not been presented they only preview, so the room never changes by surprise.',
-      },
-      {
-        title: 'Blank',
-        description:
-          'Press B or the Blank button to clear the output to its background colour, with no text. The console says On air: Blank until you present, step, or press B again. The preview keeps showing your selection. Follow room devices go blank too.',
-      },
-      {
-        title: 'Follow',
-        description:
-          'When Follow is available, sign in to start a room and show a code or QR card for personal devices.',
-      },
-      {
-        title: 'Operator control',
-        description:
-          'Browse, Playlist, Display, and Next stay under your control while the room follows along.',
-      },
-    ],
-  },
-  {
-    title: 'Advanced display',
-    summary: 'Style, layout, backgrounds, colors, and text size.',
-    items: [
-      {
-        title: 'Visual style and background',
-        description:
-          'Choose the overall look for the output. The output starts as plain black, ready to layer in OBS as a Browser Source. Pick a colour, a style background (the pattern) or an image to change it. These change the room display, not the operator controls.',
-      },
-      {
-        title: 'Layout',
-        description:
-          'Pick the output shape that fits the screen, stream, or lower-third use case. A prepared announcement or deck set can ask for its own layout while it is live; Return brings back the layout you chose, and picking a layout here takes over for that item.',
-      },
-      {
-        title: 'Text size',
-        description:
-          'Set the largest size for Arabic and English, or press Alt+Q/W (Arabic) and Alt+E/R (English) to step it by 2px. Longer text shrinks to fit the output. If it must go under 12px, a red warning appears under the preview with Show only Arabic and Show only English buttons; nothing on the live output changes until you click one.',
-      },
-      {
-        title: 'Arabic and Translation',
-        description:
-          'Hide either text layer when the room needs a simpler view or only one language.',
-      },
-      {
-        title: 'Prepared text',
-        description:
-          'Style or locally adjust the current slide text without changing the source record.',
-      },
-      {
-        title: 'Colors',
-        description:
-          'Adjust box, Arabic, translation, metadata, and opacity when the selected style needs a small override.',
-      },
-    ],
-  },
-  {
-    title: 'Create program content',
-    summary: 'Recitations, announcements, timers, and countdowns.',
-    items: [
-      {
-        title: 'Recitations',
-        description:
-          'Build noha, matam, marshiya, and qasida slide sets. Present and Add all refuse a set the output window cannot load. Sets found through search can still show a blank output.',
-      },
-      {
-        title: 'Announcements',
-        description:
-          'Create quick text, alerts, notes, and other one-off slides for the current program.',
-      },
-      {
-        title: 'Timers and salaat countdowns',
-        description:
-          'Use timed announcement content when the room needs a countdown or a visible time reminder.',
-      },
-    ],
-  },
-  {
-    title: 'Account and feedback',
-    summary: 'Saved work, workspace access, bugs, and suggestions.',
-    items: [
-      {
-        title: 'Account',
-        description:
-          'Sign in when you need saved work, workspace access, or Follow room features.',
-      },
-      {
-        title: 'Feedback',
-        description:
-          'Send bugs or suggestions from the operator screen. If sending fails, the note stays local.',
-      },
-    ],
-  },
-]
-
 export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppProps = {}) {
   const phaseOneContentLibrary = usePhaseOneContentLibrary()
   const loadedBackgroundAssetCatalog = useBackgroundAssetCatalog()
@@ -553,6 +411,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }, [analytics, storage])
   const { onAir, selected } = useConsoleOutputViews(presenter, backgroundAssetCatalog)
+  const consoleStatus = useConsoleStatus(presenter)
+  const presentButtonRef = useRef<HTMLButtonElement>(null)
   const onAirLabelInput = {
     blanked: presenter.state.blanked,
     live: presenter.state.live,
@@ -706,6 +566,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   function selectSearchResult(result: ContentItem): void {
     presenter.selectContent(result)
     closeSearch()
+    focusPresentButton()
   }
 
   function addSearchResult(result: ContentItem): void {
@@ -744,13 +605,20 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }
   }
 
+  // A clicked card keeps focus in Chrome, so a following Enter would click it again, and
+  // after Next or Previous would step again. Present is where Enter should land.
+  function focusPresentButton(): void {
+    presentButtonRef.current?.focus({ preventScroll: true })
+  }
+
   function selectPreviewStripItem(item: PresenterPreviewStripItem): void {
     if (item.type === 'playlist') {
       presenter.selectEntry(item.queueIndex)
-      return
+    } else {
+      presenter.selectContent(item.content)
     }
 
-    presenter.selectContent(item.content)
+    focusPresentButton()
   }
 
   function loadEarlierPreviewStripPage(): void {
@@ -1214,7 +1082,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (!searchResults.length) {
+    // Enter that confirms an IME candidate must not also present the highlighted result.
+    if (
+      !searchResults.length ||
+      isImeComposition({
+        isComposing: event.nativeEvent.isComposing,
+        keyCode: event.keyCode,
+      })
+    ) {
       return
     }
 
@@ -1245,10 +1120,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   return (
     <main
-      className="min-h-svh overflow-x-hidden bg-paper text-ink lg:h-svh lg:overflow-hidden"
+      className="min-h-svh overflow-x-hidden bg-paper text-ink xl:h-svh xl:overflow-hidden"
       data-theme={operatorTheme}
     >
-      <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 lg:h-full lg:min-h-0">
+      <div className="mx-auto flex min-h-svh max-w-[1500px] flex-col px-4 py-3 md:px-5 xl:h-full xl:min-h-0">
         <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 pb-3 lg:flex lg:items-start lg:justify-between">
           <div className="contents lg:flex lg:min-w-0 lg:flex-wrap lg:items-center lg:gap-3">
             <div className="col-start-1 row-start-1 min-w-0 max-w-full lg:min-w-[180px]">
@@ -1426,8 +1301,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
           </div>
         </header>
 
-        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:min-h-0 lg:content-stretch lg:grid-cols-[minmax(270px,330px)_minmax(0,1fr)_minmax(270px,330px)] lg:overflow-hidden">
-          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 lg:grid-rows-[auto_minmax(0,1fr)] lg:content-stretch lg:overflow-hidden">
+        {/* Three columns from 1280px. From 1024px the side panels share the left column and
+            the page scrolls, so the stage keeps a usable width; below that everything stacks. */}
+        <section className="grid flex-1 content-start gap-3 md:gap-4 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:min-h-0 xl:content-stretch xl:grid-cols-[minmax(320px,360px)_minmax(480px,1fr)_minmax(320px,360px)] xl:overflow-hidden">
+          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 xl:grid-rows-[auto_minmax(0,1fr)] xl:content-stretch xl:overflow-hidden">
             <CollapsibleOperatorSection
               ariaLabel="Quran search"
               className="relative z-20 overflow-visible p-3"
@@ -1516,7 +1393,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
                 {searchOpen && searchResults.length ? (
                   <div
-                    className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl"
+                    className="@container absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl"
                     data-mobile-search-results="true"
                   >
                     {searchResults.map((result, index) => {
@@ -1525,7 +1402,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                       return (
                         <div
                           className={[
-                            'grid gap-3 rounded-compact border p-3 transition sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
+                            'grid gap-3 rounded-compact border p-3 transition @md:grid-cols-[minmax(0,1fr)_auto] @md:items-center',
                             'hover:border-saffron hover:bg-soft',
                             focused ? 'border-saffron bg-soft' : 'border-transparent',
                           ].join(' ')}
@@ -1541,7 +1418,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                             type="button"
                           >
                             <SearchResultMeta item={result.item} />
-                            <h2 className="mt-1 truncate text-sm font-bold">
+                            <h2 className="mt-1 line-clamp-2 text-sm font-bold">
                               <HighlightedText
                                 query={normalizedSearchTerm}
                                 text={result.item.title}
@@ -1552,7 +1429,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                               query={normalizedSearchTerm}
                             />
                           </button>
-                          <div className="flex gap-2 sm:justify-end">
+                          <div className="flex gap-2 @md:justify-end">
                             <Button
                               data-search-result-action="present"
                               intent="primary"
@@ -1621,10 +1498,17 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             actions={{
               blanked: presenter.state.blanked,
               nextContent: presenter.nextContent,
-              onNext: presenter.next,
+              onNext: () => {
+                presenter.next()
+                focusPresentButton()
+              },
               onPresent: presenter.presentSelection,
-              onPrevious: presenter.previous,
+              onPrevious: () => {
+                presenter.previous()
+                focusPresentButton()
+              },
               onToggleBlank: presenter.toggleBlank,
+              presentButtonRef,
               previousContent: presenter.previousContent,
               selectionOnAir: presenter.selectionOnAir,
             }}
@@ -1640,13 +1524,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               overlayPlacement: followRoomInviteOverlayPlacement,
               template: selected.template ?? undefined,
             }}
-            status={{
-              blanked: presenter.state.blanked,
-              liveDetail: getOnAirDetail(onAirLabelInput),
-              liveTitle: getOnAirTitle(onAirLabelInput),
-              selectedTitle: presenter.selectedContent?.title ?? 'Loading',
-              selectionOnAir: presenter.selectionOnAir,
-            }}
+            status={consoleStatus}
           >
             {previewStrip.items.length || chorusTargetContent || chorusReturnContent ? (
               <div className="shrink-0 rounded-panel border border-line bg-soft p-2">
@@ -1669,7 +1547,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
           <Panel
             aria-label="playlist and display"
-            className="@container order-3 flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3"
+            className="@container order-3 flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3 lg:col-span-2 xl:col-span-1"
             data-operator-side-column="true"
           >
             <ToolSection
@@ -1682,12 +1560,16 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 mode={presenter.state.mode}
                 onAirEntryId={presenter.state.live?.queueEntryId ?? null}
                 onRemove={presenter.removeEntry}
-                onSelect={presenter.selectEntry}
+                blanked={presenter.state.blanked}
+                onSelect={(index) => {
+                  presenter.selectEntry(index)
+                  focusPresentButton()
+                }}
                 queue={presenter.state.queue}
               />
             </ToolSection>
             <ToolSection
-              description="Layout, style, colours and text size for what is on air."
+              description="Layout, style, colours and text size for what is on air. Prepared text edits the selected slide."
               id="display"
               title="Display"
             >
@@ -2098,6 +1980,7 @@ function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
   return (
     <section
       aria-label="Operator help"
+      role="dialog"
       className="fixed left-4 right-4 top-20 z-40 max-h-[min(760px,calc(100svh-6rem))] overflow-y-auto rounded-panel border border-line bg-surface p-3 text-ink shadow-2xl sm:left-5 sm:right-auto sm:top-16 sm:w-[min(420px,calc(100vw-40px))]"
       data-operator-help-popover="true"
     >
@@ -2818,6 +2701,7 @@ function PresenterPreviewStrip({
 
 function PlaylistPanel({
   activeIndex,
+  blanked,
   mode,
   onAirEntryId,
   onRemove,
@@ -2825,6 +2709,7 @@ function PlaylistPanel({
   queue,
 }: {
   activeIndex: number
+  blanked: boolean
   mode: 'playlist' | 'source-browse'
   onAirEntryId: string | null
   onRemove: (entryId: string) => void
@@ -2858,8 +2743,13 @@ function PlaylistPanel({
                   <span className="flex items-center gap-1.5 text-xs font-bold text-red">
                     {String(index + 1).padStart(2, '0')}
                     {onAir ? (
-                      <span className="rounded-compact bg-green/15 px-1.5 text-[10px] uppercase text-green">
-                        On air
+                      <span
+                        className={[
+                          'rounded-compact px-1.5 text-[10px] uppercase',
+                          blanked ? 'bg-red/15 text-red' : 'bg-green/15 text-green',
+                        ].join(' ')}
+                      >
+                        {blanked ? 'Blank' : 'On air'}
                       </span>
                     ) : null}
                   </span>
@@ -2892,8 +2782,8 @@ function PlaylistPanel({
   )
 }
 
-// Every read in this panel follows the live item: it describes and edits what the hall
-// sees, never the slide that is only selected.
+// Layout, style, size, language and background follow the live item: they describe and edit
+// what the hall sees. Prepared text is the one exception, it edits the selected slide.
 function DisplaySettingsPanel({
   backgroundAssetCatalog,
   onAir,
@@ -3334,9 +3224,13 @@ function DisplaySettingsPanel({
       <DisplayLanguageControls display={display} onChange={presenter.setDisplay} />
 
       <PresentationTextControls
-        content={presenter.liveContent}
+        content={presenter.selectedContent}
         display={display}
         onChange={presenter.updateActiveContent}
+        target={getPreparedTextTarget({
+          live: presenter.state.live,
+          selectedContent: presenter.selectedContent,
+        })}
       />
 
       <TextFitControls
@@ -3956,12 +3850,14 @@ function SearchFilterMenu({
 function SearchResultMeta({ item }: { item: ContentItem }) {
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em]">
-      <span className="inline-flex min-h-6 items-center gap-1 rounded-full border border-line bg-soft px-2 text-muted">
-        <BookOpen aria-hidden="true" size={13} />
-        {getSearchKindLabel(item)}
+      <span className="inline-flex min-h-6 max-w-full items-center gap-1 rounded-full border border-line bg-soft px-2 text-muted">
+        <BookOpen aria-hidden="true" className="shrink-0" size={13} />
+        <span className="truncate">{getSearchKindLabel(item)}</span>
       </span>
-      <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-surface px-2 text-muted">
-        {getSearchSourceLabel(item)}
+      <span className="inline-flex min-h-6 max-w-full items-center rounded-full border border-line bg-surface px-2 text-muted">
+        <span className="truncate" title={getSearchSourceLabel(item)}>
+          {getSearchSourceLabel(item)}
+        </span>
       </span>
     </p>
   )

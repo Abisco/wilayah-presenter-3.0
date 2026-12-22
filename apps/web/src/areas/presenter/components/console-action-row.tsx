@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useId } from 'react'
+import type { Ref } from 'react'
 
 import type { ContentItem } from '@wilayah/domain'
 import { Button } from '@wilayah/ui/components'
@@ -17,6 +19,8 @@ export interface ConsoleActionRowProps {
   onPresent: () => void
   onPrevious: () => void
   onToggleBlank: () => void
+  /** Where focus goes after a select-only action, so Enter presents instead of re-clicking it. */
+  presentButtonRef?: Ref<HTMLButtonElement>
   previousContent: ContentItem | null
   selectionOnAir: boolean
 }
@@ -29,12 +33,17 @@ export function ConsoleActionRow({
   onPresent,
   onPrevious,
   onToggleBlank,
+  presentButtonRef,
   previousContent,
   selectionOnAir,
 }: ConsoleActionRowProps) {
+  const presentHintId = useId()
+
   return (
+    // Below 640px: Previous and Next on one line, Blank and Present on the next, so each
+    // card keeps room for its label. From 640px it is one fixed line in a fixed order.
     <div
-      className="flex h-14 shrink-0 items-stretch gap-2"
+      className="grid h-[7.5rem] shrink-0 grid-cols-2 gap-2 sm:flex sm:h-14 sm:items-stretch"
       data-console-action-row="true"
     >
       <StepButton direction="previous" item={previousContent} onClick={onPrevious} />
@@ -42,7 +51,7 @@ export function ConsoleActionRow({
         aria-keyshortcuts="B"
         aria-pressed={blanked}
         className={cn(
-          'h-14 w-20 shrink-0 flex-col gap-0 px-2',
+          'order-3 h-14 w-full shrink-0 flex-col gap-0 px-2 sm:order-none sm:w-20',
           blanked && 'border-red bg-red text-surface hover:bg-red/90',
         )}
         onClick={onToggleBlank}
@@ -55,14 +64,16 @@ export function ConsoleActionRow({
         <span className="text-[11px] font-bold">Blank</span>
       </Button>
       <Button
+        aria-describedby={presentHintId}
         aria-keyshortcuts="Enter"
         className={cn(
-          'h-14 w-28 shrink-0 flex-col gap-0 px-2',
+          'order-4 h-14 w-full shrink-0 flex-col gap-0 px-2 sm:order-none sm:w-28',
           selectionOnAir && 'border-line bg-soft text-muted shadow-none',
         )}
         data-present-state={selectionOnAir ? 'on-air' : 'pending'}
         intent={selectionOnAir ? 'secondary' : 'success'}
         onClick={onPresent}
+        ref={presentButtonRef}
         title={
           selectionOnAir
             ? 'The selected slide is already on air (Enter)'
@@ -75,6 +86,12 @@ export function ConsoleActionRow({
         </span>
         <span className="text-[11px] font-bold">Present</span>
       </Button>
+      {/* The small visible tag is decoration; this is how the state reaches a screen reader. */}
+      <span className="sr-only" id={presentHintId}>
+        {selectionOnAir
+          ? 'The selected slide is already on air.'
+          : 'The selected slide is not on air. Press to put it on air.'}
+      </span>
       <StepButton direction="next" item={nextContent} onClick={onNext} primary />
     </div>
   )
@@ -107,7 +124,10 @@ function StepButton({
           ? `${label}: ${item.title}. ${previewText.originalText} ${previewText.translationText}`
           : `${label}: no item`
       }
-      className="h-14 min-w-0 flex-1 justify-start gap-1 overflow-hidden px-2 py-1"
+      className={cn(
+        'h-14 min-w-[5.5rem] flex-1 justify-start gap-1 overflow-hidden px-2 py-1 sm:order-none',
+        direction === 'previous' ? 'order-1' : 'order-2',
+      )}
       disabled={!item}
       intent={primary ? 'primary' : 'secondary'}
       onClick={onClick}

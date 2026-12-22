@@ -812,7 +812,7 @@ export function CustomContentPanel({
           >
             {isTimerMode ? 'Timer' : 'Text'}
           </label>
-          <div className="flex flex-wrap justify-end gap-1.5">
+          <div className="flex grow flex-wrap gap-1.5 [&>button]:flex-1">
             <Button onClick={clearDraft} size="sm" title="Clear draft" type="button">
               <RotateCcw aria-hidden="true" size={15} />
               Clear

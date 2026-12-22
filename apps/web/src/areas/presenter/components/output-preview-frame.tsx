@@ -80,6 +80,8 @@ export interface OutputPreviewFrameProps {
   display: PresenterDisplaySettings
   busyBackground?: boolean
   className?: string
+  /** Fit inside a sized container query box, letterboxed, instead of filling its width. */
+  contain?: boolean
   backgroundAsset?: BackgroundAsset | null | undefined
   labelPrefix?: string
   mode?: OutputPreviewMode | undefined
@@ -94,6 +96,7 @@ export function OutputPreviewFrame({
   display,
   busyBackground = false,
   className,
+  contain = false,
   backgroundAsset,
   labelPrefix,
   mode = 'exact',
@@ -167,7 +170,12 @@ export function OutputPreviewFrame({
       data-output-preview-canvas="scaled"
       data-output-preview-mode={mode}
       ref={viewportRef}
-      style={{ aspectRatio: `${canvas.width} / ${canvas.height}` }}
+      style={{
+        aspectRatio: `${canvas.width} / ${canvas.height}`,
+        ...(contain
+          ? { width: `min(100cqw, calc(100cqh * ${canvas.width} / ${canvas.height}))` }
+          : {}),
+      }}
     >
       <div className="pointer-events-none absolute origin-top-left" style={canvasStyle}>
         <OutputFrame

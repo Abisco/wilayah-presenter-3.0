@@ -35,7 +35,7 @@ export function TextFitWarning({
   const warning = getTextFitWarning(textFit)
 
   return (
-    <div className="mt-2 h-28 sm:h-14" data-text-fit-warning-slot="true">
+    <div className="mt-2 h-28 shrink-0 sm:h-14" data-text-fit-warning-slot="true">
       {warning ? (
         <div
           className="flex h-full flex-col justify-center gap-2 rounded-compact border border-red/25 bg-red/10 px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
@@ -48,15 +48,15 @@ export function TextFitWarning({
               className="mt-px shrink-0 text-red"
               size={14}
             />
-            <span className="min-w-0">
+            <span className="line-clamp-2 min-w-0">
               <strong className="text-red">
                 {warning.kind === 'overflow'
                   ? 'Text does not fit.'
                   : 'Too small to read.'}
               </strong>{' '}
               {warning.kind === 'overflow'
-                ? `It does not fit the output, even at ${warning.px}px.`
-                : `The output text is ${warning.px}px, under the ${textFitFloorPx}px minimum.`}
+                ? `No room, even at ${warning.px}px.`
+                : `${warning.px}px, under the ${textFitFloorPx}px minimum.`}
             </span>
           </p>
           <ShowOnlyButtons display={display} frame={frame} onChange={onChange} />

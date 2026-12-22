@@ -12,7 +12,7 @@ import type {
 import { Button } from '@wilayah/ui/components'
 import { Bold, Highlighter, Italic, RotateCcw, Type, Underline } from 'lucide-react'
 
-import type { PresenterDisplaySettings } from '../services'
+import type { PreparedTextTarget, PresenterDisplaySettings } from '../services'
 import {
   clearPresentationTextLayerMarks,
   getPresentationTextLayers,
@@ -27,6 +27,8 @@ export interface PresentationTextControlsProps {
   content: ContentItem | null
   display: PresenterDisplaySettings
   onChange: (content: ContentItem) => void
+  /** Which slide the editor is changing, so it is never mistaken for what is on air. */
+  target?: PreparedTextTarget | null
 }
 
 interface SelectedPresentationTextRange {
@@ -56,6 +58,7 @@ export function PresentationTextControls({
   content,
   display,
   onChange,
+  target = null,
 }: PresentationTextControlsProps) {
   const layerGroupName = useId()
   const textAreaRef = useRef<HTMLTextAreaElement>(null)
@@ -108,7 +111,7 @@ export function PresentationTextControls({
           Prepared text
         </h2>
         <p className="mt-3 rounded-compact border border-dashed border-line bg-soft p-3 text-sm font-semibold text-muted">
-          The current slide has no editable text layer.
+          The selected slide has no editable text layer.
         </p>
       </section>
     )
@@ -209,8 +212,14 @@ export function PresentationTextControls({
             <Type aria-hidden="true" size={16} />
             Prepared text
           </h2>
-          <p className="mt-1 text-xs font-semibold text-muted">
-            Presentation copy for this live item.
+          <p
+            className="mt-1 text-xs font-semibold text-ink"
+            data-prepared-text-target="true"
+          >
+            {target?.label ?? 'Editing the selected slide'}
+          </p>
+          <p className="text-xs font-semibold text-muted">
+            {target?.note ?? 'Presentation copy for the selected slide.'}
           </p>
         </div>
         <span className="rounded-full border border-saffron/40 bg-saffron/10 px-2 py-1 text-[11px] font-bold uppercase text-muted">
