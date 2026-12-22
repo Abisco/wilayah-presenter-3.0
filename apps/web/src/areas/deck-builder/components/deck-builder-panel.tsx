@@ -287,13 +287,13 @@ export function DeckBuilderPanel({
   }
 
   return (
-    <section className="grid gap-2.5" aria-label="Create noha or marshiya set">
-      <label className="grid gap-1.5">
+    <section className="@container grid gap-2.5" aria-label="Create noha or marshiya set">
+      <label className="grid min-w-0 gap-1.5">
         <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
           Load sample
         </span>
         <select
-          className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          className="h-9 w-full min-w-0 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
           onChange={(event) => {
             if (!event.target.value) {
               return
@@ -316,20 +316,20 @@ export function DeckBuilderPanel({
         </select>
       </label>
 
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
-        <label className="grid gap-1.5">
+      <div className="grid gap-2 @sm:grid-cols-[minmax(0,1fr)_120px]">
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-sm font-semibold text-ink">Title</span>
           <input
-            className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+            className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             onChange={(event) => updateForm({ title: event.target.value })}
             placeholder="Fatimiyyah noha"
             value={form.title}
           />
         </label>
-        <label className="grid gap-1.5">
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-sm font-semibold text-ink">Type</span>
           <select
-            className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+            className="h-9 w-full min-w-0 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             onChange={(event) =>
               updateForm({
                 kind: event.target.value as DeckContentKind,
@@ -347,7 +347,7 @@ export function DeckBuilderPanel({
         </label>
       </div>
 
-      <label className="grid gap-1.5">
+      <label className="grid min-w-0 gap-1.5">
         <span className="text-sm font-semibold text-ink">Structured text</span>
         <textarea
           className="h-28 min-h-24 resize-y rounded-compact border border-line bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
@@ -366,21 +366,21 @@ export function DeckBuilderPanel({
           />
         </summary>
         <div className="mt-2 grid gap-2">
-          <label className="grid gap-1.5">
+          <label className="grid min-w-0 gap-1.5">
             <span className="text-sm font-semibold text-ink">Tags</span>
             <input
-              className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+              className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
               onChange={(event) => updateForm({ tagText: event.target.value })}
               placeholder="Bibi Fatimah, Ashura, sad, Urdu"
               value={form.tagText}
             />
           </label>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1.5">
+          <div className="grid gap-2 @sm:grid-cols-2">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-sm font-semibold text-ink">Layout</span>
               <select
-                className="h-9 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                className="h-9 w-full min-w-0 cursor-pointer rounded-compact border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
                 onChange={(event) =>
                   updateForm({
                     preferredOutputLook: event.target.value as OutputLookKind,
@@ -395,10 +395,10 @@ export function DeckBuilderPanel({
                 ))}
               </select>
             </label>
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-sm font-semibold text-ink">Language</span>
               <input
-                className="h-9 rounded-compact border border-line bg-surface px-3 text-sm text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-sm text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
                 onChange={(event) => updateForm({ language: event.target.value })}
                 value={form.language}
               />
@@ -407,7 +407,7 @@ export function DeckBuilderPanel({
         </div>
       </details>
 
-      <div className="flex flex-wrap gap-1.5 [&>button]:flex-1">
+      <div className="flex flex-wrap gap-1.5 [&>button]:flex-auto [&>button]:whitespace-nowrap">
         <Button onClick={clearDraft} size="sm" title="Clear set draft" type="button">
           <RotateCcw aria-hidden="true" size={15} />
           Clear

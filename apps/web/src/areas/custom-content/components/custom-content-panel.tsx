@@ -609,7 +609,7 @@ export function CustomContentPanel({
 
   return (
     <form
-      className="grid gap-2.5"
+      className="@container grid gap-2.5"
       onSubmit={(event) => {
         event.preventDefault()
         void handleAction('present')
@@ -788,7 +788,7 @@ export function CustomContentPanel({
       >
         <span className="text-sm font-semibold text-ink">Title</span>
         <input
-          className="h-9 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
           onChange={(event) =>
             setInput((value) => ({ ...value, title: event.target.value }))
           }
@@ -812,7 +812,7 @@ export function CustomContentPanel({
           >
             {isTimerMode ? 'Timer' : 'Text'}
           </label>
-          <div className="flex grow flex-wrap gap-1.5 [&>button]:flex-1">
+          <div className="flex grow flex-wrap gap-1.5 [&>button]:flex-auto [&>button]:whitespace-nowrap">
             <Button onClick={clearDraft} size="sm" title="Clear draft" type="button">
               <RotateCcw aria-hidden="true" size={15} />
               Clear
@@ -829,11 +829,11 @@ export function CustomContentPanel({
         </div>
         {isTimerMode ? (
           <div className="grid gap-2">
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-sm font-semibold text-ink">Label</span>
               <input
                 id="custom-content-timer-label"
-                className="h-11 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                className="h-11 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
                 onChange={(event) => updateTimerDraft({ label: event.target.value })}
                 placeholder="Maghrib in:"
                 value={timerDraft.label}
@@ -867,7 +867,7 @@ export function CustomContentPanel({
                 {fieldErrors.timerDurationSeconds}
               </span>
             ) : null}
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-sm font-semibold text-ink">Supporting text</span>
               <textarea
                 className="min-h-12 resize-y rounded-compact border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
@@ -1038,11 +1038,11 @@ export function CustomContentPanel({
           />
         </summary>
         <div className="mt-3 grid gap-3">
-          <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
-            <label className="grid gap-2">
+          <div className="grid gap-3 @sm:grid-cols-2">
+            <label className="grid min-w-0 gap-2">
               <span className="text-sm font-semibold text-ink">Language</span>
               <input
-                className="h-11 rounded-compact border border-line bg-surface px-3 text-base text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                className="h-11 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-base text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
                 onChange={(event) =>
                   setInput((value) => ({
                     ...value,
@@ -1052,10 +1052,10 @@ export function CustomContentPanel({
                 value={input.primaryLanguage}
               />
             </label>
-            <label className="grid gap-2">
+            <label className="grid min-w-0 gap-2">
               <span className="text-sm font-semibold text-ink">Layout</span>
               <select
-                className="h-11 cursor-pointer rounded-compact border border-line bg-surface px-3 text-base font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+                className="h-11 w-full min-w-0 cursor-pointer rounded-compact border border-line bg-surface px-3 text-base font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
                 onChange={(event) =>
                   setInput((value) => ({
                     ...value,
@@ -1095,7 +1095,7 @@ function TimerDurationInput({
       </span>
       <input
         aria-label={ariaLabel}
-        className="h-11 min-w-0 rounded-compact border border-line bg-surface px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+        className="h-11 w-full min-w-0 rounded-compact border border-line bg-surface px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
         inputMode="numeric"
         min={0}
         onChange={(event) => onChange(event.target.value)}
