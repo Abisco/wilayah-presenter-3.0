@@ -31,6 +31,11 @@ export {
   operatorHelpQuickStartSteps,
 } from './operator-help-content'
 export { shouldMovePresentFocus } from './present-focus'
+export { hasPresentationEdit, isEditedReligiousContent } from './presentation-edit'
+export {
+  getPresenterContentItem,
+  mergeHydratedPresenterContentItems,
+} from './hydrated-content-cache'
 export { keepStalledKey } from './stalled-key'
 export { getPreparedTextTarget } from './prepared-text-target'
 export type { PreparedTextTarget } from './prepared-text-target'

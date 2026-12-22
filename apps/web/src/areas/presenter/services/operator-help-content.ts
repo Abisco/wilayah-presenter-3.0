@@ -25,7 +25,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Selected and On air',
         description:
-          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, playlist row, Next or Previous with a mouse or touch, focus moves to Present, so Enter then presents. From the keyboard, Enter or Space on a focused button only activates that button and focus stays on it, so a second press repeats it; Tab to Present to put the selection on air. Press Enter in search to present the first or highlighted result.',
+          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, playlist row, Next or Previous with a mouse or touch, focus moves to Present, so Enter then presents. From the keyboard, Enter or Space on a focused button only activates that button and focus stays on it, so a second press repeats it; Tab to Present to put the selection on air. After a mouse click on Blank, Enter presents the pending selection. Press Enter in search to present the first or highlighted result.',
       },
       {
         title: 'Browse',
@@ -97,7 +97,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Prepared text',
         description:
-          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. Edits to Quran and Hadith text last only while that slide is selected or on air; once it is neither, it goes back to the library text. The rest of the Display panel changes what is on air.',
+          'Style or locally adjust the text of the selected slide (the one in the preview, named above the editor) without changing the source record. If that slide is also on air, the room sees each edit. Edits to religious text (Quran, Hadith, dua, ziyarat, and prepared sets) last only while that slide is selected or on air; once it is neither, it goes back to the library text. An Edited tag on the On air or Selected card means the text differs from the library. Present now on a search card always shows the library text and discards the edit. Follow room devices always show the library text, never your edit. The rest of the Display panel changes what is on air.',
       },
       {
         title: 'Colors',

@@ -1,4 +1,5 @@
 import type { OnAirState } from '../services'
+import { EditedMarker } from './edited-marker'
 
 const dotClassNames: Record<OnAirState, string> = {
   blank: 'bg-red',
@@ -25,7 +26,15 @@ const announcements: Record<OnAirState, string> = {
   live: 'Output is live',
 }
 
-export function OnAirStatus({ state, title }: { state: OnAirState; title: string }) {
+export function OnAirStatus({
+  edited = false,
+  state,
+  title,
+}: {
+  edited?: boolean
+  state: OnAirState
+  title: string
+}) {
   return (
     <p
       data-on-air-state={state}
@@ -40,6 +49,7 @@ export function OnAirStatus({ state, title }: { state: OnAirState; title: string
       />
       <span className="line-clamp-2 min-w-0 break-words" data-on-air-label="true">
         {getVisibleText(state, title)}
+        {edited ? <EditedMarker scope="on-air" /> : null}
       </span>
       {/* Only state transitions are announced, not every slide change. */}
       <span className="sr-only" role="status">

@@ -6,6 +6,7 @@ import {
   createSelectionContentSnapshot,
   hasRunningTimer,
 } from './manual-timer-live-content'
+import { hasPresentationEdit } from './presentation-edit'
 import { present, select } from './presenter-live'
 import { getActiveQueueEntry, withoutActiveContentSnapshot } from './presenter-state'
 import type { PresenterLivePointer, PresenterSessionState } from './presenter-state'
@@ -33,7 +34,6 @@ function withSelectionSnapshot(
       : undefined
 
   if (content && isSourceBrowsableContent(content)) {
-    // Library text is rebuilt, never copied. A copy that exists is an operator's edit.
     return held
       ? { ...stateWithoutSnapshot, activeContentSnapshot: held }
       : stateWithoutSnapshot
@@ -187,20 +187,37 @@ export function selectContent(
   )
 }
 
-/** Select and present in one step: what the operator's "Present now" actions do. */
+/** Drops the session's held copy of one item, so its next appearance is the library text. */
+function withoutHeldCopy(
+  state: PresenterSessionState,
+  contentId: string,
+): PresenterSessionState {
+  const live = state.live
+
+  return {
+    ...(state.activeContentSnapshot?.id === contentId
+      ? withoutActiveContentSnapshot(state)
+      : state),
+    live: live?.contentId === contentId ? withLiveContentSnapshot(live, undefined) : live,
+  }
+}
+
+/** Select and present in one step. Religious text from a library card drops any held edit. */
 export function presentContent(
   state: PresenterSessionState,
   content: ContentItem,
   options: PresentNowOptions = {},
   now: Date = new Date(),
 ): PresenterSessionState {
-  const selected = selectContent(state, content, now)
+  const fromLibrary = isSourceBrowsableContent(content) && !hasPresentationEdit(content)
+  const base = fromLibrary ? withoutHeldCopy(state, content.id) : state
+  const selected = selectContent(base, content, now)
   const presented = present(
     selected,
     isSourceBrowsableContent(content) ? {} : { outputLook: options.outputLookOverride },
   )
 
-  return settleLiveSnapshot(presented, state, () => content, {
+  return settleLiveSnapshot(presented, base, () => content, {
     now,
     restartTimer: true,
   })
@@ -216,6 +233,28 @@ export function applyContentEdit(
 
   if (!isSelected && !isLive) {
     return state
+  }
+
+  // Religious text holds only an operator edit, on the selection or live item, never a row.
+  if (isSourceBrowsableContent(content)) {
+    if (!hasPresentationEdit(content)) {
+      return withoutHeldCopy(state, content.id)
+    }
+
+    const liveCopy = createLiveContentSnapshot(content)
+
+    return {
+      ...state,
+      ...(isSelected
+        ? {
+            activeContentSnapshot: isLive
+              ? liveCopy
+              : createSelectionContentSnapshot(content),
+          }
+        : {}),
+      live:
+        isLive && state.live ? { ...state.live, contentSnapshot: liveCopy } : state.live,
+    }
   }
 
   const liveSnapshot = createLiveContentSnapshot(content)

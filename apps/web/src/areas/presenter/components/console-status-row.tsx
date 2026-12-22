@@ -1,6 +1,7 @@
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { ConsoleStatusView } from '../services'
+import { EditedMarker } from './edited-marker'
 import { OnAirStatus } from './on-air-status'
 
 export type ConsoleStatusRowProps = ConsoleStatusView
@@ -9,8 +10,10 @@ export type ConsoleStatusRowProps = ConsoleStatusView
 export function ConsoleStatusRow({
   liveDetail,
   liveTitle,
+  liveEdited = false,
   liveWarning = null,
   onAirState,
+  selectedEdited = false,
   selectedTitle,
   selectionOnAir,
 }: ConsoleStatusRowProps) {
@@ -31,7 +34,7 @@ export function ConsoleStatusRow({
           liveWarning ? 'border-red' : 'border-line',
         )}
       >
-        <OnAirStatus state={onAirState} title={liveTitle} />
+        <OnAirStatus edited={liveEdited} state={onAirState} title={liveTitle} />
         {liveWarning ? (
           <p
             className="line-clamp-2 text-[11px] font-bold leading-[13px] text-red"
@@ -59,6 +62,7 @@ export function ConsoleStatusRow({
           title={selectedTitle}
         >
           Selected: {selectedTitle}
+          {selectedEdited ? <EditedMarker scope="selected" /> : null}
         </p>
         <p className="line-clamp-2 text-[11px] font-semibold leading-[13px] text-muted">
           {selectedState}

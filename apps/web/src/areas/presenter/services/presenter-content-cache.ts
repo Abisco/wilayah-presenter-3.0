@@ -2,6 +2,7 @@ import { contentKinds } from '@wilayah/domain'
 import type { ContentItem, ContentKind } from '@wilayah/domain'
 
 import type { KeyValueStorage } from '../../../lib/browser-storage'
+import { isEditedReligiousContent } from './presentation-edit'
 
 export const presenterContentCacheStorageKey =
   'wilayah-presenter:v3:presenter-content-cache'
@@ -91,7 +92,8 @@ export function isCacheablePresenterContentItem(value: unknown): value is Conten
     typeof value.source.label === 'string' &&
     Array.isArray(value.tags) &&
     typeof value.createdAt === 'string' &&
-    typeof value.updatedAt === 'string'
+    typeof value.updatedAt === 'string' &&
+    !isEditedReligiousContent(value as unknown as ContentItem)
   )
 }
 

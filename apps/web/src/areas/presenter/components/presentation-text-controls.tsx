@@ -223,7 +223,7 @@ export function PresentationTextControls({
           </p>
         </div>
         <span className="rounded-full border border-saffron/40 bg-saffron/10 px-2 py-1 text-[11px] font-bold uppercase text-muted">
-          {hasLayerChanges ? 'Edited' : 'Session only'}
+          {hasLayerChanges ? 'Edited' : 'Original text'}
         </span>
       </div>
 

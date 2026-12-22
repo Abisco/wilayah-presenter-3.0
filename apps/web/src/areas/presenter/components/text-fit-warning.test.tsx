@@ -111,7 +111,7 @@ describe('TextFitWarning', () => {
     expect(html).toMatch(/data-text-fit-show-only="arabic"[^>]*disabled/)
     expect(html).toMatch(/data-text-fit-show-only="translation"[^>]*disabled/)
     expect(html).toContain('data-text-fit-show-only-reason="not-on-air"')
-    expect(html).toContain('Present it first.')
+    expect(html).toContain('Changes the live output: present it first.')
   })
 
   it('shows no reason and enables the actions when the selection is on air', () => {

@@ -4,7 +4,7 @@ import { createZiyaratAshuraFixtures } from '@wilayah/data'
 
 import { corpusItemToPresenterContentItem } from './corpus-presenter-adapter'
 import { createPhaseOneQuranLibraryFromQuranData } from './phase-one-content'
-import { present, select } from './presenter-live'
+import { present, removeEntryKeepingLive, select } from './presenter-live'
 import {
   buildFollowRoomPreviewStrip,
   buildPresenterPreviewStrip,
@@ -171,6 +171,29 @@ describe('follow room preview strip', () => {
     expect(followRoomStrip.items.find((item) => item.current)?.contentId).toBe(
       'quran:2:1',
     )
+  })
+
+  it('keeps the strip on the detached item after the on-air row is removed', () => {
+    const items = quranLibrary.items.slice(0, 3)
+    const queue = items.map((item, index) =>
+      createQueueEntryFromContent(item, { id: `queue:${index}` }),
+    )
+    const onAir = present(
+      select(
+        createPresenterSessionState({
+          activeIndex: 1,
+          mode: 'playlist',
+          queue,
+          selectedContentId: items[1]!.id,
+        }),
+        { kind: 'queue', index: 1 },
+      ),
+    )
+    const after = removeEntryKeepingLive(onAir, 'queue:1')
+    const strip = buildFollowRoomPreviewStrip({ ...stripInput, state: after })
+
+    expect(after.selectedContentId).not.toBe(items[1]!.id)
+    expect(strip.items.find((item) => item.current)?.contentId).toBe(items[1]!.id)
   })
 
   it('keeps the playlist strip on the on-air entry while another row is selected', () => {

@@ -113,6 +113,31 @@ describe('Selected card', () => {
   })
 })
 
+describe('Edited marker', () => {
+  const row = (liveEdited: boolean, selectedEdited: boolean) =>
+    renderToStaticMarkup(
+      <ConsoleStatusRow
+        liveDetail="Hadith"
+        liveEdited={liveEdited}
+        liveTitle="Hadith 1"
+        onAirState="live"
+        selectedEdited={selectedEdited}
+        selectedTitle="Hadith 2"
+        selectionOnAir={false}
+      />,
+    )
+
+  it('tags the hall when it shows edited text, and the selection when it does', () => {
+    expect(row(true, false)).toContain('data-edited-marker="on-air"')
+    expect(row(true, false)).not.toContain('data-edited-marker="selected"')
+    expect(row(false, true)).toContain('data-edited-marker="selected"')
+  })
+
+  it('shows no tag for library text', () => {
+    expect(row(false, false)).not.toContain('data-edited-marker')
+  })
+})
+
 describe('Blank control', () => {
   it('reads as pressed only while blanked', () => {
     expect(renderControls(true)).toContain('aria-pressed="true"')

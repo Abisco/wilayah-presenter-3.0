@@ -28,7 +28,7 @@ export function getPreparedTextTarget(input: {
       live?.contentId === selectedContent.id
         ? 'This slide is also on air, so the hall sees each edit.'
         : isReligiousContent(selectedContent.kind)
-          ? 'Not on air. The hall sees these edits when you present it. Quran and Hadith edits are dropped if you select another slide first.'
+          ? 'Not on air. The hall sees these edits when you present it. Edits to religious text are dropped if you select another slide first.'
           : 'Not on air. The hall sees these edits when you present it.',
   }
 }

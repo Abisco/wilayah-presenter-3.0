@@ -2,6 +2,7 @@ import {
   getOnAirDetail,
   getOnAirState,
   getOnAirTitle,
+  hasPresentationEdit,
   isOnAirLoading,
   onAirLoadingWarning,
   onAirLoadingWarningDelayMs,
@@ -25,9 +26,11 @@ export function useConsoleStatus(
 
   return {
     liveDetail: getOnAirDetail({ ...labelInput, loadingStalled }),
+    liveEdited: hasPresentationEdit(presenter.liveContent),
     liveTitle: getOnAirTitle(labelInput),
     liveWarning: loadingStalled ? onAirLoadingWarning : null,
     onAirState: getOnAirState(labelInput),
+    selectedEdited: hasPresentationEdit(presenter.selectedContent),
     selectedTitle: presenter.selectedContent?.title ?? 'Loading',
     selectionOnAir: presenter.selectionOnAir,
   }

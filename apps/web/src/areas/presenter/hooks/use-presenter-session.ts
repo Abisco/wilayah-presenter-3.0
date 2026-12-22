@@ -12,10 +12,12 @@ import {
   getNextSourceBrowseContentId,
   getLiveReference,
   getOnAirPresenterState,
+  getPresenterContentItem,
   getPreviousSourceBrowseContentId,
   getSelectedDisplaySettings,
   getSequentialSourceBrowseContentId,
   isSelectionOnAir,
+  mergeHydratedPresenterContentItems,
   presenterSessionStorageKey,
   resolveOnAirOutputLook,
   restorePresenterSessionState,
@@ -35,10 +37,7 @@ import type {
   PresenterSessionState,
   PresenterStepDirection,
 } from '../services'
-import {
-  getPhaseOneContentItem,
-  phaseOneFallbackQuranLibrary,
-} from '../services/phase-one-content'
+import { phaseOneFallbackQuranLibrary } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 
 export interface UsePresenterSessionResult {
@@ -524,35 +523,4 @@ function useSessionActionApplier(input: {
       ),
     [input.contentById, input.contentLibrary],
   )
-}
-
-function getPresenterContentItem(
-  contentId: string,
-  library: PresenterSessionContentLibrary,
-  contentById: ReadonlyMap<string, ContentItem>,
-  activeContentSnapshot?: ContentItem,
-): ContentItem | null {
-  if (activeContentSnapshot?.id === contentId) {
-    return activeContentSnapshot
-  }
-
-  return (
-    getPhaseOneContentItem(contentId, library.quran) ?? contentById.get(contentId) ?? null
-  )
-}
-
-const maxHydratedPresenterContentItems = 80
-
-function mergeHydratedPresenterContentItems(
-  currentItems: readonly ContentItem[],
-  incomingItems: readonly ContentItem[],
-): readonly ContentItem[] {
-  const itemsById = new Map<string, ContentItem>()
-
-  for (const item of [...currentItems, ...incomingItems]) {
-    itemsById.delete(item.id)
-    itemsById.set(item.id, item)
-  }
-
-  return [...itemsById.values()].slice(-maxHydratedPresenterContentItems)
 }

@@ -122,7 +122,7 @@ function ShowOnlyButtons({
           data-text-fit-show-only-reason="not-on-air"
           id={reasonId}
         >
-          Present it first.
+          Changes the live output: present it first.
         </span>
       )}
     </div>

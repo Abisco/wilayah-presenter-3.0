@@ -1,7 +1,7 @@
-/** Null means nothing is waiting, so the next time the same key shows up it waits again. */
+/** Any change of key, or none, ends the stall, so a key that comes back waits all over again. */
 export function keepStalledKey(
   stalledKey: string | null,
   key: string | null,
 ): string | null {
-  return key === null ? null : stalledKey
+  return key === stalledKey ? stalledKey : null
 }

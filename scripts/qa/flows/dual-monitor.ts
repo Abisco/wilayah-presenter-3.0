@@ -179,19 +179,26 @@ export function createDualMonitorFlow(): Flow {
         },
       },
       {
-        name: 'The left column clips nothing with the announcement More options open, at 1280, 1440 and 1024',
+        name: 'The left column clips nothing in the announcement and set forms with every section open, at 1280, 1440, 1024 and 390',
         run({ browser, screenshot }) {
           browser.run(['tab', consoleTab])
           for (const [width, height] of [
             [1280, 720],
             [1440, 900],
             [1024, 768],
+            [390, 844],
           ] as const) {
             setViewport(browser, width, height)
+            const openSections = `[...document.querySelectorAll('summary')].filter((s) => /more options|details/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`
+            browser.run(['click', 'button[aria-label^="Recitations"]'])
+            browser.evaluate(openSections)
+            const sets = readLeftColumnClipping(browser)
+            screenshot(`console-left-column-${width}-set-builder`)
+            if (sets.length > 0) {
+              throw new Error(`at ${width}px the set builder clips: ${sets.join('; ')}`)
+            }
             browser.run(['click', 'button[aria-label^="Announcements"]'])
-            browser.evaluate(
-              `[...document.querySelectorAll('summary')].filter((s) => /more options/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`,
-            )
+            browser.evaluate(openSections)
             for (const mode of ['Text', 'Timer']) {
               browser.evaluate(
                 `[...document.querySelectorAll('[aria-label="operator tools"] button')].filter((b) => b.textContent.trim() === '${mode}').at(-1)?.click()`,

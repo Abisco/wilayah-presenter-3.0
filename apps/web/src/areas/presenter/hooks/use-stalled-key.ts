@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 import { keepStalledKey } from '../services'
 
 /**
- * True once `key` has stayed the same, and not null, for `delayMs`. A new key or null starts
- * the wait over, so a different on-air item never inherits the last one's warning.
+ * True once `key` has stayed the same, and not null, for `delayMs`. Any change, or null,
+ * starts the wait over.
  */
 export function useStalledKey(key: string | null, delayMs: number): boolean {
   const [stalledKey, setStalledKey] = useState<string | null>(null)

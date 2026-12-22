@@ -33,8 +33,10 @@ export function isOnAirLoading({
 /** What the console status row shows, so the hook that builds it and the row agree. */
 export interface ConsoleStatusView {
   liveDetail: string
+  liveEdited?: boolean
   liveTitle: string
   onAirState: OnAirState
+  selectedEdited?: boolean
   selectedTitle: string
   selectionOnAir: boolean
   /** Set when the on-air item has stayed unresolved too long; the hall may be showing nothing. */
