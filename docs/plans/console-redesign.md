@@ -212,6 +212,54 @@ selection with a thumbnail and caption of what is on air. The single-monitor
 stage (on-page output region, outlined for the OBS crop, with a Selected, not
 on air bar) waits on #206.
 
+### Slice 4 decisions (#230)
+
+Slice 4 builds the three-column shell on the model slices 2 and 3 added. What it
+decided beyond D1 to D8:
+
+- **Select and present are separate everywhere.** Clicking a result, a strip
+  tile, a queue row or the mode toggle only selects. `Present` and `Enter` put
+  the selection on air; `Next` and `Previous` carry live only when something is
+  on air, and a step that goes nowhere changes nothing. The explicit
+  present-now controls (search-result Present, custom content and deck "Present
+  now", chorus) stay present actions, because their label says so.
+  Tradeoff: an operator used to "click = on air" has one more key to press.
+  Consequence: a selection that is not on air is visible (saffron **Selected**
+  card, green **Present**), so the cost is a glance, not a surprise in the hall.
+- **Timers start at present time.** A selection holds an idle copy of a timer.
+  The running copy is created by `present`, so browsing past a countdown never
+  starts or restarts it. Presenting the same content again keeps a running timer;
+  an explicit present-now restarts it.
+- **`/output` tells "nothing live" from "not hydrated yet".** `live: null`
+  keeps the idle message; a live pointer whose content has not resolved paints
+  the background only (`data-output-state="hydrating"`), never text or a loading
+  message.
+- **Display reads live.** The Display panel describes what the hall sees, so
+  every derived read (template, text-fit groups, background options) and the
+  Prepared text edit follow the live item. The stage previews the selection, so
+  the panel says it is "on air". Tradeoff: with a selection that differs from
+  what is on air, a Prepared text edit changes the live slide, not the preview.
+  Revisit if operators want to prepare the next slide while one is on air
+  (a later slice can add a "Selected" target).
+- **The stage previews the selection even while blanked.** The blanked preview
+  block is deleted; blanking shows in the status row and the Blank button, and
+  the stage never changes size.
+- **Header "Present" is now "Output".** With a real Present button in the stage,
+  two buttons called Present would be ambiguous. Its title (`Open the live
+output window`) is unchanged, so flows and screen readers still find it.
+- **`SlideTextSummary` is dropped.** The larger preview, neighbour text in the
+  action row, the strip tiles and Prepared text carry the readable text.
+- **Right column is Playlist, then Display**, in one scrolling panel, so every
+  control stays reachable. Slice 8 moves the Queue and slice 9 deletes the Tools
+  panel. The Display panel uses container queries, so it stacks inside a
+  300px column instead of keying off the window width.
+- **Console preview label.** The console frame is labelled `Selected slide:`
+  and only `/output` says `Live output:`, so assistive tech and the flow scripts
+  cannot mistake the preview for the hall.
+
+Deferred: the Library tab and on-air dot (slice 5), the queue move and mode
+toggle removal (slice 8), the single-monitor stage (slice 10).
+
 ## Parity inventory
 
 Every control in the current console has a home by slice 9. Anything

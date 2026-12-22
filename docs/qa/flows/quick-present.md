@@ -46,6 +46,11 @@ after the first depends on the one before it, so a failure skips the rest.
 11. Previous moves the output back to 2:255
 12. Previous again moves the output to 2:254
 13. The right arrow key steps the output forward to 2:255
+14. Clicking the 2:256 preview tile only selects it: Present turns pending and /output stays on 2:255
+15. Present puts the selected 2:256 on /output and the console shows it on air
+16. Selecting 2:255 again leaves /output on 2:256
+17. Previous with 2:256 on air carries the output to 2:254, past the unpresented 2:255
+18. Selecting 2:255 and pressing Enter puts it on /output
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -66,6 +71,15 @@ focus from the search box, since hotkeys ignore typing targets. Steps 10 to 12
 click the **Next** and **Previous** cards (labels start `Next:` and
 `Previous:`). Step 13 presses the right arrow.
 
+Steps 14 to 18 cover select versus present (#230). Clicking a preview tile
+changes only the selection, so the console's **Selected** card and **Present**
+button turn pending (`data-selection-state` and `data-present-state` read
+`pending`) and the console preview, labelled `Selected slide: <title>`, follows
+the selection while `/output` stays put. Present or Enter puts the selection on
+air and both attributes read `on-air`. With something on air, Next and Previous
+carry the output with the selection. The header button that opens the output
+window is labelled **Output** (its title is `Open the live output window`).
+
 ## What good looks like
 
 Each action changes the output at once, the language toggles never leave the
@@ -77,6 +91,10 @@ check what the script cannot:
 - `03-output.png` and `04-output.png`: one language on screen, laid out as
   deliberately as the two-language view, not stranded in a corner.
 - `10-output.png` and `12-output.png`: 2:256 and 2:254.
+- `14-console-pending.png`: the saffron **Selected** card, the green **Present**
+  button, and a preview that did not move while the selection changed.
+- `15-console-on-air.png`: the same layout with Present muted and **Selected**
+  saying it is on air.
 
 ## Enter with a hovered search result (#185)
 

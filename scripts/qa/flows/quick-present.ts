@@ -211,6 +211,67 @@ export function createQuickPresentFlow(): Flow {
     },
   })
 
+  const selectTile = (browser: StepContext['browser'], verse: number) => {
+    browser.run(['click', `button[aria-label^="Show ${verseTitle(verse)}."]`])
+  }
+
+  /** Reads the console's two status cards and the Present button state. */
+  const readSelection = (browser: StepContext['browser']) =>
+    JSON.parse(
+      String(
+        browser.evaluate(`JSON.stringify({
+          onAir: document.querySelector('p[data-on-air-state]')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+          selected: document.querySelector('[data-selection-state]')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+          selectedState: document.querySelector('[data-selection-state]')?.getAttribute('data-selection-state') ?? '',
+          presentState: document.querySelector('[data-present-state]')?.getAttribute('data-present-state') ?? '',
+          preview: document.querySelector('section[aria-label^="Selected slide"]')?.getAttribute('aria-label') ?? '',
+        })`),
+      ),
+    ) as {
+      onAir: string
+      selected: string
+      selectedState: string
+      presentState: string
+      preview: string
+    }
+
+  const expectSelection = (
+    browser: StepContext['browser'],
+    verse: number,
+    state: 'pending' | 'on-air',
+  ) => {
+    const reading = readSelection(browser)
+    const title = verseTitle(verse)
+    if (
+      reading.selectedState !== state ||
+      reading.presentState !== state ||
+      !reading.selected.includes(title) ||
+      reading.preview !== `Selected slide: ${title}`
+    ) {
+      throw new Error(
+        `expected ${title} selected and ${state}; saw ${JSON.stringify(reading)}`,
+      )
+    }
+  }
+
+  const selectOnly = (name: string, verse: number, liveVerse: number): FlowStep => ({
+    name,
+    run({ browser, screenshot }) {
+      onConsole(browser)
+      leaveSearchBox(browser)
+      selectTile(browser, verse)
+      browser.run([
+        'wait',
+        '--fn',
+        `document.querySelector('section[aria-label^="Selected slide"]')?.getAttribute('aria-label') === ${JSON.stringify(`Selected slide: ${verseTitle(verse)}`)}`,
+      ])
+      expectSelection(browser, verse, 'pending')
+      screenshot('console-pending')
+      onOutput(browser)
+      waitForOutput(browser, both(liveVerse))
+    },
+  })
+
   return {
     title:
       'Quick present: type a reference, Enter, switch languages, step with Previous and Next',
@@ -288,6 +349,43 @@ export function createQuickPresentFlow(): Flow {
         (browser) => browser.run(['press', 'ArrowRight']),
         255,
       ),
+      selectOnly(
+        'Clicking the 2:256 preview tile only selects it: Present turns pending and /output stays on 2:255',
+        256,
+        255,
+      ),
+      {
+        name: 'Present puts the selected 2:256 on /output and the console shows it on air',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          browser.run(['click', 'button[data-present-state="pending"]'])
+          onOutput(browser)
+          waitForOutput(browser, both(256))
+          onConsole(browser)
+          expectSelection(browser, 256, 'on-air')
+          screenshot('console-on-air')
+        },
+      },
+      selectOnly('Selecting 2:255 again leaves /output on 2:256', 255, 256),
+      stepVerse(
+        'Previous with 2:256 on air carries the output to 2:254, past the unpresented 2:255',
+        (browser) => browser.run(['click', 'button[aria-label^="Previous:"]']),
+        254,
+      ),
+      {
+        name: 'Selecting 2:255 and pressing Enter puts it on /output',
+        run({ browser }) {
+          onConsole(browser)
+          leaveSearchBox(browser)
+          selectTile(browser, 255)
+          leaveSearchBox(browser)
+          browser.run(['press', 'Enter'])
+          onOutput(browser)
+          waitForOutput(browser, both(255))
+          onConsole(browser)
+          expectSelection(browser, 255, 'on-air')
+        },
+      },
     ],
   }
 }

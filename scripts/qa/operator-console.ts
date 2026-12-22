@@ -2,8 +2,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import type { Browser } from './agent-browser'
 
-const liveOutput = 'section[aria-label^="Live output"]'
-const liveLabelPrefix = 'Live output: '
+// The output window labels its frame "Live output"; the console previews the selection.
+const liveOutput =
+  'section[aria-label^="Live output"], section[aria-label^="Selected slide"]'
+const labelPrefixes = /^(Live output|Selected slide): /
 const readyTimeoutMs = 120_000
 
 export function setViewport(browser: Browser, width: number, height: number) {
@@ -76,16 +78,16 @@ export function readLiveTitle(browser: Browser) {
   const label = browser.evaluate(
     `document.querySelector('${liveOutput}')?.getAttribute('aria-label') ?? ''`,
   )
-  return String(label).replace(liveLabelPrefix, '')
+  return String(label).replace(labelPrefixes, '')
 }
 
 export function waitForLiveTitle(browser: Browser, title: string) {
-  const expected = JSON.stringify(`${liveLabelPrefix}${title}`)
+  const expected = JSON.stringify(title)
   try {
     browser.run([
       'wait',
       '--fn',
-      `document.querySelector('${liveOutput}')?.getAttribute('aria-label') === ${expected}`,
+      `(document.querySelector('${liveOutput}')?.getAttribute('aria-label') ?? '').replace(${labelPrefixes}, '') === ${expected}`,
     ])
   } catch {
     throw new Error(`expected live output "${title}", saw "${readLiveTitle(browser)}"`)
@@ -93,12 +95,12 @@ export function waitForLiveTitle(browser: Browser, title: string) {
 }
 
 export function waitForNewLiveTitle(browser: Browser, previous: string) {
-  const label = JSON.stringify(`${liveLabelPrefix}${previous}`)
+  const label = JSON.stringify(previous)
   try {
     browser.run([
       'wait',
       '--fn',
-      `document.querySelector('${liveOutput}')?.getAttribute('aria-label') !== ${label}`,
+      `(document.querySelector('${liveOutput}')?.getAttribute('aria-label') ?? '').replace(${labelPrefixes}, '') !== ${label}`,
     ])
   } catch {
     throw new Error(`live output stayed on "${previous}"`)

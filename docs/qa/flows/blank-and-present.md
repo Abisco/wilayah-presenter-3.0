@@ -86,10 +86,9 @@ same storage. Then it reloads the real tab and checks the end state.
 
 Step 13 presses Control+B and Meta+B with focus outside the search box and
 waits 400 ms, so a wrongly fired hotkey has time to reach the other window.
-Step 14 also checks that the `b` landed in the search field. Step 15 types `1:1` in search and waits for its result without pressing Enter.
-No control in this build selects without presenting (that arrives with the later
-console slices), so this is the closest end-to-end check that browsing leaves a
-blank alone; the unit tests cover `select` on a blanked session. Step 16 edits the stored session to
+Step 14 also checks that the `b` landed in the search field. Step 15 types `1:1` in search and clicks the result, which only selects it
+(the **Selected** card reads Al-Fatihah 1:1), then checks the output stayed
+blank; the unit tests cover `select` on a blanked session. Step 16 edits the stored session to
 `live: null` to model "never presented", first reloads with it unblanked to
 prove the edit leaves the idle message, then reloads blanked and expects the
 blank output.
@@ -97,8 +96,8 @@ blank output.
 ## What good looks like
 
 - `03-console.png`: the preview header reads "On air: Blank" in red, the Blank
-  button is filled red, and the stage shows a dark "Output is blank" block at the
-  same size as the preview, so nothing around it moves.
+  button is filled red, and the preview still shows the selected slide, so the
+  stage does not move when the output is blanked.
 - `03-output.png`: a plain black screen. Nothing else.
 - `04-output.png`: Al-Baqarah 2:255 back, laid out as before.
 - `10-output.png`: still black after the reload, not a flash of text.

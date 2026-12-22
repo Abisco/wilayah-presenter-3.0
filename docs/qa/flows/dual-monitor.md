@@ -38,7 +38,7 @@ step (1, 2 or 5) skips the steps after it; steps 3 and 4 never block.
 4. Output shows the same item as the console
 5. Next on the console moves the output to the next item
 
-Step 2 clicks the green **Present** button (title "Open the live output
+Step 2 clicks the header **Output** button (title "Open the live output
 window"), then sizes the browser to 1920x1080. Step 5 clicks the **Next** card
 (label starts `Next:`) on the console and waits for `/output` to follow.
 

@@ -360,6 +360,15 @@ export function createBlankAndPresentFlow(): Flow {
             '--fn',
             `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === 'Al-Fatihah 1:1')`,
           ])
+          browser.run([
+            'click',
+            'button[title="Preview this result without putting it on air"]',
+          ])
+          browser.run([
+            'wait',
+            '--fn',
+            `document.querySelector('[data-selection-state]')?.textContent?.includes('Al-Fatihah 1:1') === true`,
+          ])
           settle(browser)
           expectConsoleBlank(browser, true)
           screenshot('console')
