@@ -130,6 +130,7 @@ export {
   buildFollowRoomPreviewStrip,
   buildPresenterPreviewStrip,
 } from './presenter-preview-strip'
+export { centerStripItem, centeredStripScrollLeft } from './strip-scroll'
 export type {
   PresenterPreviewStrip,
   PresenterPreviewStripItem,

@@ -41,6 +41,9 @@ step (1, 2 or 5) skips the steps after it; steps 3 and 4 never block.
 7. The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window
 8. The console stage does not move when the text-size warning appears or goes
 9. The left column clips nothing in the announcement and set forms with every section open, at 1280, 1440, 1024 and 390
+10. A real click on Next or a preview tile moves no slot and no scroll container, at 1024x768 and 1440x600
+
+Step 10 reloads the console at each size and fails if loading alone scrolled the page or any scrollable ancestor of the stage. It then makes a real click on **Next** (and, after scrolling it into view, on a preview tile), waits out the strip's smooth centring, and fails if any stage slot rect or ancestor `scrollTop` moved (`readConsoleGeometry`, `expectGeometryUnmoved`). The strip must scroll only itself: `scrollIntoView` on a tile also scrolls the console and the page when the strip is below the fold.
 
 Step 7 also checks the drawn output canvas fits the preview slot in both width and
 height. Step 9 opens the set builder with **Details** expanded, then the Announcements tool with

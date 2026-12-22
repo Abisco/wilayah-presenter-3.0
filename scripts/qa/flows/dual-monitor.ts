@@ -1,8 +1,10 @@
 import {
+  expectGeometryUnmoved,
   expectStageUnmoved,
   openConsole,
   openOutputWindow,
   presentFromSearch,
+  readConsoleGeometry,
   readOnAirTitle,
   readOutputTitle,
   readLeftColumnClipping,
@@ -30,6 +32,11 @@ const readOutputScreen = `(() => {
     scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
     text: document.body.innerText,
   })
+})()`
+
+const otherTileLabelPrefix = `(() => {
+  const tile = document.querySelector('[data-presenter-preview-strip] button:not([aria-current]):not([aria-label^="Load"])')
+  return tile ? tile.getAttribute('aria-label').split('. ')[0] + '.' : ''
 })()`
 
 const outputSizes: [string, number, number][] = [
@@ -214,6 +221,60 @@ export function createDualMonitorFlow(): Flow {
                   `at ${width}px the left column clips (${mode} mode): ${clipped.join('; ')}`,
                 )
               }
+            }
+          }
+          setViewport(browser, 1440, 900)
+        },
+      },
+      {
+        name: 'A real click on Next or a preview tile moves no slot and no scroll container, at 1024x768 and 1440x600',
+        async run({ browser, baseUrl, screenshot }) {
+          browser.run(['tab', consoleTab])
+          for (const [width, height] of [
+            [1024, 768],
+            [1440, 600],
+          ] as const) {
+            setViewport(browser, width, height)
+            simulateOutputViewport(browser, 1920, 1080)
+            for (const target of ['load', 'Next', 'a tile']) {
+              // Every case starts from a fresh load, where nothing has been scrolled.
+              try {
+                browser.run(['open', `${baseUrl}/`])
+              } catch (error) {
+                if (!String(error).includes('waiting for load state')) throw error
+              }
+              browser.run(['wait', '[data-console-status-row]'])
+              await new Promise((resolve) => setTimeout(resolve, 900))
+              const loaded = readConsoleGeometry(browser)
+              const untouched = Object.keys(loaded.scroll).filter(
+                (key) => loaded.scroll[key] !== 0,
+              )
+              if (untouched.length > 0) {
+                throw new Error(
+                  `loading at ${width}x${height} scrolled ${untouched.join(', ')}`,
+                )
+              }
+              if (target === 'load') continue
+              const label =
+                target === 'Next'
+                  ? 'button[aria-label^="Next:"]'
+                  : `button[aria-label^="${String(browser.evaluate(otherTileLabelPrefix))}"]`
+              // The tile can sit below the fold, so the operator scrolls to it first.
+              const baseline =
+                target === 'Next'
+                  ? loaded
+                  : (browser.run(['scrollintoview', label]), readConsoleGeometry(browser))
+              browser.run(['click', label])
+              // The strip centres the current tile with a smooth scroll of its own.
+              await new Promise((resolve) => setTimeout(resolve, 900))
+              screenshot(
+                `console-click-${width}x${height}-${target === 'Next' ? 'next' : 'tile'}`,
+              )
+              expectGeometryUnmoved(
+                baseline,
+                readConsoleGeometry(browser),
+                `after a real click on ${target} at ${width}x${height}`,
+              )
             }
           }
           setViewport(browser, 1440, 900)

@@ -273,3 +273,45 @@ const readToolsClipping = `(() => {
 export function readLeftColumnClipping(browser: Browser): string[] {
   return JSON.parse(String(browser.evaluate(readToolsClipping))) as string[]
 }
+
+const readScrollPositions = `(() => {
+  const positions = { document: document.scrollingElement.scrollTop }
+  let depth = 0
+  for (let el = document.querySelector('[data-console-status-row]')?.parentElement; el; el = el.parentElement) {
+    if (el.scrollHeight > el.clientHeight + 1) positions[el.tagName.toLowerCase() + '#' + depth] = el.scrollTop
+    depth += 1
+  }
+  return JSON.stringify(positions)
+})()`
+
+export type ConsoleGeometry = { rects: StageRects; scroll: Record<string, number> }
+
+/** The stage slot rects and the scrollTop of the page and every scrollable ancestor of the stage. */
+export function readConsoleGeometry(browser: Browser): ConsoleGeometry {
+  return {
+    rects: readStageRects(browser),
+    scroll: JSON.parse(String(browser.evaluate(readScrollPositions))) as Record<
+      string,
+      number
+    >,
+  }
+}
+
+/** Throws unless the stage slots and every ancestor scroll offset are exactly where they were. */
+export function expectGeometryUnmoved(
+  baseline: ConsoleGeometry,
+  now: ConsoleGeometry,
+  what: string,
+) {
+  expectStageUnmoved(baseline.rects, now.rects, what)
+  const scrolled = Object.keys({ ...baseline.scroll, ...now.scroll }).filter(
+    (key) => (baseline.scroll[key] ?? 0) !== (now.scroll[key] ?? 0),
+  )
+  if (scrolled.length > 0) {
+    throw new Error(
+      `a scroll container moved ${what}: ${scrolled
+        .map((key) => `${key} ${baseline.scroll[key] ?? 0} -> ${now.scroll[key] ?? 0}`)
+        .join('; ')}`,
+    )
+  }
+}

@@ -114,6 +114,7 @@ import type {
 } from './services'
 import {
   buildPresenterContentPreviewText,
+  centerStripItem,
   createBrowserFollowRoomServices,
   createFollowRoomPublishInput,
   defaultPresenterDisplaySettings,
@@ -2491,11 +2492,9 @@ function PresenterPreviewStrip({
     }
 
     lastCenteredItemIdRef.current = currentItemId
-    currentItemRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-      inline: 'center',
-    })
+    if (stripRef.current && currentItemRef.current) {
+      centerStripItem(stripRef.current, currentItemRef.current)
+    }
   }, [currentItemId])
 
   if (!strip.items.length) {

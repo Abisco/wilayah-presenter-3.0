@@ -171,7 +171,7 @@ export function PresentationTextControls({
 
     onChange(nextContent)
     window.requestAnimationFrame(() => {
-      textArea.focus()
+      textArea.focus({ preventScroll: true })
       textArea.setSelectionRange(selectionStart, selectionEnd)
       refreshSelection()
     })
