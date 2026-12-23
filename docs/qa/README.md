@@ -72,6 +72,10 @@ longer exists, or if a flow doc is missing from it.
 | Search                 | `areas/presenter/services/presenter-search.ts`         | `quick-present`, `hadith-dua`, `long-text-fit`                   |
 | Search                 | `areas/presenter/services/presenter-content-search.ts` | `quick-present`, `hadith-dua`, `long-text-fit`                   |
 | Search                 | `areas/presenter/services/corpus-presenter-adapter.ts` | `hadith-dua`, `quick-present`, `long-text-fit`                   |
+| Search                 | `areas/presenter/services/library-`                    | `quick-present`, `hadith-dua`, `long-text-fit`                   |
+| Search                 | `areas/presenter/services/quran-library-slides.ts`     | `quick-present`, `dual-monitor`                                  |
+| Search                 | `areas/presenter/services/list-scroll.ts`              | `quick-present`, `dual-monitor`                                  |
+| Search                 | `areas/presenter/hooks/use-library-search.ts`          | `quick-present`, `blank-and-present`, `hadith-dua`               |
 | Search                 | `packages/data/`                                       | `hadith-dua`, `quick-present`, `long-text-fit`                   |
 | Announcements          | `areas/custom-content/`                                | `announcements`                                                  |
 | Backgrounds            | `areas/presenter/services/presenter-background-`       | `obs-crop`                                                       |

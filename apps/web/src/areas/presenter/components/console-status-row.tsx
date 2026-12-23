@@ -13,6 +13,7 @@ export function ConsoleStatusRow({
   liveEdited = false,
   liveWarning = null,
   onAirState,
+  presentBlock = null,
   selectedEdited = false,
   selectedTitle,
   selectionElsewhereNote = null,
@@ -20,11 +21,13 @@ export function ConsoleStatusRow({
 }: ConsoleStatusRowProps) {
   const selectedState = selectionOnAir
     ? 'On air'
-    : selectionElsewhereNote
-      ? selectionElsewhereNote
-      : onAirState === 'blank'
-        ? 'Not on air. Enter presents it and unblanks.'
-        : 'Not on air. Enter presents it.'
+    : presentBlock
+      ? presentBlock
+      : selectionElsewhereNote
+        ? selectionElsewhereNote
+        : onAirState === 'blank'
+          ? 'Not on air. Enter presents it and unblanks.'
+          : 'Not on air. Enter presents it.'
 
   return (
     <div
@@ -69,7 +72,13 @@ export function ConsoleStatusRow({
           </span>
           {selectedEdited ? <EditedMarker scope="selected" /> : null}
         </p>
-        <p className="line-clamp-2 text-[11px] font-semibold leading-[13px] text-muted">
+        <p
+          className={cn(
+            'line-clamp-2 text-[11px] font-semibold leading-[13px]',
+            presentBlock && !selectionOnAir ? 'font-bold text-red' : 'text-muted',
+          )}
+          data-present-block={presentBlock && !selectionOnAir ? 'true' : undefined}
+        >
           {selectedState}
         </p>
         {/* Announces the selection and whether Enter would change the hall. */}

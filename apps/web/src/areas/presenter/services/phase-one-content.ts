@@ -273,7 +273,7 @@ function getPrioritizedQuranSearchResults(
   return item ? [{ item, matchedFields: ['title'] }] : []
 }
 
-function parseQuranVerseSearchTerm(
+export function parseQuranVerseSearchTerm(
   normalizedTerm: string,
 ): { surahNumber: number; ayahNumber: number } | null {
   const match = quranVerseSearchPattern.exec(normalizedTerm)

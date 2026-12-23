@@ -1,17 +1,26 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import type { Browser } from '../agent-browser'
-import { readOutputTitle, setViewport, waitForOutputTitle } from '../operator-console'
+import {
+  expectGeometryUnmoved,
+  presentFromSearch,
+  readConsoleGeometry,
+  readOutputTitle,
+  setViewport,
+  waitForOutputTitle,
+} from '../operator-console'
 import {
   addToQueue,
   clickQueueRow,
   clickStart,
   expectQueue,
+  readButtonContrast,
   readFocus,
   readQueue,
   readStartBar,
   readStepButtons,
   removeQueueRow,
+  searchFor,
   selectSearchResult,
 } from '../queue-console'
 import type { FlowStep } from '../run-flow'
@@ -25,7 +34,7 @@ type Windows = {
 }
 
 /**
- * Steps 26 to 38 of quick-present: the Queue, Start, and the arrows following the list the
+ * Steps 38 to 51 of quick-present: the Queue, Start, and the arrows following the list the
  * last selection came from (#234). The Queue holds 2:255, 2:260 and 2:262, which is not the
  * Library's order, so an arrow that follows the wrong list lands on the wrong verse.
  */
@@ -59,6 +68,9 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
       name: 'Adding 2:255, 2:260 and 2:262 to the Queue leaves /output, the selection and the Library arrows alone',
       async run({ browser, screenshot }) {
         onConsole(browser)
+        // The Library steps before this one leave another verse on air.
+        presentFromSearch(browser, '2:255', title(255))
+        expectOutput(browser, 255)
         addToQueue(browser, '2:255', 'quran:2:255')
         addToQueue(browser, '2:260', 'quran:2:260')
         addToQueue(browser, '2:262', 'quran:2:262')
@@ -268,7 +280,7 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
       },
     },
     {
-      name: 'Next names the next row even when it holds the same verse, and keeps focus at the end of the Queue',
+      name: 'Next names the next row even when it holds the same verse, keeps focus at the end of the Queue and stays readable under the pointer',
       run({ browser }) {
         onConsole(browser)
         // Row 2 is a second 2:255, row 3 is 2:260: the Next card must name row 3 from row 2.
@@ -292,6 +304,15 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         const label = readQueue(browser).nextLabel
         if (!label.includes('no item')) {
           throw new Error(`Next at the end should say there is no item, saw "${label}"`)
+        }
+        // Hovering the disabled Next must not paint its text and fill the same colour.
+        browser.run(['hover', nextCard])
+        const contrast = readButtonContrast(browser, nextCard)
+        browser.run(['hover', 'body'])
+        if (contrast < 4.5) {
+          throw new Error(
+            `the end-of-Queue Next card is unreadable under the pointer: ${contrast.toFixed(2)}:1`,
+          )
         }
         removeQueueRow(browser, title(260))
         removeQueueRow(browser, title(255))
@@ -402,6 +423,54 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
           removeQueueRow(browser, title(255))
         }
         setViewport(browser, 1440, 900)
+      },
+    },
+    {
+      name: 'Shift+Enter in the search keeps the newest Queue row in view at 1440x900, scrolling only the Queue column',
+      async run({ browser, screenshot }) {
+        onConsole(browser)
+        setViewport(browser, 1440, 900)
+        await delay(600)
+        const baseline = readConsoleGeometry(browser)
+        const rows = 14
+        for (let count = 1; count <= rows; count += 1) {
+          searchFor(browser, '2:255', 'quran:2:255')
+          browser.run(['press', 'Shift+Enter'])
+          browser.run([
+            'wait',
+            '--fn',
+            `document.querySelectorAll('[data-queue-row]').length === ${count}`,
+          ])
+        }
+        await delay(300)
+        const column = JSON.parse(
+          String(
+            browser.evaluate(`(() => {
+              const column = document.querySelector('[data-operator-side-column]')
+              const box = column.getBoundingClientRect()
+              const row = document.querySelector('[data-queue-row="${rows}"]').getBoundingClientRect()
+              return JSON.stringify({
+                scrolls: column.scrollHeight > column.clientHeight + 1,
+                inView: row.top >= box.top - 1 && row.bottom <= box.bottom + 1,
+              })
+            })()`),
+          ),
+        ) as { scrolls: boolean; inView: boolean }
+        screenshot('console-queue-full')
+        if (!column.scrolls) {
+          throw new Error('the Queue should overflow its column with 14 rows at 1440x900')
+        }
+        if (!column.inView) {
+          throw new Error('the newest Queue row is below the fold after Shift+Enter')
+        }
+        expectGeometryUnmoved(
+          baseline,
+          readConsoleGeometry(browser),
+          'adding to the Queue',
+        )
+        for (let count = 0; count < rows; count += 1) {
+          removeQueueRow(browser, title(255))
+        }
       },
     },
   ]

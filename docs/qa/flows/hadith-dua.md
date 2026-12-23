@@ -16,7 +16,7 @@ stepped through line by line.
 ## Draft steps
 
 1. Open the console at 1440x900 and Present `/output`.
-2. Open the search filters, narrow to hadith, search "Al-Kafi", and present a
+2. Open the "Hadith, duas & more" Library tab, search "Al-Kafi", and present a
    result. Check the footer names the source.
 3. Search "Ziyarat Ashura", present Line 1, then press Next to reach Line 2.
 4. Screenshot `/output` after each and run the fit check.

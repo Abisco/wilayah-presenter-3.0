@@ -242,7 +242,18 @@ async function presentProgramStartingAnnouncement(page) {
 }
 
 async function openToolSection(page, title) {
-  await page.getByRole('button', { name: new RegExp(`^${title}:`) }).click()
+  const toggle = page.getByRole('button', { name: new RegExp(`^${title}:`) })
+
+  // The three-column console (#230) lists the sections in the right column with no toggle.
+  if (await toggle.count()) {
+    await toggle.first().click()
+    return
+  }
+
+  await page
+    .getByRole('heading', { exact: true, name: title })
+    .first()
+    .scrollIntoViewIfNeeded()
 }
 
 async function showLayoutControls(page) {
@@ -344,8 +355,10 @@ async function preparePage(page) {
 }
 
 async function presentSearchResult(page, term, resultId) {
-  await page.getByLabel('Reference, title, or text').fill(term)
-  const result = page.locator(`[data-search-result-id="${resultId}"]`)
+  await page.getByLabel('Search Quran', { exact: true }).fill(term)
+  const result = page.locator(
+    `[data-library-search-results] li:has(button[data-library-slide-id="${resultId}"])`,
+  )
   await result.waitFor({ state: 'visible', timeout: 10_000 })
   await result.locator('[data-search-result-action="present"]').click()
 }

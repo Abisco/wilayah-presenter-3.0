@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { CorpusSearchQuery } from '@wilayah/data/browser'
 import type { ContentItem } from '@wilayah/domain'
 
 import { createPhaseOneQuranLibraryFromItems } from './phase-one-content'
@@ -93,7 +94,7 @@ describe('presenter content search', () => {
           quran,
           corpus: reviewCorpusOnlyLibrary,
         },
-        { filter: 'dua-ziyarat' },
+        { scope: 'dua-ziyarat' },
       ),
     ).resolves.toMatchObject([
       {
@@ -110,7 +111,7 @@ describe('presenter content search', () => {
           quran,
           corpus: reviewCorpusOnlyLibrary,
         },
-        { filter: 'hadith' },
+        { scope: 'hadith' },
       ),
     ).resolves.toEqual([])
   })
@@ -131,7 +132,7 @@ describe('presenter content search', () => {
           corpus: reviewCorpusOnlyLibrary,
           localItems: [localItem],
         },
-        { filter: 'created' },
+        { scope: 'created' },
       ),
     ).resolves.toMatchObject([
       {
@@ -150,9 +151,65 @@ describe('presenter content search', () => {
           corpus: reviewCorpusOnlyLibrary,
           localItems: [localItem],
         },
-        { filter: 'quran' },
+        { scope: 'quran' },
       ),
     ).resolves.toEqual([])
+  })
+
+  it('searches everything except the Quran for the other scope', async () => {
+    const localItem = createLocalItem({
+      id: 'announcement:parking',
+      kind: 'announcement',
+      title: 'Kumayl parking notice',
+      text: 'Kumayl attendees may park at the side gate.',
+    })
+    const results = await searchPresenterContentLibrary(
+      'Kumayl',
+      { quran, corpus: reviewCorpusOnlyLibrary, localItems: [localItem] },
+      { scope: 'other' },
+    )
+
+    expect(results.length).toBeGreaterThan(0)
+    expect(results.some((result) => result.item.kind === 'quran_verse')).toBe(false)
+    expect(results.some((result) => result.item.id === 'announcement:parking')).toBe(true)
+  })
+
+  it('never lists Quran verses for the other scope, even from a cloud corpus', async () => {
+    const cloudVerse = createLocalItem({
+      id: 'cloud:quran:2:255',
+      kind: 'quran_verse',
+      title: 'Ayat al-Kursi',
+      text: 'Kumayl in a verse',
+    })
+    const cloudDua = createLocalItem({
+      id: 'cloud:dua:kumayl',
+      kind: 'dua',
+      title: 'Dua Kumayl',
+      text: 'Kumayl',
+    })
+    const queries: CorpusSearchQuery[] = []
+    const cloudCorpus = {
+      ...reviewCorpusOnlyLibrary,
+      searchContent: (query: CorpusSearchQuery) => {
+        queries.push(query)
+
+        return Promise.resolve([
+          { item: cloudVerse, matchedFields: ['title'] as const },
+          { item: cloudDua, matchedFields: ['title'] as const },
+        ])
+      },
+    }
+    const results = await searchPresenterContentLibrary(
+      'Kumayl',
+      { quran, corpus: cloudCorpus },
+      { scope: 'other' },
+    )
+
+    expect(results.map((result) => result.item.id)).toEqual(['cloud:dua:kumayl'])
+    // Asked for without Quran works, so they cannot take the 25 slots the filter runs after.
+    expect(queries[0]?.workKinds).toBeDefined()
+    expect(queries[0]?.workKinds).not.toContain('quran')
+    expect(queries[0]?.workKinds).toContain('hadith')
   })
 
   it('matches local content when query words arrive out of order', () => {

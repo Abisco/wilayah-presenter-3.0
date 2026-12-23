@@ -7,7 +7,11 @@ import { OnAirStatus } from './on-air-status'
 
 const noop = () => undefined
 
-function renderControls(blanked: boolean, selectionOnAir = true) {
+function renderControls(
+  blanked: boolean,
+  selectionOnAir = true,
+  presentBlock: string | null = null,
+) {
   return renderToStaticMarkup(
     <ConsoleActionRow
       arrowsFollow="library"
@@ -17,6 +21,7 @@ function renderControls(blanked: boolean, selectionOnAir = true) {
       onPresent={noop}
       onPrevious={noop}
       onToggleBlank={noop}
+      presentBlock={presentBlock}
       presentButtonRef={{ current: null }}
       previousContent={null}
       selectionOnAir={selectionOnAir}
@@ -111,6 +116,35 @@ describe('Selected card', () => {
     expect(html).toContain('role="alert"')
     expect(html).not.toContain('Content is still loading')
     expect(render(false)).not.toContain('data-on-air-warning')
+  })
+})
+
+describe('Present when the selection cannot load', () => {
+  const reason = 'Quran text not loaded. Retry from the Library.'
+
+  it('marks Present as unavailable and says why, on the button and on the card', () => {
+    const controls = renderControls(false, false, reason)
+    const card = renderToStaticMarkup(
+      <ConsoleStatusRow
+        liveDetail="Quran"
+        liveTitle="Al-Fatihah 1:1"
+        onAirState="live"
+        presentBlock={reason}
+        selectedTitle="Not loaded"
+        selectionOnAir={false}
+      />,
+    )
+
+    expect(controls).toContain('aria-disabled="true"')
+    expect(controls).toContain('data-present-blocked="true"')
+    expect(controls).toContain(reason)
+    expect(card).toContain('data-present-block="true"')
+    expect(card).toContain(`Selected Not loaded. ${reason}`)
+    expect(card).not.toContain('Enter presents it')
+  })
+
+  it('leaves Present alone when nothing blocks it', () => {
+    expect(renderControls(false, false)).not.toContain('data-present-blocked')
   })
 })
 

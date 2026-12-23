@@ -43,8 +43,9 @@ never block, so every size is checked even after one fails.
 8. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1280x720 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
 9. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1024x768 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
 
-Presenting types the query into the console search, waits for the result, and
-presses Enter. Each fit step resizes the output, waits for two identical
+Presenting opens the Library tab that holds the text (Quran for the verse,
+**Hadith, duas & more** for the hadith), types the query into that tab's search box,
+waits for the result, and presses Enter. Each fit step resizes the output, waits for two identical
 measurements, then runs the fit check.
 
 ## Fit check
@@ -83,6 +84,10 @@ printed problems JSON. For a step that passed on the warning, the
 
 ## Known quirks
 
+- After a cold start Present can open the second tab blank and never navigate it. The
+  script handles that in `openOutputWindow`: it polls fresh `tab list` calls for 10
+  seconds, then closes the blank tab and clicks the Output button again, up to four
+  times. Only if all four fail does the step report `Present opened no /output tab`.
 - agent-browser has one viewport per session, so resizing `/output` resizes the
   console tab too. That is fine here; the console is not measured.
 - Present opens `/output` as a second tab. Background tabs are throttled and

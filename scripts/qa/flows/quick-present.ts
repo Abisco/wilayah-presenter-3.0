@@ -1,12 +1,16 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import {
+  librarySearchInput,
+  librarySlide,
   openConsole,
   openOutputWindow,
   setViewport,
   waitForOutputTitle,
+  waitForSearchResult,
 } from '../operator-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
+import { createLibraryFlowSteps } from './quick-present-library-steps'
 import { createQueueSteps } from './quick-present-queue'
 
 type Expectation = {
@@ -23,7 +27,6 @@ type OutputReading = {
 }
 
 const surahNumber = 2
-const searchInput = '[aria-label="Quran search"] input'
 const waitTimeoutHint = 'the output did not reach the expected state'
 
 const readOutput = `(() => {
@@ -216,7 +219,7 @@ export function createQuickPresentFlow(): Flow {
   })
 
   const selectTile = (browser: StepContext['browser'], verse: number) => {
-    browser.run(['click', `button[aria-label^="Show ${verseTitle(verse)}."]`])
+    browser.run(['click', librarySlide(verseTitle(verse))])
   }
 
   /** Reads the console's two status cards and the Present button state. */
@@ -319,14 +322,8 @@ export function createQuickPresentFlow(): Flow {
         name: 'Typing 2:255 in search and pressing Enter puts Al-Baqarah 2:255 on /output in Arabic and English',
         run({ browser, screenshot }) {
           onConsole(browser)
-          // Enter presents the hovered result (#185), so keep the pointer clear of the list.
-          browser.run(['mouse', 'move', '0', '0'])
-          browser.run(['fill', searchInput, '2:255'])
-          browser.run([
-            'wait',
-            '--fn',
-            `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === ${JSON.stringify(verseTitle(255))})`,
-          ])
+          browser.run(['fill', librarySearchInput, '2:255'])
+          waitForSearchResult(browser, verseTitle(255))
           browser.run(['press', 'Enter'])
           onOutput(browser)
           waitForOutput(browser, both(255))
@@ -381,7 +378,7 @@ export function createQuickPresentFlow(): Flow {
         255,
       ),
       selectOnly(
-        'Clicking the 2:256 preview tile only selects it: Present turns pending and /output stays on 2:255',
+        'Clicking the 2:256 Library row only selects it: Present turns pending and /output stays on 2:255',
         256,
         255,
       ),
@@ -404,7 +401,7 @@ export function createQuickPresentFlow(): Flow {
         254,
       ),
       {
-        name: 'Clicking the 2:255 tile and pressing Enter puts it on /output, with no blur in between',
+        name: 'Clicking the 2:255 Library row and pressing Enter puts it on /output, with no blur in between',
         run({ browser }) {
           onConsole(browser)
           selectTile(browser, 255)
@@ -508,6 +505,13 @@ export function createQuickPresentFlow(): Flow {
           expectSelection(browser, 255, 'on-air')
         },
       },
+      ...createLibraryFlowSteps({
+        dropFocus,
+        onConsole,
+        onOutput,
+        readSelection,
+        verseTitle,
+      }),
       ...createQueueSteps({ onConsole, onOutput }),
     ],
   }

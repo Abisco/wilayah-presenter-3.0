@@ -1,16 +1,18 @@
 import type { CorpusSearchQuery } from '@wilayah/data/browser'
+import { corpusWorkKinds } from '@wilayah/domain'
 import type { ContentItem } from '@wilayah/domain'
 
 import type { PhaseOneQuranLibrary } from './phase-one-content'
 import { searchPhaseOneContent } from './phase-one-content'
 import type { PresenterCorpusLibrary } from './presenter-corpus-library'
 import type {
-  PresenterSearchFilter,
+  PresenterSearchScope,
   PresenterSearchOptions,
   PresenterSearchResult,
 } from './presenter-search'
 
 const presenterSearchLimit = 25
+const nonQuranWorkKinds = corpusWorkKinds.filter((kind) => kind !== 'quran')
 const presenterKindOrder: readonly ContentItem['kind'][] = [
   'quran_verse',
   'dua',
@@ -46,13 +48,13 @@ export async function searchPresenterContentLibrary(
   library: PresenterContentSearchLibrary,
   options: PresenterSearchOptions = {},
 ): Promise<readonly PresenterSearchResult[]> {
-  const filter = options.filter ?? 'all'
-  const quranResults = shouldSearchQuran(filter)
+  const scope = options.scope ?? 'all'
+  const quranResults = shouldSearchQuran(scope)
     ? searchPhaseOneContent(term, library.quran)
     : []
   const quranResultIds = new Set(quranResults.map((result) => result.item.id))
   const remainingLimit = Math.max(presenterSearchLimit - quranResults.length, 0)
-  const corpusQuery = getCorpusSearchQuery(term, filter)
+  const corpusQuery = getCorpusSearchQuery(term, scope)
   const corpusResults =
     corpusQuery && remainingLimit > 0
       ? await library.corpus.searchContent(corpusQuery)
@@ -60,14 +62,19 @@ export async function searchPresenterContentLibrary(
   const uniqueCorpusResults = corpusResults.filter(
     (result) => !quranResultIds.has(result.item.id),
   )
-  const localResults = shouldSearchLocal(filter)
+  const localResults = shouldSearchLocal(scope)
     ? searchLocalPresenterContent(term, library.localItems ?? [])
     : []
-  const uniqueResults = dedupePresenterSearchResults([
+  const allResults = dedupePresenterSearchResults([
     ...quranResults,
     ...uniqueCorpusResults,
     ...localResults,
   ])
+  // A signed-in cloud corpus can carry Quran verses of its own; the other tab never lists them.
+  const uniqueResults =
+    scope === 'other'
+      ? allResults.filter((result) => result.item.kind !== 'quran_verse')
+      : allResults
 
   return rankPresenterSearchResults(uniqueResults).slice(0, presenterSearchLimit)
 }
@@ -118,13 +125,13 @@ export function rankPresenterSearchResults(
 
 function getCorpusSearchQuery(
   term: string,
-  filter: PresenterSearchFilter,
+  scope: PresenterSearchScope,
 ): CorpusSearchQuery | null {
-  if (filter === 'quran' || filter === 'created') {
+  if (scope === 'quran' || scope === 'created') {
     return null
   }
 
-  if (filter === 'dua-ziyarat') {
+  if (scope === 'dua-ziyarat') {
     return {
       term,
       limit: presenterSearchLimit,
@@ -132,7 +139,7 @@ function getCorpusSearchQuery(
     }
   }
 
-  if (filter === 'hadith') {
+  if (scope === 'hadith') {
     return {
       term,
       limit: presenterSearchLimit,
@@ -143,15 +150,17 @@ function getCorpusSearchQuery(
   return {
     term,
     limit: presenterSearchLimit,
+    // Excluded here, not only after the limit, so Quran works cannot fill the 25 slots.
+    ...(scope === 'other' ? { workKinds: nonQuranWorkKinds } : {}),
   }
 }
 
-function shouldSearchQuran(filter: PresenterSearchFilter): boolean {
-  return filter === 'all' || filter === 'quran'
+function shouldSearchQuran(scope: PresenterSearchScope): boolean {
+  return scope === 'all' || scope === 'quran'
 }
 
-function shouldSearchLocal(filter: PresenterSearchFilter): boolean {
-  return filter === 'all' || filter === 'created'
+function shouldSearchLocal(scope: PresenterSearchScope): boolean {
+  return scope === 'all' || scope === 'created' || scope === 'other'
 }
 
 function dedupePresenterSearchResults(

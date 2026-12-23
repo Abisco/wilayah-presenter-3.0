@@ -73,11 +73,14 @@ export function ConsoleStage({
         ) : (
           // No frame means the selection has not been fetched yet, never that it is ready.
           <div
-            aria-busy="true"
-            className="grid size-full place-items-center text-surface"
-            data-console-preview-state="loading"
+            aria-busy={!status.contentFailed}
+            className="grid size-full place-items-center px-6 text-center text-surface"
+            data-console-preview-state={status.contentFailed ? 'failed' : 'loading'}
+            role={status.contentFailed ? 'alert' : undefined}
           >
-            Loading the selected slide
+            {status.contentFailed
+              ? 'This slide could not be loaded because the Quran text failed to load. The hall shows its background only. Retry from the Library.'
+              : 'Loading the selected slide'}
           </div>
         )}
       </div>

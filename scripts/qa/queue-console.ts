@@ -1,6 +1,8 @@
 import type { Browser } from './agent-browser'
 
-const searchInput = '[aria-label="Quran search"] input'
+const searchInput = 'input[aria-label="Search Quran"]'
+const resultRow = (contentId: string) =>
+  `[data-library-search-results] [data-library-slide-id="${contentId}"]`
 const queueRow = '[data-queue-row]'
 const startButton = 'button[data-queue-start]'
 
@@ -55,19 +57,10 @@ export function readFocus(browser: Browser) {
   )
 }
 
-/** Types a reference and waits for the result with this id. Console tab active. */
+/** Types a reference in the Library's Quran search and waits for the result with this id. */
 export function searchFor(browser: Browser, query: string, contentId: string) {
-  // Below 1024px the search section is collapsed behind its header, as for an operator.
-  const collapsed = String(
-    browser.evaluate(
-      `(() => { const toggle = document.querySelector('[aria-label="Quran search"] > button[aria-expanded="false"]'); return toggle !== null && toggle.offsetParent !== null })()`,
-    ),
-  )
-  if (collapsed === 'true') {
-    browser.run(['click', '[aria-label="Quran search"] > button[aria-expanded="false"]'])
-  }
   browser.run(['fill', searchInput, query])
-  browser.run(['wait', `[data-search-result-id="${contentId}"]`])
+  browser.run(['wait', resultRow(contentId)])
 }
 
 /** Adds a verse to the Queue from the search results, waiting for the new row. */
@@ -76,7 +69,7 @@ export function addToQueue(browser: Browser, query: string, contentId: string) {
   searchFor(browser, query, contentId)
   browser.run([
     'click',
-    `[data-search-result-id="${contentId}"] [data-search-result-action="add"]`,
+    `[data-library-search-results] li:has(> [data-library-slide-id="${contentId}"]) [data-search-result-action="add"]`,
   ])
   browser.run([
     'wait',
@@ -85,13 +78,10 @@ export function addToQueue(browser: Browser, query: string, contentId: string) {
   ])
 }
 
-/** Clicks a search result's preview button, which selects it and puts nothing on air. */
+/** Clicks a search result, which selects it and puts nothing on air. */
 export function selectSearchResult(browser: Browser, query: string, contentId: string) {
   searchFor(browser, query, contentId)
-  browser.run([
-    'click',
-    `[data-search-result-id="${contentId}"] button[title="Preview this result without putting it on air"]`,
-  ])
+  browser.run(['click', resultRow(contentId)])
 }
 
 export function clickQueueRow(browser: Browser, row: number) {
@@ -214,4 +204,26 @@ export function readStartBar(browser: Browser) {
       })()`),
     ),
   ) as { top: number; bottom: number; height: number; scrollX: number } | null
+}
+
+/** WCAG contrast of a button's own text on its own fill, as it is drawn right now. */
+export function readButtonContrast(browser: Browser, selector: string) {
+  return Number(
+    browser.evaluate(`(() => {
+      const toRgb = (css) => {
+        const ctx = document.createElement('canvas').getContext('2d')
+        ctx.fillStyle = '#000'
+        ctx.fillStyle = css
+        ctx.fillRect(0, 0, 1, 1)
+        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      const luminance = (rgb) => {
+        const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const style = getComputedStyle(document.querySelector(${JSON.stringify(selector)}))
+      const [a, b] = [luminance(toRgb(style.color)), luminance(toRgb(style.backgroundColor))]
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    })()`),
+  )
 }
