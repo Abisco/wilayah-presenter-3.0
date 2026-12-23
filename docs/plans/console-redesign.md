@@ -3,6 +3,9 @@
 Status: built, except slice 10 (the single-monitor stage, #236, blocked on #206). Date: 2026-12-21, amended
 2026-12-23 with what shipped (#237).
 
+**Superseded in part by `console-reset.md`:** the behaviour below shipped, but the presentation
+did not match the prototype. Read that plan before changing the console's look.
+
 Implements the verdict on #191 and #200 (prototype variant C, branch
 `prototype/200-console-layout-v6`, never merged). Part of #172. The real console
 is rebuilt in place, slice by slice. There is no opt-in switch and no
