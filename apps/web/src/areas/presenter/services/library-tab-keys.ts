@@ -10,7 +10,7 @@ export interface LibraryTabKeyDescriptor {
 
 const digitCodePattern = /^Digit([1-9])$/
 
-// Reads the physical key: Option+1 on a Mac reports `key` as a symbol and would type it.
+// Reads the physical key: Option+1 on a Mac reports a symbol as `key`.
 export function getLibraryTabKeyDigit(
   descriptor: LibraryTabKeyDescriptor,
 ): number | null {
@@ -30,12 +30,10 @@ export function getLibraryTabKeyDigit(
   return match?.[1] ? Number(match[1]) : null
 }
 
-/** What the key was pressed on, described without the DOM so the rule can be tested. */
+/** What the key was pressed on, without the DOM. */
 export interface LibraryTabKeyTarget {
-  /** Inside a dialog or popover, which keeps its own keys. */
   inDialog?: boolean
   isContentEditable?: boolean
-  /** The Library search box, the one text field where Alt plus a digit switches tabs. */
   isLibrarySearch?: boolean
   tagName?: string
 }
@@ -51,11 +49,7 @@ function isEditableTarget(target: LibraryTabKeyTarget): boolean {
   )
 }
 
-/**
- * The tab Alt plus a digit opens, or null to leave the key alone. Only the console surface
- * handles it, only when a tab has that digit, and never in another text field (the prepared
- * text editor must still type Option+digit symbols) or behind a dialog.
- */
+/** The digit to handle, or null to leave the key alone: not in other text fields or dialogs, nor without a tab. */
 export function resolveLibraryTabKey(input: {
   descriptor: LibraryTabKeyDescriptor
   surface: 'console' | 'output'

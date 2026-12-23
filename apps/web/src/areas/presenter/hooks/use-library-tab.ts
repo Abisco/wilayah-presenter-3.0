@@ -1,6 +1,12 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
-import { getLibraryTab, getLibraryTabForShortcut } from '../services'
+import { getBrowserStorage } from '../../../lib/browser-storage'
+import {
+  getLibraryTab,
+  getLibraryTabForShortcut,
+  resolveInitialLibraryTabId,
+  storeLibraryTabId,
+} from '../services'
 import type { LibraryTab, LibraryTabId } from '../services'
 
 export interface LibraryTabController {
@@ -13,23 +19,33 @@ export interface LibraryTabController {
   tab: LibraryTab
 }
 
-export function useLibraryTab(): LibraryTabController {
-  const [tabId, setTab] = useState<LibraryTabId>('quran')
+/** `selectedContentId` only picks the first tab, when none was remembered: the selection's own. */
+export function useLibraryTab(selectedContentId: string): LibraryTabController {
+  const storage = useMemo(() => getBrowserStorage(), [])
+  const [tabId, setTabId] = useState<LibraryTabId>(() =>
+    resolveInitialLibraryTabId({ selectedContentId, storage }),
+  )
+  const setTab = useCallback(
+    (id: LibraryTabId) => {
+      setTabId(id)
+      storeLibraryTabId(storage, id)
+    },
+    [storage],
+  )
   const hasTabShortcut = useCallback(
     (digit: number) => getLibraryTabForShortcut(digit) !== null,
     [],
   )
-  const onTabShortcut = useCallback((digit: number) => {
-    const next = getLibraryTabForShortcut(digit)
+  const onTabShortcut = useCallback(
+    (digit: number) => {
+      const next = getLibraryTabForShortcut(digit)
 
-    if (next) {
-      setTab(next.id)
-    }
-  }, [])
+      if (next) {
+        setTab(next.id)
+      }
+    },
+    [setTab],
+  )
 
-  return {
-    hotkeys: { hasTabShortcut, onTabShortcut },
-    setTab,
-    tab: getLibraryTab(tabId),
-  }
+  return { hotkeys: { hasTabShortcut, onTabShortcut }, setTab, tab: getLibraryTab(tabId) }
 }

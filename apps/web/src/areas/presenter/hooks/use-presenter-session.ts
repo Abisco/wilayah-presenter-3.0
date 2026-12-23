@@ -20,6 +20,7 @@ import {
   getSelectedDisplaySettings,
   getSequentialSourceBrowseContentId,
   isSelectionOnAir,
+  getPresenterNavigationItems,
   mergeHydratedPresenterContentItems,
   presenterSessionStorageKey,
   resolveOnAirOutputLook,
@@ -116,7 +117,7 @@ export function usePresenterSession(
   const navigationContentLibrary = useMemo(
     () => ({
       ...contentLibrary,
-      items: [...contentLibrary.items, ...hydratedContentItems],
+      items: getPresenterNavigationItems(contentLibrary.items, hydratedContentItems),
     }),
     [contentLibrary, hydratedContentItems],
   )

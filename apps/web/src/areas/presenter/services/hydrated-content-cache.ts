@@ -24,6 +24,18 @@ export function mergeHydratedPresenterContentItems(
   return [...itemsById.values()].slice(-maxHydratedPresenterContentItems)
 }
 
+/** Library items then fetched ones, once per id, so a pick never has a twin for neighbour lookup. */
+export function getPresenterNavigationItems(
+  libraryItems: readonly ContentItem[],
+  hydratedItems: readonly ContentItem[],
+): readonly ContentItem[] {
+  return [
+    ...new Map(
+      [...libraryItems, ...hydratedItems].map((item) => [item.id, item]),
+    ).values(),
+  ]
+}
+
 /** The session's own copy first, then the Quran library, then the cache. */
 export function getPresenterContentItem(
   contentId: string,

@@ -417,7 +417,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       contentLibrary.searchContent(term, options),
     [contentLibrary],
   )
-  const libraryTab = useLibraryTab()
+  const libraryTab = useLibraryTab(presenter.state.selectedContentId)
   const libraryTabScope = libraryTab.tab.lookup.scope
   const librarySearch = useLibrarySearch({
     loading: libraryTabScope === 'quran' && contentLibrary.status === 'loading',

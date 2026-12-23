@@ -1,7 +1,11 @@
-import type { SparseEdgeStatus } from '../services'
+import { getLibraryEdgeView } from '../services'
+import type { SparseEdgeCheck, SparseEdgeStatus } from '../services'
 
 export interface LibrarySequenceEdgeProps {
+  check: SparseEdgeCheck | null
   direction: 'earlier' | 'later'
+  edgeNumber: number | null
+  gap: boolean
   itemLabel: string
   onLoad: () => void
   onRecheck: () => void
@@ -10,77 +14,64 @@ export interface LibrarySequenceEdgeProps {
 }
 
 const buttonClass =
-  'min-h-7 w-full cursor-pointer rounded-compact border border-line bg-surface px-2 text-xs font-bold text-muted hover:border-saffron hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-saffron'
+  'min-h-7 shrink-0 cursor-pointer rounded-compact border border-line bg-surface px-2 text-xs font-bold text-muted hover:border-saffron hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-saffron aria-disabled:cursor-progress aria-disabled:opacity-60'
 
-/** One end of a paged list: the button to load more, or why there is no more. Never silent. */
+/**
+ * One end of a paged list: why it stops and the one button that moves it on. The button stays
+ * mounted and focusable through loading (it only says busy), so pressing it with the keyboard
+ * never drops focus to the page, where the next Enter would put the selection on air.
+ */
 export function LibrarySequenceEdge({
+  check,
   direction,
+  edgeNumber,
+  gap,
   itemLabel,
   onLoad,
   onRecheck,
   onRetry,
   status,
 }: LibrarySequenceEdgeProps) {
-  const end = direction === 'earlier' ? 'start' : 'end'
-
-  if (status === 'ended') {
-    return (
-      <div
-        className="flex items-center justify-between gap-2 px-1 py-1.5 text-xs text-muted"
-        data-library-edge={direction}
-        data-library-edge-state="ended"
-      >
-        <span>{`No ${direction} ${itemLabel} found: this looks like the ${end} of the chapter.`}</span>
-        <button
-          className={buttonClass + ' !w-auto shrink-0'}
-          onClick={onRecheck}
-          type="button"
-        >
-          Check again
-        </button>
-      </div>
-    )
-  }
-
-  if (status === 'loading') {
-    return (
-      <p
-        aria-busy="true"
-        className="px-1 py-1.5 text-xs text-muted"
-        data-library-edge={direction}
-        data-library-edge-state="loading"
-        role="status"
-      >
-        {`Loading ${direction} ${itemLabel}…`}
-      </p>
-    )
-  }
-
-  if (status === 'error') {
-    return (
-      <div
-        className="my-1 flex flex-wrap items-center justify-between gap-2 rounded-compact border border-red/40 bg-red/10 px-2 py-1.5 text-xs font-bold text-red"
-        data-library-edge={direction}
-        data-library-edge-state="error"
-        role="alert"
-      >
-        <span>{`Could not load ${direction} ${itemLabel}.`}</span>
-        <button
-          className={buttonClass}
-          data-library-retry="true"
-          onClick={onRetry}
-          type="button"
-        >
-          Retry
-        </button>
-      </div>
-    )
-  }
+  const view = getLibraryEdgeView({
+    check,
+    direction,
+    edgeNumber,
+    gap,
+    itemLabel,
+    status,
+  })
+  const onClick = view.busy
+    ? undefined
+    : view.action === 'recheck'
+      ? onRecheck
+      : view.action === 'retry'
+        ? onRetry
+        : onLoad
 
   return (
-    <div className="py-1" data-library-edge={direction} data-library-edge-state="idle">
-      <button className={buttonClass} onClick={onLoad} type="button">
-        {`Load ${direction} ${itemLabel}`}
+    <div
+      aria-busy={view.busy || undefined}
+      className="flex flex-wrap items-center justify-between gap-2 px-1 py-1.5 text-xs text-muted"
+      data-library-edge={direction}
+      data-library-edge-state={status}
+    >
+      {view.message ? (
+        <span
+          className={view.tone === 'alert' ? 'font-bold text-red' : undefined}
+          role={view.tone ?? undefined}
+        >
+          {view.message}
+        </span>
+      ) : null}
+      <button
+        aria-disabled={view.busy || undefined}
+        className={buttonClass + (view.message ? '' : ' w-full')}
+        data-library-edge-button={view.action}
+        data-library-retry={view.action === 'retry' ? 'true' : undefined}
+        onClick={onClick}
+        type="button"
+      >
+        {view.buttonLabel}
       </button>
     </div>
   )

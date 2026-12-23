@@ -50,6 +50,32 @@ async function settled(window: SparseSourceWindow) {
   return window.getSnapshot()
 }
 
+/** Answers wait until `release()`, so a test can act while a fetch is in flight. */
+function gated(count: number) {
+  const waiting: (() => void)[] = []
+  const calls: string[] = []
+  const fetchItem = (contentId: string): Promise<ContentItem | null> => {
+    calls.push(contentId)
+
+    return new Promise((resolve) => {
+      waiting.push(() => {
+        const number = Number(contentId.slice(prefix.length))
+
+        resolve(number >= 1 && number <= count ? item(number) : null)
+      })
+    })
+  }
+  const release = async () => {
+    for (const answer of waiting.splice(0)) {
+      answer()
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+
+  return { calls, fetchItem, release }
+}
+
 describe('settleSparsePage', () => {
   it('keeps items up to the first one that did not load and says why it stopped', () => {
     expect(settleSparsePage([item(1), item(2)])).toMatchObject({ edge: 'idle' })
@@ -61,7 +87,21 @@ describe('settleSparsePage', () => {
       edge: 'error',
       items: [item(1)],
     })
-    expect(settleSparsePage(['error'])).toEqual({ edge: 'error', items: [] })
+    expect(settleSparsePage(['error'])).toEqual({ edge: 'error', gap: false, items: [] })
+  })
+})
+
+describe('settleSparsePage gaps', () => {
+  it('says items loaded beyond the stop, so it is a gap and not the end', () => {
+    expect(settleSparsePage([item(1), 'missing', item(3)])).toMatchObject({ gap: true })
+    expect(settleSparsePage([item(1), 'missing', 'missing'])).toMatchObject({
+      gap: false,
+    })
+    expect(settleSparsePage(['error', item(2)])).toMatchObject({
+      edge: 'error',
+      gap: true,
+    })
+    expect(settleSparsePage([item(1), item(2)])).toMatchObject({ gap: false })
   })
 })
 
@@ -281,5 +321,148 @@ describe('SparseSourceWindow', () => {
     await settled(window)
 
     expect(notified).toBe(2)
+  })
+
+  it('keeps the run contiguous at a slow item and records the gap instead of the end', async () => {
+    const calls: string[] = []
+    const slow = new Set([idOf(23)])
+    const window = new SparseSourceWindow(
+      (contentId) => {
+        calls.push(contentId)
+
+        return Promise.resolve(
+          slow.has(contentId) ? null : item(Number(contentId.slice(prefix.length))),
+        )
+      },
+      { openRadius: 1, pageSize: 5 },
+    )
+
+    window.open(idOf(20))
+    await settled(window)
+    window.loadLater()
+    await settled(window)
+
+    expect(numbers(window)).toEqual([19, 20, 21, 22])
+    expect(window.getSnapshot()).toMatchObject({
+      gap: { later: true },
+      later: 'ended',
+    })
+  })
+
+  it('checks again with only the next item, reports it, and reopens the edge when found', async () => {
+    const source = corpus(9)
+    const window = new SparseSourceWindow(source.fetchItem, { openRadius: 2 })
+
+    window.open(idOf(8))
+    await settled(window)
+    expect(window.getSnapshot().later).toBe('ended')
+
+    source.calls.length = 0
+    window.recheck(1)
+    await settled(window)
+
+    expect(source.calls).toEqual([idOf(10)])
+    expect(window.getSnapshot()).toMatchObject({
+      checked: { later: { number: 10, result: 'none' } },
+      later: 'ended',
+    })
+    expect(numbers(window)).toEqual([6, 7, 8, 9])
+
+    const grown = corpus(10)
+
+    window.setFetch(grown.fetchItem)
+    window.recheck(1)
+    await settled(window)
+
+    expect(grown.calls).toEqual([idOf(10)])
+    expect(window.getSnapshot()).toMatchObject({
+      checked: { later: { number: 10, result: 'found' } },
+      later: 'idle',
+    })
+    expect(numbers(window)).toEqual([6, 7, 8, 9, 10])
+  })
+
+  it('shows a failed check as an error, not as the end', async () => {
+    const source = corpus(9, [10])
+    const window = new SparseSourceWindow(source.fetchItem, { openRadius: 2 })
+
+    window.open(idOf(8))
+    await settled(window)
+    window.recheck(1)
+    await settled(window)
+
+    expect(window.getSnapshot()).toMatchObject({
+      checked: { later: null },
+      later: 'error',
+    })
+  })
+
+  it('drops a page that is still loading when the operator opens another hadith', async () => {
+    const source = gated(80)
+    const window = new SparseSourceWindow(source.fetchItem, {
+      openRadius: 1,
+      pageSize: 3,
+    })
+
+    window.open(idOf(20))
+    await source.release()
+    window.loadLater()
+    window.open(idOf(50))
+    await source.release()
+    await source.release()
+
+    expect(numbers(window)).toEqual([49, 50, 51])
+    expect(window.getSnapshot()).toMatchObject({ later: 'idle', status: 'ready' })
+  })
+
+  it('loads both directions at once and keeps one contiguous run', async () => {
+    const source = gated(80)
+    const window = new SparseSourceWindow(source.fetchItem, {
+      openRadius: 1,
+      pageSize: 3,
+    })
+
+    window.open(idOf(20))
+    await source.release()
+    window.loadEarlier()
+    window.loadLater()
+    expect(window.getSnapshot()).toMatchObject({ earlier: 'loading', later: 'loading' })
+    await source.release()
+
+    expect(numbers(window)).toEqual([16, 17, 18, 19, 20, 21, 22, 23, 24])
+    expect(window.getSnapshot()).toMatchObject({ earlier: 'idle', later: 'idle' })
+  })
+
+  it('ignores a second load for an edge that is already loading', async () => {
+    const source = gated(80)
+    const window = new SparseSourceWindow(source.fetchItem, {
+      openRadius: 1,
+      pageSize: 3,
+    })
+
+    window.open(idOf(20))
+    await source.release()
+    source.calls.length = 0
+    window.loadLater()
+    window.loadLater()
+    await source.release()
+
+    expect(source.calls).toEqual([idOf(22), idOf(23), idOf(24)])
+    expect(numbers(window)).toEqual([19, 20, 21, 22, 23, 24])
+  })
+
+  it('keeps the opening error on screen while it is retried', async () => {
+    const source = corpus(40, [20])
+    const window = new SparseSourceWindow(source.fetchItem)
+
+    window.open(idOf(20))
+    await settled(window)
+    expect(window.getSnapshot()).toMatchObject({ retrying: false, status: 'error' })
+
+    source.state.failing.clear()
+    window.retry()
+    expect(window.getSnapshot()).toMatchObject({ retrying: true, status: 'loading' })
+    await settled(window)
+    expect(window.getSnapshot()).toMatchObject({ retrying: false, status: 'ready' })
   })
 })

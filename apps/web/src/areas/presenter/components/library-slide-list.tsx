@@ -42,6 +42,7 @@ export function LibrarySlideList({
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const firstRow = useRef<{ id: string; top: number } | null>(null)
+  const shownListKey = useRef<string | null>(null)
   const selectedInList = slides.some((slide) => slide.id === selectedContentId)
   const tabStopId = selectedInList ? selectedContentId : slides[0]?.id
 
@@ -55,9 +56,12 @@ export function LibrarySlideList({
 
     if (row instanceof HTMLElement) {
       revealListItem(scroller, row)
-    } else {
+    } else if (shownListKey.current !== listKey) {
+      // A different list starts at the top. A pick that belongs to another tab leaves this one alone.
       scroller.scrollTop = 0
     }
+
+    shownListKey.current = listKey
     // Not on a count change: paging in more rows must not pull the view back to the selection.
   }, [selectedContentId, listKey, selectedInList])
 

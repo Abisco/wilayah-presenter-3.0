@@ -37,6 +37,7 @@ export { shouldMovePresentFocus } from './present-focus'
 export { hasPresentationEdit, isEditedReligiousContent } from './presentation-edit'
 export {
   getPresenterContentItem,
+  getPresenterNavigationItems,
   mergeHydratedPresenterContentItems,
 } from './hydrated-content-cache'
 export { keepStalledKey } from './stalled-key'
@@ -148,6 +149,14 @@ export type {
   LibraryTabId,
   LibraryTabLookup,
 } from './library-tabs'
+export {
+  getLibraryTabForContentId,
+  libraryTabStorageKey,
+  resolveInitialLibraryTabId,
+  storeLibraryTabId,
+} from './library-tab-persistence'
+export { getLibraryEdgeView } from './library-edge-view'
+export type { LibraryEdgeView, LibraryEdgeViewInput } from './library-edge-view'
 export { getLibraryTabKeyDigit, resolveLibraryTabKey } from './library-tab-keys'
 export type { LibraryTabKeyTarget } from './library-tab-keys'
 export { looksLikeQuranReference } from './library-reference-hint'
@@ -156,9 +165,14 @@ export {
   getSequentialContentIdAt,
   parseSequentialContentId,
 } from './sequential-content-id'
-export { SparseSourceWindow, settleSparsePage } from './sparse-source-window'
+export {
+  SparseSourceWindow,
+  getSparseBounds,
+  settleSparsePage,
+} from './sparse-source-window'
 export type {
   FetchSparseItem,
+  SparseEdgeCheck,
   SparseEdgeStatus,
   SparseWindowSnapshot,
   SparseWindowStatus,

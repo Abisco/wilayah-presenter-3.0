@@ -8,17 +8,15 @@ import type { LibraryTab, LibraryTabId } from '../services'
 export interface LibraryTabStripProps {
   activeId: LibraryTabId
   onChange: (id: LibraryTabId) => void
-  panelId: string
   tabs: readonly LibraryTab[]
 }
 
-/** One button per registered tab. It scrolls sideways when they do not fit and keeps the active one in view. */
-export function LibraryTabStrip({
-  activeId,
-  onChange,
-  panelId,
-  tabs,
-}: LibraryTabStripProps) {
+/**
+ * One toggle button (aria-pressed) per registered tab, in a nav: not ARIA tabs, because all of
+ * them share one search box and one Library group, which is named after the active tab.
+ * It scrolls sideways when they do not fit and keeps the active one in view.
+ */
+export function LibraryTabStrip({ activeId, onChange, tabs }: LibraryTabStripProps) {
   const stripRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
@@ -38,7 +36,6 @@ export function LibraryTabStrip({
     >
       {tabs.map((tab) => (
         <button
-          aria-controls={panelId}
           aria-keyshortcuts={tab.shortcut ? `Alt+${tab.shortcut}` : undefined}
           aria-pressed={tab.id === activeId}
           className={cn(

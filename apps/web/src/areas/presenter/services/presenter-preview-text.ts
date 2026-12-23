@@ -113,15 +113,25 @@ export function getShortContentTitle(item: ContentItem): string {
   return item.title.length > 28 ? `${item.title.slice(0, 25)}...` : item.title
 }
 
-/** Splits a trailing reference such as "2:255" off a title, so only the name is ever shortened. */
+/**
+ * Splits the reference off a title, so only the name is ever shortened: a trailing verse
+ * reference such as "2:255", or the numbered part of a sequence title such as "Hadith 5" in
+ * "Al-Kafi - Hadith 5, Book 2, Chapter 1" (the rest stays in the hover text and the label).
+ */
 export function splitTitleReference(title: string): {
   name: string
   reference: string | null
 } {
   const match = /^(.*\S)\s+(\d+:\d+(?:[-–]\d+)?)$/.exec(title)
 
-  return match
-    ? { name: match[1]!, reference: match[2]! }
+  if (match) {
+    return { name: match[1]!, reference: match[2]! }
+  }
+
+  const numbered = /^(.*\S)\s+-\s+([A-Za-z]+\s+\d+)(?:,\s.*)?$/.exec(title)
+
+  return numbered
+    ? { name: numbered[1]!, reference: numbered[2]! }
     : { name: title, reference: null }
 }
 

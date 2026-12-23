@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
 
 import type { ContentItem } from '@wilayah/domain'
@@ -61,7 +61,6 @@ export function LibraryPanel({
     setQuery,
     view,
   } = search
-  const ids = useId()
   const searching = query.trim() !== ''
   const onAirMark: LibraryBrowseProps['onAirMark'] = blanked ? 'blank' : 'live'
   const { browse } = tab.lookup
@@ -85,7 +84,6 @@ export function LibraryPanel({
     }
   }, [clearSearch, onAirContentId, view.results])
 
-  const panelId = `${ids}-panel`
   const browseProps = { onAirContentId, onAirMark, onSelect, selectedContentId }
 
   return (
@@ -94,16 +92,10 @@ export function LibraryPanel({
       className={cn('flex min-h-0 min-w-0 flex-col gap-1.5 p-2.5', className)}
       data-console-library="true"
     >
-      <LibraryTabStrip
-        activeId={tab.id}
-        onChange={onTabChange}
-        panelId={panelId}
-        tabs={tabs}
-      />
+      <LibraryTabStrip activeId={tab.id} onChange={onTabChange} tabs={tabs} />
       <div
         aria-label={`${tab.label} library`}
         className="flex min-h-0 flex-1 flex-col gap-1.5"
-        id={panelId}
         role="group"
       >
         <div className="relative shrink-0">

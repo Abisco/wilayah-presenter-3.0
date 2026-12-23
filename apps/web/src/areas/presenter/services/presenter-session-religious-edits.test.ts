@@ -10,6 +10,7 @@ import {
   createPresenterSessionState,
   createQueueEntryFromContent,
   getPresenterContentItem,
+  getPresenterNavigationItems,
   mergeHydratedPresenterContentItems,
 } from './index'
 import type { PresenterSessionAction, PresenterSessionState } from './index'
@@ -230,5 +231,26 @@ describe('a hadith that resolves only through the fetched-content map', () => {
         ),
       ),
     ).toBeUndefined()
+  })
+})
+
+describe('getPresenterNavigationItems', () => {
+  it('lists an item once when it is in the library and the fetched cache', () => {
+    const [a, b] = quranItems as [ContentItem, ContentItem]
+    const twin = { ...a }
+
+    const items = getPresenterNavigationItems([a, b], [twin])
+
+    expect(items.map((item) => item.id)).toEqual([a.id, b.id])
+    expect(items[0]).toBe(twin)
+  })
+
+  it('keeps fetched items that are not in the library after it', () => {
+    const [a, b] = quranItems as [ContentItem, ContentItem]
+
+    expect(getPresenterNavigationItems([a], [b]).map((item) => item.id)).toEqual([
+      a.id,
+      b.id,
+    ])
   })
 })
