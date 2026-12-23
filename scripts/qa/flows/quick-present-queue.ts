@@ -1,7 +1,12 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 import type { Browser } from '../agent-browser'
-import { readOutputTitle, setViewport, waitForOutputTitle } from '../operator-console'
+import {
+  presentFromSearch,
+  readOutputTitle,
+  setViewport,
+  waitForOutputTitle,
+} from '../operator-console'
 import {
   addToQueue,
   clickQueueRow,
@@ -25,7 +30,7 @@ type Windows = {
 }
 
 /**
- * Steps 26 to 38 of quick-present: the Queue, Start, and the arrows following the list the
+ * Steps 38 to 50 of quick-present: the Queue, Start, and the arrows following the list the
  * last selection came from (#234). The Queue holds 2:255, 2:260 and 2:262, which is not the
  * Library's order, so an arrow that follows the wrong list lands on the wrong verse.
  */
@@ -59,6 +64,9 @@ export function createQueueSteps({ onConsole, onOutput }: Windows): FlowStep[] {
       name: 'Adding 2:255, 2:260 and 2:262 to the Queue leaves /output, the selection and the Library arrows alone',
       async run({ browser, screenshot }) {
         onConsole(browser)
+        // The Library steps before this one leave another verse on air.
+        presentFromSearch(browser, '2:255', title(255))
+        expectOutput(browser, 255)
         addToQueue(browser, '2:255', 'quran:2:255')
         addToQueue(browser, '2:260', 'quran:2:260')
         addToQueue(browser, '2:262', 'quran:2:262')

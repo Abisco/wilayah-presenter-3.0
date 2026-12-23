@@ -9,7 +9,12 @@ import {
 import { checkOutputFit } from '../output-fit'
 import type { Flow, FlowStep } from '../run-flow'
 
-type LongText = { slug: string; query: string; title: string }
+type LongText = {
+  slug: string
+  query: string
+  title: string
+  tab: 'quran' | 'other'
+}
 
 const outputSizes: [number, number][] = [
   [1920, 1080],
@@ -18,10 +23,11 @@ const outputSizes: [number, number][] = [
 ]
 
 const longTexts: LongText[] = [
-  { slug: 'verse-2-282', query: '2:282', title: 'Al-Baqarah 2:282' },
+  { slug: 'verse-2-282', query: '2:282', tab: 'quran', title: 'Al-Baqarah 2:282' },
   {
     slug: 'hadith-kafi-2-1-4',
     query: 'Hadith 4, Book 2',
+    tab: 'other',
     title: 'Al-Kafi - Hadith 4, Book 2, Chapter 1',
   },
 ]
@@ -30,11 +36,11 @@ export function createLongTextFitFlow(): Flow {
   let consoleTab = ''
   let outputTab = ''
 
-  const presentStep = ({ query, title }: LongText): FlowStep => ({
+  const presentStep = ({ query, tab, title }: LongText): FlowStep => ({
     name: `Present "${title}" from console search`,
     run({ browser }) {
       browser.run(['tab', consoleTab])
-      presentFromSearch(browser, query, title)
+      presentFromSearch(browser, query, title, tab)
       browser.run(['tab', outputTab])
       waitForOutputTitle(browser, title)
     },

@@ -45,24 +45,47 @@ export async function openConsole(browser: Browser, baseUrl: string) {
   return consoleTab
 }
 
+// A cold start can leave Present's popup blank for good, so retry the click instead of waiting.
+const outputTabAttempts = 4
+const outputTabPollMs = 10_000
+
 export async function openOutputWindow(browser: Browser) {
-  browser.run(['click', 'button[title="Open the live output window"]'])
-  const deadline = Date.now() + readyTimeoutMs
-  let outputTab = findTab(browser, '/output')
-  while (!outputTab) {
-    if (Date.now() > deadline) {
-      throw new Error(
-        `Present opened no /output tab; tabs: ${listTabUrls(browser).join(', ')}`,
-      )
-    }
-    await delay(250)
+  let outputTab: string | undefined
+
+  for (let attempt = 1; attempt <= outputTabAttempts && !outputTab; attempt += 1) {
+    browser.run(['click', 'button[title="Open the live output window"]'])
+    const deadline = Date.now() + outputTabPollMs
     outputTab = findTab(browser, '/output')
+    while (!outputTab && Date.now() < deadline) {
+      await delay(250)
+      outputTab = findTab(browser, '/output')
+    }
+    if (!outputTab) {
+      closeBlankTabs(browser)
+    }
+  }
+  if (!outputTab) {
+    throw new Error(
+      `Present opened no /output tab after ${outputTabAttempts} tries; tabs: ${listTabUrls(browser).join(', ')}`,
+    )
   }
   // Background tabs are throttled by default, which stalls BroadcastChannel sync.
   browser.run(['tab', 'keep', 'live', outputTab])
   browser.run(['tab', outputTab])
   await waitForFrame(browser, outputFrame)
   return outputTab
+}
+
+function closeBlankTabs(browser: Browser) {
+  const consoleTab = findTab(browser, '/')
+  for (const tab of listTabs(browser)) {
+    if (tab.tabId !== consoleTab && (!tab.url || tab.url === 'about:blank')) {
+      browser.run(['tab', 'close', tab.tabId])
+    }
+  }
+  if (consoleTab) {
+    browser.run(['tab', consoleTab])
+  }
 }
 
 function listTabs(browser: Browser) {
@@ -159,15 +182,33 @@ export function waitForNewOnAirTitle(browser: Browser, previous: string) {
   return readOnAirTitle(browser)
 }
 
-/** Types a reference in the console search and presses Enter. Console tab active. */
-export function presentFromSearch(browser: Browser, query: string, title: string) {
-  browser.run(['fill', '[aria-label="Quran search"] input', query])
-  const heading = JSON.stringify(title)
+export const librarySearchInput = 'input[aria-label="Search Quran"]'
+export const otherSearchInput = 'input[aria-label="Search hadith, duas and more"]'
+
+/** Waits until the Library's search results list the slide with this title. */
+export function waitForSearchResult(browser: Browser, title: string) {
   browser.run([
     'wait',
     '--fn',
-    `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === ${heading})`,
+    `[...document.querySelectorAll('[data-library-search-results] button[data-library-slide-id]')].some((b) => b.getAttribute('aria-label').startsWith(${JSON.stringify(`Show ${title}.`)}))`,
   ])
+}
+
+/** The select button of a Library slide row, by the title the console shows for it. */
+export function librarySlide(title: string) {
+  return `[data-console-library] button[aria-label^="${`Show ${title}.`}"]`
+}
+
+/** Types in the search of a Library tab and presses Enter. Console tab active. */
+export function presentFromSearch(
+  browser: Browser,
+  query: string,
+  title: string,
+  tab: 'quran' | 'other' = 'quran',
+) {
+  browser.run(['click', `[data-library-tab="${tab}"]`])
+  browser.run(['fill', tab === 'quran' ? librarySearchInput : otherSearchInput, query])
+  waitForSearchResult(browser, title)
   browser.run(['press', 'Enter'])
   waitForOnAirTitle(browser, title)
 }
@@ -248,9 +289,9 @@ export function readPreviewCanvas(browser: Browser) {
   ) as { canvas: number[]; slot: number[] }
 }
 
-const readToolsClipping = `(() => {
-  const root = document.querySelector('[aria-label="operator tools"]')
-  if (!root) return JSON.stringify(['no operator tools region'])
+const readRegionClipping = (label: string) => `(() => {
+  const root = document.querySelector('[aria-label="${label}"]')
+  if (!root) return JSON.stringify(['no ${label} region'])
   const column = root.getBoundingClientRect()
   const problems = []
   for (const el of root.querySelectorAll('input, select, textarea, button, summary')) {
@@ -269,9 +310,15 @@ const readToolsClipping = `(() => {
   return JSON.stringify(problems)
 })()`
 
-/** Controls in the left tools column that stick out of it or clip their text; empty when none. */
-export function readLeftColumnClipping(browser: Browser): string[] {
-  return JSON.parse(String(browser.evaluate(readToolsClipping))) as string[]
+/**
+ * Controls in a left-column panel that stick out of it or clip their text; empty when none.
+ * Defaults to the tools panel; pass `Library` for the Library.
+ */
+export function readLeftColumnClipping(
+  browser: Browser,
+  region: 'operator tools' | 'Library' = 'operator tools',
+): string[] {
+  return JSON.parse(String(browser.evaluate(readRegionClipping(region)))) as string[]
 }
 
 const readScrollPositions = `(() => {

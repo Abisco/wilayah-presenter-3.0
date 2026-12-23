@@ -40,12 +40,12 @@ step (1, 2 or 5) skips the steps after it; steps 3 and 4 never block.
 6. The console stage does not move when the selection differs from what is on air
 7. The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window
 8. The console stage does not move when the text-size warning appears or goes
-9. The left column clips nothing in the announcement and set forms with every section open, at 1280, 1440, 1024 and 390
-10. A real click on Next or a preview tile moves no slot and no scroll container, at 1024x768 and 1440x600
+9. The left column clips nothing in the Library, the announcement and set forms with every section open, at 1280, 1440, 1024 and 390
+10. A real click on Next or a Library row moves no slot and no scroll container, at 1024x768 and 1440x600
 11. A real click on Add, Start, a Queue row or Remove moves no slot and no scroll container, and the Queue clips nothing, at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844
 12. Add to Queue and Present now sit apart and do not move for 600ms after typing in the Announcements form, at 1440x900, 1280x720, 1024x768 and 390x844
 
-Step 10 reloads the console at each size and fails if loading alone scrolled the page or any scrollable ancestor of the stage. It then makes a real click on **Next** (and, after scrolling it into view, on a preview tile), waits out the strip's smooth centring, and fails if any stage slot rect or ancestor `scrollTop` moved (`readConsoleGeometry`, `expectGeometryUnmoved`). The strip must scroll only itself: `scrollIntoView` on a tile also scrolls the console and the page when the strip is below the fold.
+Step 10 reloads the console at each size and fails if loading alone scrolled the page or any scrollable ancestor of the stage. It then makes a real click on **Next** (and, after scrolling it into view, on a Library row), waits 900 ms, and fails if any stage slot rect or ancestor `scrollTop` moved (`readConsoleGeometry`, `expectGeometryUnmoved`). The Library list must scroll only itself: `scrollIntoView` on a row also scrolls the console and the page when the list is below the fold.
 
 Step 11 does the same for the Queue (#234). At each size it reloads the console, adds 2:255 and 2:260 from the search results, scrolls **Start** into view (the Queue sits below the
 fold at 1024px), and makes a real click on **Start**, on the second Queue row's select button and
@@ -56,7 +56,7 @@ is cut off, or the page scrolls sideways (`readQueueClipping`). It removes the r
 Step 12 guards the one control in the Announcements form that goes on air. At each size it opens the Announcements tool, types a title and text, waits 150ms for the browser's one-off scroll to reveal the field, then fails if the **Add to Queue** or **Present now** rect moves in the next 600ms, or if the two are fewer than 40px apart. The tools column used to scroll smoothly, so focus scrolling kept moving the form for a few hundred milliseconds after typing, and a click aimed at Add to Queue could land on Present.
 
 Step 7 also checks the drawn output canvas fits the preview slot in both width and
-height. Step 9 opens the set builder with **Details** expanded, then the Announcements tool with
+height. Step 9 first checks the Library panel (search box, surah picker and rows) the same way, then opens the set builder with **Details** expanded, then the Announcements tool with
 **More options** expanded in Text and Timer mode, at four widths including 390px, and fails if any input, select, textarea or button sticks out of the left
 column, clips its value or label, or makes the column scroll sideways
 (`readLeftColumnClipping`).
@@ -94,7 +94,7 @@ Open each screenshot and check what the script cannot:
   Al-Fatihah 1:2.
 - `07-console-4x3.png`: the same stage as 16:9, with the preview letterboxed in
   the same box.
-- `08-console-warning.png`: the warning in its slot, the action row and the strip
+- `08-console-warning.png`: the warning in its slot, the action row and the Library
   where they were.
 
 ## Evidence
@@ -104,6 +104,10 @@ the printed PASS/FAIL lines.
 
 ## Known quirks
 
+- After a cold start Present can open the second tab blank and never navigate it. The
+  script handles that in `openOutputWindow`: it polls fresh `tab list` calls for 10
+  seconds, then closes the blank tab and clicks the Output button again, up to four
+  times. Only if all four fail does the step report `Present opened no /output tab`.
 - agent-browser has one viewport per session, not per tab. The script resizes
   before each screenshot, so do the same when driving by hand.
 - Present opens `/output` as a second tab. Background tabs are throttled and

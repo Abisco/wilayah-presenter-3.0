@@ -1,8 +1,10 @@
 import {
+  librarySearchInput,
   openConsole,
   openOutputWindow,
   setViewport,
   waitForOutputTitle,
+  waitForSearchResult,
 } from '../operator-console'
 import { addToQueue, clickStart, removeQueueRow } from '../queue-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
@@ -16,7 +18,6 @@ type OutputReading = {
   background: string
 }
 
-const searchInput = '[aria-label="Quran search"] input'
 const blankTitle = 'Blank the output (B)'
 const unblankTitle = 'Unblank the output (B)'
 const blackBackground = 'rgb(0, 0, 0)'
@@ -203,14 +204,8 @@ export function createBlankAndPresentFlow(): Flow {
 
   const presentVerse = (browser: Browser, reference: string, title: string) => {
     onConsole(browser)
-    // Enter presents the hovered result (#185), so keep the pointer clear of the list.
-    browser.run(['mouse', 'move', '0', '0'])
-    browser.run(['fill', searchInput, reference])
-    browser.run([
-      'wait',
-      '--fn',
-      `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === ${JSON.stringify(title)})`,
-    ])
+    browser.run(['fill', librarySearchInput, reference])
+    waitForSearchResult(browser, title)
     browser.run(['press', 'Enter'])
   }
 
@@ -343,12 +338,12 @@ export function createBlankAndPresentFlow(): Flow {
         name: 'B while typing in the search field types the letter and does not blank',
         run({ browser, screenshot }) {
           onConsole(browser)
-          browser.run(['fill', searchInput, ''])
-          browser.run(['click', searchInput])
+          browser.run(['fill', librarySearchInput, ''])
+          browser.run(['click', librarySearchInput])
           browser.run(['press', 'b'])
           settle(browser)
           const typed = browser.evaluate(
-            `document.querySelector(${JSON.stringify(searchInput)}).value`,
+            `document.querySelector(${JSON.stringify(librarySearchInput)}).value`,
           )
           if (typed !== 'b') {
             throw new Error(
@@ -365,20 +360,16 @@ export function createBlankAndPresentFlow(): Flow {
         name: 'Browsing another result while blanked keeps the output blank',
         run({ browser, screenshot }) {
           onConsole(browser)
-          browser.run(['fill', searchInput, ''])
+          browser.run(['fill', librarySearchInput, ''])
           leaveSearchBox(browser)
           browser.run(['press', 'b'])
           expectConsoleBlank(browser, true)
-          browser.run(['fill', searchInput, '1:1'])
-          browser.run([
-            'wait',
-            '--fn',
-            `[...document.querySelectorAll('[aria-label="Quran search"] h2')].some((h) => h.textContent.trim() === 'Al-Fatihah 1:1')`,
-          ])
+          browser.run(['fill', librarySearchInput, '1:1'])
+          waitForSearchResult(browser, 'Al-Fatihah 1:1')
           // Pick the result by its id: typing 1:1 also ranks Al-Baqarah 2:1 above it.
           browser.run([
             'click',
-            '[data-search-result-id="quran:1:1"] button[title="Preview this result without putting it on air"]',
+            '[data-library-search-results] button[data-library-slide-id="quran:1:1"]',
           ])
           browser.run([
             'wait',

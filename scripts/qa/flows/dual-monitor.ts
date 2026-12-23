@@ -3,6 +3,7 @@ import {
   expectStageUnmoved,
   openConsole,
   openOutputWindow,
+  librarySlide,
   presentFromSearch,
   readConsoleGeometry,
   readOnAirTitle,
@@ -42,8 +43,8 @@ const readOutputScreen = `(() => {
 })()`
 
 const otherTileLabelPrefix = `(() => {
-  const tile = document.querySelector('[data-presenter-preview-strip] button:not([aria-current]):not([aria-label^="Load"])')
-  return tile ? tile.getAttribute('aria-label').split('. ')[0] + '.' : ''
+  const tile = document.querySelector('[data-library-slide-list] button[data-library-slide-id]:not([aria-current])')
+  return tile ? tile.getAttribute('aria-label').match(/^Show .+?\\.(?= |$)/)[0] : ''
 })()`
 
 const outputSizes: [string, number, number][] = [
@@ -133,7 +134,7 @@ export function createDualMonitorFlow(): Flow {
           browser.run(['tab', consoleTab])
           setViewport(browser, 1440, 900)
           const onAir = readStageRects(browser)
-          browser.run(['click', 'button[aria-label^="Show Al-Fatihah 1:3."]'])
+          browser.run(['click', librarySlide('Al-Fatihah 1:3')])
           browser.run(['wait', '[data-selection-state="pending"]'])
           screenshot('console-selection-differs')
           expectStageUnmoved(
@@ -193,7 +194,7 @@ export function createDualMonitorFlow(): Flow {
         },
       },
       {
-        name: 'The left column clips nothing in the announcement and set forms with every section open, at 1280, 1440, 1024 and 390',
+        name: 'The left column clips nothing in the Library, the announcement and set forms with every section open, at 1280, 1440, 1024 and 390',
         run({ browser, screenshot }) {
           browser.run(['tab', consoleTab])
           for (const [width, height] of [
@@ -203,6 +204,11 @@ export function createDualMonitorFlow(): Flow {
             [390, 844],
           ] as const) {
             setViewport(browser, width, height)
+            const library = readLeftColumnClipping(browser, 'Library')
+            screenshot(`console-library-${width}`)
+            if (library.length > 0) {
+              throw new Error(`at ${width}px the Library clips: ${library.join('; ')}`)
+            }
             // Below 1024px the tools start collapsed behind a toggle.
             browser.evaluate(
               `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
@@ -234,7 +240,7 @@ export function createDualMonitorFlow(): Flow {
         },
       },
       {
-        name: 'A real click on Next or a preview tile moves no slot and no scroll container, at 1024x768 and 1440x600',
+        name: 'A real click on Next or a Library row moves no slot and no scroll container, at 1024x768 and 1440x600',
         async run({ browser, baseUrl, screenshot }) {
           browser.run(['tab', consoleTab])
           for (const [width, height] of [

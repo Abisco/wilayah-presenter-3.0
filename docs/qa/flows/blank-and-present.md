@@ -124,9 +124,11 @@ PASS/FAIL lines.
 - Present opens `/output` as a second tab. Background tabs are throttled and
   stop syncing; the script runs `agent-browser tab keep live <tab>` to prevent
   that. Refs go stale after switching tabs, so snapshot again.
-- Step 1 can fail with `Present opened no /output tab` right after a cold
-  start, with the second tab listed with an empty URL. Rerun once before
-  reporting an app bug.
+- After a cold start Present can open the second tab blank and never navigate it. The
+  script handles that in `openOutputWindow`: it polls fresh `tab list` calls for 10
+  seconds, then closes the blank tab and clicks the Output button again, up to four
+  times. Only if all four fail does the step report `Present opened no /output tab`,
+  and then it is worth an app bug report.
 - Errors such as `CDP connection closed`, `no response came back`, or a
   first-step `Wait timed out` mean the browser died or agent-browser lost a
   reply, usually from memory pressure. Rerun once before reporting an app bug.
