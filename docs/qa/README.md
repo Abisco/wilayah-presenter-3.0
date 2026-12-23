@@ -68,7 +68,11 @@ longer exists, or if a flow doc is missing from it.
 | Hotkeys and navigation | `areas/presenter/hooks/use-presenter-hotkeys.ts`       | `quick-present`, `dual-monitor`, `blank-and-present`             |
 | Hotkeys and navigation | `areas/presenter/services/presenter-hotkeys.ts`        | `quick-present`, `dual-monitor`, `blank-and-present`             |
 | Hotkeys and navigation | `areas/presenter/services/quran-navigation.ts`         | `dual-monitor`, `quick-present`                                  |
-| Hotkeys and navigation | `areas/presenter/services/source-browse-navigation.ts` | `hadith-dua`, `dual-monitor`                                     |
+| Hotkeys and navigation | `areas/presenter/services/source-browse-navigation.ts` | `hadith-dua`, `dual-monitor`, `quick-present`                    |
+| Hotkeys and navigation | `areas/presenter/services/sparse-source-window.ts`     | `hadith-dua`, `quick-present`                                    |
+| Hotkeys and navigation | `areas/presenter/services/sequential-content-id.ts`    | `hadith-dua`, `quick-present`                                    |
+| Hotkeys and navigation | `areas/presenter/hooks/use-library-tab.ts`             | `quick-present`, `dual-monitor`, `hadith-dua`                    |
+| Hotkeys and navigation | `areas/presenter/hooks/use-sparse-source-window.ts`    | `hadith-dua`, `quick-present`, `dual-monitor`                    |
 | Search                 | `areas/presenter/services/presenter-search.ts`         | `quick-present`, `hadith-dua`, `long-text-fit`                   |
 | Search                 | `areas/presenter/services/presenter-content-search.ts` | `quick-present`, `hadith-dua`, `long-text-fit`                   |
 | Search                 | `areas/presenter/services/corpus-presenter-adapter.ts` | `hadith-dua`, `quick-present`, `long-text-fit`                   |

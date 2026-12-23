@@ -66,7 +66,7 @@ after the first depends on the one before it, so a failure skips the rest.
 31. A bare digit outside any field starts a Quran reference search, and Enter presents it
 32. Enter while the results are for an earlier word presents nothing, then presents the first result once they land
 33. A result's own Present button puts it on air and clears the search, like Enter
-34. Arrow keys keep their row after the results of the Hadith, duas & more tab settle
+34. Arrow keys keep their row after the results of the Hadith tab settle
 35. Clicking a deep Library row straight after the list jumps there selects that row, five times in a row
 36. Present after clicking a search result clears the search, like Enter in the box
 37. With the Quran data blocked the Library says so with a Retry, the preview says the slide cannot load, Present is unavailable with its reason, and Retry brings the list back
@@ -84,6 +84,13 @@ after the first depends on the one before it, so a failure skips the rest.
 49. Emptying a running Queue anchors the arrows at the on-air slide, so Next goes on from it, not from the older Library pick
 50. Start stays in view next to the hall at 1024x768 and 390x844, and a real click on it starts the Queue
 51. Shift+Enter in the search keeps the newest Queue row in view at 1440x900, scrolling only the Queue column
+52. Alt+digit switches Library tabs from inside the search box without typing a symbol, and a bare digit is not a tab key
+53. Switching tabs with the keys or the mouse leaves the selection, what is on air, /output and the stage alone
+54. The Hadith tab pages both ways with its end shown, a click only selects, Next names the next hadith, and Present then Next carry the output
+55. A hadith opened from search still has neighbours: Next and Previous name the hadith either side, never End
+56. Hadith search lists only hadith, and a Quran or More search never lists one
+57. A Quran reference typed in Hadith or More shows a one-line hint, and Search Quran opens the Quran tab with the same text
+58. The tab strip scrolls sideways when its tabs do not fit and keeps the active tab in view, at 390x844 with no page scroll
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -139,14 +146,14 @@ checks the search box emptied and the list shows 108:2 with the on-air dot. Step
 types `2:25`, waits for its results, then sets the box to `2:255` and sends Enter in
 the same page task, before the 220 ms search debounce, so the results on screen are
 for the older term. `/output` must show 2:255, never 2:25. Step 31 opens the
-**Hadith, duas & more** tab, drops focus, presses `1` and types `:3`: the Quran tab
+**Hadith** tab, drops focus, presses `1` and types `:3`: the Quran tab
 takes over and Enter puts Al-Fatihah 1:3 on air. Step 32 types `Kawthar`, then in one
 page task sets the box to `Kawtha` and presses Enter before the debounce: the old
 results must be dimmed with no highlighted row and a "Searching" status, `/output`
 must stay on 1:3 once they land, and a second Enter then presents the first result,
 108:1. Step 33 clicks the Present button on a result: that verse goes on air, the box
-empties and focus is not left in it, as after Enter. Step 34 opens the **Hadith, duas &
-more** tab, searches `Kafi`, presses ArrowDown once and waits 800 ms, past the debounce
+empties and focus is not left in it, as after Enter. Step 34 opens the **Hadith**
+tab, searches `Kafi`, presses ArrowDown once and waits 800 ms, past the debounce
 and the corpus-cache update a search causes; the second row must still be highlighted,
 where it used to snap back to the first. Step 35 selects 2:1, then five times scrolls the
 list so 2:255 is near the top in the same page task as a real click on it, and expects
@@ -181,6 +188,30 @@ the transitions this flow cannot reach, such as Start while blanked.
 
 Step 48 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 49 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 50 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**. Step 51 adds 14 rows with Shift+Enter from the Library search at 1440x900 and checks the last row sits inside the right column's visible area after the column scrolled by itself, with the stage rects and every scroll offset of the stage's ancestors unchanged.
 
+Steps 52 to 58 cover the tab registry (#232). The tabs come from `libraryTabs`
+(`services/library-tabs.ts`): Quran, Hadith and a temporary **More** tab that keeps
+duas, ziyarat and notices reachable until #233 gives them tabs. Alt+1 to Alt+9
+switch tabs by physical key (`event.code`). Step 52 presses Alt+2 and Alt+1 with
+the cursor in the search box and checks the text is untouched, then sends the event a
+Mac produces for Option+2 (`key` is `™`, `code` is `Digit2`) and for Alt+9, which has no
+tab, and expects both to be cancelled so no symbol is typed. It also types a bare `2` into the
+box and expects the digit typed and the tab unchanged. Step 53 reads the selection, the
+on-air line, `/output` and the stage rects, switches tabs by key and by click, and expects all
+of them unchanged. Step 54 opens Hadith (hadith 1 to 5 and "No earlier hadith found"), pages
+later to hadith 9 and its end note, then does a real click on hadith 6 and checks the stage and
+every scroll offset did not move, only the selection changed, the picked row is the one tab stop,
+and Previous and Next name hadith 5 and 7. Enter presents it and the right arrow carries the
+output to 7 with the list following. Step 55 opens hadith 4 from a search result: neighbours
+must resolve (this was a defect: a hadith in both the library and the fetched cache read as
+its own neighbour, so Next said End). Step 56 reads the ids of each tab's results:
+Hadith lists only `hadith:` ids and finds no verse for `Kawthar`; Quran and More never list one.
+Step 57 types `2:255` in Hadith and More and expects the one-line hint, with **Search Quran**
+moving to the Quran tab with the text kept and no change to the selection or the hall. Step 58
+drops to 390x844, checks the strip scrolls itself (`overflow-x: auto`) with no sideways page scroll,
+squeezes it to 90px the way a long registry would, and checks Alt+3 and Alt+1 scroll the active
+tab into view. `fill ''` is not used to clear the box in these steps: it leaves the app's own query
+behind and a tab switch brings it back, so they press the Clear button.
+
 ## What good looks like
 
 Each action changes the output at once, the language toggles never leave the
@@ -204,6 +235,11 @@ check what the script cannot:
 - `38-console-queue.png` and `39-console-started.png`: the Queue in the right
   column with its rows, **Start** enabled, row 1 marked on air after Start, and
   "Arrows follow: Queue".
+- `52-console-hadith-tab.png`: the Hadith tab opened from the keyboard, the stage
+  unchanged.
+- `54-console-hadith-browse.png`: Al-Kafi chapter heading, hadith 1 to 9 with their text,
+  the end note and its Check again button.
+- `57-console-quran-reference-hint.png`: the one-line hint under the search box.
 - `45-console-queue-empty.png`: the empty Queue, Start greyed out with the
   sentence that says why.
 

@@ -44,7 +44,7 @@ never block, so every size is checked even after one fails.
 9. "Al-Kafi - Hadith 4, Book 2, Chapter 1" fits 1024x768 output with no clipping or overlap, and any text under 12px flagged in the console with Show only actions
 
 Presenting opens the Library tab that holds the text (Quran for the verse,
-**Hadith, duas & more** for the hadith), types the query into that tab's search box,
+**Hadith** for the hadith), types the query into that tab's search box,
 waits for the result, and presses Enter. Each fit step resizes the output, waits for two identical
 measurements, then runs the fit check.
 
