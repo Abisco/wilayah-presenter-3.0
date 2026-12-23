@@ -29,3 +29,52 @@ export function getLibraryTabKeyDigit(
 
   return match?.[1] ? Number(match[1]) : null
 }
+
+/** What the key was pressed on, described without the DOM so the rule can be tested. */
+export interface LibraryTabKeyTarget {
+  /** Inside a dialog or popover, which keeps its own keys. */
+  inDialog?: boolean
+  isContentEditable?: boolean
+  /** The Library search box, the one text field where Alt plus a digit switches tabs. */
+  isLibrarySearch?: boolean
+  tagName?: string
+}
+
+function isEditableTarget(target: LibraryTabKeyTarget): boolean {
+  const tagName = target.tagName?.toLowerCase()
+
+  return (
+    target.isContentEditable === true ||
+    tagName === 'input' ||
+    tagName === 'textarea' ||
+    tagName === 'select'
+  )
+}
+
+/**
+ * The tab Alt plus a digit opens, or null to leave the key alone. Only the console surface
+ * handles it, only when a tab has that digit, and never in another text field (the prepared
+ * text editor must still type Option+digit symbols) or behind a dialog.
+ */
+export function resolveLibraryTabKey(input: {
+  descriptor: LibraryTabKeyDescriptor
+  surface: 'console' | 'output'
+  tabExists: (digit: number) => boolean
+  target: LibraryTabKeyTarget | null
+}): number | null {
+  const { descriptor, surface, tabExists, target } = input
+  const digit = getLibraryTabKeyDigit(descriptor)
+
+  if (digit === null || surface !== 'console' || !tabExists(digit)) {
+    return null
+  }
+
+  if (
+    target &&
+    (target.inDialog || (isEditableTarget(target) && !target.isLibrarySearch))
+  ) {
+    return null
+  }
+
+  return digit
+}

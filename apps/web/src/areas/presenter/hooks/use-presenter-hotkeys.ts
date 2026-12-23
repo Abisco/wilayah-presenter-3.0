@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 
 import {
   doesTargetChainUseEnter,
-  getLibraryTabKeyDigit,
+  resolveLibraryTabKey,
   getPresenterHotkeyAction,
 } from '../services'
 import type {
+  LibraryTabKeyTarget,
   PresenterHotkeySurface,
   PresenterKeyboardDescriptor,
   PresenterKeyTargetShape,
@@ -13,7 +14,9 @@ import type {
 import type { UsePresenterSessionResult } from './use-presenter-session'
 
 export interface UsePresenterHotkeysOptions {
-  /** Alt plus a digit, from anywhere including the search box. */
+  /** Whether a tab has this Alt plus digit; a digit without one is left to the browser. */
+  hasTabShortcut?: (digit: number) => boolean
+  /** Alt plus a digit, from the Library search box or outside any text field or dialog. */
   onTabShortcut?: (digit: number) => void
   onSearchShortcut?: (initialValue: string) => void
   /** Enter does nothing while the selection cannot be put on air; the console says why. */
@@ -41,12 +44,26 @@ function getTargetChain(target: HTMLElement): PresenterKeyTargetShape[] {
   return chain
 }
 
+const dialogSelector = '[role="dialog"],[role="alertdialog"],dialog,[aria-modal="true"]'
+
+function describeTabKeyTarget(target: HTMLElement | null): LibraryTabKeyTarget | null {
+  return target
+    ? {
+        inDialog: target.closest(dialogSelector) !== null,
+        isContentEditable: target.isContentEditable,
+        isLibrarySearch: target.matches('[data-library-search]'),
+        tagName: target.tagName,
+      }
+    : null
+}
+
 export function usePresenterHotkeys(
   presenter: UsePresenterSessionResult,
   options: UsePresenterHotkeysOptions = {},
 ): void {
   const { applyHotkeyAction, openOutputWindow } = presenter
   const {
+    hasTabShortcut,
     onSearchShortcut,
     onTabShortcut,
     presentBlocked = false,
@@ -74,17 +91,18 @@ export function usePresenterHotkeys(
         descriptor.targetUsesEnter = doesTargetChainUseEnter(getTargetChain(target))
       }
 
-      const tabDigit =
-        onTabShortcut && surface === 'console' ? getLibraryTabKeyDigit(descriptor) : null
-
       // Before the typing guard: the search box is where these are used, and an unhandled
-      // Option+digit on a Mac would type a symbol into it. A dialog keeps its own keys.
-      if (tabDigit !== null) {
-        if (!target?.closest('[aria-modal="true"]')) {
-          event.preventDefault()
-          onTabShortcut?.(tabDigit)
-        }
+      // Option+digit on a Mac would type a symbol into it.
+      const tabDigit = resolveLibraryTabKey({
+        descriptor,
+        surface,
+        tabExists: (digit) => hasTabShortcut?.(digit) ?? false,
+        target: describeTabKeyTarget(target),
+      })
 
+      if (tabDigit !== null) {
+        event.preventDefault()
+        onTabShortcut?.(tabDigit)
         return
       }
 
@@ -123,6 +141,7 @@ export function usePresenterHotkeys(
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [
     applyHotkeyAction,
+    hasTabShortcut,
     onSearchShortcut,
     onTabShortcut,
     openOutputWindow,

@@ -148,7 +148,8 @@ export type {
   LibraryTabId,
   LibraryTabLookup,
 } from './library-tabs'
-export { getLibraryTabKeyDigit } from './library-tab-keys'
+export { getLibraryTabKeyDigit, resolveLibraryTabKey } from './library-tab-keys'
+export type { LibraryTabKeyTarget } from './library-tab-keys'
 export { looksLikeQuranReference } from './library-reference-hint'
 export {
   formatSequentialContentId,

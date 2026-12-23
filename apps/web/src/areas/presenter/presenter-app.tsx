@@ -437,7 +437,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       setLibraryTab('quran')
       startLibrarySearch(initialValue)
     },
-    onTabShortcut: libraryTab.onTabShortcut,
+    ...libraryTab.hotkeys,
   })
 
   useEffect(() => {

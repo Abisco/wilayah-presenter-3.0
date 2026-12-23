@@ -4,14 +4,21 @@ import { getLibraryTab, getLibraryTabForShortcut } from '../services'
 import type { LibraryTab, LibraryTabId } from '../services'
 
 export interface LibraryTabController {
-  /** Alt plus a digit: opens that tab if there is one. Selection and what is on air never change. */
-  onTabShortcut: (digit: number) => void
+  /** Spread into the hotkey options. Opening a tab never changes the selection or what is on air. */
+  hotkeys: {
+    hasTabShortcut: (digit: number) => boolean
+    onTabShortcut: (digit: number) => void
+  }
   setTab: (id: LibraryTabId) => void
   tab: LibraryTab
 }
 
 export function useLibraryTab(): LibraryTabController {
   const [tabId, setTab] = useState<LibraryTabId>('quran')
+  const hasTabShortcut = useCallback(
+    (digit: number) => getLibraryTabForShortcut(digit) !== null,
+    [],
+  )
   const onTabShortcut = useCallback((digit: number) => {
     const next = getLibraryTabForShortcut(digit)
 
@@ -20,5 +27,9 @@ export function useLibraryTab(): LibraryTabController {
     }
   }, [])
 
-  return { onTabShortcut, setTab, tab: getLibraryTab(tabId) }
+  return {
+    hotkeys: { hasTabShortcut, onTabShortcut },
+    setTab,
+    tab: getLibraryTab(tabId),
+  }
 }

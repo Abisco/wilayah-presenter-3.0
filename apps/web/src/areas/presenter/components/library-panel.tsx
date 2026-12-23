@@ -115,6 +115,7 @@ export function LibraryPanel({
           <input
             aria-label={tab.lookup.searchLabel}
             autoComplete="off"
+            data-library-search="true"
             className="h-8 w-full rounded-compact border border-line bg-surface pl-8 pr-9 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onSearchKeyDown}
