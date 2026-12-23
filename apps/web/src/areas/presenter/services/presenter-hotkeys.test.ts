@@ -45,7 +45,18 @@ describe('presenter hotkeys', () => {
   it('lists the Library tab keys in the shortcut help', () => {
     const tabs = presenterHotkeyHelpGroups.find((group) => group.title === 'Library tabs')
 
-    expect(tabs?.items[0]?.keys).toEqual(['Alt', '1-9'])
+    expect(tabs?.items.map((item) => item.keys)).toEqual([
+      ['Alt', '1'],
+      ['Alt', '2'],
+      ['Alt', '3'],
+      ['Alt', '4'],
+    ])
+    expect(tabs?.items.map((item) => item.label.split(' tab')[0])).toEqual([
+      'Quran',
+      'Hadith',
+      'Duas',
+      'Notices',
+    ])
   })
 
   it('reads B from the physical key on other keyboard layouts and ignores modified B', () => {

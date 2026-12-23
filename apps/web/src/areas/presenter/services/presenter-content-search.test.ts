@@ -95,7 +95,7 @@ describe('presenter content search', () => {
           quran,
           corpus: reviewCorpusOnlyLibrary,
         },
-        { scope: 'dua-ziyarat' },
+        { scope: 'duas' },
       ),
     ).resolves.toMatchObject([
       {
@@ -157,25 +157,43 @@ describe('presenter content search', () => {
     ).resolves.toEqual([])
   })
 
-  it('searches everything except the Quran and hadith for the more scope', async () => {
+  it('lists only duas and ziyarat for the duas scope and never local text', async () => {
     const localItem = createLocalItem({
-      id: 'announcement:parking',
+      id: 'announcement:ashura-parking',
       kind: 'announcement',
-      title: 'Kumayl parking notice',
-      text: 'Kumayl attendees may park at the side gate.',
+      title: 'Ashura parking notice',
+      text: 'Ashura attendees may park at the side gate.',
     })
     const results = await searchPresenterContentLibrary(
-      'Kumayl',
+      'Ashura',
       { quran, corpus: reviewCorpusOnlyLibrary, localItems: [localItem] },
-      { scope: 'more' },
+      { scope: 'duas' },
     )
 
     expect(results.length).toBeGreaterThan(0)
-    expect(results.some((result) => result.item.kind === 'quran_verse')).toBe(false)
-    expect(results.some((result) => result.item.id === 'announcement:parking')).toBe(true)
+    expect(results.every((result) => result.item.kind === 'ziyarat')).toBe(true)
+    expect(results.some((result) => result.item.id === localItem.id)).toBe(false)
   })
 
-  it('never lists Quran verses or hadith for the more scope, even from a cloud corpus', async () => {
+  it('finds only Ziyarat Ashura in the bundled corpus, so a Kumayl search is empty until the cloud answers', async () => {
+    const bundled = await searchPresenterContentLibrary(
+      'Kumayl',
+      { quran, corpus: reviewCorpusOnlyLibrary },
+      { scope: 'duas' },
+    )
+    const works = await searchPresenterContentLibrary(
+      'Ziyarat',
+      { quran, corpus: reviewCorpusOnlyLibrary },
+      { scope: 'duas' },
+    )
+
+    expect(bundled).toEqual([])
+    expect(new Set(works.map((result) => result.item.id.split(':passage:')[0]))).toEqual(
+      new Set(['ziyarat:ashura']),
+    )
+  })
+
+  it('never lists Quran verses or hadith for the duas scope, even from a cloud corpus', async () => {
     const cloudVerse = createLocalItem({
       id: 'cloud:quran:2:255',
       kind: 'quran_verse',
@@ -189,9 +207,9 @@ describe('presenter content search', () => {
       text: 'Kumayl in a hadith',
     })
     const cloudDua = createLocalItem({
-      id: 'cloud:dua:kumayl',
+      id: 'dua:kumayl:passage:001',
       kind: 'dua',
-      title: 'Dua Kumayl',
+      title: 'Dua Kumayl - Line 1',
       text: 'Kumayl',
     })
     const queries: CorpusSearchQuery[] = []
@@ -210,15 +228,56 @@ describe('presenter content search', () => {
     const results = await searchPresenterContentLibrary(
       'Kumayl',
       { quran, corpus: cloudCorpus },
-      { scope: 'more' },
+      { scope: 'duas' },
     )
 
-    expect(results.map((result) => result.item.id)).toEqual(['cloud:dua:kumayl'])
-    // Asked for without Quran works, so they cannot take the 25 slots the filter runs after.
-    expect(queries[0]?.workKinds).toBeDefined()
-    expect(queries[0]?.workKinds).not.toContain('quran')
-    expect(queries[0]?.workKinds).not.toContain('hadith')
-    expect(queries[0]?.workKinds).toContain('dua')
+    expect(results.map((result) => result.item.id)).toEqual(['dua:kumayl:passage:001'])
+    // Asked for by work kind, so other works cannot take the 25 slots the filter runs after.
+    expect(queries[0]?.workKinds).toEqual(['dua', 'ziyarat'])
+  })
+
+  it('lists only saved notices for the notices scope and never asks the corpus', async () => {
+    const notice = createLocalItem({
+      id: 'announcement:parking',
+      kind: 'announcement',
+      title: 'Parking notice',
+      text: 'Ashura attendees may park at the side gate.',
+    })
+    const text = createLocalItem({
+      id: 'custom_text:welcome',
+      kind: 'custom_text',
+      title: 'Welcome',
+      text: 'Ashura majlis welcome.',
+    })
+    const deck = createLocalItem({
+      id: 'saved_deck:ashura',
+      kind: 'saved_deck',
+      title: 'Ashura recitations',
+      text: 'Ashura.',
+    })
+    const queries: CorpusSearchQuery[] = []
+    const results = await searchPresenterContentLibrary(
+      'Ashura',
+      {
+        quran,
+        corpus: {
+          ...reviewCorpusOnlyLibrary,
+          searchContent: (query) => {
+            queries.push(query)
+
+            return reviewCorpusOnlyLibrary.searchContent(query)
+          },
+        },
+        localItems: [notice, text, deck],
+      },
+      { scope: 'notices' },
+    )
+
+    expect(results.map((result) => result.item.id).sort()).toEqual([
+      'announcement:parking',
+      'custom_text:welcome',
+    ])
+    expect(queries).toEqual([])
   })
 
   it('never lists Quran verses or local text for the hadith scope', async () => {
@@ -266,10 +325,16 @@ describe('presenter content search', () => {
     expect(isKindInSearchScope('quran_verse', 'hadith')).toBe(false)
     expect(isKindInSearchScope('hadith', 'quran')).toBe(false)
     expect(isKindInSearchScope('quran_verse', 'quran')).toBe(true)
-    expect(isKindInSearchScope('hadith', 'more')).toBe(false)
-    expect(isKindInSearchScope('quran_verse', 'more')).toBe(false)
-    expect(isKindInSearchScope('dua', 'more')).toBe(true)
-    expect(isKindInSearchScope('announcement', 'more')).toBe(true)
+    expect(isKindInSearchScope('hadith', 'duas')).toBe(false)
+    expect(isKindInSearchScope('quran_verse', 'duas')).toBe(false)
+    expect(isKindInSearchScope('dua', 'duas')).toBe(true)
+    expect(isKindInSearchScope('ziyarat', 'duas')).toBe(true)
+    expect(isKindInSearchScope('announcement', 'duas')).toBe(false)
+    expect(isKindInSearchScope('announcement', 'notices')).toBe(true)
+    expect(isKindInSearchScope('custom_text', 'notices')).toBe(true)
+    expect(isKindInSearchScope('lecture_note', 'notices')).toBe(true)
+    expect(isKindInSearchScope('saved_deck', 'notices')).toBe(false)
+    expect(isKindInSearchScope('dua', 'notices')).toBe(false)
     expect(isKindInSearchScope('hadith', 'all')).toBe(true)
   })
 

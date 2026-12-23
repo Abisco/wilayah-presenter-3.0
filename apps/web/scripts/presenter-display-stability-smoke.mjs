@@ -236,9 +236,20 @@ async function runLayoutSurvivesAnnouncementPass(browser) {
 }
 
 async function presentProgramStartingAnnouncement(page) {
-  await openToolSection(page, 'Announcements')
-  await page.getByRole('button', { name: /^Program starting/ }).click()
-  await page.locator('form').getByRole('button', { exact: true, name: 'Present' }).click()
+  // Announcements live in the Library's Notices tab (#233): load the quick start, then Present now.
+  await page.locator('[data-library-tab="notices"]').click()
+  await page
+    .getByRole('button', { name: /^Program starting/ })
+    .first()
+    .click()
+
+  const replace = page.getByRole('button', { exact: true, name: 'Replace draft' })
+
+  if (await replace.isVisible()) {
+    await replace.click()
+  }
+
+  await page.locator('[data-custom-content-action="present"]').click()
 }
 
 async function openToolSection(page, title) {
@@ -355,6 +366,7 @@ async function preparePage(page) {
 }
 
 async function presentSearchResult(page, term, resultId) {
+  await page.locator('[data-library-tab="quran"]').click()
   await page.getByLabel('Search Quran', { exact: true }).fill(term)
   const result = page.locator(
     `[data-library-search-results] li:has(button[data-library-slide-id="${resultId}"])`,

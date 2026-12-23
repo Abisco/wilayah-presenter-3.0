@@ -1,5 +1,3 @@
-import { corpusWorkKinds } from '@wilayah/domain'
-
 import type { PresenterSearchProfile, PresenterSearchScope } from './presenter-search'
 
 /** How the tab lists content when nothing is typed. The panel picks its body from this alone. */
@@ -7,17 +5,28 @@ export type LibraryBrowse =
   | { kind: 'quran' }
   | {
       kind: 'sequence'
-      /** Selected ids that start with this belong to the tab, so a pick elsewhere leaves it alone. */
-      idPrefix: string
+      /** Which label heads the list. */
+      heading: 'subtitle' | 'work-and-subtitle'
       /** Where the list opens until the operator has picked something from the tab. */
       startContentId: string
-      /** Names what the rows are, such as "hadith", in the paging and error text. */
-      itemLabel: string
+      /** Names the rows in the paging and error text, so each tab speaks of its own content. */
+      labels: {
+        item: string
+        items: string
+        /** What an end of the list is the end of, such as "chapter". */
+        whole: string
+      }
     }
-  | { kind: 'search-only'; hint: string }
+  | { kind: 'notices' }
 
 export interface LibraryTabLookup {
   browse: LibraryBrowse
+  /** Said under "No results" when the tab knows why a search may find less. */
+  emptySearchHint?: string
+  /** Selected ids starting with one of these belong to the tab. */
+  idPrefixes: readonly string[]
+  /** Selected items of these kinds belong to the tab whatever their id, such as a cloud-saved notice. */
+  ownedKinds?: readonly string[]
   /** A reference such as 2:255 typed here points the operator to the Quran tab. */
   quranReferenceHint: boolean
   scope: PresenterSearchScope
@@ -39,19 +48,15 @@ export interface LibraryTab extends LibraryTabDefinition {
   shortcut: number | null
 }
 
-const moreWorkKinds = corpusWorkKinds.filter(
-  (kind) => kind !== 'quran' && kind !== 'hadith',
-)
-
 const maxShortcutTabs = 9
 
-// "more" keeps duas and ziyarat reachable until #233 gives them a tab; notices arrive there too.
 const libraryTabDefinitions = [
   {
     id: 'quran',
     label: 'Quran',
     lookup: {
       browse: { kind: 'quran' },
+      idPrefixes: ['quran:'],
       quranReferenceHint: false,
       scope: 'quran',
       search: {
@@ -69,13 +74,14 @@ const libraryTabDefinitions = [
     label: 'Hadith',
     lookup: {
       browse: {
-        idPrefix: 'hadith:',
-        itemLabel: 'hadith',
+        heading: 'subtitle',
         kind: 'sequence',
+        labels: { item: 'hadith', items: 'hadith', whole: 'chapter' },
         // No corpus listing API yet, so there is no collection or chapter picker: the list opens
         // at this local-corpus chapter until the operator picks a hadith. A picker would replace it.
         startContentId: 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:1',
       },
+      idPrefixes: ['hadith:'],
       quranReferenceHint: true,
       scope: 'hadith',
       search: {
@@ -89,23 +95,47 @@ const libraryTabDefinitions = [
     },
   },
   {
-    id: 'more',
-    label: 'More',
+    id: 'duas',
+    label: 'Duas',
     lookup: {
       browse: {
-        hint: 'Search duas and ziyarat.',
-        kind: 'search-only',
+        heading: 'work-and-subtitle',
+        kind: 'sequence',
+        labels: { item: 'line', items: 'lines', whole: 'dua or ziyarat' },
+        startContentId: 'ziyarat:ashura:passage:001',
       },
+      emptySearchHint:
+        'The console holds Ziyarat Ashura. Other duas, such as Kumayl, come from the online library, which is not reachable now or does not have them.',
+      idPrefixes: ['dua:', 'ziyarat:'],
       quranReferenceHint: true,
-      scope: 'more',
+      scope: 'duas',
       search: {
-        corpusWorkKinds: moreWorkKinds,
-        kinds: { except: ['quran_verse', 'hadith'] },
-        searchLocal: true,
+        corpusWorkKinds: ['dua', 'ziyarat'],
+        kinds: { only: ['dua', 'ziyarat'] },
+        searchLocal: false,
         searchQuran: false,
       },
       searchLabel: 'Search duas and ziyarat',
-      searchPlaceholder: 'Kumayl, Ashura or a phrase',
+      searchPlaceholder: 'Ashura or a phrase',
+    },
+  },
+  {
+    id: 'notices',
+    label: 'Notices',
+    lookup: {
+      browse: { kind: 'notices' },
+      idPrefixes: [],
+      ownedKinds: ['announcement', 'custom_text', 'lecture_note'],
+      quranReferenceHint: true,
+      scope: 'notices',
+      search: {
+        corpusWorkKinds: null,
+        kinds: { only: ['announcement', 'custom_text', 'lecture_note'] },
+        searchLocal: true,
+        searchQuran: false,
+      },
+      searchLabel: 'Search saved notices',
+      searchPlaceholder: 'Parking, Maghrib or a phrase',
     },
   },
 ] as const satisfies readonly LibraryTabDefinition[]

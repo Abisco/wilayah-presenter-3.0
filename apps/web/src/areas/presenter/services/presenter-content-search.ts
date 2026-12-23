@@ -20,12 +20,6 @@ const builtInSearchProfiles: Partial<
 > = {
   all: { corpusWorkKinds: 'all', kinds: null, searchLocal: true, searchQuran: true },
   created: { corpusWorkKinds: null, kinds: null, searchLocal: true, searchQuran: false },
-  'dua-ziyarat': {
-    corpusWorkKinds: ['dua', 'ziyarat'],
-    kinds: null,
-    searchLocal: false,
-    searchQuran: false,
-  },
 }
 
 function getSearchProfile(scope: PresenterSearchScope): PresenterSearchProfile {

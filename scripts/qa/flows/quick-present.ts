@@ -11,6 +11,12 @@ import {
 } from '../operator-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
 import { createLibraryFlowSteps } from './quick-present-library-steps'
+import {
+  createDuasNoticesKeySteps,
+  createDuasSteps,
+} from './quick-present-duas-notices-steps'
+import { createNoticesReviewSteps } from './quick-present-notices-review-steps'
+import { createNoticesSteps } from './quick-present-notices-steps'
 import { createQueueSteps } from './quick-present-queue'
 import { createTabSteps } from './quick-present-tab-steps'
 
@@ -515,6 +521,10 @@ export function createQuickPresentFlow(): Flow {
       }),
       ...createQueueSteps({ onConsole, onOutput }),
       ...createTabSteps({ onConsole, onOutput }),
+      ...createDuasSteps({ onConsole, onOutput }),
+      ...createDuasNoticesKeySteps({ onConsole, onOutput }),
+      ...createNoticesSteps({ onConsole, onOutput }),
+      ...createNoticesReviewSteps({ onConsole, onOutput }),
     ],
   }
 }

@@ -487,16 +487,11 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
   it used the first copy's index. The lookup now dedupes by id. The same fix covers any source
   opened from search, such as Ziyarat Ashura. On-demand neighbour fetching also accepts
   `:hadith:N` ids, which only `:passage:N` ids had before.
-- **A temporary "More" tab keeps duas and ziyarat reachable.** It is search only, scope `more`
-  (everything except the Quran and hadith). Notices and announcements are not searchable from
-  it, because local data does not index them; the Announcements tool still presents one, and
-  #233 makes them reachable with a Notices tab. #233 replaces More with Duas and Notices tabs
-  and deletes it, the `more` scope and its search profile with it. This is a smaller throwaway
-  than the interim tab it replaces: it holds no hadith. When #233 removes More it also has to
-  update `quick-present` step 53 (it uses More as the third tab) and step 58 (Alt+3 scrolls to
-  More), and decide the fate of the `search-only` browse variant: Duas will most likely browse
-  a sequence of lines, which leaves Notices as the only search-only user, or removes the variant
-  if Notices lists its items.
+- **A temporary "More" tab kept duas and ziyarat reachable until #233.** It was search only, scope
+  `more` (everything except the Quran and hadith), and notices were not searchable from it. #233
+  replaced it with the Duas and Notices tabs and deleted it, the `more` scope, its search profile and
+  the `search-only` browse variant (see "Slice 7 decisions"), and re-pointed `quick-present` steps 53
+  and 58 and `library-tabs-console.ts`.
 - **A tab's search lives in the registry.** `lookup.search` is a profile: whether to search the
   Quran, the corpus works to ask for, whether local content counts, and the kinds a result may
   have. The search code resolves a scope's profile from the registry and holds profiles only for
@@ -526,9 +521,74 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
 (Alt+2)"` and `aria-keyshortcuts`; the shortcut list in Help has a Library tabs group. No
   digit badge on the tab, to keep the strip narrow.
 
-Deferred: a collection and chapter picker for hadith; Duas, Notices and the removal of More (#233);
-arrow-key paging at the end of a hadith list (the Load buttons are tab stops); reporting a failed
+Deferred: a collection and chapter picker for hadith; arrow-key paging at the end of a hadith list (the Load buttons are tab stops); reporting a failed
 corpus fetch apart from a missing item (#247).
+
+### Slice 7 decisions (#233)
+
+Slice 7 adds the Duas and Notices tabs and removes the temporary More tab. What it decided:
+
+- **What dua data the console holds.** The bundled local corpus has Ziyarat Ashura (140
+  passages, `ziyarat:ashura:passage:001` to `140`) and nine Al-Kafi hadith. In Ashura 136 passages
+  are Arabic and English lines and four (107, 114, 124, 133) are English-only rubric lines titled
+  "Instruction N". Kumayl and eight other reviewed works (Tawassul, Jawshan Kabeer, Nudba, Jamiah
+  Kabeera, Mujeer, the Twelfth Imam dua, Aal-e-Yasin, Ahad) exist only in the online corpus, and
+  `@wilayah/data/browser` does not export them. The old "Kumayl" placeholder therefore found nothing
+  locally. The Duas placeholder is now "Ashura or a phrase", and an empty Duas search says the console
+  holds Ziyarat Ashura and that others come from the online library. Tradeoff: the hint cannot say
+  whether the online library is down or simply lacks the work, because the corpus adapter does not
+  report failed against missing (#247, not fixed here).
+- **Duas is a sequence browse from Ashura line 1, with no work picker.** Same as Hadith: the corpus
+  cannot list works, so the tab starts at a fixed id and pages by line with the same edges and
+  windowing. Opening a line from search keeps its neighbours. A picker waits for a listing API.
+  Tradeoff: with a cloud corpus the operator reaches Kumayl by search, and the list then follows.
+- **Notices is the editor and a saved list, not a search-only tab.** The tab body shows the **New
+  notice** editor, then Quick starts and Saved items, then **Saved notices** (announcements, custom
+  text and notes, newest first, from the custom content library). Search is scoped to saved
+  notices and local content. Choosing a notice in the list selects it like any Library row. Because
+  Notices browses its own items, the `search-only` browse variant had no user and was deleted with
+  the `more` scope, its profile and its `presenter-content-search.ts` cases. Tradeoff: the list shows
+  only what the custom content library holds on this device (or the signed-in account), so a
+  signed-out device with no saves shows an honest empty state instead of "nothing".
+- **The Announcements tool is gone.** Tools keeps Recitations only (#235 retires it), so its section
+  nav, scroll logic and the announcement props were removed from `OperatorToolsPanel`. The form's
+  Add to Queue against Present now separation and the no-layout-shift behaviour (#243) are unchanged
+  and are now asserted in the Notices tab by `quick-present` steps 65 to 68 and `dual-monitor`
+  steps 9 and 12.
+- **Nothing is cleared silently.** The editor used to wipe the text fields on a switch to Timer
+  mode and when a salaat option was applied, and a Quick start or saved item replaced typed text
+  without asking. All three are gone: mode switches keep the draft, and loading a Quick start or
+  saved item over a draft that differs from what was loaded (`isCustomContentDraftPristine`) asks
+  Replace draft or Keep draft, with focus on Keep draft. Only the **Clear** button empties it.
+  Tradeoff: one extra prompt when an operator deliberately swaps a typed draft for a template.
+- **Registry drives the rest.** Duas is Alt+3 and Notices Alt+4. Each tab declares the content-id
+  prefixes it owns (`idPrefixes`), which replaced a hard-coded list in tab persistence, and an
+  optional empty-search hint. The shortcut list in Help is generated from the registry. A stored
+  `more` tab id from a previous version falls back to the tab that owns the selection, so reloading
+  after deploy strands nobody. The console and output windows need one reload.
+- **Review round (#248).** Answering the Replace or Keep prompt returns focus to the chip that asked
+  (Escape is Keep), because focus left on the page would make the next Enter present the selection.
+  A salaat countdown stores its prayer time, not the seconds left, and is worked out again at Present
+  now; it refuses once the prayer has passed and cannot be queued (a queued countdown would start
+  later with the old duration). Enter in a single-line field no longer submits: Present now is a
+  button, never a form submit. Notices are owned by kind (`ownedKinds`) as well as by id prefix, since
+  cloud-saved notices have bare ids. Rubric lines show an Instruction tag and can still be presented
+  (open question for the owner in the PR). An unsent notice draft is kept in local storage
+  (`wilayah-presenter:v3:notice-draft`, versioned, ignored when corrupt) and restored with a note after
+  a reload; Clear, Present now and Add to Queue remove it, and a salaat-derived draft is never kept.
+  The earlier end of a list that opens at item 1 says "Start of <work>" and drops the
+  failed-connection wording; it only appears where an earlier item could exist. The Notices tab puts the
+  editor first (Type, Mode, Title, Text and Present now fit the Library at 1280x720 without
+  scrolling), then the Quick starts, which wrap and no longer carry a Built-in tag (it is in the
+  tooltip), then the saved notices. A pinned Present now was tried and dropped: it covered the text
+  field.
+- **File caps went down.** `presenter-app.tsx` 2841 to 2692 and `custom-content-panel.tsx` 1131 to
+  1007 in `eslint-file-length.config.js`; the quick starts, draft-state and notice list code are
+  new small files.
+
+Deferred: a work picker for Duas (needs a corpus listing API); Kumayl and the other works checked end
+to end (need the online corpus); reporting a failed corpus fetch apart from a missing item (#247);
+saved notices for a signed-in account were not tested.
 
 ### Slice 8 decisions (#234)
 
@@ -669,7 +729,7 @@ not listed here is a gap found in review and gets added to this table.
 | Tools: Playlist                          | Queue, right column                                                              |
 | Tools: Display                           | Display, right column, same panel                                                |
 | Tools: Recitations (decks)               | Library tab, deck builder opened from the Library header                         |
-| Tools: Announcements and custom text     | Notices tab, editor opened from the Library header                               |
+| Tools: Announcements and custom text     | Notices tab, the editor sits in the tab body under the saved notices             |
 | Preview strip with paging                | Library slide list: whole surah for the Quran; windowing for sparse sources (D6) |
 | Previous / Next cards                    | Action row, same neighbour text                                                  |
 | Header (account, feedback, theme, help)  | Unchanged                                                                        |

@@ -19,12 +19,10 @@ import type { PresentationFrame } from '@wilayah/presenter'
 import { Button, Panel, SectionHeading } from '@wilayah/ui/components'
 import {
   ArrowLeft,
-  BookOpen,
   ChevronDown,
   CircleHelp,
   Copy,
   Eye,
-  FilePlus2,
   ImageIcon,
   ListMusic,
   MessageSquareText,
@@ -46,14 +44,6 @@ import {
   CustomContentPanel,
   useCloudCustomContentLibrary,
   useLocalCustomContentTemplates,
-} from '../custom-content'
-import type {
-  CustomContentDraft,
-  CustomContentDraftInput,
-  CustomContentLibrarySaveOptions,
-  CustomContentTemplate,
-  CustomContentTemplateInput,
-  CustomContentTemplateSaveOptions,
 } from '../custom-content'
 import { DeckBuilderPanel, useCloudDeckLibrary } from '../deck-builder'
 import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
@@ -96,6 +86,7 @@ import type { BackgroundAssetCatalogState, ConsoleOnAirView } from './hooks'
 import {
   rankPresenterSearchResults,
   searchLocalPresenterContent,
+  isKindInSearchScope,
   shouldSearchLocal,
 } from './services/presenter-content-search'
 import type {
@@ -116,6 +107,7 @@ import {
   isDeckChorusContent,
   keepOnAirLook,
   presenterBackgroundColorPresets,
+  selectSavedNotices,
   operatorHelpDetailSections,
   operatorHelpQuickStartSteps,
   presenterHotkeyHelpGroups,
@@ -124,7 +116,6 @@ import type { PresenterBackgroundAssetOption } from './services'
 
 type OperatorTheme = 'light' | 'dark'
 type AccountPrompt = 'default' | 'follow-room'
-type ToolSectionId = 'recitations' | 'announcements'
 type FollowRoomOperatorState =
   | {
       status: 'idle' | 'starting'
@@ -317,8 +308,11 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       items: [...phaseOneContentLibrary.items, ...localContentItems],
       async searchContent(term: string, options?: { scope?: PresenterSearchScope }) {
         const phaseResults = await phaseOneContentLibrary.searchContent(term, options)
-        const localResults = shouldSearchLocal(options?.scope ?? 'all')
-          ? searchLocalPresenterContent(term, localContentItems)
+        const scope = options?.scope ?? 'all'
+        const localResults = shouldSearchLocal(scope)
+          ? searchLocalPresenterContent(term, localContentItems).filter((result) =>
+              isKindInSearchScope(result.item.kind, scope),
+            )
           : []
 
         return rankPresenterSearchResults([...phaseResults, ...localResults])
@@ -335,7 +329,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const presenter = usePresenterSession(contentLibrary)
   const storage = useMemo(() => getBrowserStorage(), [])
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
-  const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('recitations')
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountPrompt, setAccountPrompt] = useState<AccountPrompt>('default')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -417,7 +410,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       contentLibrary.searchContent(term, options),
     [contentLibrary],
   )
-  const libraryTab = useLibraryTab(presenter.state.selectedContentId)
+  const savedNotices = useMemo(
+    () => selectSavedNotices(customContentLibrary.items),
+    [customContentLibrary.items],
+  )
+  const libraryTab = useLibraryTab(
+    presenter.state.selectedContentId,
+    presenter.selectedContent,
+  )
   const libraryTabScope = libraryTab.tab.lookup.scope
   const librarySearch = useLibrarySearch({
     loading: libraryTabScope === 'quran' && contentLibrary.status === 'loading',
@@ -1078,6 +1078,27 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               onSelect={selectLibrarySlide}
               onTabChange={setLibraryTab}
               library={contentLibrary}
+              notices={{
+                editor: (
+                  <CustomContentPanel
+                    canSaveContent={customContentLibrary.canSave}
+                    createTemporaryContent={customContentLibrary.createTemporaryContent}
+                    onAddToPlaylist={addCustomContentToQueue}
+                    onDeleteSavedContent={customContentLibrary.deleteContent}
+                    onDeleteTemplate={customContentTemplates.deleteTemplate}
+                    onPresentNow={presentCustomContentNow}
+                    onSave={customContentLibrary.saveContent}
+                    onSaveTemplate={customContentTemplates.saveTemplate}
+                    saveContentUnavailableMessage={customContentLibrary.message}
+                    savedContent={customContentLibrary.drafts}
+                    templates={customContentTemplates.templates}
+                  />
+                ),
+                saveUnavailableMessage: customContentLibrary.canSave
+                  ? ''
+                  : customContentLibrary.message,
+                saved: savedNotices,
+              }}
               search={librarySearch}
               selectedContentId={presenter.state.selectedContentId}
               tab={libraryTab.tab}
@@ -1093,25 +1114,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               title="Tools"
             >
               <OperatorToolsPanel
-                activeSection={activeToolSection}
-                customContentTemplates={customContentTemplates.templates}
-                canSaveCustomContent={customContentLibrary.canSave}
-                customContentSaveMessage={customContentLibrary.message}
-                createTemporaryCustomContent={customContentLibrary.createTemporaryContent}
-                onAddCustomContentToQueue={addCustomContentToQueue}
                 onAddDeckSetToQueue={addDeckSetToQueue}
-                onDeleteCustomContent={customContentLibrary.deleteContent}
-                onDeleteCustomTemplate={customContentTemplates.deleteTemplate}
-                onSectionChange={setActiveToolSection}
-                onPresentCustomContentNow={presentCustomContentNow}
-                onSaveCustomContent={customContentLibrary.saveContent}
-                onSaveCustomTemplate={customContentTemplates.saveTemplate}
                 onPresentDeckSetNow={presentDeckSetNow}
                 canSaveDeck={deckLibrary.canSave}
                 createTemporaryDeckResult={deckLibrary.createTemporaryDeckResult}
                 onSaveDeck={saveDeck}
                 saveDeckMessage={deckLibrary.message}
-                savedCustomContent={customContentLibrary.drafts}
                 savedDecks={deckLibrary.decks}
               />
             </CollapsibleOperatorSection>
@@ -1718,184 +1726,43 @@ function PreviewRailActions({
   )
 }
 
-const toolSectionOptions: ReadonlyArray<{
-  id: ToolSectionId
-  title: string
-  description: string
-  icon: ReactNode
-}> = [
-  {
-    id: 'recitations',
-    title: 'Recitations',
-    description: 'Noha, matam, marshiya',
-    icon: <BookOpen aria-hidden="true" size={14} />,
-  },
-  {
-    id: 'announcements',
-    title: 'Announcements',
-    description: 'Quick text and alerts',
-    icon: <FilePlus2 aria-hidden="true" size={14} />,
-  },
-]
-
 function OperatorToolsPanel({
-  activeSection,
-  canSaveCustomContent,
   canSaveDeck,
-  createTemporaryCustomContent,
   createTemporaryDeckResult,
-  customContentTemplates,
-  customContentSaveMessage,
   onAddDeckSetToQueue,
-  onDeleteCustomContent,
-  onAddCustomContentToQueue,
-  onPresentCustomContentNow,
   onPresentDeckSetNow,
-  onSaveCustomContent,
   onSaveDeck,
   saveDeckMessage,
-  onSaveCustomTemplate,
-  onSectionChange,
-  savedCustomContent,
   savedDecks,
-  onDeleteCustomTemplate,
 }: {
-  activeSection: ToolSectionId
-  canSaveCustomContent: boolean
   canSaveDeck: boolean
-  createTemporaryCustomContent: (input: CustomContentDraftInput) => ContentItem
   createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
-  customContentTemplates: readonly CustomContentTemplate[]
-  customContentSaveMessage: string
   onAddDeckSetToQueue: (
     items: readonly ContentItem[],
     preferredOutputLook: OutputLookKind,
   ) => void
-  onAddCustomContentToQueue: (
-    item: ContentItem,
-    preferredOutputLook: OutputLookKind,
-  ) => void
-  onDeleteCustomContent: (id: string) => Promise<void> | void
-  onDeleteCustomTemplate: (id: string) => void
-  onPresentCustomContentNow: (
-    item: ContentItem,
-    preferredOutputLook: OutputLookKind,
-  ) => void
   onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onSaveCustomContent: (
-    input: CustomContentDraftInput,
-    options?: CustomContentLibrarySaveOptions,
-  ) => ContentItem | Promise<ContentItem>
   onSaveDeck: (
     draft: DeckSetDraft,
     options?: { rawText?: string },
   ) => DeckBuilderSaveResult | Promise<DeckBuilderSaveResult>
   saveDeckMessage: string
-  onSaveCustomTemplate: (
-    input: CustomContentTemplateInput,
-    options?: CustomContentTemplateSaveOptions,
-  ) => CustomContentTemplate
-  onSectionChange: (section: ToolSectionId) => void
-  savedCustomContent: readonly CustomContentDraft[]
   savedDecks: readonly DeckSetDraft[]
 }) {
-  const sectionRefs = useRef<Record<ToolSectionId, HTMLElement | null>>({
-    recitations: null,
-    announcements: null,
-  })
-  const toolsBodyRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    scrollToolSectionIntoView(activeSection)
-  }, [activeSection])
-
-  function scrollToolSectionIntoView(section: ToolSectionId): void {
-    const sectionElement = sectionRefs.current[section]
-    const scrollElement = toolsBodyRef.current
-    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)')
-      .matches
-      ? 'auto'
-      : 'smooth'
-
-    if (!sectionElement || !scrollElement) {
-      return
-    }
-
-    if (scrollElement.scrollHeight <= scrollElement.clientHeight + 1) {
-      sectionElement.scrollIntoView({
-        behavior,
-        block: 'start',
-      })
-      return
-    }
-
-    const sectionTop =
-      sectionElement.getBoundingClientRect().top -
-      scrollElement.getBoundingClientRect().top +
-      scrollElement.scrollTop
-
-    scrollElement.scrollTo({
-      top: Math.max(sectionTop, 0),
-      behavior,
-    })
-  }
-
-  function selectToolSection(section: ToolSectionId): void {
-    onSectionChange(section)
-    window.requestAnimationFrame(() => scrollToolSectionIntoView(section))
-  }
-
   return (
     <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-0">
-      <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-            Tools
-          </p>
-          <h2 className="truncate text-sm font-bold text-ink">
-            {toolSectionOptions.find((section) => section.id === activeSection)?.title ??
-              'Operator tools'}
-          </h2>
-        </div>
-        <nav
-          aria-label="Tool table of contents"
-          className="flex shrink-0 items-center gap-1 rounded-compact border border-line bg-soft p-1"
-        >
-          {toolSectionOptions.map((section) => (
-            <button
-              aria-label={`${section.title}: ${section.description}`}
-              aria-pressed={activeSection === section.id}
-              className={[
-                'grid size-7 cursor-pointer place-items-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-                activeSection === section.id
-                  ? 'bg-ink text-surface'
-                  : 'text-muted hover:bg-surface hover:text-ink',
-              ].join(' ')}
-              data-tool-section-trigger={section.id}
-              key={section.id}
-              onClick={() => selectToolSection(section.id)}
-              title={`${section.title}: ${section.description}`}
-              type="button"
-            >
-              {section.icon}
-              <span className="sr-only">{section.title}</span>
-            </button>
-          ))}
-        </nav>
-      </div>
+      <h2 className="mb-2 min-w-0 shrink-0 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+        Tools
+      </h2>
 
       <div
         className="max-h-[48svh] min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-[calc(100svh-420px)]"
         data-operator-tools-body="true"
-        ref={toolsBodyRef}
       >
         <div className="grid gap-3">
           <ToolSection
             description="Create noha, matam, marshiya, and qasida slide sets."
             id="recitations"
-            sectionRef={(node) => {
-              sectionRefs.current.recitations = node
-            }}
             title="Recitations"
           >
             <DeckBuilderPanel
@@ -1908,29 +1775,6 @@ function OperatorToolsPanel({
               savedDecks={savedDecks}
             />
           </ToolSection>
-
-          <ToolSection
-            description="Prepare quick alerts, custom text, and lecture notes."
-            id="announcements"
-            sectionRef={(node) => {
-              sectionRefs.current.announcements = node
-            }}
-            title="Announcements"
-          >
-            <CustomContentPanel
-              canSaveContent={canSaveCustomContent}
-              createTemporaryContent={createTemporaryCustomContent}
-              onAddToPlaylist={onAddCustomContentToQueue}
-              onDeleteSavedContent={onDeleteCustomContent}
-              onDeleteTemplate={onDeleteCustomTemplate}
-              onPresentNow={onPresentCustomContentNow}
-              onSave={onSaveCustomContent}
-              onSaveTemplate={onSaveCustomTemplate}
-              saveContentUnavailableMessage={customContentSaveMessage}
-              savedContent={savedCustomContent}
-              templates={customContentTemplates}
-            />
-          </ToolSection>
         </div>
       </div>
     </div>
@@ -1941,13 +1785,11 @@ function ToolSection({
   children,
   description,
   id,
-  sectionRef,
   title,
 }: {
   children: ReactNode
   description: string
   id: string
-  sectionRef?: (node: HTMLElement | null) => void
   title: string
 }) {
   return (
@@ -1955,7 +1797,6 @@ function ToolSection({
       className="shrink-0 scroll-mt-3 overflow-hidden rounded-panel border border-line bg-surface"
       data-tool-section={id}
       id={`console-${id}`}
-      ref={sectionRef}
     >
       <div className="border-b border-line bg-soft px-3 py-2">
         <h3 className="text-sm font-bold text-ink">{title}</h3>

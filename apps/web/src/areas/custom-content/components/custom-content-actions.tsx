@@ -25,14 +25,15 @@ export function CustomContentQueueActions({
 }
 
 /** The only control that goes on air, below the fields and apart from Add to Queue. */
-export function CustomContentPresentAction() {
+export function CustomContentPresentAction({ onPresent }: { onPresent: () => void }) {
   return (
     <div className="mt-1 grid gap-1 border-t border-line pt-2">
       <Button
         data-custom-content-action="present"
         intent="success"
-        title="Put this on air now (Enter in a field does the same)"
-        type="submit"
+        onClick={onPresent}
+        title="Put this on air now. Enter in a field does not."
+        type="button"
       >
         <MessageSquareText aria-hidden="true" size={17} />
         Present now

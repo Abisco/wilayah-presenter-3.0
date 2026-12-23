@@ -15,6 +15,9 @@ describe('the library tab registry', () => {
   it('finds a tab by its digit and nothing for an unused one', () => {
     expect(getLibraryTabForShortcut(1)?.id).toBe('quran')
     expect(getLibraryTabForShortcut(2)?.id).toBe('hadith')
+    expect(getLibraryTabForShortcut(3)?.id).toBe('duas')
+    expect(getLibraryTabForShortcut(4)?.id).toBe('notices')
+    expect(getLibraryTabForShortcut(5)).toBeNull()
     expect(getLibraryTabForShortcut(9)).toBeNull()
   })
 
@@ -33,12 +36,43 @@ describe('the library tab registry', () => {
     expect(getLibraryTab('quran').lookup.scope).toBe('quran')
     expect(getLibraryTab('hadith').lookup.scope).toBe('hadith')
     expect(getLibraryTab('hadith').lookup.browse.kind).toBe('sequence')
+    expect(getLibraryTab('duas').lookup.scope).toBe('duas')
+    expect(getLibraryTab('duas').lookup.browse.kind).toBe('sequence')
+    expect(getLibraryTab('notices').lookup.scope).toBe('notices')
+    expect(getLibraryTab('notices').lookup.browse.kind).toBe('notices')
+  })
+
+  it('has no tab for the removed More scope and gives no two tabs the same scope', () => {
+    expect(libraryTabs.map((tab) => tab.id)).toEqual([
+      'quran',
+      'hadith',
+      'duas',
+      'notices',
+    ])
+    expect(new Set(libraryTabs.map((tab) => tab.lookup.scope)).size).toBe(
+      libraryTabs.length,
+    )
+  })
+
+  it('never lets two tabs own the same id prefix', () => {
+    const prefixes = libraryTabs.flatMap((tab) => tab.lookup.idPrefixes)
+
+    expect(new Set(prefixes).size).toBe(prefixes.length)
+  })
+
+  it('opens the Duas list at the one work the console bundles, and says so when a search finds nothing', () => {
+    const { browse, emptySearchHint, searchPlaceholder } = getLibraryTab('duas').lookup
+
+    expect(browse).toMatchObject({ startContentId: 'ziyarat:ashura:passage:001' })
+    expect(emptySearchHint).toContain('Ziyarat Ashura')
+    expect(searchPlaceholder).not.toMatch(/kumayl/i)
   })
 
   it('points non-Quran tabs at the Quran for a reference, and the Quran tab not at itself', () => {
     expect(getLibraryTab('quran').lookup.quranReferenceHint).toBe(false)
     expect(getLibraryTab('hadith').lookup.quranReferenceHint).toBe(true)
-    expect(getLibraryTab('more').lookup.quranReferenceHint).toBe(true)
+    expect(getLibraryTab('duas').lookup.quranReferenceHint).toBe(true)
+    expect(getLibraryTab('notices').lookup.quranReferenceHint).toBe(true)
   })
 })
 

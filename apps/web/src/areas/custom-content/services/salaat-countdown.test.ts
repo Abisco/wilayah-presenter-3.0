@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createMemoryStorage } from '../../../lib/browser-storage'
+import { createSalaatActionTimer, createSalaatTimerDraftAt } from './salaat-timer-target'
 import {
   createSalaatCountdownOptions,
   createSalaatTimerDraftFromOption,
@@ -132,6 +133,73 @@ describe('salaat countdown service', () => {
         label: 'Maghrib in:',
         supportingText: 'Salaat time: 9:24 PM',
       },
+    })
+  })
+
+  it('recomputes the countdown from the prayer time, not from when it was picked', () => {
+    const target = {
+      label: 'Maghrib',
+      localTime: '21:24',
+      targetAt: '2026-06-26T21:24:00-04:00',
+    }
+    const pickedAt = new Date('2026-06-27T00:24:00.000Z')
+    const fiveMinutesLater = new Date('2026-06-27T00:29:00.000Z')
+
+    expect(createSalaatTimerDraftAt(target, pickedAt)).toMatchObject({
+      ok: true,
+      timer: { durationSeconds: 3600, label: 'Maghrib in:' },
+    })
+    expect(createSalaatTimerDraftAt(target, fiveMinutesLater)).toMatchObject({
+      ok: true,
+      timer: { durationSeconds: 3300, supportingText: 'Salaat time: 9:24 PM' },
+    })
+  })
+
+  it('refuses a countdown whose prayer time has passed by Present', () => {
+    const target = {
+      label: 'Maghrib',
+      localTime: '21:24',
+      targetAt: '2026-06-26T21:24:00-04:00',
+    }
+
+    expect(
+      createSalaatTimerDraftAt(target, new Date('2026-06-27T01:24:00.000Z')),
+    ).toEqual({
+      ok: false,
+      error: 'Maghrib has already passed.',
+    })
+    expect(
+      createSalaatTimerDraftAt(target, new Date('2026-06-27T01:30:00.000Z')),
+    ).toEqual({
+      ok: false,
+      error: 'Maghrib has already passed.',
+    })
+    expect(
+      createSalaatTimerDraftAt(
+        { ...target, targetAt: 'not a time' },
+        new Date('2026-06-27T00:24:00.000Z'),
+      ),
+    ).toEqual({ ok: false, error: 'Maghrib has already passed.' })
+  })
+
+  it('keeps a salaat countdown out of the Queue and says why a stale one cannot present', () => {
+    const target = {
+      label: 'Maghrib',
+      localTime: '21:24',
+      targetAt: '2026-06-26T21:24:00-04:00',
+    }
+    const early = new Date('2026-06-27T00:24:00.000Z')
+
+    expect(createSalaatActionTimer('add', target, early)).toMatchObject({ ok: false })
+    expect(createSalaatActionTimer('present', target, early)).toMatchObject({
+      ok: true,
+      timer: { durationSeconds: 3600 },
+    })
+    expect(
+      createSalaatActionTimer('present', target, new Date('2026-06-27T02:00:00.000Z')),
+    ).toEqual({
+      ok: false,
+      error: 'Maghrib has already passed. Pick the salaat timing again.',
     })
   })
 

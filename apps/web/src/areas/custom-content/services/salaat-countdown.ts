@@ -93,7 +93,7 @@ const salaatPrayerTimesCacheSchemaVersion = 1
 const defaultSalaatPrayerTimesPrefetchDays = 183
 const maxCachedSalaatDaysPerLocation = 190
 const maxCachedSalaatLocations = 8
-const maxSalaatCountdownDurationSeconds = 12 * 60 * 60
+export const maxSalaatCountdownDurationSeconds = 12 * 60 * 60
 const defaultPrayerTimesEndpoint = '/api/prayer-times'
 const salaatCountdownTimingLabels: Record<string, string | undefined> = {
   dhuhr: 'Zuhr',

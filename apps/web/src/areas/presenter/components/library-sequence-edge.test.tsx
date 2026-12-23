@@ -15,7 +15,7 @@ function render(
       direction={direction}
       edgeNumber={9}
       gap={extra.gap ?? false}
-      itemLabel="hadith"
+      labels={{ item: 'hadith', items: 'hadith', whole: 'chapter' }}
       onLoad={() => undefined}
       onRecheck={() => undefined}
       onRetry={() => undefined}

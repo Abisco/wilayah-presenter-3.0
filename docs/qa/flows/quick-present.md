@@ -88,12 +88,24 @@ after the first depends on the one before it, so a failure skips the rest.
 53. Switching tabs with the keys or the mouse leaves the selection, what is on air, /output and the stage alone
 54. The Hadith tab pages both ways with its end shown, a click only selects, Next names the next hadith, and Present then Next carry the output
 55. A hadith opened from search still has neighbours: Next and Previous name the hadith either side, never End
-56. Hadith search lists only hadith, and a Quran or More search never lists one
-57. A Quran reference typed in Hadith or More shows a one-line hint, and Search Quran opens the Quran tab with the same text
+56. Hadith search lists only hadith, and a Quran or Duas search never lists one
+57. A Quran reference typed in Hadith, Duas or Notices shows a one-line hint, and Search Quran opens the Quran tab with the same text
 58. The tab strip scrolls sideways when its tabs do not fit and keeps the active tab in view, at 390x844 with no page scroll
 59. Alt+digit is left alone in the prepared text editor and behind the help popover, where Option+digit still types and nothing switches tab
 60. Enter on a Hadith paging button keeps focus there, and a second Enter puts nothing on air
 61. A reload keeps the active Library tab, opens the tab that owns the selection when none is remembered, and ignores an unknown stored tab
+62. The Duas tab lists Ziyarat Ashura with its text, a click only selects, Enter presents the line with its citation and Next carries one line
+63. A dua line opened from search keeps its neighbours, Duas search lists only ziyarat and duas, and a Kumayl search says what the console holds
+64. Alt+3 and Alt+4 open Duas and Notices from the search box, and in the notice editor Option+4 still types and no tab changes
+65. In the Notices tab, Add to Queue only queues and Present now alone puts the notice on air, with nothing moving under the pointer
+66. The notice draft survives tab switches and Text or Timer, a Quick start over typed text asks first, and only Clear empties it
+67. A timer written in the Notices tab starts at Present now, not at Add to Queue, and the output shows its label and a clock
+68. The Notices and Duas lists sit inside the Library at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844, typing in the editor never moves the stage, and Present now is reachable and a real click on it moves nothing
+69. Escape on the Replace or Keep prompt keeps the draft and returns focus to the chip, and a following Enter puts nothing on air
+70. Enter in the Title, timer label or minutes field presents nothing and queues nothing; only the Present now button does
+71. An unsent notice draft survives a reload with a Restored note and puts nothing on air, and Clear removes it for good, and Present now or Add to Queue keep it marked as sent
+72. A salaat countdown whose prayer time has passed refuses Present now with the reason beside the button, and nothing new goes on air
+73. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -192,13 +204,13 @@ the transitions this flow cannot reach, such as Start while blanked.
 Step 48 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 49 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 50 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**. Step 51 adds 14 rows with Shift+Enter from the Library search at 1440x900 and checks the last row sits inside the right column's visible area after the column scrolled by itself, with the stage rects and every scroll offset of the stage's ancestors unchanged.
 
 Steps 52 to 61 cover the tab registry (#232). The tabs come from `libraryTabs`
-(`services/library-tabs.ts`): Quran, Hadith and a temporary **More** tab that keeps
-duas and ziyarat reachable until #233 gives them a tab (notices arrive there too). Alt+1 to Alt+9
+(`services/library-tabs.ts`): Quran, Hadith, Duas and Notices (the temporary **More** tab went with
+#233). Alt+1 to Alt+9
 switch tabs by physical key (`event.code`). Step 52 presses Alt+2 and Alt+1 with
 the cursor in the search box and checks the text is untouched, then sends the event a
 Mac produces for Option+2 (`key` is `™`, `code` is `Digit2`) and for Alt+9, which has no
 tab, and expects the first to be cancelled (so no symbol is typed) and the second to be left alone. It also types a bare `2` into the
-box and expects the digit typed and the tab unchanged. Step 53 reads the selection, the
+box and expects the digit typed and the tab unchanged. Step 53 (Alt+2, 3, 4, 1, 2 and clicks across Quran, Hadith, Duas and Notices) reads the selection, the
 on-air line, `/output` and the stage rects, switches tabs by key and by click, and expects all
 of them unchanged. Step 54 opens Hadith (hadith 1 to 5 and "No earlier hadith found"), pages
 later to hadith 9 and its end note, then does a real click on hadith 6 and checks the stage and
@@ -207,13 +219,58 @@ and Previous and Next name hadith 5 and 7. Enter presents it and the right arrow
 output to 7 with the list following. Step 55 opens hadith 4 from a search result: neighbours
 must resolve (this was a defect: a hadith in both the library and the fetched cache read as
 its own neighbour, so Next said End). Step 56 reads the ids of each tab's results:
-Hadith lists only `hadith:` ids and finds no verse for `Kawthar`; Quran and More never list one.
-Step 57 types `2:255` in Hadith and More and expects the one-line hint, with **Search Quran**
+Hadith lists only `hadith:` ids and finds no verse for `Kawthar`; Quran and Duas never list one.
+Step 57 types `2:255` in Hadith, Duas and Notices and expects the one-line hint, with **Search Quran**
 moving to the Quran tab with the text kept and no change to the selection or the hall. Step 58
 drops to 390x844, checks the strip scrolls itself (`overflow-x: auto`) with no sideways page scroll,
-squeezes it to 90px the way a long registry would, and checks Alt+3 and Alt+1 scroll the active
+squeezes it to 90px the way a long registry would, and checks Alt+4 and Alt+1 scroll the active
 tab into view. Step 59 sends the Option+2 event to the prepared text editor and to a button inside the help popover and expects neither cancelled and no tab change. Step 60 clicks hadith 3 (selected, not on air), focuses the paging button, presses Enter twice and expects focus still on that button and the selection, the on-air line and `/output` unchanged. Step 61 reloads with Hadith open, then with the stored tab removed (the selected hadith owns it), then with an unknown stored id, then with Quran stored. `fill ''` is not used to clear the box in these steps: it leaves the app's own query
 behind and a tab switch brings it back, so they press the Clear button.
+
+Steps 62 to 68 cover the Duas and Notices tabs (#233). **What the console holds for duas:** the
+bundled local corpus has Ziyarat Ashura only (140 passages, `ziyarat:ashura:passage:001` to `140`;
+four of them, 107, 114, 124 and 133, are English-only "Instruction" lines) and nine Al-Kafi hadith.
+Kumayl and the other reviewed works exist only in the online corpus, so the Duas tab starts at
+Ashura line 1 and its empty-search hint says so. Step 62 opens Duas, checks the heading
+("Ziyarat Ashura") and that each row shows Arabic and English, does a real click on a line (only the
+selection changes, no scroll offset moves), Enter presents it with the citation in the footer, and
+Next carries exactly one line. Step 63 opens a line from a search result and checks Next and Previous
+name its neighbours, that Duas search lists only `dua:` and `ziyarat:` ids (no verse, no hadith, no
+notice), and that searching `Kumayl` finds nothing locally and shows the hint instead of a blank
+list. Step 64 presses Alt+3 and Alt+4 from the search box and the Option+4 event in the notice
+editor, which must type and not switch tab. Step 65 types a notice in the **Notices** tab: **Add to Queue** adds a Queue row, leaves the
+output and the draft alone, and moves no stage rect or ancestor `scrollTop`; **Present now** alone
+puts the text on `/output`, the draft stays with a "presented" status, and the **Present now** rect
+does not move under the pointer (#243). Step 66 types a draft, switches to Duas and back and between Text and Timer (the text and title
+stay), then picks a Quick start over it: a Replace draft or Keep draft prompt appears with focus on
+Keep draft; Keep closes it and keeps the text, Replace loads the quick start. A quick start over an
+unedited quick start, or over an empty draft, loads without a prompt; over an edited one it asks.
+Only **Clear** empties the draft. Step 67 writes a one-minute timer: Add to Queue does not start it,
+Present now does and the output reads the exact label followed by a clock of 5:00 or less. Step 68
+repeats the Notices and Duas lists at the five sizes and fails if anything in the Library sticks out
+or the stage moves while typing. It then scrolls the notice column (never the stage) until Present
+now shows, checks nothing covers it, makes a real click on it and fails if any stage rect or scroll
+offset moved. Because the tool's own click scrolls a below-the-fold field into view, the step scrolls
+the editor into view first, the way an operator would; the app never scrolls the page. At every
+size it also fails if the last Library tab runs past the tab strip or the strip has to scroll.
+
+Steps 69 to 73 came from the #248 review. Step 69 opens the Replace or Keep prompt from a
+Quick start and answers it with Escape, Keep draft and Replace draft: the draft is kept except on
+Replace, focus returns to the chip that asked, and an Enter pressed there asks again instead of
+presenting. Step 70 presses Enter in the Title, timer label and minutes fields: nothing goes on air
+and nothing is queued, until the Present now button is clicked. Step 71 types a draft, reloads and
+expects it back under a "Restored your unsent draft" note with nothing on air, then expects it gone
+after **Clear**. After **Present now** or **Add to Queue** the editor keeps the draft, and so does the
+stored copy, marked as sent: a reload brings it back saying it was already presented or queued. Step 72
+stubs the prayer-times request with a prayer 30 minutes ahead, picks it, moves the page clock two hours
+on and presses **Present now**: the refusal ("... has already passed") must show in an alert right
+under the button, inside the notice column and the window, the "ready" line and badge must be gone, and
+`/output` must not change. Step 73 opens Ashura line 107, a rubric ("Instruction")
+line, from a search, checks its row carries an Instruction tag and English text only, that selecting
+it leaves `/output` alone and that Enter shows its text. Steps 54 and 62 also check that the earlier
+end of a list that opens at item 1 reads "Start of …" with no doubt about the connection. Step 63
+searches "kafi", which finds Al-Kafi hadith in Hadith and must find nothing in Duas, and "ashura",
+which must list Ashura lines only.
 
 ## What good looks like
 
@@ -243,6 +300,13 @@ check what the script cannot:
 - `54-console-hadith-browse.png`: Al-Kafi chapter heading, hadith 1 to 9 with their text,
   the end note and its Check again button.
 - `57-console-quran-reference-hint.png`: the one-line hint under the search box.
+- `62-console-duas-browse.png`: the Ashura lines with Arabic and English, the
+  selected line inside the list.
+- `63-console-duas-kumayl-search.png`: the Kumayl search saying what the console
+  holds, not a blank list.
+- `65-console-notices.png`: the Notices tab with its editor first, then quick
+  starts and the saved-notices section, **Add to Queue** and **Present now** well apart.
+- `66-console-notices-replace-prompt.png`: the Replace draft or Keep draft prompt.
 - `45-console-queue-empty.png`: the empty Queue, Start greyed out with the
   sentence that says why.
 

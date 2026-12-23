@@ -40,10 +40,10 @@ step (1, 2 or 5) skips the steps after it; steps 3 and 4 never block.
 6. The console stage does not move when the selection differs from what is on air
 7. The console stage does not move or resize for a 16:9, 16:10 or 4:3 output window
 8. The console stage does not move when the text-size warning appears or goes
-9. The left column clips nothing in the Library, the announcement and set forms with every section open, at 1280, 1440, 1024 and 390
+9. The left column clips nothing in the Library, the set form and the Notices tab with every section open, at 1280, 1440, 1024 and 390
 10. A real click on Next or a Library row moves no slot and no scroll container, at 1024x768 and 1440x600
 11. A real click on Add, Start, a Queue row or Remove moves no slot and no scroll container, and the Queue clips nothing, at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844
-12. Add to Queue and Present now sit apart and do not move for 600ms after typing in the Announcements form, at 1440x900, 1280x720, 1024x768 and 390x844
+12. Add to Queue and Present now sit apart and do not move for 600ms after typing in the Notices tab, at 1440x900, 1280x720, 1024x768 and 390x844
 13. A real click or key on a Library tab, a hadith row or Load later hadith moves no slot and no scroll container, at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844
 
 Step 10 reloads the console at each size and fails if loading alone scrolled the page or any scrollable ancestor of the stage. It then makes a real click on **Next** (and, after scrolling it into view, on a Library row), waits 900 ms, and fails if any stage slot rect or ancestor `scrollTop` moved (`readConsoleGeometry`, `expectGeometryUnmoved`). The Library list must scroll only itself: `scrollIntoView` on a row also scrolls the console and the page when the list is below the fold.
@@ -54,12 +54,12 @@ on its **Remove** button, comparing the stage slot rects and every ancestor `scr
 the state just before each click, and fails if any control or text in the Queue panel sticks out of it or
 is cut off, or the page scrolls sideways (`readQueueClipping`). It removes the rows again, so the Queue is empty for any later run.
 
-Step 12 guards the one control in the Announcements form that goes on air. At each size it opens the Announcements tool, types a title and text, waits 150ms for the browser's one-off scroll to reveal the field, then fails if the **Add to Queue** or **Present now** rect moves in the next 600ms, or if the two are fewer than 40px apart. The tools column used to scroll smoothly, so focus scrolling kept moving the form for a few hundred milliseconds after typing, and a click aimed at Add to Queue could land on Present.
+Step 12 guards the one control in the Notices tab that goes on air. At each size it opens the Notices tab (the announcement form moved there from Tools with #233), types a title and text, waits 150ms for the browser's one-off scroll to reveal the field, then fails if the **Add to Queue** or **Present now** rect moves in the next 600ms, or if the two are fewer than 40px apart. The tools column used to scroll smoothly, so focus scrolling kept moving the form for a few hundred milliseconds after typing, and a click aimed at Add to Queue could land on Present.
 
 Step 13 guards the Library's tabs and hadith list (#232). At each size it reloads the console and, with each target scrolled into view first, makes a real click on the **Hadith** tab, on **Load later hadith** and on a hadith row, then presses Alt+1 and Alt+2. After each it waits 900 ms and fails if any stage slot rect or ancestor `scrollTop` moved, and checks the pressed tab is the one the key or click named. The hadith list pages and prepends inside its own scroller, so a click there must never scroll the console.
 
 Step 7 also checks the drawn output canvas fits the preview slot in both width and
-height. Step 9 first checks the Library panel (search box, surah picker and rows) the same way, then opens the set builder with **Details** expanded, then the Announcements tool with
+height. Step 9 first checks the Library panel (search box, surah picker and rows) the same way, then opens the set builder with **Details** expanded, then the Library's Notices tab with
 **More options** expanded in Text and Timer mode, at four widths including 390px, and fails if any input, select, textarea or button sticks out of the left
 column, clips its value or label, or makes the column scroll sideways
 (`readLeftColumnClipping`).

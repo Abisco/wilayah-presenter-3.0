@@ -1,16 +1,17 @@
 import { getLibraryEdgeView } from '../services'
-import type { SparseEdgeCheck, SparseEdgeStatus } from '../services'
+import type { SequenceLabels, SparseEdgeCheck, SparseEdgeStatus } from '../services'
 
 export interface LibrarySequenceEdgeProps {
   check: SparseEdgeCheck | null
   direction: 'earlier' | 'later'
   edgeNumber: number | null
   gap: boolean
-  itemLabel: string
+  labels: SequenceLabels
   onLoad: () => void
   onRecheck: () => void
   onRetry: () => void
   status: SparseEdgeStatus
+  workName?: string
 }
 
 const buttonClass =
@@ -26,21 +27,24 @@ export function LibrarySequenceEdge({
   direction,
   edgeNumber,
   gap,
-  itemLabel,
+  labels,
   onLoad,
   onRecheck,
   onRetry,
   status,
+  workName,
 }: LibrarySequenceEdgeProps) {
   const view = getLibraryEdgeView({
     check,
     direction,
     edgeNumber,
     gap,
-    itemLabel,
+    labels,
     status,
+    ...(workName ? { workName } : {}),
   })
-  const onClick = view.busy
+  const inert = view.busy || view.action === 'none'
+  const onClick = inert
     ? undefined
     : view.action === 'recheck'
       ? onRecheck
@@ -64,7 +68,7 @@ export function LibrarySequenceEdge({
         </span>
       ) : null}
       <button
-        aria-disabled={view.busy || undefined}
+        aria-disabled={inert || undefined}
         className={buttonClass + (view.message ? '' : ' w-full')}
         data-library-edge-button={view.action}
         data-library-retry={view.action === 'retry' ? 'true' : undefined}
