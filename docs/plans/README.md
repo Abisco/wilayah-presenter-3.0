@@ -37,7 +37,7 @@ Every phase must have a checked-in plan before implementation starts.
 - `phase-5-1-operator-tools-rework.md`: planned operator information
   architecture rework that replaces the broad Create tab with persistent
   search/context and tool sections for Playlist, Display, Recitations, and
-  Announcements.
+  Announcements. The Tools panel it describes was retired by `console-redesign.md`.
 - `phase-5-2-backend-sync-spike.md`: planned thin Supabase backend slice for
   email magic link auth, read-only corpus mirror, and personal saved
   announcements/recitation sets before full workspace sharing.
@@ -93,12 +93,13 @@ Every phase must have a checked-in plan before implementation starts.
   mobile mock-run expectations.
 - `phase-8-tauri-shell-spike.md`: initial Tauri shell scaffold exists for
   parallel desktop feasibility work; full desktop/offline remains later.
-- `presenter-app-decomposition.md`: planned slice-by-slice split of
-  `presenter-app.tsx` into focused modules with no behaviour change, the flows
-  each slice must keep green, and the ratchet cap step per slice (#203).
-- `console-redesign.md`: planned operator console redesign (prototype variant C
-  from #191 and #200): a live pointer separate from the selection, then the
-  console rebuilt in place, slice by slice.
+- `presenter-app-decomposition.md`: planned slice-by-slice split of what is left
+  of `presenter-app.tsx` after the console redesign, into focused modules with no
+  behaviour change, the flows each slice must keep green, and the ratchet cap
+  step per slice (#203, re-planned in #237).
+- `console-redesign.md`: operator console redesign (prototype variant C from #191
+  and #200), built: a live pointer separate from the selection, then the console
+  rebuilt in place, slice by slice (#226). Records what shipped and why.
 
 ## Required Flow
 

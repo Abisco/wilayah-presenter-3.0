@@ -1,15 +1,35 @@
 # Decompose presenter-app.tsx
 
-Status: planned, no code moved by this plan. Date: 2026-12-21.
+Status: re-planned after the console redesign (#226, finished in #237). No
+slice has landed yet. Date: 2026-12-21, amended 2026-12-23.
 
 Implements #203, part of #172. The order follows the decision in #174. The cap
 and boundary rules come from `file-length-cap.md` (#194) and
 `import-boundaries-lint.md` (#195).
 
+## What the redesign changed
+
+`console-redesign.md` decided that the redesign goes first and this plan is
+re-planned after it. That is done. The redesign deleted or replaced the code that
+slices 2, 3, 4, 11, 12, 14, 16, 17 and 18 would have moved, and it moved the
+Library, the stage, the Queue and the Display column into their own
+components and hooks under `components/` and `hooks/`. `presenter-app.tsx` went
+from 4,188 to 2,634 counted lines (its cap came down with the slice PRs of the
+redesign). What is left to split is below. The old slice numbers are kept so
+earlier references still resolve.
+
+| Old slice                      | Fate                                                                                                                                                                                                |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2, 3, 4                        | Dropped. `PreviewNavigationControls`, the strip and the preview panel are gone. The stage is `console-stage.tsx` and `console-action-row.tsx`, the list is the Library                              |
+| 11, 12                         | Dropped. The Playlist became the Queue (`queue-panel.tsx`, `queue-section.tsx`), and the Tools panel was deleted: Recitations and Notices are Library tabs, their editors are `library-editors.tsx` |
+| 16, 17                         | Dropped. Search is `use-library-search.ts`, `library-search-state.ts` and `library-search-runner.ts`, with its result list in `library-search-results.tsx`                                          |
+| 1, 5 to 10, 13, 15, 19, 20, 21 | Still to do, re-measured below. Slice 15 no longer carries a mode toggle, and the header Present button is now Output                                                                               |
+
 ## Goal
 
-`apps/web/src/areas/presenter/presenter-app.tsx` (4,473 lines, 4,188 counted
-lines) becomes a composition shell of about 300 counted lines. Each area moves
+`apps/web/src/areas/presenter/presenter-app.tsx` (now 2,801 lines, 2,634 counted
+lines; it was 4,473 and 4,188 when this plan was written) becomes a composition
+shell of about 300 to 500 counted lines. Each area moves
 into its own module in a small PR that leaves the app behaving identically. The
 file then falls under the 500-line cap and its entry in
 `eslint-file-length.config.js` is deleted.
@@ -18,8 +38,8 @@ file then falls under the 500-line cap and its entry in
 
 - No behaviour change in any slice. Bug fixes ride separate PRs (see "No
   behaviour change" below).
-- No split of `use-presenter-session.ts` (540 counted lines, its own ratchet
-  entry). #174 step 3 covers it as its own work. It can interleave between
+- No split of `use-presenter-session.ts` (482 counted lines, under the 500 cap, so
+  it has no ratchet entry now). #174 step 3 covers it as its own work. It can interleave between
   slices but never shares a PR with one. Slices use the hook's current public
   surface.
 - No narrowing of the `presenter` prop that panels take today. #174 defers that
@@ -38,41 +58,42 @@ None. No provider setup.
 
 ## Start conditions
 
-1. This plan is merged. Issue #203 requires it first.
-2. #222 (issue #183) is merged (`673b62d`) and the PR for issue #182 is merged.
-   Both edit `presenter-app.tsx`. Slice 1 starts only after the #182 PR lands,
-   so the first extraction does not move code under an open fix.
-3. Every slice branches from the current `main`, not from the previous slice
+1. The console redesign is merged (#227 to #235, with the cleanup in #237). It is,
+   and nothing else gates this plan. #206 and #236 (the single-monitor stage) edit
+   the stage in `presenter-app.tsx`, so a slice that touches the same JSX waits
+   for that PR or rebases onto it.
+2. Every slice branches from the current `main`, not from the previous slice
    (see "Stack plan"). It re-counts the file before it sets its cap.
-4. The line ranges below were measured on `origin/main` at `e92ea55`, before
-   #222 landed (that PR took the file from 4,193 to 4,188 counted lines). They
-   will drift further after the #182 fix. The "Cap after" values are estimates
-   computed from the 4,193 start, so subtract about 5 from each. Function and component names are the stable
-   handle; find each by name.
+3. The line ranges below were measured on `origin/main` after #249 (the last
+   redesign slice) with the file at 2,801 lines, 2,634 counted. They drift with
+   every fix. Function and component names are the stable handle; find each by
+   name.
 
 ## What is in the file
 
 Counted with the same rules as the cap (no blank lines, no comments). The total
-at `e92ea55` is 4,193. After #222 the file is 4,473 lines and 4,188 counted
-lines, which equals the current ratchet entry.
+is 2,634, which equals the ratchet entry.
 
-| Lines (as of `e92ea55`) | Counted | What                                                                                                          |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| 1-466                   | 450     | Imports (133), types, constants, help copy (`operatorHelpQuickStartSteps`, `…DetailSections`)                 |
-| 467-1778                | 1,215   | `PresenterApp`: wiring, search state, follow room orchestration, handlers, header, search, tools, preview JSX |
-| 1779-2075               | 281     | `FollowRoomPanel` and follow room formatters                                                                  |
-| 2076-2429               | 335     | `ModeToggle`, `SlideTextSummary`, `OperatorHelpPopover`, `Kbd`, `CollapsibleOperatorSection`                  |
-| 2430-2591               | 156     | `PreviewNavigationControls`, `PreviewStepButton`, `PreviewRailActions`, `toolSectionOptions`                  |
-| 2592-2883               | 278     | `OperatorToolsPanel`, `ToolSection`                                                                           |
-| 2884-3207               | 296     | `PresenterPreviewStrip` and its drag state, `PlaylistPanel`                                                   |
-| 3208-4235               | 970     | `DisplaySettingsPanel`, `ColorControl`, background pickers, template pickers                                  |
-| 4236-4478               | 212     | `SearchFilterMenu`, search result rendering and labels, `clamp`, `readPersistedOperatorTheme`                 |
+| Lines (after #249) | Counted | What                                                                                                                               |
+| ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1-293              | 281     | Imports, types, constants (colour swatches, layout copy, text placement options), follow room constants                            |
+| 294-1265           | 905     | `PresenterApp`: session wiring, Library and Queue handlers, follow room orchestration, hotkeys, header, three-column console JSX   |
+| 1266-1562          | 281     | `FollowRoomPanel` and follow room formatters                                                                                       |
+| 1563-1691          | 123     | `OperatorHelpPopover`, `Kbd` (the help copy itself is `services/operator-help-content.ts`)                                         |
+| 1692-1751          | 55      | `PreviewRailActions` (the chorus row under the stage), `SideSection`                                                               |
+| 1752-2210          | 442     | `DisplaySettingsPanel`                                                                                                             |
+| 2211-2402          | 177     | `getTextFitGroupVisibility`, `DisplayOptionButton`, `ColorControl`, `normalizeHexColor`                                            |
+| 2403-2585          | 172     | Background pickers: `BackgroundColorChoice`, `BackgroundAssetChoice`, `BackgroundAssetThumbnail`, catalogue message and formatters |
+| 2586-2782          | 182     | Template pickers: `TemplateChoice`, `TemplateThumbnail`, thumbnail style, family filters                                           |
+| 2783-2802          | 16      | `clamp`, `readPersistedOperatorTheme`                                                                                              |
 
-`PresenterApp` is the hard part. Moving every named component out of the file
-leaves it at about 1,215 + 450 counted lines, still over the cap. The follow room
+`PresenterApp` is still the hard part. Moving every named component out of the file
+leaves it at about 905 + 281 counted lines, over the cap. The follow room
 orchestration (`startFollowRoom`, `publishCurrentFollowRoom`, `endFollowRoom`
-and their effects, about 380 lines), the search state and effects, and the
-header JSX must leave as well. Slices 15 to 20 cover them.
+and their effects, about 380 lines) and the header JSX must leave as well, and
+the imports shrink as code moves. Slices 15, 19 and 20 cover them. Measure after slice 20: if the
+shell is still over 500, slice 21 moves the Library and Queue handler wiring into hooks
+until it is not.
 
 ## Module pattern
 
@@ -112,41 +133,31 @@ Every slice also runs `pnpm verify`, and `pnpm mock-run:display-stability` when
 it touches the preview, display or background code. #173 makes that check
 required.
 
-| #   | Slice                                                                                                                                                                                                                                                                                                                                | Moved | Cap after           |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------------------- |
-| 1   | Follow room panel: `FollowRoomPanel`, `isFollowRoomActiveState`, `getFollowRoomJoinUrl`, `getFollowRoomExpiresAt`, `formatFollowRoomJoinUrl`, `formatFollowRoomTime`, `getFollowRoomErrorMessage`, type `FollowRoomOperatorState`, `followRoomExpiryHours`                                                                           | ~300  | ~3,890              |
-| 2   | Preview navigation: `PreviewNavigationControls`, `PreviewStepButton`, `PreviewRailActions`, and `getShortContentTitle`, `hasDistinctTranslation`, `isRtlPreviewText` into one shared services module                                                                                                                                 | ~140  | ~3,750              |
-| 3   | Preview strip: `PresenterPreviewStrip`, `PresenterPreviewStripDragState`, `previewStripPageSize`, `initialPreviewStripWindow`. The three strip handlers (`selectPreviewStripItem`, `loadEarlierPreviewStripPage`, `loadLaterPreviewStripPage`) stay in `PresenterApp` with the `previewStripWindow` state and are passed in as props | ~235  | ~3,520              |
-| 4   | Preview panel: the `live output preview` `Panel` JSX, with the follow room invite overlay wiring, becomes `PresenterPreviewPanel`                                                                                                                                                                                                    | ~65   | ~3,435              |
-| 5   | Template picker leaves: `TemplateChoice`, `TemplateThumbnail`, `createTemplateThumbnailStyle`, `getDisplayTemplateFamilyTheme`, `getRecommendedTemplateFamilies`, `filterTemplateFamilies`, `formatTemplateTags`, `builtInThemeById`                                                                                                 | ~185  | ~3,250              |
-| 6   | Template picker section: the style picker state, pointer-down effect and JSX inside `DisplaySettingsPanel` become `TemplatePicker`                                                                                                                                                                                                   | ~140  | ~3,115              |
-| 7   | Background picker leaves: `BackgroundColorChoice`, `BackgroundAssetChoice`, `BackgroundAssetThumbnail`, `BackgroundAssetCatalogMessage`, `formatBackgroundAssetOptionMeta`, `formatBackgroundRecommendationSource`, `builtInBackgroundAssetById`, `emptyBackgroundAssetCatalog`                                                      | ~175  | ~2,940              |
-| 8   | Background picker section: the background JSX inside `DisplaySettingsPanel` becomes `BackgroundPicker`                                                                                                                                                                                                                               | ~75   | ~2,865              |
-| 9   | Display option data: `colorSwatches`, `layoutCopy`, `displayLayoutKinds`, `textPlacementScopeOptions`, `textPlacementZoneOptions`, `languageLayerGapOptions`, `DisplayOptionButton`, `getTextFitGroupVisibility`                                                                                                                     | ~190  | ~2,675              |
-| 10  | Display settings panel: `DisplaySettingsPanel` (what is left of it), `ColorControl`, `normalizeHexColor`, `clamp`                                                                                                                                                                                                                    | ~350  | ~2,325              |
-| 11  | Playlist and section chrome: `PlaylistPanel`, `ToolSection`, `toolSectionOptions`                                                                                                                                                                                                                                                    | ~120  | ~2,205              |
-| 12  | Operator tools shell: `OperatorToolsPanel` (it hosts `CustomContentPanel` and `DeckBuilderPanel`)                                                                                                                                                                                                                                    | ~280  | ~1,925              |
-| 13  | Help: `OperatorHelpPopover`, `Kbd`, `operatorHelpQuickStartSteps`, `operatorHelpDetailSections`                                                                                                                                                                                                                                      | ~265  | ~1,660              |
-| 14  | Section chrome: `ModeToggle`, `SlideTextSummary`, `CollapsibleOperatorSection`                                                                                                                                                                                                                                                       | ~200  | ~1,460              |
-| 15  | Header: the `<header>` JSX (account, feedback, theme, help, Present, follow room button and popover, mode toggle), `readPersistedOperatorTheme`, `operatorThemeStorageKey`                                                                                                                                                           | ~200  | ~1,260              |
-| 16  | Search leaves: `SearchFilterMenu`, `SearchResultMeta`, `SearchResultPreviewText`, `HighlightedText`, and the pure helpers (`haveSameSearchResults`, `splitTextByQuery`, `getSearchKindLabel`, `getSearchSourceLabel`, `getSearchFilterOption`, `shouldSearchLocalContent`, `searchFilterOptions`) into services                      | ~210  | ~1,050              |
-| 17  | Search state and section: `use-presenter-search` (term, results, filter, open and focus state, debounce effect, outside-click effects, `handleSearchKeyDown`, `presentSearchResult`, `addSearchResult`) and the `Quran search` section JSX                                                                                           | ~270  | ~780                |
-| 18  | Search hover fix for #185. A behaviour change, on purpose, and the only one in this plan. See "Where #185 lands"                                                                                                                                                                                                                     | ~0    | ~780                |
-| 19  | Follow room hook, part one: `use-follow-room-publish`: `followRoomPublishKey`, `publishCurrentFollowRoom`, the auto-publish effect, the invite reset and expiry effects                                                                                                                                                              | ~230  | ~550                |
-| 20  | Follow room hook, part two: `startFollowRoom`, `endFollowRoom`, `copyFollowRoomLink`, `setFollowRoomInviteDisplayMode`, `setFollowRoomAudienceNavigationMode`, `requestFollowRoomSignIn` and the `followRoomState` state                                                                                                             | ~150  | ~400, entry deleted |
-| 21  | Shell: `feedbackService` factory, `contentLibrary` composition (`localContentItems`, `searchContent`, `getContentItem`) and the custom content and deck handlers move out. Tidy only: the file is already under 500 counted lines and its `grandfatheredMaxLines` entry went in slice 20                                             | ~100  | none                |
+| #   | Slice                                                                                                                                                                                                                                                                                                                                                                           | Moved | Cap after |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------- |
+| 1   | Follow room panel: `FollowRoomPanel`, `isFollowRoomActiveState`, `getFollowRoomJoinUrl`, `getFollowRoomExpiresAt`, `formatFollowRoomJoinUrl`, `formatFollowRoomTime`, `getFollowRoomErrorMessage`, type `FollowRoomOperatorState`, `followRoomExpiryHours`                                                                                                                      | ~280  | ~2,350    |
+| 5   | Template picker leaves: `TemplateChoice`, `TemplateThumbnail`, `createTemplateThumbnailStyle`, `getDisplayTemplateFamilyTheme`, `getRecommendedTemplateFamilies`, `filterTemplateFamilies`, `formatTemplateTags`, `builtInThemeById`                                                                                                                                            | ~180  | ~2,170    |
+| 6   | Template picker section: the style picker state, pointer-down effect and JSX inside `DisplaySettingsPanel` become `TemplatePicker`                                                                                                                                                                                                                                              | ~100  | ~2,070    |
+| 7   | Background picker leaves: `BackgroundColorChoice`, `BackgroundAssetChoice`, `BackgroundAssetThumbnail`, `BackgroundAssetCatalogMessage`, `formatBackgroundAssetOptionMeta`, `formatBackgroundRecommendationSource`, `builtInBackgroundAssetById`, `emptyBackgroundAssetCatalog`                                                                                                 | ~170  | ~1,900    |
+| 8   | Background picker section: the background JSX inside `DisplaySettingsPanel` becomes `BackgroundPicker`                                                                                                                                                                                                                                                                          | ~60   | ~1,840    |
+| 9   | Display option data: `colorSwatches`, `layoutCopy`, `displayLayoutKinds`, `textPlacementScopeOptions`, `textPlacementZoneOptions`, `languageLayerGapOptions`, `DisplayOptionButton`, `getTextFitGroupVisibility`                                                                                                                                                                | ~140  | ~1,700    |
+| 10  | Display settings panel: `DisplaySettingsPanel` (what is left of it), `ColorControl`, `normalizeHexColor`, `clamp`                                                                                                                                                                                                                                                               | ~300  | ~1,400    |
+| 13  | Help: `OperatorHelpPopover`, `Kbd`. The copy already lives in `services/operator-help-content.ts`                                                                                                                                                                                                                                                                               | ~125  | ~1,280    |
+| 15  | Header: the `<header>` JSX (account, feedback, theme, help, Output, follow room button and popover), `readPersistedOperatorTheme`, `operatorThemeStorageKey`                                                                                                                                                                                                                    | ~150  | ~1,130    |
+| 19  | Follow room hook, part one: `use-follow-room-publish`: `followRoomPublishKey`, `publishCurrentFollowRoom`, the auto-publish effect, the invite reset and expiry effects                                                                                                                                                                                                         | ~230  | ~900      |
+| 20  | Follow room hook, part two: `startFollowRoom`, `endFollowRoom`, `copyFollowRoomLink`, `setFollowRoomInviteDisplayMode`, `setFollowRoomAudienceNavigationMode`, `requestFollowRoomSignIn` and the `followRoomState` state                                                                                                                                                        | ~150  | ~750      |
+| 21  | Shell: `feedbackService` factory, `contentLibrary` composition (`localContentItems`, `searchContent`, `getContentItem`), `PreviewRailActions` and `SideSection`, and the Library, Queue, custom content and deck handlers move into hooks until the file is 500 counted lines or fewer. Its `grandfatheredMaxLines` entry is deleted in the PR that first measures 500 or fewer | ~250  | none      |
 
-The entry is deleted in slice 20, which first measures under 500 (about 400).
-Slice 21 is a tidy. Whichever PR first measures 500 or fewer deletes the entry
-in the same PR, because the cap test fails when a listed file stops matching
-its entry. Projected size of the finished shell is
-300 to 350 counted lines, so there is room to spare.
+After slice 20 the file is still about 750 counted lines on these estimates, so
+slice 21 is not a tidy any more: it moves the Library and Queue handler wiring
+into hooks too. Whichever PR first measures 500 or fewer deletes the entry in
+the same PR, because the cap test fails when a listed file stops matching its
+entry. Projected size of the finished shell is 400 to 500 counted lines. If
+slice 21 proves too big for one readable PR, split it by handler group and keep
+the cap falling in each part.
 
-Dependencies inside the table: 6 needs 5, 8 needs 7, 10 needs 6, 8 and 9, 12
-needs 11, 16 needs 2 (it uses `hasDistinctTranslation` and `isRtlPreviewText`),
-17 needs 16 and takes `searchContent` as an argument (the `contentLibrary`
-composition that owns it moves in slice 21), 19 and 20 need the services from
-slice 1. Slice 19's hook takes `followRoomState` and its setter as arguments, and
+Dependencies inside the table: 6 needs 5, 8 needs 7, 10 needs 6, 8 and 9, 19 and
+20 need the services from slice 1. Slice 19's hook takes `followRoomState` and its setter as arguments, and
 slice 20 then moves that state into the hook and changes only the call site.
 Slice 15 (header) keeps taking the follow room handlers as props until slice 20.
 If that churn proves noisy in review, merge 19 and 20. Everything
@@ -155,9 +166,8 @@ else can swap order if a slice proves awkward. Pairs that share a component
 unrelated slices.
 
 Symbols that would otherwise have no home: the types `OperatorTheme` and
-`AccountPrompt` go with slice 15 (header), `ToolSectionId` with slice 11, the
-constants `searchResultInteraction` and `searchInputDebounceMs` with slice 17, and
-`followRoomAutoPublishDebounceMs` with slice 19.
+`AccountPrompt` go with slice 15 (header), and `followRoomAutoPublishDebounceMs`
+with slice 19.
 
 ### What each slice leaves behind in `PresenterApp`
 
@@ -181,18 +191,11 @@ it twice.
 | Slice  | Flows that must stay green                                                                                   |
 | ------ | ------------------------------------------------------------------------------------------------------------ |
 | 1      | `dual-monitor`. No flow covers follow rooms; also run `pnpm mock-run:phase7.5` if it runs locally and say so |
-| 2, 3   | `quick-present` (step 4, Previous and Next cards), `dual-monitor`                                            |
-| 4      | `dual-monitor`, `long-text-fit` (the preview shows the fit warning)                                          |
 | 5, 6   | `dual-monitor`, `long-text-fit`                                                                              |
 | 7, 8   | `dual-monitor`, `obs-crop`                                                                                   |
 | 9, 10  | `long-text-fit`, `dual-monitor`, `lower-third-asl`                                                           |
-| 11     | `quick-present`, `dual-monitor`                                                                              |
-| 12     | `announcements`, `quick-present`                                                                             |
 | 13     | `quick-present`, `dual-monitor`                                                                              |
-| 14     | `dual-monitor`, `quick-present`                                                                              |
-| 15     | `dual-monitor`, `quick-present`. Run Present and the output window open                                      |
-| 16, 17 | `quick-present`, `hadith-dua`                                                                                |
-| 18     | `quick-present` with the hover repro from #185 added as a step                                               |
+| 15     | `dual-monitor`, `quick-present`. Open the output window with the header Output button                        |
 | 19, 20 | `dual-monitor`, plus the follow room mock run as in slice 1                                                  |
 | 21     | `dual-monitor`, `quick-present`, `refresh-recovery` (the shell owns the session wiring)                      |
 
@@ -214,25 +217,20 @@ screenshots, and they must match.
 
 The live output reads session state through `usePresenterSession`. The console
 touches it only through `presenter.*` calls (`next`, `previous`,
-`presentContentNow`, `selectEntry`, `setDisplay`, `setMode`, `openOutputWindow`,
+`presentContentNow`, `selectEntry`, `setDisplay`, `openOutputWindow`,
 `setFollowRoomInvite`). A slice endangers live output by rewiring one of those
 calls to the wrong handler, by dropping a prop, or by changing a component's
 mount lifetime. No slice touches `presenter-output.tsx`, `output-frame.tsx` or
 `packages/presenter`.
 
-| Slice   | Risk                                                                                                                                                                                                                                          | Level  |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1       | Panel is operator only. It calls `setFollowRoomInviteDisplayMode`, which changes the invite overlay shown on the live output. A swapped handler shows the wrong invite                                                                        | Low    |
-| 2, 3    | Previous, Next and the strip are the main live navigation. A wrong handler puts the wrong slide live. The strip's pointer drag state (`dragStateRef`, the click suppression) must move whole, and the strip must not remount on parent render | High   |
-| 4       | Hosts the preview stage and the fit warning. A changed `key` or an extra wrapper can remount the preview, which `mock-run:display-stability` checks for                                                                                       | Medium |
-| 5 to 10 | Display, template and background changes show on the live output at once. A lost prop leaves a control that does nothing, so the smoke test must click each control and assert the `onDisplayChange` call                                     | High   |
-| 11, 12  | Playlist Remove and Select call `removeEntry` and `selectEntry`. `OperatorToolsPanel` carries about 40 props. A dropped one fails silently in the stub flows                                                                                  | Medium |
-| 13, 14  | No session calls. Help popover has no effect on output                                                                                                                                                                                        | Low    |
-| 15      | Holds Present (`openOutputWindow`) and the mode toggle (`setPresentationMode`, which calls analytics). Both must keep their order and arguments                                                                                               | Medium |
-| 16, 17  | Search Enter calls `presentContentNow`. `use-presenter-search` owns debounce and focus state. A changed effect dependency changes when results appear                                                                                         | High   |
-| 18      | Changes which row Enter presents. See below                                                                                                                                                                                                   | Medium |
-| 19, 20  | Auto-publish timers and the expiry effect move. Wrong effect order or dependencies can publish too often, never publish, or drop the invite overlay                                                                                           | Medium |
-| 21      | `contentLibrary` is what `usePresenterSession` receives. A new object identity each render restarts the session's effects                                                                                                                     | High   |
+| Slice   | Risk                                                                                                                                                                                                      | Level  |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1       | Panel is operator only. It calls `setFollowRoomInviteDisplayMode`, which changes the invite overlay shown on the live output. A swapped handler shows the wrong invite                                    | Low    |
+| 5 to 10 | Display, template and background changes show on the live output at once. A lost prop leaves a control that does nothing, so the smoke test must click each control and assert the `onDisplayChange` call | High   |
+| 13      | No session calls. Help popover has no effect on output                                                                                                                                                    | Low    |
+| 15      | Holds the Output button (`openOutputWindow`) and the follow room button. Both must keep their order and arguments                                                                                         | Medium |
+| 19, 20  | Auto-publish timers and the expiry effect move. Wrong effect order or dependencies can publish too often, never publish, or drop the invite overlay                                                       | Medium |
+| 21      | `contentLibrary` is what `usePresenterSession` receives. A new object identity each render restarts the session's effects                                                                                 | High   |
 
 A High slice does not wait for a reviewer to find the problem. Its smoke test
 asserts the call arguments for every moved control, and its PR body lists each
@@ -240,8 +238,8 @@ asserts the call arguments for every moved control, and its PR body lists each
 
 ## No behaviour change
 
-This is a rule for every slice except 18, which is the separate bug-fix PR that
-#203's criterion ("bug fixes ride separate PRs") permits.
+This is a rule for every slice. Bug fixes ride separate PRs, as #203's criterion
+requires.
 
 - A slice moves code. It does not fix, rename for taste, reorder, simplify or
   restyle it. JSX and Tailwind classes stay byte-identical. Effects keep their
@@ -251,8 +249,8 @@ This is a rule for every slice except 18, which is the separate bug-fix PR that
 - The reliability tests #174 pairs with the preview strip, navigation and session
   split (pointer capture before drag, the Next and Previous stale closure race,
   the `Shift+Q` and `Shift+E` toggle guard) reproduce known bugs, so each fails
-  today. A slice cannot carry a failing test. Slices 2 and 3 add scenarios that
-  pass on current behaviour: click a strip item, step with Next and Previous. The
+  today. A slice cannot carry a failing test. Slices that touch the arrows or
+  the Library list add scenarios that pass on current behaviour. The
   bug-reproducing scenario lands with its fix PR, after the extraction, where it
   is easier to write against a small module.
 - The PR body lists every changed line that is not a pure move. Review with
@@ -261,36 +259,19 @@ This is a rule for every slice except 18, which is the separate bug-fix PR that
 - Prop shapes, exported names and the `PresenterApp` public props
   (`backgroundAssetCatalogOverride`) do not change.
 
-## Where #185 lands
+## #185 is done
 
-Issue #185: Enter presents the mouse-hovered search result, not the highlighted
-one. The cause is in the result row: `onMouseEnter={() => setFocusedSearchIndex(index)}`
-moves keyboard focus when a resting pointer happens to sit over the dropdown, and
-`handleSearchKeyDown` then presents `focusedSearchResult`.
-
-#203 says to fold it into the search slice and also says no slice changes
-behaviour. This plan does both: it lands in the search slice, as its own final
-PR (18), after slices 16 and 17 have moved the code into `use-presenter-search`
-and the result list component. That keeps the extraction a pure move and the
-fix a small diff against a small module.
-
-The fix decision is for slice 18, not this plan, but its constraint is #185's
-expected behaviour: hover must not change the keyboard-active row until the
-pointer actually moves, and Enter always presents the highlighted row. Slice 18
-adds a state test for that rule, the hover repro as a `quick-present` step, and
-a before and after screenshot. It states in its PR body that it changes
-behaviour and that the operator help menu needs no change unless it describes
-hover.
-
-If #185 is fixed earlier, as the issue allows when the fix is trivial, slices 16
-and 17 rebase onto it like any other fix. Slice 18 then closes by confirming
-the test exists.
+Issue #185 (Enter presented the mouse-hovered search result, not the highlighted
+one) was fixed by the redesign's Library search (#231, `library-search-state.ts`):
+hover is styling only and Enter presents the keyboard highlight. The old plan to
+fix it as its own slice 18 after the search slices is therefore gone, and every
+remaining slice is a pure move.
 
 ## Architecture decisions
 
 ### Many small slices, one at a time
 
-- Decision: 21 PRs, each moving about 300 counted lines or fewer, merged one at
+- Decision: 12 PRs (slices 1, 5 to 10, 13, 15, 19, 20 and 21), each moving about 300 counted lines or fewer, merged one at
   a time from a fresh `main`.
 - Why: the file is edited by every operator-console bug fix and also sets the
   ratchet. A PR that moves a few hundred lines is reviewable with
@@ -310,21 +291,18 @@ the test exists.
 
 ### Order: reliability first, shell last
 
-- Decision: follow room panel first, then preview navigation and strip, then
-  display, tools and chrome, then search, then the orchestration left in
-  `PresenterApp`.
+- Decision: follow room panel first, then display, template and background,
+  then help and header, then the orchestration left in `PresenterApp`.
 - Why: #174 orders by where the reported bugs live. The panel is a self-contained
-  proof of the pattern. Navigation and strip carry the swallowed-click bug and
-  sit nearest the live output. Display, background and template unblock #178.
-  Search goes late because its state is tangled with `PresenterApp`, and #185 is
-  best fixed in a small module.
-- Tradeoff: the highest-risk slices (2 and 3) come before the pattern has
-  more than one example. Slice 1 exists to reduce that.
-- Consequence: the hardest part, the 1,215-line `PresenterApp` body, is last, so
-  the file only crosses the cap in slice 20 or 21. The ratchet still steps down
-  every PR.
-- Revisit trigger: slice 3 shows a prop-wiring bug the smoke tests missed. Add a
-  mounted-DOM interaction test to the pattern before slice 5.
+  proof of the pattern. The navigation, strip and search bugs it ranked first are
+  gone with the redesign. Display, background and template unblock #178 and are
+  the largest pure moves left.
+- Tradeoff: the display slices (5 to 10) are the highest-risk ones left, and they
+  come with one example of the pattern behind them. Slice 1 exists to reduce that.
+- Consequence: the hardest part, the 905-line `PresenterApp` body, is last, so the
+  file only crosses the cap in slice 21. The ratchet still steps down every PR.
+- Revisit trigger: slice 5 shows a prop-wiring bug the smoke tests missed. Add a
+  mounted-DOM interaction test to the pattern before slice 6.
 
 ### Hooks take their inputs; services hold the pure parts
 
@@ -363,7 +341,7 @@ callback arguments, which static markup cannot do. #175 decided on
 merges, it lands as its own tooling PR before slice 2. A High slice does not
 start without it.
 
-Browser: `pnpm mock-run:display-stability` on slices 2 to 10 and 21, run
+Browser: `pnpm mock-run:display-stability` on slices 5 to 10 and 21, run
 locally because `.github/workflows/verify.yml` runs only `pnpm verify`. The
 `flow-tester` per the flow table.
 
@@ -374,12 +352,11 @@ behaviour change and needs an explanation or a fix.
 ## Success criteria
 
 - Every slice merged with `pnpm verify` green and a `flow-tester` report in its PR.
-- Slice 18 is the only slice whose PR says it changes behaviour.
+- No slice's PR says it changes behaviour.
 - `presenter-app.tsx` is at or under 500 counted lines, and its entry is gone
   from `grandfatheredMaxLines`.
 - The cap in `eslint-file-length.config.js` was lower after every slice than
-  before it, except slice 18 (a fix, not a move), which leaves it unchanged.
-- #185 is closed by slice 18.
+  before it.
 
 ## Rollback plan
 

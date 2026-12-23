@@ -82,7 +82,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Layout',
         description:
-          'Pick the output shape that fits the screen, stream, or lower-third use case. A prepared announcement or deck set can ask for its own layout while it is live; Return brings back the layout you chose, and picking a layout here takes over for that item.',
+          'Pick the output shape that fits the screen, stream, or lower-third use case. A prepared announcement or deck set can ask for its own layout while it is live; presenting the next slide brings back the layout you chose, and picking a layout here takes over for the item that is on air.',
       },
       {
         title: 'Text size',

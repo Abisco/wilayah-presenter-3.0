@@ -1,6 +1,7 @@
 # Operator console redesign
 
-Status: planned, nothing built. Date: 2026-12-21.
+Status: built, except slice 10 (the single-monitor stage, #236, blocked on #206). Date: 2026-12-21, amended
+2026-12-23 with what shipped (#237).
 
 Implements the verdict on #191 and #200 (prototype variant C, branch
 `prototype/200-console-layout-v6`, never merged). Part of #172. The real console
@@ -14,8 +15,9 @@ An experienced AV volunteer can run a majlis from one screen, with the same
 keystroke count as v2, and can always tell what is on air and what is only
 selected. The console has three columns that share a top and a bottom edge:
 
-- **Library (left).** Content-type tabs (Quran, Hadith, Duas, Notices, later
-  more) that only change what the panel lists. A search box scoped to the active
+- **Library (left).** Content-type tabs (Quran 1, Hadith 2, Duas 3, Notices 4,
+  Recitations 5, in a strip that wraps to a second row) that only change what the
+  panel lists. A search box scoped to the active
   tab replaces the list instead of dropping a menu over it. The slide list shows
   each slide's text and a dot on the one on air.
 - **Stage (centre).** Status row (On air | Selected), the preview, an action row
@@ -27,7 +29,7 @@ selected. The console has three columns that share a top and a bottom edge:
 ## What the prototype proved, and what it did not
 
 Proved by driving the prototype: the layout, the alignment rules, the fixed
-stage, scoped search, `Alt+1`-`4` tabs. See the README on the prototype branch.
+stage, scoped search, `Alt+1`-`4` tabs (the console now has five tabs, `Alt+1`-`5`). See the README on the prototype branch.
 
 Not proved: any operator use (#201 is the real test), real two-display
 placement, real OBS cropping, phone widths, screen readers, more than four
@@ -60,18 +62,18 @@ slices first, before any new UI relies on it.
 
 ## Inputs needed from user
 
-1. **#206**, single-monitor OBS support. Blocks only slice 10.
+1. **#206**, single-monitor OBS support. Blocks only slice 10 (#236).
 2. **#201**, the recorded 15-minute JCC session. Not a gate. It is the real
-   test of this design, so slices 6 to 9 may change after it. Run it as soon as
-   slice 5 is on `main`.
+   test of this design and slices 5 to 9 are already on `main`, so what it finds
+   becomes follow-up work, not a rework of this plan.
 3. Confirm the decisions marked "Confirm" below.
 
 No provider setup.
 
 ## Start conditions
 
-1. This plan is merged.
-2. Nothing else. #203 does not gate this plan (see "Order against #203").
+1. This plan was merged (#225).
+2. Nothing else. #203 did not gate this plan (see "Order against #203").
 
 ## Decisions
 
@@ -80,10 +82,10 @@ No provider setup.
 Each slice replaces the part of the console it covers and deletes the code it
 replaces in the same PR. Why: the maintainer has chosen to break anything the
 redesign needs rather than carry two consoles, and an opt-in switch would only
-add a second code path to test and drift. The cost is that `main` shows a
+add a second code path to test and drift. The cost was that `main` showed a
 half-redesigned console between slices 4 and 9: the new layout with the old
-search and tools still in the left column until slices 5 to 9 replace them. Each
-slice must leave every control reachable, so the half-state is ugly, not broken.
+search and tools still in the left column until slices 5 to 9 replaced them. Each
+slice left every control reachable, so the half-state was ugly, not broken.
 
 ### D2. The session gets a live pointer (slices 2, 3)
 
@@ -146,17 +148,17 @@ Bare keys are for live actions and are ignored while typing. Anything that
 browses uses a modifier. This keeps v2 parity and the rules in the prototype
 README.
 
-| Key                   | Action                                                             | Status                |
-| --------------------- | ------------------------------------------------------------------ | --------------------- |
-| `←` `→`               | Previous, Next (carry live)                                        | exists                |
-| `0`-`9` outside input | start reference search                                             | exists, keep          |
-| `Enter` in search     | select **and present** the top (or arrow-selected) result          | Confirm, see below    |
-| `Enter` elsewhere     | present the selection                                              | new                   |
-| `B`                   | blank / unblank                                                    | new                   |
-| `F`                   | open output                                                        | exists                |
-| `Alt+1`-`Alt+9`       | library tab (physical key, so Option+digit on a Mac does not type) | new, replaces nothing |
-| `Alt+Q/W/E/R`         | text sizes                                                         | exists                |
-| `Shift+Q/E`           | toggle Arabic / translation                                        | exists                |
+| Key                   | Action                                                             | Status                                        |
+| --------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| `←` `→`               | Previous, Next (carry live)                                        | exists                                        |
+| `0`-`9` outside input | start reference search                                             | exists, keep                                  |
+| `Enter` in search     | select **and present** the top (or arrow-selected) result          | shipped (#231), confirm with the operator     |
+| `Enter` elsewhere     | present the selection                                              | shipped (#230)                                |
+| `B`                   | blank / unblank                                                    | shipped (#229)                                |
+| `F`                   | open output                                                        | exists                                        |
+| `Alt+1`-`Alt+9`       | library tab (physical key, so Option+digit on a Mac does not type) | shipped (#232); five tabs use `Alt+1`-`Alt+5` |
+| `Alt+Q/W/E/R`         | text sizes                                                         | exists                                        |
+| `Shift+Q/E`           | toggle Arabic / translation                                        | exists                                        |
 
 Confirm: `Enter` in the search box presents. The quick-present flow and v2 are
 "type `2:255`, Enter, it is on air". Clicking a result only selects. This also
@@ -391,7 +393,8 @@ What it decided beyond D1 to D8:
   They now sit in a row under the stage, shown only when they apply.
 - **The left column splits 2:1.** The Library takes two thirds and Tools one third
   on a tall window, so the list shows more than a couple of verses at 1280x720. Tools
-  scrolls inside its own panel until slice 9 removes it.
+  scrolls inside its own panel until slice 9 removes it. (Superseded: Tools is gone,
+  and the Library takes the whole left column.)
 - **The follow room strip is unchanged.** Only the console strip was deleted. The
   follow room still builds its window from what is on air.
 
@@ -816,6 +819,46 @@ Deferred: deleting a saved set (the hook has `deleteDeck`, no control ever used 
 "Present first slide" button; the single-monitor stage (slice 10); the #182 follow-up that lets
 the output load a set.
 
+## What shipped
+
+Slices 1 to 9 and 11 are on `main`. What the console is now, in the words an
+operator would use:
+
+- **Three columns.** Library (left), stage (centre), Queue and Display (right). The
+  stage is a fixed set of slots and never moves: status row (On air, Selected), a
+  16:9 preview, the action row (Previous, Blank, Present, Next) and the 56px
+  text-size warning slot.
+- **Library tabs, in this order:** Quran (`Alt+1`), Hadith (`Alt+2`), Duas
+  (`Alt+3`), Notices (`Alt+4`), Recitations (`Alt+5`). The strip wraps to two rows
+  where five tabs do not fit, so no tab is ever cut off. A tab only changes what
+  the list shows.
+- **Notices owns notices and timers.** The notice editor (text, alert, note, timer,
+  salaat countdown), the Quick starts and the saved notices are the Notices tab.
+  There is no Announcements tool and no second editor. Recitations lists created
+  sets and opens the set builder from **New set** in its own header.
+- **The Tools panel is retired,** with its table of contents and the collapsed
+  toggle. The More tab, the Return button, the Browse/Playlist toggle and the
+  preview strip are gone too. Their replacements are in the parity table below.
+- **Keys.** `Alt+1` to `Alt+5` switch tabs, a bare digit starts a Quran search,
+  `Enter` presents the selection (or the highlighted search result), `B` blanks,
+  `F` opens the output, and the arrows step along the list the last pick came
+  from (the Library or the Queue). The Queue's **Start** selects and presents row
+  one.
+- **Still open:** slice 10 (the single-monitor stage, #236, waiting on #206);
+  reading a failed corpus fetch apart from a missing item (#247); a collection and
+  work picker for Hadith and Duas (needs a listing call); deleting a saved set;
+  the #182 follow-up that lets the output load a set made in the console; the
+  `mode` field and `PlaylistEntry` names, which keep the old vocabulary because
+  renaming them needs a persisted-session version bump for no behaviour change.
+
+Cleanup in #237 (slice 11): the `presentation_mode_changed` event and its helper
+(nothing sends it since the toggle went, see slice 8), two unused QA helpers, and
+the stale `pnpm mock-run:display-stability` script (it still asked for the Display
+toggle, a Return button, a Slide text summary, text-fit controls that no longer
+exist, and a Readable button that was a substring match on the text size steppers).
+Every file-length cap already matched its file when the cleanup ran, because each
+slice set its own. The decomposition plan was re-planned (see "Order against #203").
+
 ## Parity inventory
 
 Every control in the old console has a home. Anything not listed here is a gap found in
@@ -826,15 +869,15 @@ review and gets added to this table. The status column says where it landed.
 | Search with filter menu                        | Library search scoped to the tab (filter menu retired)                           | #231, #232 |
 | Tools: Playlist                                | Queue, right column                                                              | #234       |
 | Tools: Display                                 | Display, right column, same panel                                                | #230       |
-| Tools: Recitations (decks)                     | Recitations tab (list, Present, Edit) and New set in the Recitations header       | #235       |
+| Tools: Recitations (decks)                     | Recitations tab (list, Present, Edit) and New set in the Recitations header      | #235       |
 | Recitations: Load sample, Title, Type, Details | New set editor, same panel                                                       | #235       |
 | Recitations: Saved sets (Load)                 | Edit beside the set picker, and still in the New set editor                      | #235       |
 | Recitations: Present, Add all, Save set, Clear | New set editor, same panel, #182 refusal unchanged                               | #235       |
 | Tools: Announcements and custom text           | Notices tab: the editor, quick starts and saved notices (slice 7)                | #233       |
 | Custom text: Present now, Add to Queue, Save   | Notices tab, same panel                                                          | #233       |
 | Custom text: timers and salaat countdowns      | Notices tab, Timer mode, same panel                                              | #233       |
-| Tools: table of contents (two icons)           | Retired: Recitations has a tab and a New set button, notices a tab                              | #235       |
-| Tools: collapsed toggle below 1024px           | Retired: the tabs and the New set button are always visible                           | #235       |
+| Tools: table of contents (two icons)           | Retired: Recitations has a tab and a New set button, notices a tab               | #235       |
+| Tools: collapsed toggle below 1024px           | Retired: the tabs and the New set button are always visible                      | #235       |
 | Preview strip with paging                      | Library slide list: whole surah for the Quran; windowing for sparse sources (D6) | #231, #232 |
 | Chorus and Back buttons on the strip rail      | Row under the stage, shown when they apply                                       | #231       |
 | Previous / Next cards                          | Action row, same neighbour text                                                  | #230       |
@@ -862,8 +905,9 @@ delete it, and constant merge conflicts. Decision: **the redesign goes first and
   (follow room), 5 to 10 (template, background and display settings) and 13
   (help). They can run in parallel with this plan if they do not touch the
   columns a redesign slice is editing.
-- Slice 11 (cleanup) amends the decomposition plan to match and lowers
-  the `presenter-app.tsx` cap by the lines deleted.
+- Slice 11 (cleanup, #237) amended the decomposition plan to match it:
+  `presenter-app-decomposition.md` now lists the 12 slices left (1, 5 to 10, 13,
+  15, 19 to 21), measured on the file after #249 (2,634 counted lines).
 
 ## Seams
 
@@ -893,22 +937,22 @@ One PR per row. Each leaves `main` green with every control reachable. Each
 runs `pnpm verify`, runs the `flow-tester` for UI changes, and states whether
 the operator help menu needed a change.
 
-| #   | Slice                                                                                                                                        | Blocked by |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1   | Script the `quick-present` flow against the current console (baseline, no product change)                                                    | none       |
-| 2   | Session live pointer (D2): output, follow room and look resolution read live; live follows selection in the current UI                       | none       |
-| 3   | Explicit Blank on the current console: `B`, a button, a visible "On air: Blank", output shows background                                     | 2          |
-| 4   | New console shell: three-column layout, status row, stage, action row with select, present and step; old search and tools stay left          | 1, 2, 3    |
-| 5   | Library, Quran tab: slide list with on-air dot, whole-surah list, scoped search, `Enter` presents; replaces the old search and preview strip | 4          |
-| 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                            | 5          |
-| 7   | Duas and Notices tabs, with notice entry                                                                                                     | 6          |
-| 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                            | 4          |
-| 9   | Recitations tab, and the deck builder opened from the Recitations tab; old Tools panel deleted                                            | 6, 8       |
-| 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                        | 4, #206    |
-| 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                                 | 5 to 9     |
+| #   | Slice                                                                                                                                        | Blocked by | Landed                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------- |
+| 1   | Script the `quick-present` flow against the current console (baseline, no product change)                                                    | none       | #227                       |
+| 2   | Session live pointer (D2): output, follow room and look resolution read live; live follows selection in the current UI                       | none       | #228                       |
+| 3   | Explicit Blank on the current console: `B`, a button, a visible "On air: Blank", output shows background                                     | 2          | #229                       |
+| 4   | New console shell: three-column layout, status row, stage, action row with select, present and step; old search and tools stay left          | 1, 2, 3    | #230                       |
+| 5   | Library, Quran tab: slide list with on-air dot, whole-surah list, scoped search, `Enter` presents; replaces the old search and preview strip | 4          | #231                       |
+| 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                            | 5          | #232                       |
+| 7   | Duas and Notices tabs, with notice entry                                                                                                     | 6          | #233                       |
+| 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                            | 4          | #234                       |
+| 9   | Recitations tab, and the deck builder opened from the Recitations tab; old Tools panel deleted                                               | 6, 8       | #235                       |
+| 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                        | 4, #206    | #236 (open, waits on #206) |
+| 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                                 | 5 to 9     | #237                       |
 
-Slices 5 and 8 can run in parallel once 4 lands. Slices 6 and 7 follow 5.
-Slice 10 can run any time after #206 is decided. All slices are agent-startable.
+Slices 5 and 8 could run in parallel once 4 landed, and 6 and 7 followed 5. Slice 10 can
+run any time after #206 is decided. All slices were agent-startable.
 
 ## Flows per slice
 
@@ -951,13 +995,13 @@ Slice 10 can run any time after #206 is decided. All slices are agent-startable.
 - **Silent clipping in the stage.** The prototype found flex squashing a 4:3
   region on short windows. Slice 4 keeps the region `shrink-0` and tests at
   1440x900 and 1280x720.
-- **A half-redesigned console on `main`.** Between slices 4 and 9 the layout is
-  new and the left column is partly old. Every slice must keep every control
-  reachable, and slices 4 to 9 should land close together.
+- **A half-redesigned console on `main`.** Between slices 4 and 9 the layout was
+  new and the left column partly old. Every slice kept every control reachable.
+  Closed with #235.
 - **No operator has used it.** Nothing gates on #201, so the risk is rework.
   Run the session right after slice 5 and let it reshape slices 6 to 9.
-- **Content scale.** Only ten surahs were tested. Slice 5 must be checked
-  against the full corpus (every surah, the long ones especially).
+- **Content scale.** Only ten surahs were tested in the prototype. Slice 5 was checked
+  against the full corpus (every surah, Al-Baqarah's 286 verses included).
 
 ## Open questions
 
