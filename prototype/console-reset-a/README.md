@@ -7,6 +7,8 @@ Question this prototype answers: **does the simple layout of variant C survive t
 and real content volume?** C was simple, but its fixtures were curated (10 surahs, invented
 notices) and it ignored features that exist on main. D keeps C's frame and puts the real thing in it.
 
+Preview: https://prototype-console-reset-a.wilayah-presenter-3-0.pages.dev/prototype/console (tour: `/prototype-tour/`). Screenshots are also in a secret gist: https://gist.github.com/Abisco/5efb760a3118835251f9fd564ad83b44
+
 Run: `pnpm dev` (or `pnpm qa:server start --port 5491`), then open `/prototype/console`. D is the default.
 
 | Param     | Values                                                                                       |
@@ -141,7 +143,7 @@ Not placed in a tier (could not fit or not found):
   driven with agent-browser's `drag`, not a real pointer on a trackpad.
 - The corpus fetch (`/data/quran-full-data.json`) has no loading polish: a plain line shows while it loads.
 - Only 9 hadith exist locally, so the hadith list is short. A realistic hadith list needs the remote source.
-- The branch preview below was loaded; I did not test it past loading.
+- The branch preview (https://prototype-console-reset-a.wilayah-presenter-3-0.pages.dev/prototype/console) returned 200 for the page, the tour and the Quran data file. I did not drive it in a browser; all measurements are from the local dev server.
 
 ## Open decisions for the owner
 
