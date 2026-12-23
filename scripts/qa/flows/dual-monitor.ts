@@ -217,7 +217,6 @@ export function createDualMonitorFlow(): Flow {
               `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
             )
             const openSections = `[...document.querySelectorAll('summary')].filter((s) => /more options|details/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`
-            browser.run(['click', 'button[aria-label^="Recitations"]'])
             browser.evaluate(openSections)
             const sets = readLeftColumnClipping(browser)
             screenshot(`console-left-column-${width}-set-builder`)
@@ -238,6 +237,8 @@ export function createDualMonitorFlow(): Flow {
               }
             }
           }
+          // The console remembers its tab across reloads; later steps start on the Quran.
+          openLibraryTab(browser, 'quran')
           setViewport(browser, 1440, 900)
         },
       },
@@ -394,6 +395,7 @@ export function createDualMonitorFlow(): Flow {
               )
             }
           }
+          openLibraryTab(browser, 'quran')
           setViewport(browser, 1440, 900)
         },
       },
