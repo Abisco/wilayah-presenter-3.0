@@ -109,6 +109,7 @@ export function createAnnouncementsFlow(): Flow {
         name: 'New set keeps a pasted set across closing, and neither editor clears without its own button',
         async run({ browser, screenshot }) {
           onConsole(browser)
+          openLibraryTab(browser, 'recitations')
           browser.run(['click', newSetButton])
           browser.run(['wait', setEditor])
           browser.run(['fill', `${setEditor} textarea`, pastedSet])

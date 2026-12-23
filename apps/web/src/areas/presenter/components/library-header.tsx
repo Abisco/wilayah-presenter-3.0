@@ -5,7 +5,7 @@ import { Button } from '@wilayah/ui/components'
 
 import type { LibraryEditorController } from '../hooks'
 
-/** The Library's title and the way to create a recitation set. Notices have their own tab (#233). */
+/** The Recitations tab's title row and its New set button. Notices are written in their own tab (#233). */
 export function LibraryHeader({ editor }: { editor: LibraryEditorController }) {
   const { active } = editor.state
   const setOpen = active !== null && active.deckId === null

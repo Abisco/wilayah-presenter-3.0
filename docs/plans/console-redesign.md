@@ -775,7 +775,7 @@ header and deletes the Tools panel. The custom text panel had already moved into
   is refused with the reason. This browser's own copy never changes. Sets made in the console are
   cloud-only, so they list and preview but stay blocked until the #182 follow-up lets the output
   load them; only a set already in the output's local storage presents.
-- **New set sits in the Library header and opens in place of the list; there is no New text.**
+- **New set sits in the Recitations tab's header row and opens in place of the list; there is no New text.** The row (title and button) shows only on that tab, so the other tabs keep the height they had; it stays while an editor is open.
   Notices live in the Notices tab (slice 7), so a header button for custom text would have been a
   second editor for the same drafts and templates. The panel is the existing `DeckBuilderPanel`,
   not rewritten. Edit, beside
@@ -826,7 +826,7 @@ review and gets added to this table. The status column says where it landed.
 | Search with filter menu                        | Library search scoped to the tab (filter menu retired)                           | #231, #232 |
 | Tools: Playlist                                | Queue, right column                                                              | #234       |
 | Tools: Display                                 | Display, right column, same panel                                                | #230       |
-| Tools: Recitations (decks)                     | Recitations tab (list, Present, Edit) and New set in the Library header          | #235       |
+| Tools: Recitations (decks)                     | Recitations tab (list, Present, Edit) and New set in the Recitations header       | #235       |
 | Recitations: Load sample, Title, Type, Details | New set editor, same panel                                                       | #235       |
 | Recitations: Saved sets (Load)                 | Edit beside the set picker, and still in the New set editor                      | #235       |
 | Recitations: Present, Add all, Save set, Clear | New set editor, same panel, #182 refusal unchanged                               | #235       |
@@ -903,7 +903,7 @@ the operator help menu needed a change.
 | 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                            | 5          |
 | 7   | Duas and Notices tabs, with notice entry                                                                                                     | 6          |
 | 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                            | 4          |
-| 9   | Recitations tab, and the deck builder opened from the Library header; old Tools panel deleted                                            | 6, 8       |
+| 9   | Recitations tab, and the deck builder opened from the Recitations tab; old Tools panel deleted                                            | 6, 8       |
 | 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                        | 4, #206    |
 | 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                                 | 5 to 9     |
 

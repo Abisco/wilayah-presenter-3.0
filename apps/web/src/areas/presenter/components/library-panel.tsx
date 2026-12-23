@@ -120,7 +120,9 @@ export function LibraryPanel({
       )}
       data-console-library="true"
     >
-      {editor ? <LibraryHeader editor={editor.controller} /> : null}
+      {editor && (tab.lookup.browse.kind === 'recitations' || editorOpen) ? (
+        <LibraryHeader editor={editor.controller} />
+      ) : null}
       {editor?.panels}
       <LibraryTabStrip
         activeId={tab.id}

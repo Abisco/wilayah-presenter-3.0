@@ -150,18 +150,6 @@ function segmentToRenderBlock(
     }
   }
 
-  if (segment.role === 'chorus') {
-    return {
-      type: 'chorusLine',
-      id: segment.id,
-      text,
-      language: segment.language,
-      direction: segment.direction,
-      ...(segment.style ? { style: segment.style } : {}),
-      ...(presentationText ? { presentationText } : {}),
-    }
-  }
-
   if (contentKind === 'announcement' && segment.role === 'primary') {
     return {
       type: 'announcementText',
@@ -174,7 +162,10 @@ function segmentToRenderBlock(
     }
   }
 
-  if (segment.role === 'primary' && segment.direction === 'rtl') {
+  if (
+    (segment.role === 'primary' || segment.role === 'chorus') &&
+    segment.direction === 'rtl'
+  ) {
     return {
       type: 'arabicLine',
       id: segment.id,
@@ -189,7 +180,7 @@ function segmentToRenderBlock(
     }
   }
 
-  if (segment.role === 'primary') {
+  if (segment.role === 'primary' || segment.role === 'chorus') {
     return {
       type: 'primaryLine',
       id: segment.id,

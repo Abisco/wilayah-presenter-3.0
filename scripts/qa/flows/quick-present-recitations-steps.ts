@@ -19,11 +19,15 @@ import {
   readOpenEditor,
   recitationBlockedNote,
   newSetButton,
+  expectSameLines,
+  liveFrameScope,
+  readLines,
   recitationRow,
   recitationSetId,
   recitationSlideTitle,
   removeRecitationSet,
   seedRecitationSet,
+  selectedFrameScope,
 } from '../recitations-console'
 import type { FlowStep } from '../run-flow'
 
@@ -58,7 +62,7 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
 
   return [
     {
-      name: 'Recitations opens with Alt+5 and lists the set with its text, a click only selects, Present then Next carry /output, and no Tools panel is left',
+      name: 'Recitations opens with Alt+5 and lists the set with its text, a click only selects, the chorus and verse slides draw the same lines in the row, the preview and /output, Present then Next carry /output, and no Tools panel is left',
       async run({ browser, screenshot }) {
         loadWithSeededSet(browser, windows)
         browser.run(['press', 'Alt+5'])
@@ -84,6 +88,9 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
         browser.run(['click', recitationRow(1)])
         waitForSelectedTitle(browser, recitationSlideTitle(1))
         await delay(700)
+        const chorusLines = ['Ya Hussain, ya Hussain', 'O Hussain, O Hussain']
+        const row = readLines(browser, recitationRow(1))
+        const preview = readLines(browser, selectedFrameScope)
         onOutput(browser)
         if (readOutputTitle(browser) !== outputBefore) {
           throw new Error('selecting a Recitations slide changed /output')
@@ -96,14 +103,32 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
         waitForOnAirTitle(browser, recitationSlideTitle(1))
         onOutput(browser)
         waitForOutputTitle(browser, recitationSlideTitle(1))
-        if (!pageText(browser).includes('O Hussain')) {
-          throw new Error('/output does not show the first slide text')
-        }
+        expectSameLines(
+          {
+            'Library row': row,
+            'console preview': preview,
+            '/output': readLines(browser, liveFrameScope),
+          },
+          chorusLines,
+          'the chorus slide',
+        )
         onConsole(browser)
         browser.run(['press', 'ArrowRight'])
         waitForOnAirTitle(browser, recitationSlideTitle(2))
+        const verseLines = ['Ya Fatima, ya Zahra', 'O Fatima, O Zahra']
+        const verseRow = readLines(browser, recitationRow(2))
+        const versePreview = readLines(browser, selectedFrameScope)
         onOutput(browser)
         waitForOutputTitle(browser, recitationSlideTitle(2))
+        expectSameLines(
+          {
+            'Library row': verseRow,
+            'console preview': versePreview,
+            '/output': readLines(browser, liveFrameScope),
+          },
+          verseLines,
+          'the verse slide',
+        )
         screenshot('output-recitation-slide-2')
         onConsole(browser)
       },
@@ -154,7 +179,9 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
         await delay(800)
         const kept = String(browser.evaluate(`document.querySelector('${search}').value`))
         if (kept !== 'Salaam alayki') {
-          throw new Error(`Enter on a result the output cannot load cleared the search: "${kept}"`)
+          throw new Error(
+            `Enter on a result the output cannot load cleared the search: "${kept}"`,
+          )
         }
         if (readOnAirTitle(browser) !== before.onAir.replace(/^On air: /, '')) {
           throw new Error('Enter in the search put a set the output cannot load on air')
@@ -163,11 +190,12 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
       },
     },
     {
-      name: 'New set opens over the list from the Library header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor',
+      name: 'New set opens over the list from the Recitations tab header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor',
       async run({ browser, screenshot }) {
         const setEditor = '[data-library-editor="set:new"]:not([hidden])'
         const pasted = '[Verse 1]\nYa Hussain\nTranslation: O Hussain'
         loadWithSeededSet(browser, windows)
+        openLibraryTab(browser, 'recitations')
         browser.run(['click', newSetButton])
         browser.run(['wait', setEditor])
         if (readFocusedEditor(browser) !== 'set:new') {

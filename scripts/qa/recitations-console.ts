@@ -98,3 +98,32 @@ export function readFocusedEditor(browser: Browser): string {
     ),
   )
 }
+
+/** The text lines one surface draws, in order: the `lang` elements of a Library row or of a slide frame. */
+export function readLines(browser: Browser, scope: string): string[] {
+  return JSON.parse(
+    String(
+      browser.evaluate(
+        `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${scope} [lang]`)})].map((node) => node.textContent.replace(/\\s+/g, ' ').trim()).filter(Boolean))`,
+      ),
+    ),
+  ) as string[]
+}
+
+export const selectedFrameScope = 'section[aria-label^="Selected slide"]'
+export const liveFrameScope = 'section[aria-label^="Live output"]'
+
+/** Throws unless the list row, the preview and /output draw exactly the expected lines. */
+export function expectSameLines(
+  surfaces: Record<string, string[]>,
+  expected: string[],
+  what: string,
+) {
+  for (const [surface, lines] of Object.entries(surfaces)) {
+    if (JSON.stringify(lines) !== JSON.stringify(expected)) {
+      throw new Error(
+        `${what}: the ${surface} draws ${JSON.stringify(lines)}, not ${JSON.stringify(expected)}`,
+      )
+    }
+  }
+}

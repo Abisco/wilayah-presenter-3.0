@@ -215,7 +215,9 @@ export function createDualMonitorFlow(): Flow {
               throw new Error(`at ${width}px the Library clips: ${library.join('; ')}`)
             }
             const openSections = `[...document.querySelectorAll('summary')].filter((s) => /more options|details/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`
-            browser.run(['click', 'button[data-library-editor-open="set"]'])
+            // New set sits in the Recitations tab's header.
+            openLibraryTab(browser, 'recitations')
+            browser.run(['click', newSetButton])
             browser.run(['wait', '[data-library-editor="set:new"]:not([hidden])'])
             browser.evaluate(openSections)
             const sets = readLeftColumnClipping(browser)
