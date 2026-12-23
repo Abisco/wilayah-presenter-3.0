@@ -37,6 +37,7 @@ export { shouldMovePresentFocus } from './present-focus'
 export { hasPresentationEdit, isEditedReligiousContent } from './presentation-edit'
 export {
   getPresenterContentItem,
+  getPresenterNavigationItems,
   mergeHydratedPresenterContentItems,
 } from './hydrated-content-cache'
 export { keepStalledKey } from './stalled-key'
@@ -141,10 +142,49 @@ export {
   buildFollowRoomPreviewStrip,
   buildPresenterPreviewStrip,
 } from './presenter-preview-strip'
-export { getLibraryTab, libraryTabs } from './library-tabs'
-export type { LibraryTab, LibraryTabId } from './library-tabs'
-export { revealListItem, revealedListScrollTop } from './list-scroll'
-export type { ListRevealGeometry } from './list-scroll'
+export { getLibraryTab, getLibraryTabForShortcut, libraryTabs } from './library-tabs'
+export type {
+  LibraryBrowse,
+  LibraryTab,
+  LibraryTabId,
+  LibraryTabLookup,
+} from './library-tabs'
+export {
+  getLibraryTabForContentId,
+  libraryTabStorageKey,
+  resolveInitialLibraryTabId,
+  storeLibraryTabId,
+} from './library-tab-persistence'
+export { getLibraryEdgeView } from './library-edge-view'
+export type { LibraryEdgeView, LibraryEdgeViewInput } from './library-edge-view'
+export { getLibraryTabKeyDigit, resolveLibraryTabKey } from './library-tab-keys'
+export type { LibraryTabKeyTarget } from './library-tab-keys'
+export { looksLikeQuranReference } from './library-reference-hint'
+export {
+  formatSequentialContentId,
+  getSequentialContentIdAt,
+  parseSequentialContentId,
+} from './sequential-content-id'
+export {
+  SparseSourceWindow,
+  getSparseBounds,
+  settleSparsePage,
+} from './sparse-source-window'
+export type {
+  FetchSparseItem,
+  SparseEdgeCheck,
+  SparseEdgeStatus,
+  SparseWindowSnapshot,
+  SparseWindowStatus,
+} from './sparse-source-window'
+export {
+  revealListItem,
+  revealStripItem,
+  revealedListScrollTop,
+  revealedStripScrollLeft,
+  scrollTopKeepingRow,
+} from './list-scroll'
+export type { ListRevealGeometry, StripRevealGeometry } from './list-scroll'
 export { splitTextByQuery } from './library-search'
 export type { QueryTextPart } from './library-search'
 export { LibrarySearchRunner } from './library-search-runner'

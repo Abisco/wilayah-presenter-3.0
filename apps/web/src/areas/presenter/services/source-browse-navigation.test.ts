@@ -136,6 +136,29 @@ describe('source Browse navigation', () => {
     ).toBe('dua:jawshan-kabeer:passage:999')
   })
 
+  it('finds the real neighbour when an item is in the list twice, as a fetched copy is', () => {
+    const copy = ziyaratItems[1]!
+    const twice = { ...library, items: [...library.items, copy] }
+
+    expect(getNextSourceBrowseContentId(copy.id, twice)).toBe(
+      'ziyarat:ashura:passage:003',
+    )
+    expect(getPreviousSourceBrowseContentId(copy.id, twice)).toBe(
+      'ziyarat:ashura:passage:001',
+    )
+  })
+
+  it('derives neighboring ids for hadith as well as passages', () => {
+    const hadith = 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:6'
+
+    expect(getSequentialSourceBrowseContentId(hadith, 1)).toBe(
+      'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:7',
+    )
+    expect(getSequentialSourceBrowseContentId(hadith, -1)).toBe(
+      'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:5',
+    )
+  })
+
   it('derives neighboring corpus passage ids for on-demand hydration', () => {
     expect(getSequentialSourceBrowseContentId('dua:kumayl:passage:025', 1)).toBe(
       'dua:kumayl:passage:026',

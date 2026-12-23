@@ -12,6 +12,7 @@ import {
 import type { Flow, FlowStep, StepContext } from '../run-flow'
 import { createLibraryFlowSteps } from './quick-present-library-steps'
 import { createQueueSteps } from './quick-present-queue'
+import { createTabSteps } from './quick-present-tab-steps'
 
 type Expectation = {
   /** Live output title, such as "Al-Baqarah 2:255". */
@@ -513,6 +514,7 @@ export function createQuickPresentFlow(): Flow {
         verseTitle,
       }),
       ...createQueueSteps({ onConsole, onOutput }),
+      ...createTabSteps({ onConsole, onOutput }),
     ],
   }
 }

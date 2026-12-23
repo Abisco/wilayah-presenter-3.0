@@ -17,7 +17,7 @@ interface Deferred {
   resolve: (results: readonly PresenterSearchResult[]) => void
 }
 
-function setup(options: { loading?: boolean; scope?: 'quran' | 'other' } = {}) {
+function setup(options: { loading?: boolean; scope?: 'quran' | 'hadith' } = {}) {
   const calls: Array<{ term: string; scope: string } & Deferred> = []
   const onAdd = vi.fn<(item: ContentItem) => void>()
   const onPresent = vi.fn<(item: ContentItem) => void>()
@@ -217,7 +217,7 @@ describe('Enter', () => {
 
     runner.setQuery('2:255')
     enter()
-    runner.setScope('other')
+    runner.setScope('hadith')
     calls[0]?.resolve([result('quran:2:255')])
     await vi.advanceTimersByTimeAsync(0)
 

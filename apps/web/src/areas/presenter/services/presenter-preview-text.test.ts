@@ -121,6 +121,17 @@ describe('splitTitleReference', () => {
     })
   })
 
+  it('keeps the number of a hadith or other sequence title out of the shortened name', () => {
+    expect(splitTitleReference('Al-Kafi - Hadith 5, Book 2, Chapter 1')).toEqual({
+      name: 'Al-Kafi',
+      reference: 'Hadith 5',
+    })
+    expect(splitTitleReference('Kumayl - Line 12')).toEqual({
+      name: 'Kumayl',
+      reference: 'Line 12',
+    })
+  })
+
   it('leaves a title with no reference whole', () => {
     expect(splitTitleReference('Parking notice')).toEqual({
       name: 'Parking notice',

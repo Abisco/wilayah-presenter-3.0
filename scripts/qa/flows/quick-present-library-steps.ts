@@ -1,10 +1,10 @@
 import {
   librarySearchInput,
-  otherSearchInput,
   waitForOutputTitle,
   waitForSearchResult,
   waitForSelectedTitle,
 } from '../operator-console'
+import { clearLibrarySearch, hadithSearchInput } from '../library-tabs-console'
 import type { FlowStep, StepContext } from '../run-flow'
 
 type Browser = StepContext['browser']
@@ -26,7 +26,7 @@ const libraryParts = (browser: Browser) =>
   JSON.parse(
     String(
       browser.evaluate(`JSON.stringify({
-        list: Boolean(document.querySelector('[data-library-slide-list]')),
+        list: [...document.querySelectorAll('[data-library-slide-list]')].some((list) => list.offsetParent !== null),
         results: Boolean(document.querySelector('[data-library-search-results]')),
       })`),
     ),
@@ -186,7 +186,7 @@ export function createLibraryFlowSteps({
       name: 'A bare digit outside any field starts a Quran reference search, and Enter presents it',
       run({ browser }) {
         onConsole(browser)
-        browser.run(['click', '[data-library-tab="other"]'])
+        browser.run(['click', '[data-library-tab="hadith"]'])
         dropFocus(browser)
         browser.run(['press', '1'])
         browser.run(['type', librarySearchInput, ':3'])
@@ -279,11 +279,11 @@ export function createLibraryFlowSteps({
       },
     },
     {
-      name: 'Arrow keys keep their row after the results of the Hadith, duas & more tab settle',
+      name: 'Arrow keys keep their row after the results of the Hadith tab settle',
       run({ browser }) {
         onConsole(browser)
-        browser.run(['click', '[data-library-tab="other"]'])
-        browser.run(['fill', otherSearchInput, 'Kafi'])
+        browser.run(['click', '[data-library-tab="hadith"]'])
+        browser.run(['fill', hadithSearchInput, 'Kafi'])
         browser.run(['wait', '[data-library-search-results] li'])
         browser.run(['wait', '[data-library-search-results][aria-busy="false"]'])
         browser.run(['press', 'ArrowDown'])
@@ -294,7 +294,7 @@ export function createLibraryFlowSteps({
             `[...document.querySelectorAll('[data-library-search-results] li button[data-library-slide-id]')].findIndex((row) => row.getAttribute('data-library-highlighted') === 'true')`,
           ),
         )
-        browser.run(['fill', otherSearchInput, ''])
+        clearLibrarySearch(browser)
         browser.run(['click', '[data-library-tab="quran"]'])
         if (index !== 1) {
           throw new Error(
@@ -388,7 +388,7 @@ export function createLibraryFlowSteps({
             String(
               browser.evaluate(`JSON.stringify({
                   alert: document.querySelector('[data-console-library] [role="alert"]')?.textContent ?? '',
-                  list: Boolean(document.querySelector('[data-library-slide-list]')),
+                  list: [...document.querySelectorAll('[data-library-slide-list]')].some((list) => list.offsetParent !== null),
                   empty: document.querySelector('[data-library-state="empty"]')?.textContent ?? '',
                   picker: document.querySelector('select[aria-label="Surah"]')?.selectedOptions[0]?.textContent ?? '',
                   header: document.querySelector('h1')?.textContent ?? '',

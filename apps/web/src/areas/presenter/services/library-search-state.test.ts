@@ -121,8 +121,8 @@ describe('Enter on a stale list', () => {
 
   it('does not apply the reference shortcut outside the Quran tab', () => {
     const other = run(
-      [typed('2:25'), landed('2:25', ['a'], 'other'), typed('2:255')],
-      'other',
+      [typed('2:25'), landed('2:25', ['a'], 'hadith'), typed('2:255')],
+      'hadith',
     )
 
     expect(enter(other)).toEqual({ type: 'wait' })
@@ -213,7 +213,7 @@ describe('Enter in the other cases', () => {
 describe('scope change and Esc', () => {
   it('drops the other tab’s results when the scope changes, so a digit shortcut cannot reuse them', () => {
     const state = librarySearchReducer(
-      run([typed('kumayl'), landed('kumayl', ['a'], 'other')], 'other'),
+      run([typed('kumayl'), landed('kumayl', ['a'], 'hadith')], 'hadith'),
       { scope: 'quran', type: 'scope-changed' },
     )
     const view = deriveLibrarySearchView(state, { loading: false })
@@ -223,12 +223,12 @@ describe('scope change and Esc', () => {
   })
 
   it('drops results that land for the scope the box has left', () => {
-    const state = librarySearchReducer(run([typed('kumayl')], 'other'), {
+    const state = librarySearchReducer(run([typed('kumayl')], 'hadith'), {
       scope: 'quran',
       type: 'scope-changed',
     })
 
-    expect(librarySearchReducer(state, landed('kumayl', ['a'], 'other'))).toBe(state)
+    expect(librarySearchReducer(state, landed('kumayl', ['a'], 'hadith'))).toBe(state)
   })
 
   it('drops results that land after Esc cleared the box', () => {

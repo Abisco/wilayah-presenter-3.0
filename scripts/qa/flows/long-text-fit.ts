@@ -7,13 +7,14 @@ import {
   waitForOutputTitle,
 } from '../operator-console'
 import { checkOutputFit } from '../output-fit'
+import { openLibraryTab } from '../library-tabs-console'
 import type { Flow, FlowStep } from '../run-flow'
 
 type LongText = {
   slug: string
   query: string
   title: string
-  tab: 'quran' | 'other'
+  tab: 'quran' | 'hadith'
 }
 
 const outputSizes: [number, number][] = [
@@ -27,7 +28,7 @@ const longTexts: LongText[] = [
   {
     slug: 'hadith-kafi-2-1-4',
     query: 'Hadith 4, Book 2',
-    tab: 'other',
+    tab: 'hadith',
     title: 'Al-Kafi - Hadith 4, Book 2, Chapter 1',
   },
 ]
@@ -40,7 +41,8 @@ export function createLongTextFitFlow(): Flow {
     name: `Present "${title}" from console search`,
     run({ browser }) {
       browser.run(['tab', consoleTab])
-      presentFromSearch(browser, query, title, tab)
+      openLibraryTab(browser, tab)
+      presentFromSearch(browser, query, title)
       browser.run(['tab', outputTab])
       waitForOutputTitle(browser, title)
     },
