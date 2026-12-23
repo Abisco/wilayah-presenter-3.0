@@ -1,6 +1,10 @@
 import { useEffect } from 'react'
 
-import { doesTargetChainUseEnter, getPresenterHotkeyAction } from '../services'
+import {
+  doesTargetChainUseEnter,
+  getLibraryTabKeyDigit,
+  getPresenterHotkeyAction,
+} from '../services'
 import type {
   PresenterHotkeySurface,
   PresenterKeyboardDescriptor,
@@ -9,6 +13,8 @@ import type {
 import type { UsePresenterSessionResult } from './use-presenter-session'
 
 export interface UsePresenterHotkeysOptions {
+  /** Alt plus a digit, from anywhere including the search box. */
+  onTabShortcut?: (digit: number) => void
   onSearchShortcut?: (initialValue: string) => void
   /** Enter does nothing while the selection cannot be put on air; the console says why. */
   presentBlocked?: boolean
@@ -40,7 +46,12 @@ export function usePresenterHotkeys(
   options: UsePresenterHotkeysOptions = {},
 ): void {
   const { applyHotkeyAction, openOutputWindow } = presenter
-  const { onSearchShortcut, presentBlocked = false, surface = 'console' } = options
+  const {
+    onSearchShortcut,
+    onTabShortcut,
+    presentBlocked = false,
+    surface = 'console',
+  } = options
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -61,6 +72,20 @@ export function usePresenterHotkeys(
         descriptor.targetTagName = target.tagName
         descriptor.targetIsContentEditable = target.isContentEditable
         descriptor.targetUsesEnter = doesTargetChainUseEnter(getTargetChain(target))
+      }
+
+      const tabDigit =
+        onTabShortcut && surface === 'console' ? getLibraryTabKeyDigit(descriptor) : null
+
+      // Before the typing guard: the search box is where these are used, and an unhandled
+      // Option+digit on a Mac would type a symbol into it. A dialog keeps its own keys.
+      if (tabDigit !== null) {
+        if (!target?.closest('[aria-modal="true"]')) {
+          event.preventDefault()
+          onTabShortcut?.(tabDigit)
+        }
+
+        return
       }
 
       const action = getPresenterHotkeyAction(descriptor, surface)
@@ -96,5 +121,12 @@ export function usePresenterHotkeys(
     window.addEventListener('keydown', handleKeyDown)
 
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [applyHotkeyAction, onSearchShortcut, openOutputWindow, presentBlocked, surface])
+  }, [
+    applyHotkeyAction,
+    onSearchShortcut,
+    onTabShortcut,
+    openOutputWindow,
+    presentBlocked,
+    surface,
+  ])
 }

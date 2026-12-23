@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { MouseEvent } from 'react'
 
 import type { ContentItem } from '@wilayah/domain'
@@ -7,18 +7,14 @@ import { Panel } from '@wilayah/ui/components'
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { LibrarySearchController, PhaseOneContentLibrary } from '../hooks'
-import {
-  buildQuranSurahOptions,
-  buildQuranSurahSlides,
-  countLoadedQuranVerses,
-  getLibraryTab,
-  getQuranSurahOfContentId,
-  libraryTabs,
-} from '../services'
-import type { LibraryTabId } from '../services'
+import { countLoadedQuranVerses, libraryTabs, looksLikeQuranReference } from '../services'
+import type { LibraryTab, LibraryTabId } from '../services'
+import { LibraryBrowseBody } from './library-browse-body'
+import type { LibraryBrowseProps } from './library-browse-types'
 import { LibraryQuranLoadNotice } from './library-quran-load-notice'
+import { LibraryReferenceHint } from './library-reference-hint'
 import { LibrarySearchResults } from './library-search-results'
-import { LibrarySlideList } from './library-slide-list'
+import { LibraryTabStrip } from './library-tab-strip'
 
 export interface LibraryPanelProps {
   blanked: boolean
@@ -28,13 +24,20 @@ export interface LibraryPanelProps {
   onSelect: (content: ContentItem, event: MouseEvent<HTMLElement>) => void
   onTabChange: (tab: LibraryTabId) => void
   /** Until the full Quran has loaded a partly loaded list is never shown as complete; after a failed load the panel says what it lacks and offers Retry. */
-  library: Pick<PhaseOneContentLibrary, 'quran' | 'reloadQuran' | 'status'>
+  library: Pick<
+    PhaseOneContentLibrary,
+    'getContentItem' | 'quran' | 'reloadQuran' | 'status'
+  >
   search: LibrarySearchController
   selectedContentId: string
-  tab: LibraryTabId
+  tab: LibraryTab
+  tabs?: readonly LibraryTab[]
 }
 
-/** The Library, with the Quran tab. Tabs only change what the panel lists, never the selection. */
+/**
+ * The Library. The tab registry decides the tabs, their search and how each lists content;
+ * the panel only lays them out. Switching tabs never touches the selection or what is on air.
+ */
 export function LibraryPanel({
   blanked,
   className,
@@ -46,6 +49,7 @@ export function LibraryPanel({
   search,
   selectedContentId,
   tab,
+  tabs = libraryTabs,
 }: LibraryPanelProps) {
   const {
     clear: clearSearch,
@@ -57,29 +61,10 @@ export function LibraryPanel({
     setQuery,
     view,
   } = search
-  const { quran, reloadQuran, status: quranStatus } = library
   const ids = useId()
-  const selectedSurah = getQuranSurahOfContentId(selectedContentId)
-  const [browsedSurah, setBrowsedSurah] = useState(selectedSurah ?? 1)
-  const [seenSelectedId, setSeenSelectedId] = useState(selectedContentId)
-  const options = useMemo(() => buildQuranSurahOptions(quran), [quran])
-  const slides = useMemo(
-    () => buildQuranSurahSlides(quran, browsedSurah),
-    [browsedSurah, quran],
-  )
-  const loadedVerses = useMemo(() => countLoadedQuranVerses(quran), [quran])
   const searching = query.trim() !== ''
-  const onAirMark = blanked ? 'blank' : 'live'
-
-  // The list follows a selection that moves from outside it (Next, the Queue, a search
-  // result), but a surah the operator chose is left alone until the selection moves again.
-  if (seenSelectedId !== selectedContentId) {
-    setSeenSelectedId(selectedContentId)
-
-    if (selectedSurah !== null) {
-      setBrowsedSurah(selectedSurah)
-    }
-  }
+  const onAirMark: LibraryBrowseProps['onAirMark'] = blanked ? 'blank' : 'live'
+  const { browse } = tab.lookup
 
   // Presenting a result by any route (Present after a click, Enter, its own button) ends the
   // search, as Enter in the box does, so the list is back for the next pick.
@@ -101,8 +86,7 @@ export function LibraryPanel({
   }, [clearSearch, onAirContentId, view.results])
 
   const panelId = `${ids}-panel`
-  const browsedOption = options.find((option) => option.number === browsedSurah)
-  const activeTab = getLibraryTab(tab)
+  const browseProps = { onAirContentId, onAirMark, onSelect, selectedContentId }
 
   return (
     <Panel
@@ -110,28 +94,14 @@ export function LibraryPanel({
       className={cn('flex min-h-0 min-w-0 flex-col gap-1.5 p-2.5', className)}
       data-console-library="true"
     >
-      <nav aria-label="Library content types" className="flex shrink-0 flex-wrap gap-1">
-        {libraryTabs.map((entry) => (
-          <button
-            aria-controls={panelId}
-            aria-pressed={entry.id === tab}
-            className={cn(
-              'min-h-7 cursor-pointer rounded-compact border px-2.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-              entry.id === tab
-                ? 'border-ink bg-ink text-surface'
-                : 'border-line bg-surface text-muted hover:border-saffron hover:text-ink',
-            )}
-            data-library-tab={entry.id}
-            key={entry.id}
-            onClick={() => onTabChange(entry.id)}
-            type="button"
-          >
-            {entry.label}
-          </button>
-        ))}
-      </nav>
+      <LibraryTabStrip
+        activeId={tab.id}
+        onChange={onTabChange}
+        panelId={panelId}
+        tabs={tabs}
+      />
       <div
-        aria-label={`${activeTab.label} library`}
+        aria-label={`${tab.label} library`}
         className="flex min-h-0 flex-1 flex-col gap-1.5"
         id={panelId}
         role="group"
@@ -143,12 +113,12 @@ export function LibraryPanel({
             size={16}
           />
           <input
-            aria-label={activeTab.searchLabel}
+            aria-label={tab.lookup.searchLabel}
             autoComplete="off"
             className="h-8 w-full rounded-compact border border-line bg-surface pl-8 pr-9 text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onSearchKeyDown}
-            placeholder={activeTab.searchPlaceholder}
+            placeholder={tab.lookup.searchPlaceholder}
             ref={registerInput}
             type="text"
             value={query}
@@ -169,8 +139,19 @@ export function LibraryPanel({
           ) : null}
         </div>
 
-        {searching && tab === 'quran' && quranStatus === 'error' ? (
-          <LibraryQuranLoadNotice loadedVerses={loadedVerses} onRetry={reloadQuran} />
+        {searching && tab.lookup.quranReferenceHint && looksLikeQuranReference(query) ? (
+          <LibraryReferenceHint
+            onSearchQuran={() => {
+              onTabChange('quran')
+              focusInput()
+            }}
+          />
+        ) : null}
+        {searching && browse.kind === 'quran' && library.status === 'error' ? (
+          <LibraryQuranLoadNotice
+            loadedVerses={countLoadedQuranVerses(library.quran)}
+            onRetry={library.reloadQuran}
+          />
         ) : null}
         {searching ? (
           <LibrarySearchResults
@@ -180,61 +161,21 @@ export function LibraryPanel({
             onPresent={presentResult}
             onSelect={onSelect}
             query={query}
-            resultsLabel={`${activeTab.label} search results`}
+            resultsLabel={`${tab.label} search results`}
             selectedContentId={selectedContentId}
             view={view}
           />
-        ) : tab === 'other' ? (
-          <p className="px-1 py-2 text-sm text-muted" data-library-state="hint">
-            {activeTab.emptyHint}
-          </p>
-        ) : (
-          <>
-            <select
-              aria-label="Surah"
-              className="h-8 w-full shrink-0 cursor-pointer rounded-compact border border-line bg-surface px-2 text-sm font-semibold text-ink focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
-              onChange={(event) => setBrowsedSurah(Number(event.target.value))}
-              value={browsedSurah}
-            >
-              {options.map((option) => (
-                <option key={option.number} value={option.number}>
-                  {option.label}
-                </option>
-              ))}
-              {browsedOption ? null : (
-                <option value={browsedSurah}>Surah {browsedSurah} (not loaded)</option>
-              )}
-            </select>
-            {quranStatus === 'error' ? (
-              <LibraryQuranLoadNotice loadedVerses={loadedVerses} onRetry={reloadQuran} />
-            ) : null}
-            {quranStatus === 'loading' ? (
-              <p
-                aria-busy="true"
-                className="px-1 py-2 text-sm text-muted"
-                data-library-state="loading"
-              >
-                Loading the Quran…
-              </p>
-            ) : slides.slides.length === 0 ? (
-              <p className="px-1 py-2 text-sm text-muted" data-library-state="empty">
-                {quranStatus === 'error'
-                  ? `Surah ${browsedSurah} is not available until the Quran text loads.`
-                  : `There are no slides for surah ${browsedSurah}.`}
-              </p>
-            ) : (
-              <LibrarySlideList
-                ariaLabel={`Slides of ${browsedOption?.label ?? `surah ${browsedSurah}`}`}
-                hideMissingNotice={quranStatus === 'error'}
-                onAirContentId={onAirContentId}
-                onAirMark={onAirMark}
-                onSelect={onSelect}
-                selectedContentId={selectedContentId}
-                slides={slides}
-              />
-            )}
-          </>
-        )}
+        ) : null}
+        {tabs.map((entry) => (
+          <LibraryBrowseBody
+            active={entry.id === tab.id}
+            key={entry.id}
+            library={library}
+            tab={entry}
+            visible={entry.id === tab.id && !searching}
+            {...browseProps}
+          />
+        ))}
       </div>
     </Panel>
   )

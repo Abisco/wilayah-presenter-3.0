@@ -10,7 +10,7 @@ export type PresenterSearchMatchedField = 'title' | 'segment' | 'source' | 'tag'
 export type PresenterSearchScope =
   | 'all'
   | 'quran'
-  | 'other'
+  | 'more'
   | 'dua-ziyarat'
   | 'hadith'
   | 'created'

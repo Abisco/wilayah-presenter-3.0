@@ -141,10 +141,35 @@ export {
   buildFollowRoomPreviewStrip,
   buildPresenterPreviewStrip,
 } from './presenter-preview-strip'
-export { getLibraryTab, libraryTabs } from './library-tabs'
-export type { LibraryTab, LibraryTabId } from './library-tabs'
-export { revealListItem, revealedListScrollTop } from './list-scroll'
-export type { ListRevealGeometry } from './list-scroll'
+export { getLibraryTab, getLibraryTabForShortcut, libraryTabs } from './library-tabs'
+export type {
+  LibraryBrowse,
+  LibraryTab,
+  LibraryTabId,
+  LibraryTabLookup,
+} from './library-tabs'
+export { getLibraryTabKeyDigit } from './library-tab-keys'
+export { looksLikeQuranReference } from './library-reference-hint'
+export {
+  formatSequentialContentId,
+  getSequentialContentIdAt,
+  parseSequentialContentId,
+} from './sequential-content-id'
+export { SparseSourceWindow, settleSparsePage } from './sparse-source-window'
+export type {
+  FetchSparseItem,
+  SparseEdgeStatus,
+  SparseWindowSnapshot,
+  SparseWindowStatus,
+} from './sparse-source-window'
+export {
+  revealListItem,
+  revealStripItem,
+  revealedListScrollTop,
+  revealedStripScrollLeft,
+  scrollTopKeepingRow,
+} from './list-scroll'
+export type { ListRevealGeometry, StripRevealGeometry } from './list-scroll'
 export { splitTextByQuery } from './library-search'
 export type { QueryTextPart } from './library-search'
 export { LibrarySearchRunner } from './library-search-runner'

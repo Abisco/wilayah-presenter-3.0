@@ -5,6 +5,7 @@ import type { ContentItem } from '@wilayah/domain'
 
 import { createPhaseOneQuranLibraryFromItems } from './phase-one-content'
 import {
+  isKindInSearchScope,
   rankPresenterSearchResults,
   searchLocalPresenterContent,
   searchPresenterContentLibrary,
@@ -156,7 +157,7 @@ describe('presenter content search', () => {
     ).resolves.toEqual([])
   })
 
-  it('searches everything except the Quran for the other scope', async () => {
+  it('searches everything except the Quran and hadith for the more scope', async () => {
     const localItem = createLocalItem({
       id: 'announcement:parking',
       kind: 'announcement',
@@ -166,7 +167,7 @@ describe('presenter content search', () => {
     const results = await searchPresenterContentLibrary(
       'Kumayl',
       { quran, corpus: reviewCorpusOnlyLibrary, localItems: [localItem] },
-      { scope: 'other' },
+      { scope: 'more' },
     )
 
     expect(results.length).toBeGreaterThan(0)
@@ -174,12 +175,18 @@ describe('presenter content search', () => {
     expect(results.some((result) => result.item.id === 'announcement:parking')).toBe(true)
   })
 
-  it('never lists Quran verses for the other scope, even from a cloud corpus', async () => {
+  it('never lists Quran verses or hadith for the more scope, even from a cloud corpus', async () => {
     const cloudVerse = createLocalItem({
       id: 'cloud:quran:2:255',
       kind: 'quran_verse',
       title: 'Ayat al-Kursi',
       text: 'Kumayl in a verse',
+    })
+    const cloudHadith = createLocalItem({
+      id: 'cloud:hadith:kumayl',
+      kind: 'hadith',
+      title: 'Hadith on Kumayl',
+      text: 'Kumayl in a hadith',
     })
     const cloudDua = createLocalItem({
       id: 'cloud:dua:kumayl',
@@ -195,6 +202,7 @@ describe('presenter content search', () => {
 
         return Promise.resolve([
           { item: cloudVerse, matchedFields: ['title'] as const },
+          { item: cloudHadith, matchedFields: ['title'] as const },
           { item: cloudDua, matchedFields: ['title'] as const },
         ])
       },
@@ -202,14 +210,67 @@ describe('presenter content search', () => {
     const results = await searchPresenterContentLibrary(
       'Kumayl',
       { quran, corpus: cloudCorpus },
-      { scope: 'other' },
+      { scope: 'more' },
     )
 
     expect(results.map((result) => result.item.id)).toEqual(['cloud:dua:kumayl'])
     // Asked for without Quran works, so they cannot take the 25 slots the filter runs after.
     expect(queries[0]?.workKinds).toBeDefined()
     expect(queries[0]?.workKinds).not.toContain('quran')
-    expect(queries[0]?.workKinds).toContain('hadith')
+    expect(queries[0]?.workKinds).not.toContain('hadith')
+    expect(queries[0]?.workKinds).toContain('dua')
+  })
+
+  it('never lists Quran verses or local text for the hadith scope', async () => {
+    const localItem = createLocalItem({
+      id: 'announcement:knowledge',
+      kind: 'announcement',
+      title: 'Knowledge night',
+      text: 'Seeking knowledge is obligatory, so come early.',
+    })
+    const results = await searchPresenterContentLibrary(
+      'knowledge',
+      { quran, corpus: reviewCorpusOnlyLibrary, localItems: [localItem] },
+      { scope: 'hadith' },
+    )
+
+    expect(results.length).toBeGreaterThan(0)
+    expect(results.every((result) => result.item.kind === 'hadith')).toBe(true)
+  })
+
+  it('never lists a hadith for the quran scope, even when its text matches', async () => {
+    const hadithWords = createLocalItem({
+      id: 'cloud:hadith:ya-sin',
+      kind: 'hadith',
+      title: 'Hadith on Ya-Sin',
+      text: 'Ya-Sin',
+    })
+    const results = await searchPresenterContentLibrary(
+      'Ya-Sin',
+      {
+        quran,
+        corpus: {
+          ...reviewCorpusOnlyLibrary,
+          searchContent: () =>
+            Promise.resolve([{ item: hadithWords, matchedFields: ['title'] as const }]),
+        },
+      },
+      { scope: 'quran' },
+    )
+
+    expect(results.some((result) => result.item.kind === 'hadith')).toBe(false)
+  })
+
+  it('keeps every scope to the kinds its tab lists', () => {
+    expect(isKindInSearchScope('hadith', 'hadith')).toBe(true)
+    expect(isKindInSearchScope('quran_verse', 'hadith')).toBe(false)
+    expect(isKindInSearchScope('hadith', 'quran')).toBe(false)
+    expect(isKindInSearchScope('quran_verse', 'quran')).toBe(true)
+    expect(isKindInSearchScope('hadith', 'more')).toBe(false)
+    expect(isKindInSearchScope('quran_verse', 'more')).toBe(false)
+    expect(isKindInSearchScope('dua', 'more')).toBe(true)
+    expect(isKindInSearchScope('announcement', 'more')).toBe(true)
+    expect(isKindInSearchScope('hadith', 'all')).toBe(true)
   })
 
   it('matches local content when query words arrive out of order', () => {

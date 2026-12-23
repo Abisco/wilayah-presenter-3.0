@@ -85,6 +85,7 @@ import {
   useFollowRoomPublishKey,
   useLibrarySearch,
   useLibrarySelect,
+  useLibraryTab,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
   usePresenterPreviewStrips,
@@ -95,12 +96,12 @@ import type { BackgroundAssetCatalogState, ConsoleOnAirView } from './hooks'
 import {
   rankPresenterSearchResults,
   searchLocalPresenterContent,
+  shouldSearchLocal,
 } from './services/presenter-content-search'
 import type {
   LanguageLayerGap,
   PresenterFollowRoomInviteDisplayMode,
   PresenterTextPlacementZone,
-  LibraryTabId,
   PresenterSearchScope,
   TextPlacementScope,
 } from './services'
@@ -110,7 +111,6 @@ import {
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
   getDeckChorusTarget,
-  getLibraryTab,
   getPreparedTextTarget,
   getShortContentTitle,
   isDeckChorusContent,
@@ -317,7 +317,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       items: [...phaseOneContentLibrary.items, ...localContentItems],
       async searchContent(term: string, options?: { scope?: PresenterSearchScope }) {
         const phaseResults = await phaseOneContentLibrary.searchContent(term, options)
-        const localResults = shouldSearchLocalContent(options?.scope ?? 'all')
+        const localResults = shouldSearchLocal(options?.scope ?? 'all')
           ? searchLocalPresenterContent(term, localContentItems)
           : []
 
@@ -417,8 +417,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       contentLibrary.searchContent(term, options),
     [contentLibrary],
   )
-  const [libraryTab, setLibraryTab] = useState<LibraryTabId>('quran')
-  const libraryTabScope = getLibraryTab(libraryTab).scope
+  const libraryTab = useLibraryTab()
+  const libraryTabScope = libraryTab.tab.lookup.scope
   const librarySearch = useLibrarySearch({
     loading: libraryTabScope === 'quran' && contentLibrary.status === 'loading',
     onAdd: addSearchResult,
@@ -428,7 +428,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   })
   const selectLibrarySlide = useLibrarySelect(presenter.selectContent, presentButtonRef)
   const startLibrarySearch = librarySearch.startWith
-  const clearLibrarySearch = librarySearch.clear
+  const setLibraryTab = libraryTab.setTab
 
   // Bare digits start a Quran reference search, so they switch to the Quran tab first.
   usePresenterHotkeys(presenter, {
@@ -437,6 +437,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
       setLibraryTab('quran')
       startLibrarySearch(initialValue)
     },
+    onTabShortcut: libraryTab.onTabShortcut,
   })
 
   useEffect(() => {
@@ -1075,14 +1076,11 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               onAdd={addSearchResult}
               onAirContentId={presenter.state.live?.contentId ?? null}
               onSelect={selectLibrarySlide}
-              onTabChange={(nextTab) => {
-                setLibraryTab(nextTab)
-                clearLibrarySearch()
-              }}
+              onTabChange={setLibraryTab}
               library={contentLibrary}
               search={librarySearch}
               selectedContentId={presenter.state.selectedContentId}
-              tab={libraryTab}
+              tab={libraryTab.tab}
             />
 
             <CollapsibleOperatorSection
@@ -2999,10 +2997,6 @@ function formatTemplateTags(tags: readonly { label: string }[]): string {
     .slice(0, 2)
     .map((tag) => tag.label)
     .join(' / ')
-}
-
-function shouldSearchLocalContent(scope: PresenterSearchScope): boolean {
-  return scope === 'all' || scope === 'created' || scope === 'other'
 }
 
 function clamp(value: number, min: number, max: number): number {

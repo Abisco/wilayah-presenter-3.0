@@ -109,6 +109,15 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
     ],
   },
   {
+    title: 'Library tabs',
+    items: [
+      {
+        label: 'Open the Library tab with that number, even from the search box',
+        keys: ['Alt', '1-9'],
+      },
+    ],
+  },
+  {
     title: 'Library list',
     items: [
       { label: 'Move between slides in the list', keys: ['↑', '↓'] },

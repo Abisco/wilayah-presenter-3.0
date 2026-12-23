@@ -5,6 +5,7 @@ import {
   getPreviousQuranBrowseContentId,
 } from './quran-navigation'
 import type { PhaseOneQuranLibrary } from './phase-one-content'
+import { getSequentialContentIdAt } from './sequential-content-id'
 import {
   parseQuranVerseContentId,
   parseVirtualBismillahContentId,
@@ -41,29 +42,7 @@ export function getSequentialSourceBrowseContentId(
   currentContentId: string,
   offset: 1 | -1,
 ): string | null {
-  const match = /^(.*:passage:)(\d+)$/.exec(currentContentId)
-
-  if (!match) {
-    return null
-  }
-
-  const [, prefix, passageNumberText] = match
-  const passageNumber = Number(passageNumberText)
-  const nextPassageNumber = passageNumber + offset
-
-  if (
-    !prefix ||
-    !passageNumberText ||
-    !Number.isSafeInteger(passageNumber) ||
-    !Number.isSafeInteger(nextPassageNumber) ||
-    nextPassageNumber < 1
-  ) {
-    return null
-  }
-
-  const minimumWidth = passageNumberText.startsWith('0') ? passageNumberText.length : 1
-
-  return `${prefix}${String(nextPassageNumber).padStart(minimumWidth, '0')}`
+  return getSequentialContentIdAt(currentContentId, offset)
 }
 
 function getAdjacentSourceContentId(
@@ -77,9 +56,15 @@ function getAdjacentSourceContentId(
     return currentContentId
   }
 
-  const sequenceItems = items
-    .filter((item) => item.sequence?.id === currentItem.sequence?.id)
-    .sort(compareSourceSequenceItems)
+  // The same item can be in the list twice (the library and the fetched cache); a twin must
+  // never read as the neighbour, which made Next look like the end of the source.
+  const sequenceItems = [
+    ...new Map(
+      items
+        .filter((item) => item.sequence?.id === currentItem.sequence?.id)
+        .map((item) => [item.id, item]),
+    ).values(),
+  ].sort(compareSourceSequenceItems)
   const currentIndex = sequenceItems.findIndex((item) => item.id === currentContentId)
 
   if (currentIndex === -1) {

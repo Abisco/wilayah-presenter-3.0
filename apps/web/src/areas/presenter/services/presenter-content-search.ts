@@ -12,7 +12,9 @@ import type {
 } from './presenter-search'
 
 const presenterSearchLimit = 25
-const nonQuranWorkKinds = corpusWorkKinds.filter((kind) => kind !== 'quran')
+const moreWorkKinds = corpusWorkKinds.filter(
+  (kind) => kind !== 'quran' && kind !== 'hadith',
+)
 const presenterKindOrder: readonly ContentItem['kind'][] = [
   'quran_verse',
   'dua',
@@ -70,13 +72,13 @@ export async function searchPresenterContentLibrary(
     ...uniqueCorpusResults,
     ...localResults,
   ])
-  // A signed-in cloud corpus can carry Quran verses of its own; the other tab never lists them.
-  const uniqueResults =
-    scope === 'other'
-      ? allResults.filter((result) => result.item.kind !== 'quran_verse')
-      : allResults
+  // A signed-in cloud corpus can carry Quran verses of its own, and a scope never lists a
+  // kind that belongs to another tab.
+  const scopedResults = allResults.filter((result) =>
+    isKindInSearchScope(result.item.kind, scope),
+  )
 
-  return rankPresenterSearchResults(uniqueResults).slice(0, presenterSearchLimit)
+  return rankPresenterSearchResults(scopedResults).slice(0, presenterSearchLimit)
 }
 
 export function searchLocalPresenterContent(
@@ -151,7 +153,7 @@ function getCorpusSearchQuery(
     term,
     limit: presenterSearchLimit,
     // Excluded here, not only after the limit, so Quran works cannot fill the 25 slots.
-    ...(scope === 'other' ? { workKinds: nonQuranWorkKinds } : {}),
+    ...(scope === 'more' ? { workKinds: moreWorkKinds } : {}),
   }
 }
 
@@ -159,8 +161,27 @@ function shouldSearchQuran(scope: PresenterSearchScope): boolean {
   return scope === 'all' || scope === 'quran'
 }
 
-function shouldSearchLocal(scope: PresenterSearchScope): boolean {
-  return scope === 'all' || scope === 'created' || scope === 'other'
+export function shouldSearchLocal(scope: PresenterSearchScope): boolean {
+  return scope === 'all' || scope === 'created' || scope === 'more'
+}
+
+export function isKindInSearchScope(
+  kind: ContentItem['kind'],
+  scope: PresenterSearchScope,
+): boolean {
+  if (scope === 'quran') {
+    return kind === 'quran_verse'
+  }
+
+  if (scope === 'hadith') {
+    return kind === 'hadith'
+  }
+
+  if (scope === 'more') {
+    return kind !== 'quran_verse' && kind !== 'hadith'
+  }
+
+  return true
 }
 
 function dedupePresenterSearchResults(

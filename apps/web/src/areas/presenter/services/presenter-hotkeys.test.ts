@@ -32,6 +32,22 @@ describe('presenter hotkeys', () => {
     expect(getPresenterHotkeyAction({ key: 'B', code: 'KeyB' })).toBe('toggle-blank')
   })
 
+  it('does not take Alt+digit for a bare-digit search, so tab keys and Quran search never collide', () => {
+    expect(
+      getPresenterHotkeyAction({ key: '2', code: 'Digit2', altKey: true }),
+    ).toBeNull()
+    expect(
+      getPresenterHotkeyAction({ key: '™', code: 'Digit2', altKey: true }),
+    ).toBeNull()
+    expect(getPresenterHotkeyAction({ key: '2', code: 'Digit2' })).toBe('focus-search')
+  })
+
+  it('lists the Library tab keys in the shortcut help', () => {
+    const tabs = presenterHotkeyHelpGroups.find((group) => group.title === 'Library tabs')
+
+    expect(tabs?.items[0]?.keys).toEqual(['Alt', '1-9'])
+  })
+
   it('reads B from the physical key on other keyboard layouts and ignores modified B', () => {
     expect(getPresenterHotkeyAction({ key: 'и', code: 'KeyB' })).toBe('toggle-blank')
     expect(getPresenterHotkeyAction({ key: 'b', ctrlKey: true })).toBeNull()

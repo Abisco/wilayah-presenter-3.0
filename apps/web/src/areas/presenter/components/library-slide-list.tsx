@@ -1,28 +1,38 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import type { KeyboardEvent, MouseEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 
 import type { ContentItem } from '@wilayah/domain'
 
-import { revealListItem } from '../services'
-import type { QuranSurahSlides } from '../services'
+import { revealListItem, scrollTopKeepingRow } from '../services'
 import { LibrarySlideRow } from './library-slide-row'
 import type { LibraryOnAirMark } from './library-slide-row'
 
 export interface LibrarySlideListProps {
   ariaLabel: string
-  /** The panel already says the Quran failed to load, so the list does not say it again. */
-  hideMissingNotice?: boolean
+  /** Inside the scrolling area, below the list: paging controls and what ended the list. */
+  after?: ReactNode
+  /** Inside the scrolling area, above the list. Rows added here keep what the operator is reading in place. */
+  before?: ReactNode
+  /** Names the list; a new key is a different list, so the view starts again at the selection. */
+  listKey: string
+  labelFor: (slide: ContentItem) => string
+  /** A notice above the list, such as verses that did not load. */
+  notice?: ReactNode
   onAirContentId: string | null
   onAirMark: Exclude<LibraryOnAirMark, null>
   onSelect: (content: ContentItem, event: MouseEvent<HTMLElement>) => void
   selectedContentId: string
-  slides: QuranSurahSlides
+  slides: readonly ContentItem[]
 }
 
-/** Every slide of one surah. The selected row is kept in view; the list is the only thing that scrolls. */
+/** A list of slides with one tab stop. The selected row is kept in view; the list is the only thing that scrolls. */
 export function LibrarySlideList({
+  after,
   ariaLabel,
-  hideMissingNotice = false,
+  before,
+  labelFor,
+  listKey,
+  notice,
   onAirContentId,
   onAirMark,
   onSelect,
@@ -31,9 +41,9 @@ export function LibrarySlideList({
 }: LibrarySlideListProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-  const slideCount = slides.slides.length
-  const selectedInList = slides.slides.some((slide) => slide.id === selectedContentId)
-  const tabStopId = selectedInList ? selectedContentId : slides.slides[0]?.id
+  const firstRow = useRef<{ id: string; top: number } | null>(null)
+  const selectedInList = slides.some((slide) => slide.id === selectedContentId)
+  const tabStopId = selectedInList ? selectedContentId : slides[0]?.id
 
   useLayoutEffect(() => {
     const scroller = scrollRef.current
@@ -48,7 +58,41 @@ export function LibrarySlideList({
     } else {
       scroller.scrollTop = 0
     }
-  }, [selectedContentId, slides.surahNumber, slideCount])
+    // Not on a count change: paging in more rows must not pull the view back to the selection.
+  }, [selectedContentId, listKey, selectedInList])
+
+  // Rows added above the one the operator is reading push it down; put it back where it was.
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    const before = firstRow.current
+    const row = before
+      ? listRef.current?.querySelector(
+          `[data-library-slide-id="${CSS.escape(before.id)}"]`,
+        )
+      : null
+
+    if (scroller && before && row instanceof HTMLElement && slides[0]?.id !== before.id) {
+      scroller.scrollTop = scrollTopKeepingRow({
+        rowTopAfter: row.getBoundingClientRect().top,
+        rowTopBefore: before.top,
+        scrollTop: scroller.scrollTop,
+      })
+    }
+
+    rememberFirstRow()
+  }, [slides])
+
+  function rememberFirstRow(): void {
+    const row = listRef.current?.querySelector('button[data-library-slide-id]')
+
+    firstRow.current =
+      row instanceof HTMLElement
+        ? {
+            id: row.getAttribute('data-library-slide-id') ?? '',
+            top: row.getBoundingClientRect().top,
+          }
+        : null
+  }
 
   // A taller or shorter panel (a resized window, the console re-flowing) can push the
   // selected row out of view without the selection changing.
@@ -105,18 +149,11 @@ export function LibrarySlideList({
     <div
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       data-library-slide-list="true"
+      onScroll={rememberFirstRow}
       ref={scrollRef}
     >
-      {slides.missingVerses > 0 && !hideMissingNotice ? (
-        <p
-          className="mb-1 rounded-compact border border-red/40 bg-red/10 px-2 py-1.5 text-xs font-bold text-red"
-          data-library-missing-verses={slides.missingVerses}
-          role="alert"
-        >
-          Only {slides.expectedVerses - slides.missingVerses} of {slides.expectedVerses}{' '}
-          verses are loaded here. Reload the page to load the rest.
-        </p>
-      ) : null}
+      {notice}
+      {before}
       <ul
         aria-label={ariaLabel}
         className="grid gap-0.5"
@@ -124,11 +161,11 @@ export function LibrarySlideList({
         ref={listRef}
         role="list"
       >
-        {slides.slides.map((slide) => (
+        {slides.map((slide) => (
           <LibrarySlideRow
             content={slide}
             key={slide.id}
-            label={slideLabel(slide)}
+            label={labelFor(slide)}
             onAir={slide.id === onAirContentId ? onAirMark : null}
             onSelect={onSelect}
             selected={slide.id === selectedContentId}
@@ -137,14 +174,9 @@ export function LibrarySlideList({
           />
         ))}
       </ul>
+      {after}
     </div>
   )
-}
-
-function slideLabel(slide: ContentItem): string {
-  return slide.id.startsWith('quran:bismillah:')
-    ? 'Bismillah'
-    : (slide.id.split(':')[2] ?? slide.title)
 }
 
 // How far a key moves focus from the current row: a row, or about a screenful for paging.
