@@ -14,6 +14,7 @@ import {
   createPhaseOneQuranLibraryFromItems,
   loadPhaseOneQuranLibrary,
   phaseOneFallbackQuranLibrary,
+  resetPhaseOneContentItemsCache,
 } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
 import { corpusItemToPresenterContentItem } from '../services/corpus-presenter-adapter'
@@ -49,6 +50,8 @@ export interface PhaseOneContentLibrary {
   ) => Promise<readonly PresenterSearchResult[]>
   status: PhaseOneContentLibraryStatus
   errorMessage: string | null
+  /** Loads the Quran data again after a failure; the failed load is not cached. */
+  reloadQuran: () => void
 }
 
 const reviewCorpusContentItems: readonly ContentItem[] = [
@@ -76,6 +79,12 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
     status: 'loading',
     errorMessage: null,
   })
+  const [quranLoadAttempt, setQuranLoadAttempt] = useState(0)
+  const reloadQuran = useCallback(() => {
+    resetPhaseOneContentItemsCache()
+    setQuranState((current) => ({ ...current, errorMessage: null, status: 'loading' }))
+    setQuranLoadAttempt((attempt) => attempt + 1)
+  }, [])
   const rememberCorpusItems = useCallback(
     (items: readonly ContentItem[]) => {
       const cacheableItems = items.filter(isCacheablePresenterContentItem)
@@ -152,15 +161,16 @@ export function usePhaseOneContentLibrary(): PhaseOneContentLibrary {
     return () => {
       active = false
     }
-  }, [])
+  }, [quranLoadAttempt])
 
   return useMemo(
     () => ({
       ...library,
       status: quranState.status,
       errorMessage: quranState.errorMessage,
+      reloadQuran,
     }),
-    [library, quranState.errorMessage, quranState.status],
+    [library, quranState.errorMessage, quranState.status, reloadQuran],
   )
 }
 

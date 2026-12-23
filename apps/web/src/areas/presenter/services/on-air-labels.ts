@@ -4,6 +4,7 @@ import type { PresenterLivePointer } from './presenter-state'
 
 interface OnAirLabelInput {
   blanked: boolean
+  contentFailed?: boolean
   live: PresenterLivePointer | null
   liveContent: ContentItem | null
 }
@@ -32,6 +33,8 @@ export function isOnAirLoading({
 
 /** What the console status row shows, so the hook that builds it and the row agree. */
 export interface ConsoleStatusView {
+  /** The library text failed to load; an unresolved slide will not arrive by waiting. */
+  contentFailed?: boolean
   liveDetail: string
   liveEdited?: boolean
   liveTitle: string
@@ -50,16 +53,32 @@ export const onAirLoadingWarningDelayMs = 3000
 export const onAirLoadingWarning = 'Hall shows background only.'
 
 /** Nothing on air, and on air but still hydrating, are different things to tell the operator. */
-export function getOnAirTitle({ live, liveContent }: OnAirLabelInput): string {
+export function getOnAirTitle({
+  contentFailed = false,
+  live,
+  liveContent,
+}: OnAirLabelInput): string {
   if (!live) {
     return 'Nothing yet'
   }
 
-  return liveContent?.title ?? 'Loading'
+  return liveContent?.title ?? unresolvedTitle(contentFailed)
+}
+
+export function getSelectedTitle(
+  selectedContent: ContentItem | null,
+  contentFailed: boolean,
+): string {
+  return selectedContent?.title ?? unresolvedTitle(contentFailed)
+}
+
+function unresolvedTitle(contentFailed: boolean): string {
+  return contentFailed ? 'Not loaded' : 'Loading'
 }
 
 export function getOnAirDetail({
   blanked,
+  contentFailed = false,
   live,
   liveContent,
   loadingStalled = false,
@@ -70,6 +89,10 @@ export function getOnAirDetail({
 
   if (!live) {
     return 'Nothing has been presented yet'
+  }
+
+  if (!liveContent && contentFailed) {
+    return 'The text failed to load; the hall shows its background only'
   }
 
   if (!liveContent) {

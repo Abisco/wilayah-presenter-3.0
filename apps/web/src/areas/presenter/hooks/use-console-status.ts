@@ -2,6 +2,7 @@ import {
   getOnAirDetail,
   getOnAirState,
   getOnAirTitle,
+  getSelectedTitle,
   getSelectionElsewhereNote,
   hasPresentationEdit,
   isOnAirLoading,
@@ -18,21 +19,23 @@ import type { UsePresenterSessionResult } from './use-presenter-session'
  */
 export function useConsoleStatus(
   presenter: UsePresenterSessionResult,
+  contentFailed = false,
 ): ConsoleStatusView {
   const { blanked, live } = presenter.state
-  const labelInput = { blanked, live, liveContent: presenter.liveContent }
+  const labelInput = { blanked, contentFailed, live, liveContent: presenter.liveContent }
   const loadingKey =
     !blanked && live && isOnAirLoading(labelInput) ? live.contentId : null
   const loadingStalled = useStalledKey(loadingKey, onAirLoadingWarningDelayMs)
 
   return {
+    contentFailed,
     liveDetail: getOnAirDetail({ ...labelInput, loadingStalled }),
     liveEdited: !blanked && hasPresentationEdit(presenter.liveContent),
     liveTitle: getOnAirTitle(labelInput),
     liveWarning: loadingStalled ? onAirLoadingWarning : null,
     onAirState: getOnAirState(labelInput),
     selectedEdited: hasPresentationEdit(presenter.selectedContent),
-    selectedTitle: presenter.selectedContent?.title ?? 'Loading',
+    selectedTitle: getSelectedTitle(presenter.selectedContent, contentFailed),
     selectionElsewhereNote: getSelectionElsewhereNote(presenter.state),
     selectionOnAir: presenter.selectionOnAir,
   }

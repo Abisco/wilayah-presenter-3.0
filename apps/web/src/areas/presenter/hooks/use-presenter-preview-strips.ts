@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { buildFollowRoomPreviewStrip, buildPresenterPreviewStrip } from '../services'
+import { buildFollowRoomPreviewStrip } from '../services'
 import type {
   PresenterPreviewStrip,
   PresenterSessionState,
@@ -12,28 +12,23 @@ export interface PresenterPreviewStripWindow {
   beforeCount: number
 }
 
-/** The console strip follows the selection; the follow room strip follows what is on air. */
+/** The follow room strip follows what is on air, whatever the console has selected. */
 export function usePresenterPreviewStrips(input: {
   contentLibrary: SourceBrowseContentLibrary
   state: PresenterSessionState
   stripWindow: PresenterPreviewStripWindow
-}): {
-  previewStrip: PresenterPreviewStrip
-  followRoomPreviewStrip: PresenterPreviewStrip
-} {
+}): { followRoomPreviewStrip: PresenterPreviewStrip } {
   const { contentLibrary, state, stripWindow } = input
 
-  return useMemo(() => {
-    const stripInput = {
-      afterCount: stripWindow.afterCount,
-      beforeCount: stripWindow.beforeCount,
-      contentLibrary,
-      state,
-    }
-
-    return {
-      previewStrip: buildPresenterPreviewStrip(stripInput),
-      followRoomPreviewStrip: buildFollowRoomPreviewStrip(stripInput),
-    }
-  }, [contentLibrary, state, stripWindow])
+  return useMemo(
+    () => ({
+      followRoomPreviewStrip: buildFollowRoomPreviewStrip({
+        afterCount: stripWindow.afterCount,
+        beforeCount: stripWindow.beforeCount,
+        contentLibrary,
+        state,
+      }),
+    }),
+    [contentLibrary, state, stripWindow],
+  )
 }

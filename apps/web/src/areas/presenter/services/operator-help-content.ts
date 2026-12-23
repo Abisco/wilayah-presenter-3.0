@@ -1,6 +1,6 @@
 // Operator help copy. Keep it in step with what the console does; see the help rule in AGENTS.md.
 export const operatorHelpQuickStartSteps = [
-  'Search for the ayah, dua, ziyarat, recitation, or note.',
+  'Pick a surah in the Library, or search for the ayah, dua, ziyarat, recitation, or note.',
   'Click a result or slide to preview it. Nothing changes for the room yet.',
   'Press Present (or Enter) to put it on air, then use Next and Previous.',
 ] as const
@@ -18,9 +18,9 @@ export const operatorHelpDetailSections: ReadonlyArray<{
     summary: 'Search, the selected slide, the Library, and the Queue.',
     items: [
       {
-        title: 'Search',
+        title: 'Library and search',
         description:
-          'Type a reference, title, or words from the text. Use filters when you already know the source.',
+          'The Library on the left lists what you can present. Quran shows every verse of the surah you pick, with its text; the selected verse stays in view and a dot marks the one on air. Hadith, duas & more is search only for now. Type a reference, title, or words from the text and the results replace the list, searching only the tab you are on. Type 2:255 and press Enter to put that verse on air. For words, wait for the results (the list dims and says Searching while they load), then arrow up and down move the highlighted result and Enter presents the highlighted one, never the row under the mouse. If you press Enter before the results appear, nothing is presented: press Enter again when they do (this includes a surah number or name; only a verse reference such as 2:255 goes live straight away). Shift+Enter adds it to the Queue and Esc clears the search. Clicking a result only selects it. A digit pressed outside any field starts a Quran reference search. In the Quran list, Tab reaches the selected slide, then arrow up and down, Home, End, Page Up and Page Down move between slides, and Enter or Space selects the focused one without putting it on air.',
       },
       {
         title: 'Selected and On air',

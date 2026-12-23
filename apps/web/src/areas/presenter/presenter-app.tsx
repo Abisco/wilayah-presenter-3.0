@@ -1,12 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type {
-  CSSProperties,
-  KeyboardEvent,
-  MouseEvent,
-  PointerEvent as ReactPointerEvent,
-  ReactNode,
-  WheelEvent,
-} from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import {
   builtInBackgroundAssets,
@@ -23,10 +16,9 @@ import type {
 } from '@wilayah/domain'
 import { defaultOutputLooks } from '@wilayah/presenter'
 import type { PresentationFrame } from '@wilayah/presenter'
-import { Button, Panel, SectionHeading, TextField } from '@wilayah/ui/components'
+import { Button, Panel, SectionHeading } from '@wilayah/ui/components'
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   ChevronDown,
   CircleHelp,
@@ -38,12 +30,8 @@ import {
   MessageSquareText,
   MonitorPlay,
   Moon,
-  Play,
-  Plus,
   Radio,
   RefreshCw,
-  Search,
-  SlidersHorizontal,
   Sparkles,
   Square,
   Sun,
@@ -83,6 +71,7 @@ import {
   ConsoleStage,
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
+  LibraryPanel,
   OutputLookSourceHint,
   PresentationTextControls,
   QueueSection,
@@ -94,6 +83,8 @@ import {
   useConsoleOutputViews,
   useConsoleStatus,
   useFollowRoomPublishKey,
+  useLibrarySearch,
+  useLibrarySelect,
   usePhaseOneContentLibrary,
   usePresenterHotkeys,
   usePresenterPreviewStrips,
@@ -107,27 +98,21 @@ import {
 import type {
   LanguageLayerGap,
   PresenterFollowRoomInviteDisplayMode,
-  PresenterPreviewStripItem,
   PresenterTextPlacementZone,
-  PresenterSearchFilter,
-  PresenterSearchResult,
+  LibraryTabId,
+  PresenterSearchScope,
   TextPlacementScope,
 } from './services'
 import {
-  buildPresenterContentPreviewText,
-  centerStripItem,
   createBrowserFollowRoomServices,
   createFollowRoomPublishInput,
   defaultPresenterDisplaySettings,
   generateFollowRoomJoinCode,
   getDeckChorusTarget,
-  getOnAirTitle,
+  getLibraryTab,
   getPreparedTextTarget,
-  shouldMovePresentFocus,
   getShortContentTitle,
   isDeckChorusContent,
-  isImeComposition,
-  isRtlPreviewText,
   keepOnAirLook,
   presenterBackgroundColorPresets,
   operatorHelpDetailSections,
@@ -159,17 +144,6 @@ type FollowRoomOperatorState =
     }
 
 const operatorThemeStorageKey = 'wilayah-presenter:v3:operator-theme'
-const searchFilterOptions: ReadonlyArray<{
-  label: string
-  value: PresenterSearchFilter
-}> = [
-  { label: 'All sources', value: 'all' },
-  { label: 'Quran', value: 'quran' },
-  { label: 'Dua / Ziyarat', value: 'dua-ziyarat' },
-  { label: 'Hadith', value: 'hadith' },
-  { label: 'Created', value: 'created' },
-]
-
 const colorSwatches = [
   '#000000',
   '#111820',
@@ -307,15 +281,8 @@ const builtInThemeById = new Map(builtInThemePresets.map((theme) => [theme.id, t
 const builtInBackgroundAssetById = new Map(
   builtInBackgroundAssets.map((asset) => [asset.id, asset]),
 )
-const searchResultInteraction: {
-  closePopoverAfterAddToQueue: boolean
-} = {
-  closePopoverAfterAddToQueue: true,
-}
-const previewStripPageSize = 12
-const searchInputDebounceMs = 220
 const followRoomAutoPublishDebounceMs = 350
-const initialPreviewStripWindow = {
+const followRoomPreviewStripWindow = {
   afterCount: 10,
   beforeCount: 8,
 }
@@ -347,9 +314,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     () => ({
       ...phaseOneContentLibrary,
       items: [...phaseOneContentLibrary.items, ...localContentItems],
-      async searchContent(term: string, options?: { filter?: PresenterSearchFilter }) {
+      async searchContent(term: string, options?: { scope?: PresenterSearchScope }) {
         const phaseResults = await phaseOneContentLibrary.searchContent(term, options)
-        const localResults = shouldSearchLocalContent(options?.filter ?? 'all')
+        const localResults = shouldSearchLocalContent(options?.scope ?? 'all')
           ? searchLocalPresenterContent(term, localContentItems)
           : []
 
@@ -365,16 +332,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     [localContentItems, phaseOneContentLibrary],
   )
   const presenter = usePresenterSession(contentLibrary)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const searchInteractionRef = useRef<HTMLDivElement>(null)
   const storage = useMemo(() => getBrowserStorage(), [])
-  const [searchTerm, setSearchTerm] = useState('')
-  const [searchResults, setSearchResults] = useState<readonly PresenterSearchResult[]>([])
-  const [searchFilter, setSearchFilter] = useState<PresenterSearchFilter>('all')
-  const [searchFilterMenuOpen, setSearchFilterMenuOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [focusedSearchIndex, setFocusedSearchIndex] = useState(0)
-  const [searchSectionOpen, setSearchSectionOpen] = useState(false)
   const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
   const [activeToolSection, setActiveToolSection] = useState<ToolSectionId>('recitations')
   const [accountOpen, setAccountOpen] = useState(false)
@@ -388,7 +346,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   })
   const lastFollowRoomPublishKeyRef = useRef('')
   const [chorusReturnContentId, setChorusReturnContentId] = useState<string | null>(null)
-  const [previewStripWindow, setPreviewStripWindow] = useState(initialPreviewStripWindow)
   const [operatorTheme, setOperatorTheme] = useState<OperatorTheme>(() =>
     readPersistedOperatorTheme(storage),
   )
@@ -414,13 +371,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }, [analytics, storage])
   const { onAir, selected } = useConsoleOutputViews(presenter, backgroundAssetCatalog)
-  const consoleStatus = useConsoleStatus(presenter)
+  const consoleStatus = useConsoleStatus(presenter, contentLibrary.status === 'error')
   const presentButtonRef = useRef<HTMLButtonElement>(null)
-  const onAirLabelInput = {
-    blanked: presenter.state.blanked,
-    live: presenter.state.live,
-    liveContent: presenter.liveContent,
-  }
   const chorusTargetContent = useMemo(
     () => getDeckChorusTarget(presenter.liveContent, contentLibrary.items),
     [contentLibrary.items, presenter.liveContent],
@@ -432,10 +384,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
     return contentLibrary.items.find((item) => item.id === chorusReturnContentId) ?? null
   }, [chorusReturnContentId, contentLibrary.items, presenter.liveContent])
-  const { followRoomPreviewStrip, previewStrip } = usePresenterPreviewStrips({
+  const { followRoomPreviewStrip } = usePresenterPreviewStrips({
     contentLibrary,
     state: presenter.state,
-    stripWindow: previewStripWindow,
+    stripWindow: followRoomPreviewStripWindow,
   })
   const { content: followRoomContent, key: followRoomPublishKey } =
     useFollowRoomPublishKey({
@@ -458,13 +410,29 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const signedInUserId =
     cloudAuth.state.status === 'signed-in' ? cloudAuth.state.session.user.id : ''
 
+  const searchLibrary = useCallback(
+    (term: string, options: { scope: PresenterSearchScope }) =>
+      contentLibrary.searchContent(term, options),
+    [contentLibrary],
+  )
+  const [libraryTab, setLibraryTab] = useState<LibraryTabId>('quran')
+  const libraryTabScope = getLibraryTab(libraryTab).scope
+  const librarySearch = useLibrarySearch({
+    loading: libraryTabScope === 'quran' && contentLibrary.status === 'loading',
+    onAdd: addSearchResult,
+    onPresent: (item) => presenter.presentContentNow(item),
+    scope: libraryTabScope,
+    search: searchLibrary,
+  })
+  const selectLibrarySlide = useLibrarySelect(presenter.selectContent, presentButtonRef)
+  const startLibrarySearch = librarySearch.startWith
+  const clearLibrarySearch = librarySearch.clear
+
+  // Bare digits start a Quran reference search, so they switch to the Quran tab first.
   usePresenterHotkeys(presenter, {
     onSearchShortcut: (initialValue) => {
-      setSearchTerm(initialValue)
-      setSearchOpen(true)
-      setSearchSectionOpen(true)
-      setFocusedSearchIndex(0)
-      window.requestAnimationFrame(() => searchInputRef.current?.focus())
+      setLibraryTab('quran')
+      startLibrarySearch(initialValue)
     },
   })
 
@@ -472,144 +440,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     storage?.setItem(operatorThemeStorageKey, operatorTheme)
   }, [operatorTheme, storage])
 
-  useEffect(() => {
-    if (!searchFilterMenuOpen) {
-      return
-    }
-
-    function handlePointerDown(event: PointerEvent): void {
-      if (
-        event.target instanceof Node &&
-        !searchInteractionRef.current?.contains(event.target)
-      ) {
-        setSearchFilterMenuOpen(false)
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [searchFilterMenuOpen])
-
-  useEffect(() => {
-    if (!searchOpen) {
-      return
-    }
-
-    function handlePointerDown(event: PointerEvent): void {
-      if (
-        event.target instanceof Node &&
-        !searchInteractionRef.current?.contains(event.target)
-      ) {
-        setSearchOpen(false)
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [searchOpen])
-
-  useEffect(() => {
-    let active = true
-    const normalizedTerm = searchTerm.trim()
-
-    if (!normalizedTerm) {
-      return () => {
-        active = false
-      }
-    }
-
-    const timeout = window.setTimeout(() => {
-      contentLibrary.searchContent(searchTerm, { filter: searchFilter }).then(
-        (results) => {
-          if (!active) {
-            return
-          }
-
-          setSearchResults((currentResults) =>
-            haveSameSearchResults(currentResults, results) ? currentResults : results,
-          )
-          setFocusedSearchIndex((index) =>
-            Math.min(index, Math.max(results.length - 1, 0)),
-          )
-        },
-        () => {
-          if (active) {
-            setSearchResults((currentResults) =>
-              currentResults.length === 0 ? currentResults : [],
-            )
-            setFocusedSearchIndex((index) => (index === 0 ? index : 0))
-          }
-        },
-      )
-    }, searchInputDebounceMs)
-
-    return () => {
-      active = false
-      window.clearTimeout(timeout)
-    }
-  }, [contentLibrary, searchFilter, searchTerm])
-
-  const focusedSearchResult = searchResults[focusedSearchIndex] ?? searchResults[0]
-  const normalizedSearchTerm = searchTerm.trim()
-
-  function closeSearch(): void {
-    setSearchFilterMenuOpen(false)
-    setSearchOpen(false)
-    setSearchTerm('')
-    searchInputRef.current?.blur()
-  }
-
-  function presentSearchResult(result: ContentItem): void {
-    presenter.presentContentNow(result)
-    closeSearch()
-  }
-
-  function selectSearchResult(result: ContentItem, event: MouseEvent<HTMLElement>): void {
-    presenter.selectContent(result)
-    closeSearch()
-    focusPresentButtonAfter(event)
-  }
-
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
     revealQueue()
-    setSearchFilterMenuOpen(false)
-    if (searchResultInteraction.closePopoverAfterAddToQueue) {
-      setSearchOpen(false)
-    }
-    searchInputRef.current?.blur()
   }
 
   function toggleOperatorTheme(): void {
     setOperatorTheme((theme) => (theme === 'dark' ? 'light' : 'dark'))
-  }
-
-  // A clicked card keeps focus in Chrome, so a following Enter would click it again, and
-  // after Next or Previous would step again. After a pointer click Present is where Enter
-  // should land; a keyboard activation keeps focus so Space repeats the same control.
-  function focusPresentButtonAfter(activation: { detail: number }): void {
-    if (shouldMovePresentFocus(activation)) {
-      presentButtonRef.current?.focus({ preventScroll: true })
-    }
-  }
-
-  function selectPreviewStripItem(
-    item: PresenterPreviewStripItem,
-    event: MouseEvent<HTMLElement>,
-  ): void {
-    if (item.type === 'playlist') {
-      presenter.selectEntry(item.queueIndex)
-    } else {
-      presenter.selectContent(item.content)
-    }
-
-    focusPresentButtonAfter(event)
-  }
-
-  function loadPreviewStripPage(side: 'beforeCount' | 'afterCount'): void {
-    setPreviewStripWindow((w) => ({ ...w, [side]: w[side] + previewStripPageSize }))
   }
 
   // The Queue is the top of the right column. Scroll only that column, never the page:
@@ -1062,43 +899,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }
 
-  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    // Enter that confirms an IME candidate must not also present the highlighted result.
-    if (
-      !searchResults.length ||
-      isImeComposition({
-        isComposing: event.nativeEvent.isComposing,
-        keyCode: event.keyCode,
-      })
-    ) {
-      return
-    }
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setSearchOpen(true)
-      setFocusedSearchIndex((index) => Math.min(index + 1, searchResults.length - 1))
-      return
-    }
-
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setFocusedSearchIndex((index) => Math.max(index - 1, 0))
-      return
-    }
-
-    if (event.key === 'Enter' && focusedSearchResult) {
-      event.preventDefault()
-
-      if (event.shiftKey) {
-        addSearchResult(focusedSearchResult.item)
-        return
-      }
-
-      presentSearchResult(focusedSearchResult.item)
-    }
-  }
-
   return (
     <main
       className="min-h-svh overflow-x-hidden bg-paper text-ink xl:h-svh xl:overflow-hidden"
@@ -1112,7 +912,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 Wilayah Presenter
               </p>
               <h1 className="truncate text-xl font-bold leading-tight">
-                {getOnAirTitle(onAirLabelInput)}
+                {consoleStatus.liveTitle}
               </h1>
             </div>
             <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2">
@@ -1278,161 +1078,22 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         {/* Three columns from 1280px. From 1024px the side panels share the left column and
             the page scrolls, so the stage keeps a usable width; below that everything stacks. */}
         <section className="grid flex-1 content-start gap-3 md:gap-4 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:min-h-0 xl:content-stretch xl:grid-cols-[minmax(320px,360px)_minmax(480px,1fr)_minmax(320px,360px)] xl:overflow-hidden">
-          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 xl:grid-rows-[auto_minmax(0,1fr)] xl:content-stretch xl:overflow-hidden">
-            <CollapsibleOperatorSection
-              ariaLabel="Quran search"
-              className="relative z-20 overflow-visible p-3"
-              desktopHeader={false}
-              eyebrow="Search"
-              onToggle={() => setSearchSectionOpen((open) => !open)}
-              open={searchSectionOpen}
-              title="Find and present"
-            >
-              <div className="relative mt-3 lg:mt-0" ref={searchInteractionRef}>
-                <TextField
-                  ref={searchInputRef}
-                  className={['h-10 text-sm', searchTerm ? 'pr-24' : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  label="Reference, title, or text"
-                  leading={<Search aria-hidden="true" size={18} />}
-                  onChange={(event) => {
-                    const nextTerm = event.target.value
-
-                    setSearchTerm(nextTerm)
-                    setFocusedSearchIndex(0)
-                    setSearchOpen(Boolean(nextTerm.trim()))
-                    setSearchSectionOpen(true)
-                    if (!nextTerm.trim()) {
-                      setSearchResults((currentResults) =>
-                        currentResults.length === 0 ? currentResults : [],
-                      )
-                    }
-                  }}
-                  onFocus={() => setSearchOpen(Boolean(searchTerm.trim()))}
-                  onKeyDown={handleSearchKeyDown}
-                  placeholder={
-                    'Try searching 2:1, Baqarah, Ashura, Al-Kafi or even "Knowledge"'
-                  }
-                  trailing={
-                    <div className="flex items-center gap-1">
-                      {searchTerm ? (
-                        <button
-                          aria-label="Clear search"
-                          className="grid size-8 cursor-pointer place-items-center rounded-compact border border-transparent text-muted transition-colors hover:border-line hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-                          onClick={() => {
-                            setSearchTerm('')
-                            setSearchResults((currentResults) =>
-                              currentResults.length === 0 ? currentResults : [],
-                            )
-                            setSearchOpen(false)
-                            setSearchFilterMenuOpen(false)
-                            setFocusedSearchIndex(0)
-                            window.requestAnimationFrame(() =>
-                              searchInputRef.current?.focus(),
-                            )
-                          }}
-                          title="Clear search"
-                          type="button"
-                        >
-                          <X aria-hidden="true" size={16} />
-                        </button>
-                      ) : null}
-                      <button
-                        aria-expanded={searchFilterMenuOpen}
-                        aria-label={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
-                        className="grid size-8 cursor-pointer place-items-center rounded-compact border border-line bg-soft text-muted transition-colors hover:border-saffron hover:bg-saffron/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron"
-                        onClick={() => setSearchFilterMenuOpen((open) => !open)}
-                        title={`Search filters: ${getSearchFilterOption(searchFilter).label}`}
-                        type="button"
-                      >
-                        <SlidersHorizontal aria-hidden="true" size={16} />
-                      </button>
-                    </div>
-                  }
-                  value={searchTerm}
-                />
-                {searchFilterMenuOpen ? (
-                  <SearchFilterMenu
-                    activeFilter={searchFilter}
-                    onSelect={(filter) => {
-                      setSearchFilter(filter)
-                      setFocusedSearchIndex(0)
-                      setSearchOpen(Boolean(searchTerm.trim()))
-                      setSearchFilterMenuOpen(false)
-                      window.requestAnimationFrame(() => searchInputRef.current?.focus())
-                    }}
-                  />
-                ) : null}
-
-                {searchOpen && searchResults.length ? (
-                  <div
-                    className="@container absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-[44vh] overflow-y-auto rounded-panel border border-line bg-surface p-2 shadow-2xl"
-                    data-mobile-search-results="true"
-                  >
-                    {searchResults.map((result, index) => {
-                      const focused = index === focusedSearchIndex
-
-                      return (
-                        <div
-                          className={[
-                            'grid gap-3 rounded-compact border p-3 transition @md:grid-cols-[minmax(0,1fr)_auto] @md:items-center',
-                            'hover:border-saffron hover:bg-soft',
-                            focused ? 'border-saffron bg-soft' : 'border-transparent',
-                          ].join(' ')}
-                          data-search-result-id={result.item.id}
-                          key={result.item.id}
-                          onMouseEnter={() => setFocusedSearchIndex(index)}
-                        >
-                          <button
-                            className="min-w-0 cursor-pointer text-left"
-                            onClick={(event) => selectSearchResult(result.item, event)}
-                            onFocus={() => setFocusedSearchIndex(index)}
-                            title="Preview this result without putting it on air"
-                            type="button"
-                          >
-                            <SearchResultMeta item={result.item} />
-                            <h2 className="mt-1 line-clamp-2 text-sm font-bold">
-                              <HighlightedText
-                                query={normalizedSearchTerm}
-                                text={result.item.title}
-                              />
-                            </h2>
-                            <SearchResultPreviewText
-                              item={result.item}
-                              query={normalizedSearchTerm}
-                            />
-                          </button>
-                          <div className="flex gap-2 @md:justify-end">
-                            <Button
-                              data-search-result-action="present"
-                              intent="primary"
-                              onClick={() => presentSearchResult(result.item)}
-                              onFocus={() => setFocusedSearchIndex(index)}
-                              size="sm"
-                              title="Put this result on air now"
-                            >
-                              <Play aria-hidden="true" size={14} />
-                              Present
-                            </Button>
-                            <Button
-                              data-search-result-action="add"
-                              onClick={() => addSearchResult(result.item)}
-                              onFocus={() => setFocusedSearchIndex(index)}
-                              size="sm"
-                              title="Add to the Queue"
-                            >
-                              <Plus aria-hidden="true" size={14} />
-                              Add
-                            </Button>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ) : null}
-              </div>
-            </CollapsibleOperatorSection>
+          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 xl:grid-rows-[minmax(0,2fr)_minmax(0,1fr)] xl:content-stretch xl:overflow-hidden">
+            <LibraryPanel
+              blanked={presenter.state.blanked}
+              className="h-[30rem] xl:h-auto"
+              onAdd={addSearchResult}
+              onAirContentId={presenter.state.live?.contentId ?? null}
+              onSelect={selectLibrarySlide}
+              onTabChange={(nextTab) => {
+                setLibraryTab(nextTab)
+                clearLibrarySearch()
+              }}
+              library={contentLibrary}
+              search={librarySearch}
+              selectedContentId={presenter.state.selectedContentId}
+              tab={libraryTab}
+            />
 
             <CollapsibleOperatorSection
               ariaLabel="operator tools"
@@ -1501,23 +1162,12 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             }}
             status={consoleStatus}
           >
-            {previewStrip.items.length || chorusTargetContent || chorusReturnContent ? (
-              <div className="shrink-0 rounded-panel border border-line bg-soft p-2">
-                <PreviewRailActions
-                  chorusContent={chorusTargetContent}
-                  onReturnFromChorus={returnFromDeckChorus}
-                  onShowChorus={showDeckChorus}
-                  returnContent={chorusReturnContent}
-                />
-                <PresenterPreviewStrip
-                  mode={presenter.state.mode}
-                  onItemSelect={selectPreviewStripItem}
-                  onLoadEarlier={() => loadPreviewStripPage('beforeCount')}
-                  onLoadLater={() => loadPreviewStripPage('afterCount')}
-                  strip={previewStrip}
-                />
-              </div>
-            ) : null}
+            <PreviewRailActions
+              chorusContent={chorusTargetContent}
+              onReturnFromChorus={returnFromDeckChorus}
+              onShowChorus={showDeckChorus}
+              returnContent={chorusReturnContent}
+            />
           </ConsoleStage>
 
           <Panel
@@ -1860,24 +1510,6 @@ function getFollowRoomErrorMessage(error: unknown): string {
   return 'Follow room action failed.'
 }
 
-function haveSameSearchResults(
-  left: readonly PresenterSearchResult[],
-  right: readonly PresenterSearchResult[],
-): boolean {
-  if (left.length !== right.length) {
-    return false
-  }
-
-  return left.every((leftResult, index) => {
-    const rightResult = right[index]
-
-    return (
-      rightResult?.item.id === leftResult.item.id &&
-      rightResult.matchedFields.join('|') === leftResult.matchedFields.join('|')
-    )
-  })
-}
-
 function OperatorHelpPopover({ onClose }: { onClose: () => void }) {
   return (
     <section
@@ -2080,7 +1712,7 @@ function PreviewRailActions({
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-panel border border-line bg-soft p-2">
       {returnContent ? (
         <Button onClick={onReturnFromChorus} size="sm" type="button">
           <ArrowLeft aria-hidden="true" size={15} />
@@ -2342,259 +1974,6 @@ function ToolSection({
       </div>
       <div className="p-2.5">{children}</div>
     </section>
-  )
-}
-
-interface PresenterPreviewStripDragState {
-  isDragging: boolean
-  pointerId: number | null
-  startScrollLeft: number
-  startX: number
-  startY: number
-  suppressClick: boolean
-}
-
-function PresenterPreviewStrip({
-  mode,
-  onItemSelect,
-  onLoadEarlier,
-  onLoadLater,
-  strip,
-}: {
-  mode: 'playlist' | 'source-browse'
-  onItemSelect: (item: PresenterPreviewStripItem, event: MouseEvent<HTMLElement>) => void
-  onLoadEarlier: () => void
-  onLoadLater: () => void
-  strip: {
-    hasEarlier: boolean
-    hasLater: boolean
-    items: readonly PresenterPreviewStripItem[]
-  }
-}) {
-  const stripRef = useRef<HTMLDivElement | null>(null)
-  const currentItemRef = useRef<HTMLButtonElement | null>(null)
-  const lastCenteredItemIdRef = useRef<string | null>(null)
-  const dragStateRef = useRef<PresenterPreviewStripDragState>({
-    isDragging: false,
-    pointerId: null,
-    startScrollLeft: 0,
-    startX: 0,
-    startY: 0,
-    suppressClick: false,
-  })
-  const ariaLabel = mode === 'playlist' ? 'Queue preview strip' : 'Library preview strip'
-  const currentItemId = strip.items.find((item) => item.current)?.id ?? null
-
-  useEffect(() => {
-    if (!currentItemId || lastCenteredItemIdRef.current === currentItemId) {
-      return
-    }
-
-    lastCenteredItemIdRef.current = currentItemId
-    if (stripRef.current && currentItemRef.current) {
-      centerStripItem(stripRef.current, currentItemRef.current)
-    }
-  }, [currentItemId])
-
-  if (!strip.items.length) {
-    return null
-  }
-
-  function handleStripWheel(event: WheelEvent<HTMLDivElement>): void {
-    const horizontalDelta =
-      Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey
-        ? event.deltaX || event.deltaY
-        : 0
-
-    if (horizontalDelta === 0) {
-      return
-    }
-
-    const stripElement = event.currentTarget
-    const previousScrollLeft = stripElement.scrollLeft
-    stripElement.scrollLeft += horizontalDelta
-
-    if (stripElement.scrollLeft !== previousScrollLeft) {
-      event.preventDefault()
-    }
-  }
-
-  function handleStripPointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
-    if (event.button !== 0) {
-      return
-    }
-
-    dragStateRef.current = {
-      isDragging: false,
-      pointerId: event.pointerId,
-      startScrollLeft: event.currentTarget.scrollLeft,
-      startX: event.clientX,
-      startY: event.clientY,
-      suppressClick: false,
-    }
-  }
-
-  function handleStripPointerMove(event: ReactPointerEvent<HTMLDivElement>): void {
-    const dragState = dragStateRef.current
-
-    if (dragState.pointerId !== event.pointerId) {
-      return
-    }
-
-    const deltaX = event.clientX - dragState.startX
-    const deltaY = event.clientY - dragState.startY
-
-    if (!dragState.isDragging) {
-      if (Math.abs(deltaX) < 6 || Math.abs(deltaX) < Math.abs(deltaY)) {
-        return
-      }
-
-      dragState.isDragging = true
-      dragState.suppressClick = true
-
-      if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.setPointerCapture(event.pointerId)
-      }
-    }
-
-    event.currentTarget.scrollLeft = dragState.startScrollLeft - deltaX
-    event.preventDefault()
-  }
-
-  function handleStripPointerEnd(event: ReactPointerEvent<HTMLDivElement>): void {
-    const dragState = dragStateRef.current
-
-    if (dragState.pointerId !== event.pointerId) {
-      return
-    }
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-
-    dragState.pointerId = null
-    dragState.isDragging = false
-    window.setTimeout(() => {
-      dragState.suppressClick = false
-    }, 0)
-  }
-
-  function handleStripItemClick(
-    event: MouseEvent<HTMLButtonElement>,
-    item: PresenterPreviewStripItem,
-  ): void {
-    if (dragStateRef.current.suppressClick) {
-      event.preventDefault()
-      event.stopPropagation()
-      return
-    }
-
-    onItemSelect(item, event)
-  }
-
-  return (
-    <div className="mt-2 min-w-0 border-t border-line pt-2">
-      <div
-        aria-label={ariaLabel}
-        className="flex min-w-0 touch-pan-x select-none items-stretch gap-2 overflow-x-auto overscroll-x-contain scroll-smooth pb-1"
-        data-presenter-preview-strip="true"
-        onPointerCancel={handleStripPointerEnd}
-        onPointerDown={handleStripPointerDown}
-        onPointerMove={handleStripPointerMove}
-        onPointerUp={handleStripPointerEnd}
-        onWheel={handleStripWheel}
-        ref={stripRef}
-      >
-        {strip.hasEarlier ? (
-          <Button
-            aria-label="Load earlier preview items"
-            className="h-[92px] shrink-0 self-stretch"
-            onClick={onLoadEarlier}
-            size="icon"
-            title="Load earlier items"
-            type="button"
-          >
-            <ArrowLeft aria-hidden="true" size={17} />
-          </Button>
-        ) : null}
-        {strip.items.map((item) => {
-          const originalPreview = item.previewText.originalText || item.title
-          const supportingText =
-            item.previewText.translationText || item.summary || item.sourceLabel
-
-          return (
-            <button
-              aria-current={item.current ? 'true' : undefined}
-              aria-label={`Show ${item.title}. ${originalPreview}. ${supportingText}`}
-              className={[
-                'h-[92px] w-44 min-w-0 shrink-0 cursor-pointer overflow-hidden rounded-compact border px-2.5 py-2 text-left transition-[background-color,border-color,box-shadow,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron sm:w-52',
-                item.current
-                  ? 'border-ink bg-ink text-surface shadow-sm motion-safe:animate-[presenter-preview-tile-change_260ms_ease-out]'
-                  : 'border-line bg-surface text-ink hover:border-saffron hover:bg-soft',
-              ].join(' ')}
-              data-presenter-preview-strip-current={item.current ? 'true' : undefined}
-              draggable={false}
-              key={item.id}
-              onClick={(event) => handleStripItemClick(event, item)}
-              ref={item.current ? currentItemRef : undefined}
-              title={item.previewText.hoverText}
-              type="button"
-            >
-              <span
-                className={[
-                  'block max-w-full truncate text-[10px] font-bold uppercase',
-                  item.current ? 'text-surface/65' : 'text-muted',
-                ].join(' ')}
-              >
-                {item.sourceLabel}
-              </span>
-              <span
-                className={[
-                  'mt-1 block h-[34px] max-w-full overflow-hidden text-ellipsis break-words text-[12px] font-bold leading-tight line-clamp-2',
-                  isRtlPreviewText(item.previewText.originalDirection)
-                    ? 'font-arabic text-right text-[13px]'
-                    : '',
-                ].join(' ')}
-                dir={
-                  item.previewText.originalDirection === 'auto'
-                    ? undefined
-                    : item.previewText.originalDirection
-                }
-                lang={item.previewText.originalLanguage}
-              >
-                {originalPreview}
-              </span>
-              <span
-                className={[
-                  'mt-0.5 block max-w-full truncate text-[11px] font-semibold',
-                  item.current ? 'text-surface/70' : 'text-muted',
-                ].join(' ')}
-                dir={
-                  item.previewText.translationDirection === 'auto'
-                    ? undefined
-                    : item.previewText.translationDirection
-                }
-                lang={item.previewText.translationLanguage}
-              >
-                {supportingText}
-              </span>
-            </button>
-          )
-        })}
-        {strip.hasLater ? (
-          <Button
-            aria-label="Load later preview items"
-            className="h-[92px] shrink-0 self-stretch"
-            onClick={onLoadLater}
-            size="icon"
-            title="Load later items"
-            type="button"
-          >
-            <ArrowRight aria-hidden="true" size={17} />
-          </Button>
-        ) : null}
-      </div>
-    </div>
   )
 }
 
@@ -3631,222 +3010,8 @@ function formatTemplateTags(tags: readonly { label: string }[]): string {
     .join(' / ')
 }
 
-function SearchFilterMenu({
-  activeFilter,
-  onSelect,
-}: {
-  activeFilter: PresenterSearchFilter
-  onSelect: (filter: PresenterSearchFilter) => void
-}) {
-  return (
-    <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-52 rounded-panel border border-line bg-surface p-1.5 shadow-2xl">
-      {searchFilterOptions.map((option) => {
-        const active = option.value === activeFilter
-
-        return (
-          <button
-            aria-pressed={active}
-            className={[
-              'flex h-9 w-full cursor-pointer items-center justify-between rounded-compact px-2.5 text-left text-sm font-bold transition-colors',
-              active ? 'bg-blue/15 text-ink' : 'text-muted hover:bg-soft hover:text-ink',
-            ].join(' ')}
-            key={option.value}
-            onClick={() => onSelect(option.value)}
-            type="button"
-          >
-            {option.label}
-            {active ? <span className="text-xs uppercase text-blue">On</span> : null}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function SearchResultMeta({ item }: { item: ContentItem }) {
-  return (
-    <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em]">
-      <span className="inline-flex min-h-6 max-w-full items-center gap-1 rounded-full border border-line bg-soft px-2 text-muted">
-        <BookOpen aria-hidden="true" className="shrink-0" size={13} />
-        <span className="truncate">{getSearchKindLabel(item)}</span>
-      </span>
-      <span className="inline-flex min-h-6 max-w-full items-center rounded-full border border-line bg-surface px-2 text-muted">
-        <span className="truncate" title={getSearchSourceLabel(item)}>
-          {getSearchSourceLabel(item)}
-        </span>
-      </span>
-    </p>
-  )
-}
-
-function SearchResultPreviewText({ item, query }: { item: ContentItem; query: string }) {
-  const previewText = buildPresenterContentPreviewText(item)
-  const showTranslation = hasDistinctTranslation(previewText)
-
-  return (
-    <div className="mt-1 grid gap-0.5" title={previewText.hoverText}>
-      {previewText.originalText ? (
-        <p
-          className={[
-            'line-clamp-1 text-sm font-semibold text-ink',
-            isRtlPreviewText(previewText.originalDirection)
-              ? 'font-arabic text-right'
-              : '',
-          ].join(' ')}
-          dir={
-            previewText.originalDirection === 'auto'
-              ? undefined
-              : previewText.originalDirection
-          }
-          lang={previewText.originalLanguage}
-        >
-          <HighlightedText query={query} text={previewText.originalText} />
-        </p>
-      ) : null}
-      {showTranslation ? (
-        <p
-          className="line-clamp-2 text-sm text-muted"
-          dir={
-            previewText.translationDirection === 'auto'
-              ? undefined
-              : previewText.translationDirection
-          }
-          lang={previewText.translationLanguage}
-        >
-          <HighlightedText query={query} text={previewText.translationText} />
-        </p>
-      ) : null}
-      {!previewText.originalText && !showTranslation ? (
-        <p className="line-clamp-2 text-sm text-muted">
-          <HighlightedText query={query} text={previewText.summaryText} />
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-function hasDistinctTranslation(
-  previewText: ReturnType<typeof buildPresenterContentPreviewText>,
-): boolean {
-  return (
-    Boolean(previewText.translationText) &&
-    previewText.translationText !== previewText.originalText
-  )
-}
-
-function getSearchFilterOption(filter: PresenterSearchFilter): {
-  label: string
-  value: PresenterSearchFilter
-} {
-  return (
-    searchFilterOptions.find((option) => option.value === filter) ?? {
-      label: 'All sources',
-      value: 'all',
-    }
-  )
-}
-
-function HighlightedText({ query, text }: { query: string; text: string }) {
-  const parts = splitTextByQuery(text, query)
-
-  return (
-    <>
-      {parts.map((part, index) =>
-        part.highlighted ? (
-          <mark
-            className="rounded-[3px] bg-saffron/25 px-0.5 font-bold text-ink"
-            key={`${part.text}:${index}`}
-          >
-            {part.text}
-          </mark>
-        ) : (
-          <span key={`${part.text}:${index}`}>{part.text}</span>
-        ),
-      )}
-    </>
-  )
-}
-
-function getSearchKindLabel(item: ContentItem): string {
-  if (item.kind === 'quran_verse') {
-    return 'Quran'
-  }
-
-  if (item.kind === 'ziyarat') {
-    return 'Ziyarat'
-  }
-
-  if (item.kind === 'hadith') {
-    return 'Hadith'
-  }
-
-  return item.kind.replaceAll('_', ' ')
-}
-
-function getSearchSourceLabel(item: ContentItem): string {
-  if (item.source.sourceKind === 'quran') {
-    return item.source.translator ?? 'Quran'
-  }
-
-  if (item.source.sourceKind === 'duas_org') {
-    return 'Duas.org'
-  }
-
-  if (item.source.sourceKind === 'thaqalayn') {
-    return 'Thaqalayn'
-  }
-
-  if (item.source.sourceKind === 'manual') {
-    return 'Local'
-  }
-
-  return item.source.label
-}
-
-function shouldSearchLocalContent(filter: PresenterSearchFilter): boolean {
-  return filter === 'all' || filter === 'created'
-}
-
-function splitTextByQuery(
-  text: string,
-  query: string,
-): { text: string; highlighted: boolean }[] {
-  const needle = query.trim().toLocaleLowerCase()
-
-  if (!needle) {
-    return [{ text, highlighted: false }]
-  }
-
-  const haystack = text.toLocaleLowerCase()
-  const parts: { text: string; highlighted: boolean }[] = []
-  let cursor = 0
-  let matchIndex = haystack.indexOf(needle)
-
-  while (matchIndex !== -1) {
-    if (matchIndex > cursor) {
-      parts.push({
-        text: text.slice(cursor, matchIndex),
-        highlighted: false,
-      })
-    }
-
-    const endIndex = matchIndex + needle.length
-    parts.push({
-      text: text.slice(matchIndex, endIndex),
-      highlighted: true,
-    })
-    cursor = endIndex
-    matchIndex = haystack.indexOf(needle, cursor)
-  }
-
-  if (cursor < text.length) {
-    parts.push({
-      text: text.slice(cursor),
-      highlighted: false,
-    })
-  }
-
-  return parts.length ? parts : [{ text, highlighted: false }]
+function shouldSearchLocalContent(scope: PresenterSearchScope): boolean {
+  return scope === 'all' || scope === 'created' || scope === 'other'
 }
 
 function clamp(value: number, min: number, max: number): number {

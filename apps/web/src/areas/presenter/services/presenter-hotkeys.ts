@@ -98,9 +98,26 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
   {
     title: 'Search',
     items: [
-      { label: 'Start reference search', keys: ['0-9'] },
-      { label: 'Present the first or highlighted result', keys: ['Enter'] },
+      { label: 'Start a Quran reference search', keys: ['0-9'] },
+      {
+        label: 'Present the highlighted result (the first until you move)',
+        keys: ['Enter'],
+      },
+      { label: 'Move the highlight', keys: ['↑', '↓'] },
       { label: 'Add the highlighted result to the Queue', keys: ['Shift', 'Enter'] },
+      { label: 'Clear the search', keys: ['Esc'] },
+    ],
+  },
+  {
+    title: 'Library list',
+    items: [
+      { label: 'Move between slides in the list', keys: ['↑', '↓'] },
+      { label: 'Jump to the first or last slide', keys: ['Home', 'End'] },
+      { label: 'Move a screenful at a time', keys: ['PgUp', 'PgDn'] },
+      {
+        label: 'Select the focused slide (it stays off air until Present)',
+        keys: ['Enter'],
+      },
     ],
   },
   {

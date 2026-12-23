@@ -21,6 +21,7 @@ export {
   getOnAirDetail,
   getOnAirState,
   getOnAirTitle,
+  getSelectedTitle,
   isOnAirLoading,
   onAirLoadingWarning,
   onAirLoadingWarningDelayMs,
@@ -139,7 +140,39 @@ export {
   buildFollowRoomPreviewStrip,
   buildPresenterPreviewStrip,
 } from './presenter-preview-strip'
-export { centerStripItem, centeredStripScrollLeft } from './strip-scroll'
+export { getLibraryTab, libraryTabs } from './library-tabs'
+export type { LibraryTab, LibraryTabId } from './library-tabs'
+export { revealListItem, revealedListScrollTop } from './list-scroll'
+export type { ListRevealGeometry } from './list-scroll'
+export { splitTextByQuery } from './library-search'
+export type { QueryTextPart } from './library-search'
+export { LibrarySearchRunner } from './library-search-runner'
+export type {
+  LibrarySearchHandlers,
+  LibrarySearchSnapshot,
+} from './library-search-runner'
+export {
+  clampLibraryHighlight,
+  createLibrarySearchState,
+  decideLibraryEnter,
+  deriveLibrarySearchView,
+  librarySearchReducer,
+} from './library-search-state'
+export type {
+  LibraryEnterDecision,
+  LibrarySearchAction,
+  LibrarySearchState,
+  LibrarySearchStatus,
+  LibrarySearchView,
+} from './library-search-state'
+export {
+  buildQuranSurahOptions,
+  buildQuranSurahSlides,
+  countLoadedQuranVerses,
+  quranTotalVerses,
+  getQuranSurahOfContentId,
+} from './quran-library-slides'
+export type { QuranSurahOption, QuranSurahSlides } from './quran-library-slides'
 export type {
   PresenterPreviewStrip,
   PresenterPreviewStripItem,
@@ -161,6 +194,7 @@ export {
 export {
   createPhaseOneQuranLibraryFromQuranData,
   getPhaseOneContentItem,
+  parseQuranVerseSearchTerm,
   searchPhaseOneContent,
 } from './phase-one-content'
 export {
@@ -250,7 +284,7 @@ export type {
 } from './presenter-hotkeys'
 export type { PhaseOneQuranLibrary } from './phase-one-content'
 export type {
-  PresenterSearchFilter,
+  PresenterSearchScope,
   PresenterSearchOptions,
   PresenterSearchResult,
 } from './presenter-search'
