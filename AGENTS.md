@@ -48,6 +48,14 @@ organizations, providers, billing assumptions, or naming.
 - Run the `flow-tester` subagent for UI-affecting PRs and changes to output
   rendering, text fit, hotkeys or the live session, and cite its report as
   `docs/agent-coding-practices.md` describes under Flow Tests.
+- Run the `operator-walker` subagent (`docs/qa/operator-walkthroughs.md`) for
+  UI-affecting PRs and cite its friction log in the PR. A HIGH item blocks the PR.
+- UI PRs also carry a side-by-side screenshot with the approved prototype at
+  1440x900 and 1280x720, and meet the budgets in `docs/plans/console-reset.md`.
+  Do not merge a UI-surface PR without the owner seeing those screenshots first,
+  even under a standing "merge when good".
+- Prototypes use real content volume and the real feature list, and are walked
+  with the same task list before the owner reviews them.
 - For design changes, include rendered screenshots or durable screenshot links
   directly in the PR body. Local `tmp/screenshots` paths are working evidence
   only, not review evidence. Do not commit routine review screenshots to the

@@ -100,6 +100,8 @@ Every phase must have a checked-in plan before implementation starts.
 - `console-redesign.md`: operator console redesign (prototype variant C from #191
   and #200), built: a live pointer separate from the selection, then the console
   rebuilt in place, slice by slice (#226). Records what shipped and why.
+- `console-reset.md`: brings the shipped console back to the approved prototype's simplicity,
+  with budgets, an operator-walkthrough gate and realistic prototype phases.
 
 ## Required Flow
 
