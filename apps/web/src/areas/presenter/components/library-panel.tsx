@@ -6,11 +6,16 @@ import type { ContentItem } from '@wilayah/domain'
 import { Panel } from '@wilayah/ui/components'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import type { LibrarySearchController, PhaseOneContentLibrary } from '../hooks'
+import type {
+  LibraryEditorController,
+  LibrarySearchController,
+  PhaseOneContentLibrary,
+} from '../hooks'
 import { countLoadedQuranVerses, libraryTabs, looksLikeQuranReference } from '../services'
 import type { LibraryTab, LibraryTabId } from '../services'
 import { LibraryBrowseBody } from './library-browse-body'
-import type { LibraryBrowseProps } from './library-browse-types'
+import { LibraryHeader } from './library-header'
+import type { LibraryBrowseProps, LibraryRecitationsProps } from './library-browse-types'
 import { LibraryQuranLoadNotice } from './library-quran-load-notice'
 import { LibraryReferenceHint } from './library-reference-hint'
 import { LibrarySearchResults } from './library-search-results'
@@ -19,6 +24,8 @@ import { LibraryTabStrip } from './library-tab-strip'
 export interface LibraryPanelProps {
   blanked: boolean
   className?: string
+  /** The editors shown in place of the list, and the controller the header buttons use. */
+  editor?: { controller: LibraryEditorController; panels: ReactNode }
   onAdd: (content: ContentItem) => void
   onAirContentId: string | null
   onSelect: (content: ContentItem, event: MouseEvent<HTMLElement>) => void
@@ -34,6 +41,7 @@ export interface LibraryPanelProps {
     PhaseOneContentLibrary,
     'getContentItem' | 'quran' | 'reloadQuran' | 'status'
   >
+  recitations?: LibraryRecitationsProps
   search: LibrarySearchController
   selectedContentId: string
   tab: LibraryTab
@@ -47,12 +55,14 @@ export interface LibraryPanelProps {
 export function LibraryPanel({
   blanked,
   className,
+  editor,
   onAdd,
   onAirContentId,
   onSelect,
   onTabChange,
   library,
   notices,
+  recitations,
   search,
   selectedContentId,
   tab,
@@ -71,6 +81,12 @@ export function LibraryPanel({
   const searching = query.trim() !== ''
   const onAirMark: LibraryBrowseProps['onAirMark'] = blanked ? 'blank' : 'live'
   const { browse } = tab.lookup
+  const editorOpen = editor?.controller.state.active != null
+
+  function changeTab(id: LibraryTabId): void {
+    editor?.controller.close()
+    onTabChange(id)
+  }
 
   // Presenting a result by any route (Present after a click, Enter, its own button) ends the
   // search, as Enter in the box does, so the list is back for the next pick.
@@ -96,13 +112,27 @@ export function LibraryPanel({
   return (
     <Panel
       aria-label="Library"
-      className={cn('flex min-h-0 min-w-0 flex-col gap-1.5 p-2.5', className)}
+      // Below xl the page scrolls, so an editor takes the height it needs instead of a cramped 30rem box.
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-1.5 p-2.5',
+        className,
+        editorOpen && 'h-auto',
+      )}
       data-console-library="true"
     >
-      <LibraryTabStrip activeId={tab.id} onChange={onTabChange} tabs={tabs} />
+      {editor && (tab.lookup.browse.kind === 'recitations' || editorOpen) ? (
+        <LibraryHeader editor={editor.controller} />
+      ) : null}
+      {editor?.panels}
+      <LibraryTabStrip
+        activeId={tab.id}
+        className={editorOpen ? 'hidden' : undefined}
+        onChange={changeTab}
+        tabs={tabs}
+      />
       <div
         aria-label={`${tab.label} library`}
-        className="flex min-h-0 flex-1 flex-col gap-1.5"
+        className={cn('min-h-0 flex-1 flex-col gap-1.5', editorOpen ? 'hidden' : 'flex')}
         role="group"
       >
         <div className="relative shrink-0">
@@ -142,7 +172,7 @@ export function LibraryPanel({
         {searching && tab.lookup.quranReferenceHint && looksLikeQuranReference(query) ? (
           <LibraryReferenceHint
             onSearchQuran={() => {
-              onTabChange('quran')
+              changeTab('quran')
               focusInput()
             }}
           />
@@ -173,6 +203,7 @@ export function LibraryPanel({
             key={entry.id}
             library={library}
             notices={notices}
+            recitations={recitations}
             tab={entry}
             visible={entry.id === tab.id && !searching}
             {...browseProps}

@@ -16,22 +16,20 @@ import {
   createDeckTagsFromInput,
   deckValidationSamples,
   getDeckLiveBlockReason,
+  getSavedDeckSummary,
   type DeckLiveAction,
   serializeDeckSetDraftForEditing,
   parseDeckSetDraft,
   validateDeckSetDraft,
 } from '../services'
 import { getBrowserStorage } from '../../../lib/browser-storage'
+import { revealWithinScroller } from '../../../lib/reveal-within-scroller'
 import {
   getCloudSyncStatusClassName,
   getCloudSyncStatusLabel,
 } from '../../../lib/cloud-sync-status'
-import type {
-  DeckContentKind,
-  DeckParseWarning,
-  DeckSetDraft,
-  DeckSlideDraft,
-} from '../services'
+import type { DeckContentKind, DeckParseWarning, DeckSetDraft } from '../services'
+import { ParsedSlidePreview } from './deck-builder-slide-preview'
 
 export interface DeckBuilderSaveResult {
   draft: DeckSetDraft
@@ -40,6 +38,12 @@ export interface DeckBuilderSaveResult {
 
 export interface DeckBuilderPanelProps {
   canSaveDeck?: boolean
+  /** Said above the buttons, e.g. where an opened set lives. */
+  notice?: string
+  /** Names the Save button when saving does something other than save this set in place. */
+  saveLabel?: string
+  /** Opens the panel with this set loaded, as Load does from Saved sets. */
+  initialDeck?: DeckSetDraft
   createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
   savedDecks: readonly DeckSetDraft[]
   onAddSetToPlaylist: (
@@ -101,13 +105,18 @@ const outputOptions: ReadonlyArray<{ label: string; value: OutputLookKind }> = [
 export function DeckBuilderPanel({
   canSaveDeck = true,
   createTemporaryDeckResult,
+  initialDeck,
+  notice,
   onAddSetToPlaylist,
   onPresentSetNow,
   onSaveDeck,
   saveDeckUnavailableMessage = 'Sign in to save recitation sets across devices.',
+  saveLabel = 'Save set',
   savedDecks,
 }: DeckBuilderPanelProps) {
-  const [form, setForm] = useState<DeckBuilderFormState>(initialForm)
+  const [form, setForm] = useState<DeckBuilderFormState>(() =>
+    initialDeck ? createFormFromDraft(initialDeck) : initialForm,
+  )
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null)
   const parsedDeck = useMemo(() => parseFormDeck(form), [form])
   const parsedDraft = parsedDeck.draft
@@ -136,36 +145,12 @@ export function DeckBuilderPanel({
     }).draft
 
     setStatusMessage(null)
-    setForm({
-      id: parsed.id,
-      title: parsed.title,
-      kind: parsed.kind,
-      kindTouched: true,
-      rawText: sample.rawText,
-      tagText: parsed.tags.map((tag) => tag.label).join(', '),
-      language: parsed.language,
-      transliterationLanguage: parsed.transliterationLanguage,
-      translationLanguage: parsed.translationLanguage,
-      preferredOutputLook: parsed.preferredOutputLook,
-      themeId: parsed.themeId,
-    })
+    setForm(createFormFromDraft(parsed, sample.rawText))
   }
 
   function applySavedDeck(draft: DeckSetDraft): void {
     setStatusMessage(null)
-    setForm({
-      id: draft.id,
-      title: draft.title,
-      kind: draft.kind,
-      kindTouched: true,
-      rawText: serializeDeckSetDraftForEditing(draft),
-      tagText: draft.tags.map((tag) => tag.label).join(', '),
-      language: draft.language,
-      transliterationLanguage: draft.transliterationLanguage,
-      translationLanguage: draft.translationLanguage,
-      preferredOutputLook: draft.preferredOutputLook,
-      themeId: draft.themeId,
-    })
+    setForm(createFormFromDraft(draft))
   }
 
   function clearDraft(): void {
@@ -198,6 +183,8 @@ export function DeckBuilderPanel({
         rawText: form.rawText,
       })
 
+      // Later saves update this copy; a second save must not make another one.
+      setForm((value) => ({ ...value, id: result.draft.id }))
       setStatusMessage({
         tone: 'info',
         text: `${result.draft.title} saved with ${result.items.length} slides.`,
@@ -350,7 +337,7 @@ export function DeckBuilderPanel({
       <label className="grid min-w-0 gap-1.5">
         <span className="text-sm font-semibold text-ink">Structured text</span>
         <textarea
-          className="h-28 min-h-24 resize-y rounded-compact border border-line bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          className="h-[clamp(7rem,32dvh,18rem)] min-h-24 resize-y rounded-compact border border-line bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
           onChange={(event) => updateForm({ rawText: event.target.value })}
           placeholder={`[Chorus]\nRepeated response line\nTranslation: English meaning\n---\n\n[Verse 1]\nLine one\nLine two`}
           value={form.rawText}
@@ -414,7 +401,7 @@ export function DeckBuilderPanel({
         </Button>
         <Button onClick={() => void saveDeck()} size="sm" type="button">
           <Save aria-hidden="true" size={15} />
-          Save set
+          {saveLabel}
         </Button>
         <Button onClick={() => void handleAddAll()} size="sm" type="button">
           <ListPlus aria-hidden="true" size={15} />
@@ -432,8 +419,7 @@ export function DeckBuilderPanel({
       </div>
       {statusMessage ? (
         <p
-          // The panel sits in a scrolling tool area, so bring the message fully into view.
-          ref={(node) => node?.scrollIntoView({ block: 'nearest' })}
+          ref={(node) => (node ? revealWithinScroller(node) : undefined)}
           role={statusMessage.tone === 'error' ? 'alert' : 'status'}
           className={[
             'rounded-compact border p-2.5 text-sm font-semibold',
@@ -443,6 +429,11 @@ export function DeckBuilderPanel({
           ].join(' ')}
         >
           {statusMessage.text}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="rounded-compact border border-line bg-soft px-2 py-1.5 text-xs font-semibold text-muted">
+          {notice}
         </p>
       ) : null}
       {!canSaveDeck ? (
@@ -560,45 +551,6 @@ export function DeckBuilderPanel({
   )
 }
 
-function ParsedSlidePreview({
-  draft,
-  index,
-  slide,
-}: {
-  draft: DeckSetDraft
-  index: number
-  slide: DeckSlideDraft
-}) {
-  const chorus = slide.chorusRefId
-    ? draft.choruses.find((candidate) => candidate.id === slide.chorusRefId)
-    : null
-  const previewText =
-    slide.sourceLines[0]?.text ??
-    chorus?.sourceLines[0]?.text ??
-    slide.translationLines[0]?.text ??
-    chorus?.translationLines[0]?.text ??
-    'Empty slide'
-
-  return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-compact border border-line bg-soft px-2 py-1.5">
-      <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-        {slide.chorusRefId ? 'Chorus' : `Slide ${index + 1}`}
-      </span>
-      <p className="truncate text-sm font-semibold text-ink">{previewText}</p>
-    </div>
-  )
-}
-
-function getSavedDeckSummary(draft: DeckSetDraft): string {
-  const slideCount = draft.sections.reduce(
-    (count, section) => count + section.slides.length,
-    0,
-  )
-  const slideLabel = slideCount === 1 ? 'slide' : 'slides'
-
-  return `${slideCount} ${slideLabel} - ${draft.updatedAt.slice(0, 10)}`
-}
-
 function parseFormDeck(form: DeckBuilderFormState): {
   draft: DeckSetDraft | null
   error: string | null
@@ -651,6 +603,25 @@ function parseFormDeck(form: DeckBuilderFormState): {
       error: error instanceof Error ? error.message : 'Could not parse this set.',
       warnings: [],
     }
+  }
+}
+
+function createFormFromDraft(
+  draft: DeckSetDraft,
+  rawText = serializeDeckSetDraftForEditing(draft),
+): DeckBuilderFormState {
+  return {
+    id: draft.id,
+    title: draft.title,
+    kind: draft.kind,
+    kindTouched: true,
+    rawText,
+    tagText: draft.tags.map((tag) => tag.label).join(', '),
+    language: draft.language,
+    transliterationLanguage: draft.transliterationLanguage,
+    translationLanguage: draft.translationLanguage,
+    preferredOutputLook: draft.preferredOutputLook,
+    themeId: draft.themeId,
   }
 }
 

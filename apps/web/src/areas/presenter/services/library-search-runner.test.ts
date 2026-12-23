@@ -20,7 +20,7 @@ interface Deferred {
 function setup(options: { loading?: boolean; scope?: 'quran' | 'hadith' } = {}) {
   const calls: Array<{ term: string; scope: string } & Deferred> = []
   const onAdd = vi.fn<(item: ContentItem) => void>()
-  const onPresent = vi.fn<(item: ContentItem) => void>()
+  const onPresent = vi.fn<(item: ContentItem) => boolean | void>()
   const afterPresent = vi.fn()
   const search = vi.fn<LibrarySearchHandlers['search']>(
     (term, { scope }) =>
@@ -126,6 +126,18 @@ describe('Enter', () => {
     expect(onPresent).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }))
     expect(runner.getSnapshot().state.query).toBe('')
     expect(afterPresent).toHaveBeenCalled()
+  })
+
+  it('keeps the search and the box when the item was only selected, so its reason can be read', async () => {
+    const { afterPresent, answer, enter, onPresent, runner } = setup()
+
+    onPresent.mockReturnValue(false)
+    await answer('noor', ['a', 'b'])
+    enter()
+
+    expect(onPresent).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }))
+    expect(runner.getSnapshot().state.query).toBe('noor')
+    expect(afterPresent).not.toHaveBeenCalled()
   })
 
   it('adds with Shift+Enter and keeps the search', async () => {

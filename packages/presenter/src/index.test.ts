@@ -226,3 +226,43 @@ describe('presenter frame builder', () => {
     expect(frame.blocks.map((block) => block.type)).toEqual(['sourceCitation'])
   })
 })
+
+describe('chorus lines', () => {
+  it('render as the same lines a verse slide gets, so no line is dropped from the hall', () => {
+    const segment = (
+      id: string,
+      role: 'chorus' | 'primary',
+      direction: 'ltr' | 'rtl',
+    ) => ({
+      ...createTextSegment({ id, role, text: id, language: 'ur' }),
+      direction,
+    })
+    const content: ContentItem = {
+      id: 'deck:set:slide:01',
+      kind: 'noha',
+      title: 'Chorus',
+      segments: [
+        segment('chorus-rtl', 'chorus', 'rtl'),
+        segment('chorus-ltr', 'chorus', 'ltr'),
+        segment('verse-rtl', 'primary', 'rtl'),
+        segment('verse-ltr', 'primary', 'ltr'),
+      ],
+      source: { sourceKind: 'manual', label: 'Local deck' },
+      tags: [],
+      moderationState: 'private',
+      createdAt: '2026-06-19T00:00:00.000Z',
+      updatedAt: '2026-06-19T00:00:00.000Z',
+    }
+    const frame = buildPresentationFrame({
+      content,
+      look: defaultOutputLooks.full,
+    })
+
+    expect(frame.blocks.slice(0, 4).map((block) => [block.id, block.type])).toEqual([
+      ['chorus-rtl', 'arabicLine'],
+      ['chorus-ltr', 'primaryLine'],
+      ['verse-rtl', 'arabicLine'],
+      ['verse-ltr', 'primaryLine'],
+    ])
+  })
+})

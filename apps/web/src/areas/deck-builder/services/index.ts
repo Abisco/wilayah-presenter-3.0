@@ -2,15 +2,18 @@ export {
   DeckValidationError,
   createContentItemsFromDeckSetDraft,
   createDeckTagsFromInput,
+  getDeckSequenceId,
   parseDeckSetDraft,
   rebaseDeckSetDraftId,
   validateDeckSetDraft,
 } from './deck-builder'
+export { getCloudDeckSaveMessage } from './cloud-deck-save-message'
 export {
   createContentItemsFromLocalDeckDrafts,
   createLocalDeckLibrary,
   localDeckLibraryStorageKey,
   readLocalDeckSetDrafts,
+  reconcileLocalDecks,
   searchLocalDeckDrafts,
   writeLocalDeckSetDrafts,
 } from './local-deck-library'
@@ -24,8 +27,18 @@ export type {
   DeckSlideDraft,
   StyledDeckLine,
 } from './deck-builder'
+export { getSavedDeckSummary } from './deck-set-summary'
 export { serializeDeckSetDraftForEditing } from './deck-editing-text'
-export { getDeckLiveBlockReason } from './deck-output-availability'
+export {
+  deckSelectionBlockedMessage,
+  deckSelectionDifferentMessage,
+  deckSetBlockedNotice,
+  getDeckLiveBlockReason,
+  getDeckSelectionBlockReason,
+  getDeckSetBlockReason,
+  isDeckSlideContent,
+  isDeckSlideContentId,
+} from './deck-output-availability'
 export type { DeckLiveAction } from './deck-output-availability'
 export { deckValidationSamples } from './deck-samples'
 export type { DeckValidationSample } from './deck-samples'

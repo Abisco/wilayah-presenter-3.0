@@ -17,7 +17,8 @@ describe('the library tab registry', () => {
     expect(getLibraryTabForShortcut(2)?.id).toBe('hadith')
     expect(getLibraryTabForShortcut(3)?.id).toBe('duas')
     expect(getLibraryTabForShortcut(4)?.id).toBe('notices')
-    expect(getLibraryTabForShortcut(5)).toBeNull()
+    expect(getLibraryTabForShortcut(5)?.id).toBe('recitations')
+    expect(getLibraryTabForShortcut(6)).toBeNull()
     expect(getLibraryTabForShortcut(9)).toBeNull()
   })
 
@@ -30,6 +31,22 @@ describe('the library tab registry', () => {
 
     expect(getLibraryTabForShortcut(9, tabs)?.id).toBe('tab-8')
     expect(getLibraryTabForShortcut(10, tabs)).toBeNull()
+  })
+
+  it('puts Recitations after the other tabs, so it never takes a shortcut from one', () => {
+    const recitations = libraryTabs.find((tab) => tab.id === 'recitations')
+
+    expect(recitations?.shortcut).toBe(libraryTabs.length)
+    expect(getLibraryTabForShortcut(libraryTabs.length)?.id).toBe('recitations')
+    expect(getLibraryTab('recitations').lookup.browse.kind).toBe('recitations')
+  })
+
+  it('searches created sets only, never other local content', () => {
+    const { search } = getLibraryTab('recitations').lookup
+
+    expect(search.searchLocal).toBe(true)
+    expect(search.searchQuran).toBe(false)
+    expect(search.kinds).toEqual({ only: ['noha', 'matam', 'marshiya', 'qasida'] })
   })
 
   it('scopes every tab to its own source', () => {
@@ -48,6 +65,7 @@ describe('the library tab registry', () => {
       'hadith',
       'duas',
       'notices',
+      'recitations',
     ])
     expect(new Set(libraryTabs.map((tab) => tab.lookup.scope)).size).toBe(
       libraryTabs.length,

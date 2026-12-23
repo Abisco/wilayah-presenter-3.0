@@ -25,7 +25,9 @@ import {
 } from '../queue-console'
 import { openLibraryTab } from '../library-tabs-console'
 import { clickEditor, clickMode } from '../notices-console'
+import { newSetButton } from '../recitations-console'
 import type { Flow } from '../run-flow'
+import { createRecitationsGeometryStep } from './dual-monitor-recitations-step'
 import { createTabGeometryStep } from './dual-monitor-tab-steps'
 
 type OutputScreen = {
@@ -207,28 +209,30 @@ export function createDualMonitorFlow(): Flow {
             [390, 844],
           ] as const) {
             setViewport(browser, width, height)
-            const library = readLeftColumnClipping(browser, 'Library')
+            const library = readLeftColumnClipping(browser)
             screenshot(`console-library-${width}`)
             if (library.length > 0) {
               throw new Error(`at ${width}px the Library clips: ${library.join('; ')}`)
             }
-            // Below 1024px the tools start collapsed behind a toggle.
-            browser.evaluate(
-              `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
-            )
             const openSections = `[...document.querySelectorAll('summary')].filter((s) => /more options|details/i.test(s.textContent) && !s.parentElement.open).forEach((s) => s.click())`
+            // New set sits in the Recitations tab's header.
+            openLibraryTab(browser, 'recitations')
+            browser.run(['click', newSetButton])
+            browser.run(['wait', '[data-library-editor="set:new"]:not([hidden])'])
             browser.evaluate(openSections)
             const sets = readLeftColumnClipping(browser)
             screenshot(`console-left-column-${width}-set-builder`)
             if (sets.length > 0) {
               throw new Error(`at ${width}px the set builder clips: ${sets.join('; ')}`)
             }
-            // The announcement form lives in the Library's Notices tab.
+            // The set editor hides the tab strip, so the same button closes it first. The
+            // announcement form lives in the Library's Notices tab.
+            browser.run(['click', newSetButton])
             openLibraryTab(browser, 'notices')
             browser.evaluate(openSections)
             for (const mode of ['Text', 'Timer'] as const) {
               clickMode(browser, mode)
-              const clipped = readLeftColumnClipping(browser, 'Library')
+              const clipped = readLeftColumnClipping(browser)
               screenshot(`console-left-column-${width}-${mode.toLowerCase()}`)
               if (clipped.length > 0) {
                 throw new Error(
@@ -402,6 +406,7 @@ export function createDualMonitorFlow(): Flow {
         },
       },
       createTabGeometryStep({ getConsoleTab: () => consoleTab }),
+      createRecitationsGeometryStep({ getConsoleTab: () => consoleTab }),
     ],
   }
 }

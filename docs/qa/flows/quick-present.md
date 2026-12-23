@@ -90,7 +90,7 @@ after the first depends on the one before it, so a failure skips the rest.
 55. A hadith opened from search still has neighbours: Next and Previous name the hadith either side, never End
 56. Hadith search lists only hadith, and a Quran or Duas search never lists one
 57. A Quran reference typed in Hadith, Duas or Notices shows a one-line hint, and Search Quran opens the Quran tab with the same text
-58. The tab strip scrolls sideways when its tabs do not fit and keeps the active tab in view, at 390x844 with no page scroll
+58. The tab strip wraps onto a second row when its tabs do not fit, shows every tab fully at one height and never scrolls sideways, at 390x844 with no page scroll
 59. Alt+digit is left alone in the prepared text editor and behind the help popover, where Option+digit still types and nothing switches tab
 60. Enter on a Hadith paging button keeps focus there, and a second Enter puts nothing on air
 61. A reload keeps the active Library tab, opens the tab that owns the selection when none is remembered, and ignores an unknown stored tab
@@ -106,6 +106,13 @@ after the first depends on the one before it, so a failure skips the rest.
 71. An unsent notice draft survives a reload with a Restored note and puts nothing on air, and Clear removes it for good, and Present now or Add to Queue keep it marked as sent
 72. A salaat countdown whose prayer time has passed refuses Present now with the reason beside the button, and nothing new goes on air
 73. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
+74. Recitations opens with Alt+5 and lists the set with its text, a click only selects, the chorus and verse slides draw the same lines in the row, the preview and /output, Present then Next carry /output, and no Tools panel is left
+75. A set the output cannot load shows its note, keeps Present and Enter off, keeps the search when Enter only selects it, and leaves /output alone (#182)
+76. New set opens over the list from the Recitations tab header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor
+77. Edit opens the set in the builder with its text and title loaded, and Esc returns focus to Edit
+78. With a verse on air and a set the output cannot load previewed, the right arrow and Next move the selection only, and the hall stays on the verse (#182)
+79. Edit on a set only this browser holds says so, names Save as a copy to the cloud, and refuses it with the reason cloud saves give
+80. An unedited set presents from its editor, and the same set edited but not saved is refused with a reason and leaves the hall alone
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -222,9 +229,10 @@ its own neighbour, so Next said End). Step 56 reads the ids of each tab's result
 Hadith lists only `hadith:` ids and finds no verse for `Kawthar`; Quran and Duas never list one.
 Step 57 types `2:255` in Hadith, Duas and Notices and expects the one-line hint, with **Search Quran**
 moving to the Quran tab with the text kept and no change to the selection or the hall. Step 58
-drops to 390x844, checks the strip scrolls itself (`overflow-x: auto`) with no sideways page scroll,
-squeezes it to 90px the way a long registry would, and checks Alt+4 and Alt+1 scroll the active
-tab into view. Step 59 sends the Option+2 event to the prepared text editor and to a button inside the help popover and expects neither cancelled and no tab change. Step 60 clicks hadith 3 (selected, not on air), focuses the paging button, presses Enter twice and expects focus still on that button and the selection, the on-air line and `/output` unchanged. Step 61 reloads with Hadith open, then with the stored tab removed (the selected hadith owns it), then with an unknown stored id, then with Quran stored. `fill ''` is not used to clear the box in these steps: it leaves the app's own query
+drops to 390x844 and checks the five tabs wrap onto two rows (#235 replaced #248's sideways scroll: a
+cut-off tab is not acceptable on a live console), every tab sits fully inside the strip at one
+height, the strip does not scroll (`overflow-x` is not `auto`) and the page does not scroll sideways,
+and that Alt+5 and Alt+1 leave all five whole. Step 59 sends the Option+2 event to the prepared text editor and to a button inside the help popover and expects neither cancelled and no tab change. Step 60 clicks hadith 3 (selected, not on air), focuses the paging button, presses Enter twice and expects focus still on that button and the selection, the on-air line and `/output` unchanged. Step 61 reloads with Hadith open, then with the stored tab removed (the selected hadith owns it), then with an unknown stored id, then with Quran stored. `fill ''` is not used to clear the box in these steps: it leaves the app's own query
 behind and a tab switch brings it back, so they press the Clear button.
 
 Steps 62 to 68 cover the Duas and Notices tabs (#233). **What the console holds for duas:** the
@@ -252,7 +260,7 @@ or the stage moves while typing. It then scrolls the notice column (never the st
 now shows, checks nothing covers it, makes a real click on it and fails if any stage rect or scroll
 offset moved. Because the tool's own click scrolls a below-the-fold field into view, the step scrolls
 the editor into view first, the way an operator would; the app never scrolls the page. At every
-size it also fails if the last Library tab runs past the tab strip or the strip has to scroll.
+size it also fails unless all five tabs sit fully inside the strip at one height with no sideways scroll, and unless opening the Notices and Duas tabs moves neither the stage slots nor the Library box (the strip wraps onto a second row where five tabs do not fit).
 
 Steps 69 to 73 came from the #248 review. Step 69 opens the Replace or Keep prompt from a
 Quick start and answers it with Escape, Keep draft and Replace draft: the draft is kept except on
@@ -271,6 +279,10 @@ it leaves `/output` alone and that Enter shows its text. Steps 54 and 62 also ch
 end of a list that opens at item 1 reads "Start of …" with no doubt about the connection. Step 63
 searches "kafi", which finds Al-Kafi hadith in Hadith and must find nothing in Duas, and "ashura",
 which must list Ashura lines only.
+
+Steps 74 to 77 cover Recitations and the set editor (#235). They seed one set (`QA recitation set`, a chorus slide first, then two verses) in the local deck library the output reads (`wilayah-presenter:v3:deck-library`) and reload the console and `/output`, because both read that storage when they mount. Step 74 presses Alt+5, checks the old Tools panel and its table of contents are gone, checks the slide text is in the list, selects the chorus slide (the on-air line and `/output` must not change), presents it and presses the right arrow. For both the chorus slide (empty own lines, text from its chorus) and the verse slide that follows, it reads the lines drawn by the Library row, the console preview and the `/output` frame and fails unless all three are exactly the slide's two lines (before the fix for the chorus source line, which the output frame dropped, `/output` and the preview drew only the translation). Step 75 removes the set from storage after the console loaded, which leaves the console holding a set the output can no longer load: selecting a slide must show the saffron note in the tab and the one-line reason in the Selected card, grey Present (`data-present-blocked`), and neither Enter nor a click may change the on-air line or `/output`. Enter in the Recitations search on a result of that set only selects it: the query stays in the box. Step 76 opens the Recitations tab and **New set** from its header, pastes a set, presses Esc, expects focus back on the button, reopens it and finds the draft, presses the button again to close it, and presses Alt+1 from the header button to leave an open editor for the Quran tab. Step 77 presses **Edit** and expects the set's title and structured text in the builder, then Esc to return focus to **Edit**.
+
+Steps 78 to 80 come from the #235 review. Step 78 puts a verse on air, removes the set from storage, previews slide 1 of the set and presses the right arrow, **Next** and the left arrow: the selection must walk through the set while the on-air line and `/output` stay on the verse, and the Selected card must say why. Step 79 opens **Edit** on the seeded set, which only this browser holds: the editor must say so, offer **Save copy to cloud** and no **Save set**, and refuse the save with the reason cloud saves give (the QA server has no cloud configured, so it reads "not configured"; the signed-out wording is a unit test). Step 80 presents the unedited set from its editor (it must go on air), then changes the first line and presents again: the editor must say the text differs, and the on-air line and `/output` must not change.
 
 ## What good looks like
 
@@ -307,6 +319,12 @@ check what the script cannot:
 - `65-console-notices.png`: the Notices tab with its editor first, then quick
   starts and the saved-notices section, **Add to Queue** and **Present now** well apart.
 - `66-console-notices-replace-prompt.png`: the Replace draft or Keep draft prompt.
+- `74-console-recitations.png`: the Recitations tab with the set picker, Edit, the
+  caption and the slides with their text, no note, nothing cut at the column edge.
+- `75-console-recitation-blocked.png`: the saffron note above the slides, the red
+  one-line reason in the Selected card, Present greyed.
+- `76-console-editor-set.png`: the set editor in place
+  of the list inside the Library, the header button still visible, the stage unchanged.
 - `45-console-queue-empty.png`: the empty Queue, Start greyed out with the
   sentence that says why.
 

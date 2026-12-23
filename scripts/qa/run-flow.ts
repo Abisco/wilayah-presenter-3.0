@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { type Browser, createBrowser } from './agent-browser'
+import { createAnnouncementsFlow } from './flows/announcements'
 import { createBlankAndPresentFlow } from './flows/blank-and-present'
 import { createDualMonitorFlow } from './flows/dual-monitor'
 import { createLongTextFitFlow } from './flows/long-text-fit'
@@ -32,6 +33,7 @@ export type StepResult = {
 }
 
 export const flows: Record<string, () => Flow> = {
+  announcements: createAnnouncementsFlow,
   'blank-and-present': createBlankAndPresentFlow,
   'dual-monitor': createDualMonitorFlow,
   'long-text-fit': createLongTextFitFlow,

@@ -168,7 +168,7 @@ selection and never the hovered row.
 A tab registry (id, label, shortcut, lookup) drives the strip. Each content type
 registers its own lookup: reference jump, text search, and a browse shape
 (Quran surah then verse, hadith collection then number, dua a flat list, notices
-a list of sets). Past about five tabs the strip scrolls; only the first nine get
+a list of sets). Past what fits in a row the strip wraps (#235); only the first nine get
 `Alt+digit`. Tabs do not own list state, and the Queue is not tied to a content
 type. This is the cheapest way to keep the prototype's scaling answers open.
 
@@ -456,10 +456,16 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
 - **The hint is a button in the tab, not a redirect.** A verse reference typed in a tab that
   is not the Quran shows "Looks like a Quran reference. Search Quran". Pressing it opens the
   Quran tab with the text kept and focus in the box.
-- **The tab strip scrolls.** The strip is `overflow-x-auto` with non-shrinking buttons, and
-  switching to a tab scrolls the strip, never the page, just far enough to show it
-  (`revealStripItem`). With three tabs nothing scrolls at 390px; the flow squeezes the strip to
-  prove the behaviour for a long registry.
+- **The tab strip wraps (changed in #235).** Slice 6 made the strip `overflow-x-auto` with
+  non-shrinking buttons that scrolled to the active tab (`revealStripItem`). Five tabs need about
+  370px and the Library column gives 278 to 336px, so Recitations (the fifth) was cut off to
+  "Recit" until picked, which is not acceptable on a live console. The strip now wraps
+  (`flex-wrap`): every tab is always fully visible, rows have one height, there is no sideways
+  scroll, no fade, and `revealStripItem` and its tests are deleted. Alt+digit and each tab's
+  accessible name and `aria-keyshortcuts` are unchanged. Tradeoff: where the tabs do not fit, the
+  strip is a second row about 28px tall and the list below it is 28px shorter, inside the Library
+  box; nothing outside the box moves (QA steps 68 and 58 assert this). Trimming padding and font
+  to keep one row was tried and still needed 351px.
 - **Hadith browse windows around the pick.** The corpus has no listing call, only
   `getItem` by id, and hadith ids end in `:hadith:N`, so the Hadith tab opens at the
   tab's start hadith (Al-Kafi 1/2/1/1) or the selected hadith and fetches the numbers either
@@ -718,24 +724,128 @@ the Queue, with a Start button. What it decided beyond D7:
   working against the same storage, but it still shows the toggle and writes
   `set-mode` results, which the new build reads as any other stored mode.
 
+### Slice 9 decisions (#235)
+
+Slice 9 adds the Recitations tab, opens the deck builder from a New set button in the Library
+header and deletes the Tools panel. The custom text panel had already moved into the Notices tab
+(slice 7), so slice 9 adds no second place to write a notice. What it decided beyond D1 to D8:
+
+- **Recitations is a registry tab and the last one (Alt+5).** It browses a new shape, `recitations`: a
+  set picker (like the Quran's surah picker) and the picked set's slides, each with its text.
+  Picking a set only changes the list; a selection that moves from outside takes the list to
+  its set. Created slides belong to it by id (`deck:...:slide:NN` for local sets, a uuid for
+  cloud sets, so the rule is the `:slide:NN` ending), which extends the remembered-tab and
+  tab-owns-selection logic. It is last so no existing tab loses its Alt+digit: Quran, Hadith, Duas
+  and Notices keep Alt+1 to Alt+4 and Recitations is Alt+5. Next and
+  Previous inside a set use the existing sequence neighbours and stop at the end of the set;
+  they never jump to another set.
+- **The tab lists the cloud sets and the sets in this browser's local library.** The output
+  reads only the local library, and nothing in the operator console writes to it, so a console
+  that listed cloud sets alone could never show a set that can be presented. The union (cloud
+  first on a repeated id) is what the output can and cannot load, side by side. Tradeoff: two
+  sources feed one list until the #182 follow-up decides how a saved set reaches the output.
+- **#182 holds at every way in, in the session layer.** The builder still refuses Present and
+  Add all for a set the output cannot load. New: no session action can move live onto a slide the
+  output cannot show. `applyPresenterSessionAction` takes a guard, and one check after the action
+  (`refuseBlockedLive`) keeps live and blanking as they were when present, present-selection,
+  start-queue, step, a fetched step or a queue pick would land on blocked content; only the
+  selection moves, so the status card shows the reason for the slide the operator landed on. A
+  blocked first row also turns Start off ("Row 1 cannot go on air"). The one-line reason fits the
+  phone-width status card ("The output cannot load this set. Preview only."), with the full reason
+  in a note above the slides in the tab. Present and Add on a search result of such a set only
+  select it. Tradeoff: until the output can load cloud sets, a cloud-only set is listed and
+  previewable but not presentable, and the tab says why instead of hiding it.
+- **"Cannot show" is about the words, not just the id.** The output holds its own stored copy.
+  A slide is blocked when it is missing there, and also when its words differ from the stored copy
+  (a set opened for editing, changed and not saved), with its own reason ("The output holds different
+  text. Preview only." and "...the text here differs from the copy the output holds"). Ids and
+  timestamps are not words, so a set parsed again from its editing text is not an edit. Religious text
+  therefore never differs between console and hall. The check is cached per local-library change
+  (`useDeckOutputGuard`), not recomputed on every render, and the local library hook follows storage
+  events so a change in another window lifts or sets the block. In both windows the hook only adds
+  sets: what a window already loaded stays as loaded until reload, so a set removed or rewritten
+  elsewhere never empties or changes the hall mid-service, and never makes a set vanish from the
+  console's list; the console keeps listing it and the check says it can no longer go on air.
+- **Edit, and what is and is not persisted.** Slides name their set `deck:<id>`, while a cloud set's
+  own id is the bare uuid, so Edit matches both through one helper (`findDeckOfSet`). Nothing in
+  the console writes the local library and the cloud save rebases a non-uuid id to a new one, so a
+  set that only this browser holds cannot be updated in place. Its editor says that, and Save is
+  named **Save copy to cloud**: signed in it stores the edited text as a new cloud set (the builder
+  then adopts the new id, so a second save updates that copy and never makes another), signed out it
+  is refused with the reason. This browser's own copy never changes. Sets made in the console are
+  cloud-only, so they list and preview but stay blocked until the #182 follow-up lets the output
+  load them; only a set already in the output's local storage presents.
+- **New set sits in the Recitations tab's header row and opens in place of the list; there is no New text.** The row (title and button) shows only on that tab, so the other tabs keep the height they had; it stays while an editor is open.
+  Notices live in the Notices tab (slice 7), so a header button for custom text would have been a
+  second editor for the same drafts and templates. The panel is the existing `DeckBuilderPanel`,
+  not rewritten. Edit, beside
+  the set picker, opens the picked set in the same builder through one additive prop,
+  `initialDeck`, which does what Load does in Saved sets. Why in place and not a modal: the
+  status row, the stage and the Queue stay visible and usable while someone pastes a set
+  mid-majlis, and nothing moves. Tradeoff: the editor has the Library's width and height (the
+  old Tools panel's), and the list is hidden while it is open. A modal would have hidden the
+  on-air card.
+- **The editors are non-modal dialogs with their own focus rules.** Opening moves focus to
+  **Library** (Back) without scrolling; Back and Esc close, and focus returns to the control
+  that opened it, or to the active Library tab when that control is gone or not drawn (the Edit
+  button of a tab just left); the header buttons toggle and never take focus from where the pointer
+  is. Bare keys still run from outside the editor (arrows, B, Enter on the stage) and are ignored in
+  its fields, as for any dialog. Alt+digit and a bare digit pressed outside the fields leave the
+  editor and keep the draft: Alt+digit goes to the tab it names and returns focus as Esc does, a
+  digit starts the Quran search, so focus is in the search box. In a field both are left to typing.
+- **Nothing clears silently.** Every editor the operator opens stays mounted while hidden, one
+  per set (`New set`, and each `Edit`), so closing, switching tab or pressing Esc never drops a draft.
+  The only clearing is each panel's own Clear button.
+- **No Tools panel and no table of contents.** Only Recitations was left in it, Announcements
+  having moved to the Notices tab in slice 7. Display and the Queue were already in the right column (#230, #234). Display keeps
+  that home: beside the stage from 1280px, where its column scrolls on its own and the stage never
+  moves, and under the stage below that, where the page scrolls as slice 4 decided. Moving
+  it into a drawer was rejected as a new surface for a control the operator uses mid-service.
+  Tradeoff: at 1024px Display is a page scroll away, with the Start bar and the stage controls
+  staying at the top.
+- **One search fix.** The app's local search added every custom and created item to a tab whose
+  profile allowed local content, without the profile's kind filter. It now applies the filter, so the
+  Recitations tab never lists custom text. The Hadith tab was unaffected because it searches no local content.
+- **`scrollIntoView` is gone from the set builder's status message.** It scrolled every ancestor,
+  which moves the stage when the page scrolls. A small helper (`revealWithinScroller`) scrolls only
+  the nearest scrolling ancestor.
+- **Deploy.** Reload every console and `/output` window after this deploy. The persisted session
+  and the storage keys are unchanged; the remembered Library tab id only gains `recitations`.
+
+Deferred: deleting a saved set (the hook has `deleteDeck`, no control ever used it); a per-set
+"Present first slide" button; the single-monitor stage (slice 10); the #182 follow-up that lets
+the output load a set.
+
 ## Parity inventory
 
-Every control in the current console has a home by slice 9. Anything
-not listed here is a gap found in review and gets added to this table.
+Every control in the old console has a home. Anything not listed here is a gap found in
+review and gets added to this table. The status column says where it landed.
 
-| Today                                    | After                                                                            |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
-| Search with filter menu                  | Library search scoped to tab (filter menu retired)                               |
-| Tools: Playlist                          | Queue, right column                                                              |
-| Tools: Display                           | Display, right column, same panel                                                |
-| Tools: Recitations (decks)               | Library tab, deck builder opened from the Library header                         |
-| Tools: Announcements and custom text     | Notices tab, the editor sits in the tab body under the saved notices             |
-| Preview strip with paging                | Library slide list: whole surah for the Quran; windowing for sparse sources (D6) |
-| Previous / Next cards                    | Action row, same neighbour text                                                  |
-| Header (account, feedback, theme, help)  | Unchanged                                                                        |
-| Header Present, follow room, mode toggle | Present and follow room unchanged; mode toggle removed (D7)                      |
-| Text size and language shortcuts         | Unchanged                                                                        |
-| #217 fit warning                         | Fixed slot under the action row                                                  |
+| Today                                          | After                                                                            | Landed     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| Search with filter menu                        | Library search scoped to the tab (filter menu retired)                           | #231, #232 |
+| Tools: Playlist                                | Queue, right column                                                              | #234       |
+| Tools: Display                                 | Display, right column, same panel                                                | #230       |
+| Tools: Recitations (decks)                     | Recitations tab (list, Present, Edit) and New set in the Recitations header       | #235       |
+| Recitations: Load sample, Title, Type, Details | New set editor, same panel                                                       | #235       |
+| Recitations: Saved sets (Load)                 | Edit beside the set picker, and still in the New set editor                      | #235       |
+| Recitations: Present, Add all, Save set, Clear | New set editor, same panel, #182 refusal unchanged                               | #235       |
+| Tools: Announcements and custom text           | Notices tab: the editor, quick starts and saved notices (slice 7)                | #233       |
+| Custom text: Present now, Add to Queue, Save   | Notices tab, same panel                                                          | #233       |
+| Custom text: timers and salaat countdowns      | Notices tab, Timer mode, same panel                                              | #233       |
+| Tools: table of contents (two icons)           | Retired: Recitations has a tab and a New set button, notices a tab                              | #235       |
+| Tools: collapsed toggle below 1024px           | Retired: the tabs and the New set button are always visible                           | #235       |
+| Preview strip with paging                      | Library slide list: whole surah for the Quran; windowing for sparse sources (D6) | #231, #232 |
+| Chorus and Back buttons on the strip rail      | Row under the stage, shown when they apply                                       | #231       |
+| Previous / Next cards                          | Action row, same neighbour text                                                  | #230       |
+| Header (account, feedback, theme, help)        | Unchanged                                                                        | n/a        |
+| Header Present, follow room, mode toggle       | Output and follow room unchanged; mode toggle removed (D7)                       | #230, #234 |
+| Header Return after a temporary slide          | Pick a Library slide or a search result (slice 8)                                | #234       |
+| Text size and language shortcuts               | Unchanged                                                                        | n/a        |
+| #217 fit warning                               | Fixed slot under the action row                                                  | #230       |
+
+Controls with no home: none. One gap is not new and stays open: no control ever deleted a saved
+set (`deleteDeck` exists in the hook), so retiring Tools removed nothing.
 
 ## Order against #203
 
@@ -793,7 +903,7 @@ the operator help menu needed a change.
 | 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                            | 5          |
 | 7   | Duas and Notices tabs, with notice entry                                                                                                     | 6          |
 | 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                            | 4          |
-| 9   | Recitations tab, and custom text and deck builder opened from the Library header; old Tools panel deleted                                    | 6, 8       |
+| 9   | Recitations tab, and the deck builder opened from the Recitations tab; old Tools panel deleted                                            | 6, 8       |
 | 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                        | 4, #206    |
 | 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                                 | 5 to 9     |
 

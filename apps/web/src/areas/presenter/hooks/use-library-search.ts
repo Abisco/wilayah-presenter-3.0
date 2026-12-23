@@ -20,7 +20,7 @@ import type {
 export interface UseLibrarySearchInput {
   loading: boolean
   onAdd: (item: ContentItem) => void
-  onPresent: (item: ContentItem) => void
+  onPresent: (item: ContentItem) => boolean | void
   scope: PresenterSearchScope
   search: (
     term: string,

@@ -5,9 +5,11 @@ import { cn } from '@wilayah/ui/lib/cn'
 
 import type { PhaseOneContentLibrary } from '../hooks'
 import type { LibraryTab } from '../services'
-import type { LibraryBrowseProps } from './library-browse-types'
+import { noRecitations } from './library-browse-types'
+import type { LibraryBrowseProps, LibraryRecitationsProps } from './library-browse-types'
 import { LibraryNoticesBrowse } from './library-notices-browse'
 import { LibraryQuranBrowse } from './library-quran-browse'
+import { LibraryRecitationsBrowse } from './library-recitations-browse'
 import { LibrarySequenceBrowse } from './library-sequence-browse'
 
 export interface LibraryBrowseBodyProps extends LibraryBrowseProps {
@@ -22,6 +24,7 @@ export interface LibraryBrowseBodyProps extends LibraryBrowseProps {
     saveUnavailableMessage: string
     saved: readonly ContentItem[]
   }
+  recitations?: LibraryRecitationsProps | undefined
   tab: LibraryTab
   visible: boolean
 }
@@ -31,6 +34,7 @@ export function LibraryBrowseBody({
   active,
   library,
   notices,
+  recitations = noRecitations,
   tab,
   visible,
   ...browseProps
@@ -53,6 +57,8 @@ export function LibraryBrowseBody({
           tabLabel={tab.label}
           {...browseProps}
         />
+      ) : browse.kind === 'recitations' ? (
+        <LibraryRecitationsBrowse recitations={recitations} {...browseProps} />
       ) : (
         <LibraryNoticesBrowse
           editor={notices.editor}

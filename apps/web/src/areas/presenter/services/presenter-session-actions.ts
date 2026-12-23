@@ -18,6 +18,8 @@ import {
   toggleBlank,
 } from './presenter-live'
 import type { PresenterLiveReference, PresenterStepDirection } from './presenter-live'
+import { refuseBlockedLive } from './presenter-live-guard'
+import type { PresenterLiveGuard } from './presenter-live-guard'
 import { presentSelection, startQueue } from './presenter-queue-start'
 import { selectSourceBrowseContent } from './presenter-state'
 import type { PresenterSessionState, PresenterSourceNavigation } from './presenter-state'
@@ -50,11 +52,29 @@ export type PresenterSessionAction =
   | { type: 'display-hotkey'; action: PresenterDisplayHotkeyAction }
   | { type: 'toggle-blank' }
 
-/** The one place the hook turns an action into the next state, testable without a browser. */
+/**
+ * The one place the hook turns an action into the next state, testable without a browser.
+ * `guard` names content that must never go on air; no action can move live onto it.
+ */
 export function applyPresenterSessionAction(
   current: PresenterSessionState,
   action: PresenterSessionAction,
   resolveContent: ResolvePresenterContent,
+  guard?: PresenterLiveGuard,
+): PresenterSessionState {
+  return refuseBlockedLive(
+    current,
+    applyUnguarded(current, action, resolveContent, guard),
+    resolveContent,
+    guard,
+  )
+}
+
+function applyUnguarded(
+  current: PresenterSessionState,
+  action: PresenterSessionAction,
+  resolveContent: ResolvePresenterContent,
+  guard: PresenterLiveGuard | undefined,
 ): PresenterSessionState {
   const withSnapshots = (next: PresenterSessionState) =>
     next === current ? current : applyContentSnapshots(next, current, resolveContent)
@@ -67,7 +87,7 @@ export function applyPresenterSessionAction(
     case 'present-selection':
       return presentSelection(current, resolveContent)
     case 'start-queue':
-      return startQueue(current, resolveContent)
+      return startQueue(current, resolveContent, guard)
     case 'select-entry':
       return withSnapshots(select(current, { kind: 'queue', index: action.index }))
     case 'remove-entry':

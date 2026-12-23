@@ -290,7 +290,7 @@ const readRegionClipping = (label: string) => `(() => {
   const problems = []
   for (const el of root.querySelectorAll('input, select, textarea, button, summary')) {
     const box = el.getBoundingClientRect()
-    // Visually hidden radios are 1px; scrolling tab strips clip by design.
+    // Visually hidden radios are 1px; a scrolling container may clip by design.
     if (box.width <= 2 || box.height <= 2 || el.closest('.overflow-x-auto')) continue
     const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 30)
     if (box.left < column.left - 1 || box.right > column.right + 1)
@@ -304,15 +304,9 @@ const readRegionClipping = (label: string) => `(() => {
   return JSON.stringify(problems)
 })()`
 
-/**
- * Controls in a left-column panel that stick out of it or clip their text; empty when none.
- * Defaults to the tools panel; pass `Library` for the Library.
- */
-export function readLeftColumnClipping(
-  browser: Browser,
-  region: 'operator tools' | 'Library' = 'operator tools',
-): string[] {
-  return JSON.parse(String(browser.evaluate(readRegionClipping(region)))) as string[]
+/** Controls in the Library, with whichever editor is showing, that stick out of it or clip their text; empty when none. */
+export function readLeftColumnClipping(browser: Browser): string[] {
+  return JSON.parse(String(browser.evaluate(readRegionClipping('Library')))) as string[]
 }
 
 const readScrollPositions = `(() => {

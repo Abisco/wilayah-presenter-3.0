@@ -50,12 +50,14 @@ describe('presenter hotkeys', () => {
       ['Alt', '2'],
       ['Alt', '3'],
       ['Alt', '4'],
+      ['Alt', '5'],
     ])
     expect(tabs?.items.map((item) => item.label.split(' tab')[0])).toEqual([
       'Quran',
       'Hadith',
       'Duas',
       'Notices',
+      'Recitations',
     ])
   })
 

@@ -26,7 +26,7 @@ committing them.
 | [Long verse and hadith auto-fit](flows/long-text-fit.md) | `long-text-fit`     |
 | [Single-monitor OBS crop](flows/obs-crop.md)             | stub                |
 | [Lower third with ASL corner](flows/lower-third-asl.md)  | stub                |
-| [Announcements](flows/announcements.md)                  | stub                |
+| [Announcements](flows/announcements.md)                  | `announcements`     |
 | [Hadith and dua presenting](flows/hadith-dua.md)         | stub                |
 | [Quick present](flows/quick-present.md)                  | `quick-present`     |
 | [Refresh and reopen recovery](flows/refresh-recovery.md) | stub                |
@@ -82,9 +82,10 @@ longer exists, or if a flow doc is missing from it.
 | Search                 | `areas/presenter/hooks/use-library-search.ts`          | `quick-present`, `blank-and-present`, `hadith-dua`               |
 | Search                 | `packages/data/`                                       | `hadith-dua`, `quick-present`, `long-text-fit`                   |
 | Announcements          | `areas/custom-content/`                                | `announcements`                                                  |
+| Recitations            | `areas/deck-builder/`                                  | `quick-present`, `dual-monitor`, `announcements`                 |
 | Backgrounds            | `areas/presenter/services/presenter-background-`       | `obs-crop`                                                       |
 | Backgrounds            | `areas/background-assets/`                             | `obs-crop`                                                       |
 
-No row covers deck builder, workspaces, auth, feedback, analytics or the
+No row covers workspaces, auth, feedback, analytics or the
 maintainer pages yet. A change there gets no flow run until a flow doc covers
 it.

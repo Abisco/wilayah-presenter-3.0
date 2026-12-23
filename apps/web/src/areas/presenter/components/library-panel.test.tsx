@@ -117,7 +117,8 @@ describe('LibraryPanel tabs from the registry', () => {
     }
     expect(html).toMatch(/aria-pressed="true"[^>]*data-library-tab="quran"/)
     expect(html).toContain('data-library-tab-strip="true"')
-    expect(html).toContain('overflow-x-auto')
+    expect(html).toContain('flex-wrap')
+    expect(html).not.toContain('overflow-x-auto')
   })
 
   it('shows a tab added to the registry with no change to the panel', () => {

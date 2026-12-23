@@ -21,6 +21,7 @@ import type { UsePresenterSessionResult } from './use-presenter-session'
 export function useConsoleStatus(
   presenter: UsePresenterSessionResult,
   contentFailed = false,
+  deckBlock: string | null = null,
 ): ConsoleStatusView {
   const { blanked, live } = presenter.state
   const labelInput = { blanked, contentFailed, live, liveContent: presenter.liveContent }
@@ -39,6 +40,7 @@ export function useConsoleStatus(
       presenter.state.selectedContentId,
       presenter.selectedContent,
       contentFailed,
+      deckBlock,
     ),
     selectedEdited: hasPresentationEdit(presenter.selectedContent),
     selectedTitle: getSelectedTitle(presenter.selectedContent, contentFailed),

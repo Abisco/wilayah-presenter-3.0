@@ -18,6 +18,8 @@ export type LibraryBrowse =
       }
     }
   | { kind: 'notices' }
+  /** The sets (decks) the operator created, each opened to its slides. Selected created slides belong to the tab. */
+  | { kind: 'recitations' }
 
 export interface LibraryTabLookup {
   browse: LibraryBrowse
@@ -136,6 +138,24 @@ const libraryTabDefinitions = [
       },
       searchLabel: 'Search saved notices',
       searchPlaceholder: 'Parking, Maghrib or a phrase',
+    },
+  },
+  {
+    id: 'recitations',
+    label: 'Recitations',
+    lookup: {
+      browse: { kind: 'recitations' },
+      idPrefixes: [],
+      quranReferenceHint: true,
+      scope: 'recitations',
+      search: {
+        corpusWorkKinds: null,
+        kinds: { only: ['noha', 'matam', 'marshiya', 'qasida'] },
+        searchLocal: true,
+        searchQuran: false,
+      },
+      searchLabel: 'Search recitations',
+      searchPlaceholder: 'A set, a line or a tag',
     },
   },
 ] as const satisfies readonly LibraryTabDefinition[]

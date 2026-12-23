@@ -38,14 +38,15 @@ const noticeTitle = 'Impl233 notice'
 const noticeText = 'Please move your car to the side lot.'
 const sideways = `document.documentElement.scrollWidth - innerWidth`
 
-/** How far the last tab runs past the strip's right edge, and whether the strip has to scroll. */
+/** Whether every tab sits fully inside the strip, at one height, and the strip never has to scroll. */
 const stripFit = `(() => {
   const strip = document.querySelector('[data-library-tab-strip]')
-  const tabs = [...strip.querySelectorAll('[data-library-tab]')]
-  const last = tabs[tabs.length - 1].getBoundingClientRect()
   const box = strip.getBoundingClientRect()
+  const tabs = [...strip.querySelectorAll('[data-library-tab]')].map((tab) => tab.getBoundingClientRect())
   return JSON.stringify({
-    runsPast: Math.max(0, Math.round(last.right - box.right)),
+    count: tabs.length,
+    heights: [...new Set(tabs.map((tab) => Math.round(tab.height)))],
+    outside: tabs.filter((tab) => tab.left < box.left - 1 || tab.right > box.right + 1 || tab.top < box.top - 1 || tab.bottom > box.bottom + 1).length,
     scrolls: strip.scrollWidth > strip.clientWidth,
   })
 })()`
@@ -248,9 +249,34 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
         for (const [width, height] of sizes) {
           onConsole(browser)
           setViewport(browser, width, height)
+          // The wrapped strip is inside the Library box: switching tabs must not move the stage
+          // or the Library box itself, whichever tab is active.
+          const libraryBox = () =>
+            String(
+              browser.evaluate(
+                `(() => { const r = document.querySelector('[data-console-library]').getBoundingClientRect(); return [r.top, r.left, r.width].map(Math.round).join(',') })()`,
+              ),
+            )
           for (const tab of ['notices', 'duas']) {
+            // Each tab is compared with the Quran tab at the top of the page, since the
+            // notice step below scrolls the page to its editor.
+            openLibraryTab(browser, 'quran')
+            browser.evaluate(`window.scrollTo(0, 0)`)
+            await delay(300)
+            const beforeTabs = readConsoleGeometry(browser)
+            const libraryBefore = libraryBox()
             openLibraryTab(browser, tab)
             await delay(300)
+            expectGeometryUnmoved(
+              beforeTabs,
+              readConsoleGeometry(browser),
+              `after opening the ${tab} tab at ${width}x${height}`,
+            )
+            if (libraryBox() !== libraryBefore) {
+              throw new Error(
+                `the Library box moved on the ${tab} tab at ${width}x${height}: ${libraryBefore} -> ${libraryBox()}`,
+              )
+            }
             if (tab === 'notices') {
               // Where the page scrolls, bring the editor into view first: the tool's own click
               // scrolls the page, which is not what a typing operator does.
@@ -290,15 +316,18 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
               screenshot(`console-duas-${width}x${height}`)
             }
             const strip = JSON.parse(String(browser.evaluate(stripFit))) as {
-              runsPast: number
+              count: number
+              heights: number[]
+              outside: number
               scrolls: boolean
             }
-            if (strip.runsPast > 0 || strip.scrolls) {
+            // The five tabs wrap onto a second row where they do not fit; none may be cut off.
+            if (strip.count < 5 || strip.outside > 0 || strip.scrolls || strip.heights.length !== 1) {
               throw new Error(
-                `the tab strip does not fit at ${width}x${height}: ${JSON.stringify(strip)}`,
+                `the tab strip is not whole at ${width}x${height}: ${JSON.stringify(strip)}`,
               )
             }
-            const clipped = readLeftColumnClipping(browser, 'Library')
+            const clipped = readLeftColumnClipping(browser)
             const overflow = Number(browser.evaluate(sideways))
             if (clipped.length > 0 || overflow > 0) {
               throw new Error(

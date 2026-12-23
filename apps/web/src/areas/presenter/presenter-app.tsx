@@ -16,7 +16,7 @@ import type {
 } from '@wilayah/domain'
 import { defaultOutputLooks } from '@wilayah/presenter'
 import type { PresentationFrame } from '@wilayah/presenter'
-import { Button, Panel, SectionHeading } from '@wilayah/ui/components'
+import { Button, Panel } from '@wilayah/ui/components'
 import {
   ArrowLeft,
   ChevronDown,
@@ -45,7 +45,7 @@ import {
   useCloudCustomContentLibrary,
   useLocalCustomContentTemplates,
 } from '../custom-content'
-import { DeckBuilderPanel, useCloudDeckLibrary } from '../deck-builder'
+import { useCloudDeckLibrary, useLocalDeckLibrary } from '../deck-builder'
 import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
 import {
   FeedbackDialog,
@@ -61,6 +61,7 @@ import {
   ConsoleStage,
   DisplayLanguageControls,
   FollowRoomInviteOverlay,
+  LibraryEditors,
   LibraryPanel,
   OutputLookSourceHint,
   PresentationTextControls,
@@ -72,7 +73,10 @@ import {
   useBackgroundAssetCatalog,
   useConsoleOutputViews,
   useConsoleStatus,
+  useCreatedSets,
+  useDeckOutputGuard,
   useFollowRoomPublishKey,
+  useLibraryEditor,
   useLibrarySearch,
   useLibrarySelect,
   useLibraryTab,
@@ -84,13 +88,14 @@ import {
 } from './hooks'
 import type { BackgroundAssetCatalogState, ConsoleOnAirView } from './hooks'
 import {
+  isKindInSearchScope,
   rankPresenterSearchResults,
   searchLocalPresenterContent,
-  isKindInSearchScope,
   shouldSearchLocal,
 } from './services/presenter-content-search'
 import type {
   LanguageLayerGap,
+  LibraryTabId,
   PresenterFollowRoomInviteDisplayMode,
   PresenterTextPlacementZone,
   PresenterSearchScope,
@@ -106,6 +111,8 @@ import {
   getShortContentTitle,
   isDeckChorusContent,
   keepOnAirLook,
+  findDeckOfSet,
+  getSearchResultAction,
   presenterBackgroundColorPresets,
   selectSavedNotices,
   operatorHelpDetailSections,
@@ -298,9 +305,13 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const customContentLibrary = useCloudCustomContentLibrary(cloudAuth.state)
   const customContentTemplates = useLocalCustomContentTemplates()
   const deckLibrary = useCloudDeckLibrary(cloudAuth.state)
+  const localDeckLibrary = useLocalDeckLibrary()
+  const createdSets = useCreatedSets(deckLibrary, localDeckLibrary)
+  const { cloudDeckIds, savedDecks } = createdSets
+  const createdSetItems = createdSets.items
   const localContentItems = useMemo(
-    () => [...customContentLibrary.items, ...deckLibrary.items],
-    [customContentLibrary.items, deckLibrary.items],
+    () => [...customContentLibrary.items, ...createdSetItems],
+    [customContentLibrary.items, createdSetItems],
   )
   const contentLibrary = useMemo(
     () => ({
@@ -326,9 +337,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }),
     [localContentItems, phaseOneContentLibrary],
   )
-  const presenter = usePresenterSession(contentLibrary)
   const storage = useMemo(() => getBrowserStorage(), [])
-  const [toolsSectionOpen, setToolsSectionOpen] = useState(false)
+  const deckGuard = useDeckOutputGuard(localDeckLibrary.decks)
+  const presenter = usePresenterSession(contentLibrary, deckGuard.getSlideBlock)
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountPrompt, setAccountPrompt] = useState<AccountPrompt>('default')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -365,7 +376,11 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }, [analytics, storage])
   const { onAir, selected } = useConsoleOutputViews(presenter, backgroundAssetCatalog)
-  const consoleStatus = useConsoleStatus(presenter, contentLibrary.status === 'error')
+  const consoleStatus = useConsoleStatus(
+    presenter,
+    contentLibrary.status === 'error',
+    deckGuard.getSlideBlock(presenter.selectedContent),
+  )
   const presentButtonRef = useRef<HTMLButtonElement>(null)
   useRevealNewQueueRow(presenter.state.queue.length)
   const chorusTargetContent = useMemo(
@@ -418,34 +433,67 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     presenter.state.selectedContentId,
     presenter.selectedContent,
   )
+  const libraryEditor = useLibraryEditor()
   const libraryTabScope = libraryTab.tab.lookup.scope
   const librarySearch = useLibrarySearch({
     loading: libraryTabScope === 'quran' && contentLibrary.status === 'loading',
     onAdd: addSearchResult,
-    onPresent: (item) => presenter.presentContentNow(item),
+    onPresent: presentSearchResult,
     scope: libraryTabScope,
     search: searchLibrary,
   })
   const selectLibrarySlide = useLibrarySelect(presenter.selectContent, presentButtonRef)
   const startLibrarySearch = librarySearch.startWith
+  const closeLibraryEditor = libraryEditor.close
+  const leaveLibraryEditor = libraryEditor.closeAndRestoreFocus
   const setLibraryTab = libraryTab.setTab
+  const showLibraryTab = useCallback(
+    (id: LibraryTabId) => {
+      closeLibraryEditor()
+      setLibraryTab(id)
+    },
+    [closeLibraryEditor, setLibraryTab],
+  )
+  const onTabShortcut = libraryTab.hotkeys.onTabShortcut
+  const showLibraryTabForShortcut = useCallback(
+    (digit: number) => {
+      leaveLibraryEditor()
+      onTabShortcut(digit)
+    },
+    [leaveLibraryEditor, onTabShortcut],
+  )
 
   // Bare digits start a Quran reference search, so they switch to the Quran tab first.
   usePresenterHotkeys(presenter, {
     presentBlocked: consoleStatus.presentBlock != null && !presenter.selectionOnAir,
     onSearchShortcut: (initialValue) => {
-      setLibraryTab('quran')
+      showLibraryTab('quran')
       startLibrarySearch(initialValue)
     },
     ...libraryTab.hotkeys,
+    onTabShortcut: showLibraryTabForShortcut,
   })
 
   useEffect(() => {
     storage?.setItem(operatorThemeStorageKey, operatorTheme)
   }, [operatorTheme, storage])
 
+  // A set the output cannot load is only selected: the stage says why it cannot go on air.
   function addSearchResult(result: ContentItem): void {
-    presenter.addContentToQueue(result)
+    const select =
+      getSearchResultAction(deckGuard.getSlideBlock(result), 'add') === 'select'
+
+    return select ? presenter.selectContent(result) : presenter.addContentToQueue(result)
+  }
+
+  function presentSearchResult(item: ContentItem): boolean {
+    if (getSearchResultAction(deckGuard.getSlideBlock(item), 'present') === 'select') {
+      presenter.selectContent(item)
+      return false
+    }
+
+    presenter.presentContentNow(item)
+    return true
   }
 
   function toggleOperatorTheme(): void {
@@ -1069,10 +1117,28 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         {/* Three columns from 1280px. From 1024px the side panels share the left column and
             the page scrolls, so the stage keeps a usable width; below that everything stacks. */}
         <section className="grid flex-1 content-start gap-3 md:gap-4 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:min-h-0 xl:content-stretch xl:grid-cols-[minmax(320px,360px)_minmax(480px,1fr)_minmax(320px,360px)] xl:overflow-hidden">
-          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 xl:grid-rows-[minmax(0,2fr)_minmax(0,1fr)] xl:content-stretch xl:overflow-hidden">
+          <div className="order-2 grid min-h-0 content-start gap-4 lg:order-1 xl:grid-rows-[minmax(0,1fr)] xl:content-stretch xl:overflow-hidden">
             <LibraryPanel
               blanked={presenter.state.blanked}
               className="h-[30rem] xl:h-auto"
+              editor={{
+                controller: libraryEditor,
+                panels: (
+                  <LibraryEditors
+                    cloudDeckIds={cloudDeckIds}
+                    controller={libraryEditor}
+                    deck={{
+                      canSaveDeck: deckLibrary.canSave,
+                      createTemporaryDeckResult: deckLibrary.createTemporaryDeckResult,
+                      onAddSetToPlaylist: addDeckSetToQueue,
+                      onPresentSetNow: presentDeckSetNow,
+                      onSaveDeck: saveDeck,
+                      saveDeckUnavailableMessage: deckLibrary.message,
+                      savedDecks,
+                    }}
+                  />
+                ),
+              }}
               onAdd={addSearchResult}
               onAirContentId={presenter.state.live?.contentId ?? null}
               onSelect={selectLibrarySlide}
@@ -1099,30 +1165,17 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   : customContentLibrary.message,
                 saved: savedNotices,
               }}
+              recitations={{
+                canEdit: (setId) => findDeckOfSet(savedDecks, setId) !== null,
+                getSetBlock: deckGuard.getSetBlock,
+                items: createdSetItems,
+                onEdit: (setId, event) =>
+                  libraryEditor.open({ deckId: setId }, event.currentTarget),
+              }}
               search={librarySearch}
               selectedContentId={presenter.state.selectedContentId}
               tab={libraryTab.tab}
             />
-
-            <CollapsibleOperatorSection
-              ariaLabel="operator tools"
-              className="flex min-h-0 flex-col overflow-hidden p-3"
-              desktopHeader={false}
-              eyebrow="Tools"
-              onToggle={() => setToolsSectionOpen((open) => !open)}
-              open={toolsSectionOpen}
-              title="Tools"
-            >
-              <OperatorToolsPanel
-                onAddDeckSetToQueue={addDeckSetToQueue}
-                onPresentDeckSetNow={presentDeckSetNow}
-                canSaveDeck={deckLibrary.canSave}
-                createTemporaryDeckResult={deckLibrary.createTemporaryDeckResult}
-                onSaveDeck={saveDeck}
-                saveDeckMessage={deckLibrary.message}
-                savedDecks={deckLibrary.decks}
-              />
-            </CollapsibleOperatorSection>
           </div>
 
           <ConsoleStage
@@ -1172,14 +1225,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
             className="@container order-3 flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-3 lg:col-span-2 xl:col-span-1"
             data-operator-side-column="true"
           >
-            <ToolSection
+            <SideSection
               description="Tonight's order across sources. Start runs it from the first row."
               id="queue"
               title="Queue"
             >
               <QueueSection presentButtonRef={presentButtonRef} presenter={presenter} />
-            </ToolSection>
-            <ToolSection
+            </SideSection>
+            <SideSection
               description="Layout, style, colours and text size for what is on air. Prepared text edits the selected slide."
               id="display"
               title="Display"
@@ -1189,7 +1242,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 onAir={onAir}
                 presenter={presenter}
               />
-            </ToolSection>
+            </SideSection>
           </Panel>
         </section>
       </div>
@@ -1636,63 +1689,6 @@ function Kbd({ children }: { children: ReactNode }) {
   )
 }
 
-function CollapsibleOperatorSection({
-  ariaLabel,
-  children,
-  className,
-  desktopHeader = true,
-  eyebrow,
-  onToggle,
-  open,
-  title,
-}: {
-  ariaLabel: string
-  children: ReactNode
-  className?: string
-  desktopHeader?: boolean
-  eyebrow: string
-  onToggle: () => void
-  open: boolean
-  title: string
-}) {
-  return (
-    <Panel className={className} aria-label={ariaLabel}>
-      <button
-        aria-expanded={open}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 text-left lg:hidden"
-        onClick={onToggle}
-        type="button"
-      >
-        <span className="min-w-0">
-          <span className="block text-xs font-bold uppercase text-muted">{eyebrow}</span>
-          <span className="block truncate text-base font-bold text-ink">{title}</span>
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={[
-            'size-5 shrink-0 text-muted transition-transform',
-            open ? 'rotate-180' : '',
-          ].join(' ')}
-        />
-      </button>
-
-      {desktopHeader ? (
-        <div className="hidden lg:block">
-          <SectionHeading eyebrow={eyebrow} title={title} />
-        </div>
-      ) : null}
-
-      <div
-        className={[open ? 'flex' : 'hidden', 'min-h-0 flex-1 flex-col lg:flex'].join(
-          ' ',
-        )}
-      >
-        {children}
-      </div>
-    </Panel>
-  )
-}
-
 function PreviewRailActions({
   chorusContent,
   onReturnFromChorus,
@@ -1726,62 +1722,7 @@ function PreviewRailActions({
   )
 }
 
-function OperatorToolsPanel({
-  canSaveDeck,
-  createTemporaryDeckResult,
-  onAddDeckSetToQueue,
-  onPresentDeckSetNow,
-  onSaveDeck,
-  saveDeckMessage,
-  savedDecks,
-}: {
-  canSaveDeck: boolean
-  createTemporaryDeckResult: (draft: DeckSetDraft) => DeckBuilderSaveResult
-  onAddDeckSetToQueue: (
-    items: readonly ContentItem[],
-    preferredOutputLook: OutputLookKind,
-  ) => void
-  onPresentDeckSetNow: (item: ContentItem, preferredOutputLook: OutputLookKind) => void
-  onSaveDeck: (
-    draft: DeckSetDraft,
-    options?: { rawText?: string },
-  ) => DeckBuilderSaveResult | Promise<DeckBuilderSaveResult>
-  saveDeckMessage: string
-  savedDecks: readonly DeckSetDraft[]
-}) {
-  return (
-    <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-0">
-      <h2 className="mb-2 min-w-0 shrink-0 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-        Tools
-      </h2>
-
-      <div
-        className="max-h-[48svh] min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-[calc(100svh-420px)]"
-        data-operator-tools-body="true"
-      >
-        <div className="grid gap-3">
-          <ToolSection
-            description="Create noha, matam, marshiya, and qasida slide sets."
-            id="recitations"
-            title="Recitations"
-          >
-            <DeckBuilderPanel
-              canSaveDeck={canSaveDeck}
-              createTemporaryDeckResult={createTemporaryDeckResult}
-              onAddSetToPlaylist={onAddDeckSetToQueue}
-              onPresentSetNow={onPresentDeckSetNow}
-              onSaveDeck={onSaveDeck}
-              saveDeckUnavailableMessage={saveDeckMessage}
-              savedDecks={savedDecks}
-            />
-          </ToolSection>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ToolSection({
+function SideSection({
   children,
   description,
   id,
@@ -1794,9 +1735,8 @@ function ToolSection({
 }) {
   return (
     <section
-      className="shrink-0 scroll-mt-3 overflow-hidden rounded-panel border border-line bg-surface"
-      data-tool-section={id}
-      id={`console-${id}`}
+      className="shrink-0 overflow-hidden rounded-panel border border-line bg-surface"
+      data-side-section={id}
     >
       <div className="border-b border-line bg-soft px-3 py-2">
         <h3 className="text-sm font-bold text-ink">{title}</h3>

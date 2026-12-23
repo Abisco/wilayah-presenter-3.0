@@ -50,6 +50,19 @@ describe('library tab persistence', () => {
     ).toBe('notices')
   })
 
+  it('gives a created set slide, local or cloud, to the Recitations tab', () => {
+    expect(getLibraryTabForContent({ id: 'deck:lq3x:ab12cd:slide:03' }).id).toBe('recitations')
+    expect(
+      getLibraryTabForContent({ id: '0a0b0c0d-1111-4222-8333-444455556666:slide:01' }).id,
+    ).toBe('recitations')
+    expect(
+      resolveInitialLibraryTabId({
+        selectedContent: { id: 'deck:lq3x:ab12cd:slide:03' },
+        storage: null,
+      }),
+    ).toBe('recitations')
+  })
+
   it('opens the tab that owns the selection when nothing is stored', () => {
     expect(
       resolveInitialLibraryTabId({
