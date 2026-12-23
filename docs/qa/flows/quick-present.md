@@ -259,7 +259,7 @@ or the stage moves while typing. It then scrolls the notice column (never the st
 now shows, checks nothing covers it, makes a real click on it and fails if any stage rect or scroll
 offset moved. Because the tool's own click scrolls a below-the-fold field into view, the step scrolls
 the editor into view first, the way an operator would; the app never scrolls the page. At every
-size it also fails if the last Library tab runs past the tab strip or the strip has to scroll.
+size it also fails if the active Library tab runs past the tab strip, or if the strip scrolls without the fade that says more tabs are off to one side (five tabs need about 370px of strip and the Library column gives 278 to 336px, so it scrolls; #235).
 
 Steps 69 to 73 came from the #248 review. Step 69 opens the Replace or Keep prompt from a
 Quick start and answers it with Escape, Keep draft and Replace draft: the draft is kept except on

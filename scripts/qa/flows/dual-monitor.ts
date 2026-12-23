@@ -25,6 +25,7 @@ import {
 } from '../queue-console'
 import { openLibraryTab } from '../library-tabs-console'
 import { clickEditor, clickMode } from '../notices-console'
+import { newSetButton } from '../recitations-console'
 import type { Flow } from '../run-flow'
 import { createRecitationsGeometryStep } from './dual-monitor-recitations-step'
 import { createTabGeometryStep } from './dual-monitor-tab-steps'
@@ -222,7 +223,9 @@ export function createDualMonitorFlow(): Flow {
             if (sets.length > 0) {
               throw new Error(`at ${width}px the set builder clips: ${sets.join('; ')}`)
             }
-            // The announcement form lives in the Library's Notices tab.
+            // The set editor hides the tab strip, so the same button closes it first. The
+            // announcement form lives in the Library's Notices tab.
+            browser.run(['click', newSetButton])
             openLibraryTab(browser, 'notices')
             browser.evaluate(openSections)
             for (const mode of ['Text', 'Timer'] as const) {

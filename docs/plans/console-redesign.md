@@ -459,7 +459,10 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
 - **The tab strip scrolls.** The strip is `overflow-x-auto` with non-shrinking buttons, and
   switching to a tab scrolls the strip, never the page, just far enough to show it
   (`revealStripItem`). With three tabs nothing scrolls at 390px; the flow squeezes the strip to
-  prove the behaviour for a long registry.
+  prove the behaviour for a long registry. With the fifth tab (Recitations, #235) the strip needs
+  about 370px and the Library column gives 278 to 336px, so it scrolls at every size: the fade
+  says so and the active tab stays in view, but Recitations is cut off until it is picked. Trimming
+  the tab padding and font to fit was tried and still left 351px, so the strip was kept as it is.
 - **Hadith browse windows around the pick.** The corpus has no listing call, only
   `getItem` by id, and hadith ids end in `:hadith:N`, so the Hadith tab opens at the
   tab's start hadith (Al-Kafi 1/2/1/1) or the selected hadith and fetches the numbers either

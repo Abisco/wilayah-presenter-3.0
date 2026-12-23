@@ -41,11 +41,11 @@ const sideways = `document.documentElement.scrollWidth - innerWidth`
 /** How far the last tab runs past the strip's right edge, and whether the strip has to scroll. */
 const stripFit = `(() => {
   const strip = document.querySelector('[data-library-tab-strip]')
-  const tabs = [...strip.querySelectorAll('[data-library-tab]')]
-  const last = tabs[tabs.length - 1].getBoundingClientRect()
+  const active = strip.querySelector('[data-library-tab][aria-pressed="true"]').getBoundingClientRect()
   const box = strip.getBoundingClientRect()
   return JSON.stringify({
-    runsPast: Math.max(0, Math.round(last.right - box.right)),
+    activeRunsPast: Math.max(0, Math.round(active.right - box.right), Math.round(box.left - active.left)),
+    hinted: strip.hasAttribute('data-tabs-hidden-end') || strip.hasAttribute('data-tabs-hidden-start'),
     scrolls: strip.scrollWidth > strip.clientWidth,
   })
 })()`
@@ -290,12 +290,15 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
               screenshot(`console-duas-${width}x${height}`)
             }
             const strip = JSON.parse(String(browser.evaluate(stripFit))) as {
-              runsPast: number
+              activeRunsPast: number
+              hinted: boolean
               scrolls: boolean
             }
-            if (strip.runsPast > 0 || strip.scrolls) {
+            // Five tabs are wider than the 320px column, so the strip may scroll; it must then
+            // keep the active tab in view and show the fade that says more tabs are off to a side.
+            if (strip.activeRunsPast > 0 || (strip.scrolls && !strip.hinted)) {
               throw new Error(
-                `the tab strip does not fit at ${width}x${height}: ${JSON.stringify(strip)}`,
+                `the tab strip hides the active tab or hides tabs without a hint at ${width}x${height}: ${JSON.stringify(strip)}`,
               )
             }
             const clipped = readLeftColumnClipping(browser)
