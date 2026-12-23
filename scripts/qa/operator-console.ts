@@ -290,7 +290,7 @@ const readRegionClipping = (label: string) => `(() => {
   const problems = []
   for (const el of root.querySelectorAll('input, select, textarea, button, summary')) {
     const box = el.getBoundingClientRect()
-    // Visually hidden radios are 1px; scrolling tab strips clip by design.
+    // Visually hidden radios are 1px; a scrolling container may clip by design.
     if (box.width <= 2 || box.height <= 2 || el.closest('.overflow-x-auto')) continue
     const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 30)
     if (box.left < column.left - 1 || box.right > column.right + 1)

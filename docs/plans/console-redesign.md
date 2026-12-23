@@ -168,7 +168,7 @@ selection and never the hovered row.
 A tab registry (id, label, shortcut, lookup) drives the strip. Each content type
 registers its own lookup: reference jump, text search, and a browse shape
 (Quran surah then verse, hadith collection then number, dua a flat list, notices
-a list of sets). Past about five tabs the strip scrolls; only the first nine get
+a list of sets). Past what fits in a row the strip wraps (#235); only the first nine get
 `Alt+digit`. Tabs do not own list state, and the Queue is not tied to a content
 type. This is the cheapest way to keep the prototype's scaling answers open.
 
@@ -456,13 +456,16 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
 - **The hint is a button in the tab, not a redirect.** A verse reference typed in a tab that
   is not the Quran shows "Looks like a Quran reference. Search Quran". Pressing it opens the
   Quran tab with the text kept and focus in the box.
-- **The tab strip scrolls.** The strip is `overflow-x-auto` with non-shrinking buttons, and
-  switching to a tab scrolls the strip, never the page, just far enough to show it
-  (`revealStripItem`). With three tabs nothing scrolls at 390px; the flow squeezes the strip to
-  prove the behaviour for a long registry. With the fifth tab (Recitations, #235) the strip needs
-  about 370px and the Library column gives 278 to 336px, so it scrolls at every size: the fade
-  says so and the active tab stays in view, but Recitations is cut off until it is picked. Trimming
-  the tab padding and font to fit was tried and still left 351px, so the strip was kept as it is.
+- **The tab strip wraps (changed in #235).** Slice 6 made the strip `overflow-x-auto` with
+  non-shrinking buttons that scrolled to the active tab (`revealStripItem`). Five tabs need about
+  370px and the Library column gives 278 to 336px, so Recitations (the fifth) was cut off to
+  "Recit" until picked, which is not acceptable on a live console. The strip now wraps
+  (`flex-wrap`): every tab is always fully visible, rows have one height, there is no sideways
+  scroll, no fade, and `revealStripItem` and its tests are deleted. Alt+digit and each tab's
+  accessible name and `aria-keyshortcuts` are unchanged. Tradeoff: where the tabs do not fit, the
+  strip is a second row about 28px tall and the list below it is 28px shorter, inside the Library
+  box; nothing outside the box moves (QA steps 68 and 58 assert this). Trimming padding and font
+  to keep one row was tried and still needed 351px.
 - **Hadith browse windows around the pick.** The corpus has no listing call, only
   `getItem` by id, and hadith ids end in `:hadith:N`, so the Hadith tab opens at the
   tab's start hadith (Al-Kafi 1/2/1/1) or the selected hadith and fetches the numbers either

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   revealedListScrollTop,
-  revealedStripScrollLeft,
   scrollTopKeepingRow,
 } from './list-scroll'
 
@@ -38,24 +37,6 @@ describe('revealedListScrollTop', () => {
     expect(
       revealedListScrollTop({ ...list, itemHeight: 80, itemTop: 90, scrollTop: 0 }),
     ).toBe(0)
-  })
-})
-
-describe('revealedStripScrollLeft', () => {
-  const strip = { containerLeft: 100, containerWidth: 200, scrollLeft: 0 }
-
-  it('leaves a tab that is fully visible where it is', () => {
-    expect(revealedStripScrollLeft({ ...strip, itemLeft: 120, itemWidth: 60 })).toBeNull()
-  })
-
-  it('scrolls just enough to show a tab cut off on the right', () => {
-    expect(revealedStripScrollLeft({ ...strip, itemLeft: 260, itemWidth: 80 })).toBe(40)
-  })
-
-  it('scrolls back to a tab cut off on the left', () => {
-    expect(
-      revealedStripScrollLeft({ ...strip, itemLeft: 40, itemWidth: 60, scrollLeft: 150 }),
-    ).toBe(90)
   })
 })
 

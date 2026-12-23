@@ -403,60 +403,65 @@ export function createTabSteps(windows: Windows): FlowStep[] {
       },
     },
     {
-      name: 'The tab strip scrolls sideways when its tabs do not fit and keeps the active tab in view, at 390x844 with no page scroll',
+      name: 'The tab strip wraps onto a second row when its tabs do not fit, shows every tab fully at one height and never scrolls sideways, at 390x844 with no page scroll',
       run({ browser, screenshot }) {
         onConsole(browser)
         setViewport(browser, 390, 844)
         openLibraryTab(browser, 'quran')
-        const strip = (expression: string) =>
+        const read = () =>
           JSON.parse(
             String(
               browser.evaluate(`(() => {
                 const nav = document.querySelector('[data-library-tab-strip]')
-                ${expression}
+                const box = nav.getBoundingClientRect()
+                const tabs = [...nav.querySelectorAll('[data-library-tab]')].map((tab) => tab.getBoundingClientRect())
+                return JSON.stringify({
+                  count: tabs.length,
+                  heights: [...new Set(tabs.map((tab) => Math.round(tab.height)))],
+                  overflowX: getComputedStyle(nav).overflowX,
+                  pageScroll: document.documentElement.scrollWidth - innerWidth,
+                  rows: new Set(tabs.map((tab) => Math.round(tab.top))).size,
+                  scrolls: nav.scrollWidth > nav.clientWidth,
+                  outside: tabs.filter((tab) => tab.left < box.left - 1 || tab.right > box.right + 1 || tab.top < box.top - 1 || tab.bottom > box.bottom + 1).length,
+                })
               })()`),
             ),
-          ) as Record<string, number | string | boolean>
-        const page = strip(
-          `return JSON.stringify({ overflowX: getComputedStyle(nav).overflowX, pageScroll: document.documentElement.scrollWidth - innerWidth })`,
-        )
-        if (page.overflowX !== 'auto' || Number(page.pageScroll) > 0) {
+          ) as {
+            count: number
+            heights: number[]
+            outside: number
+            overflowX: string
+            pageScroll: number
+            rows: number
+            scrolls: boolean
+          }
+        const check = (when: string) => {
+          const strip = read()
+          if (
+            strip.count < 5 ||
+            strip.outside > 0 ||
+            strip.scrolls ||
+            strip.overflowX === 'auto' ||
+            strip.heights.length !== 1 ||
+            strip.pageScroll > 0
+          ) {
+            throw new Error(`the tab strip ${when}: ${JSON.stringify(strip)}`)
+          }
+          return strip
+        }
+        const first = check('is not whole at 390x844')
+        if (first.rows !== 2) {
           throw new Error(
-            `the strip should scroll itself and the page not sideways, saw ${JSON.stringify(page)}`,
+            `five tabs should wrap onto two rows at 390x844, saw ${JSON.stringify(first)}`,
           )
         }
-        // More tabs than fit: squeeze the strip the way a long registry would.
-        strip(`nav.style.maxWidth = '90px'; return JSON.stringify({})`)
-        const squeezed = strip(
-          `return JSON.stringify({ scrolls: nav.scrollWidth > nav.clientWidth, pageScroll: document.documentElement.scrollWidth - innerWidth })`,
-        )
-        if (!squeezed.scrolls || Number(squeezed.pageScroll) > 0) {
-          throw new Error(
-            `a squeezed strip should scroll sideways, saw ${JSON.stringify(squeezed)}`,
-          )
-        }
-        browser.run(['press', 'Alt+4'])
-        waitForLibraryTab(browser, 'notices')
-        const inView = (id: string) =>
-          strip(
-            `const nav2 = nav.getBoundingClientRect(); const b = nav.querySelector('[data-library-tab="${id}"]').getBoundingClientRect(); return JSON.stringify({ inside: b.left >= nav2.left - 1 && b.right <= nav2.right + 1, scrollLeft: nav.scrollLeft })`,
-          )
-        const last = inView('notices')
         screenshot('console-tab-strip-390')
-        if (!last.inside || Number(last.scrollLeft) <= 0) {
-          throw new Error(
-            `Alt+4 should scroll the strip to Notices, saw ${JSON.stringify(last)}`,
-          )
-        }
+        browser.run(['press', 'Alt+5'])
+        waitForLibraryTab(browser, 'recitations')
+        check('lost a tab after Alt+5')
         browser.run(['press', 'Alt+1'])
         waitForLibraryTab(browser, 'quran')
-        const quran = inView('quran')
-        strip(`nav.style.maxWidth = ''; return JSON.stringify({})`)
-        if (!quran.inside) {
-          throw new Error(
-            `Alt+1 should scroll the strip back to Quran, saw ${JSON.stringify(quran)}`,
-          )
-        }
+        check('lost a tab after Alt+1')
         setViewport(browser, 1440, 900)
       },
     },

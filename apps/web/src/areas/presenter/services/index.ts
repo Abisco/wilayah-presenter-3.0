@@ -216,12 +216,10 @@ export type {
 } from './sparse-source-window'
 export {
   revealListItem,
-  revealStripItem,
   revealedListScrollTop,
-  revealedStripScrollLeft,
   scrollTopKeepingRow,
 } from './list-scroll'
-export type { ListRevealGeometry, StripRevealGeometry } from './list-scroll'
+export type { ListRevealGeometry } from './list-scroll'
 export { splitTextByQuery } from './library-search'
 export type { QueryTextPart } from './library-search'
 export { LibrarySearchRunner } from './library-search-runner'
