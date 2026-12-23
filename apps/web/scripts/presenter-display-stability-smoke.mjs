@@ -270,13 +270,6 @@ async function openToolSection(page, title) {
 async function showLayoutControls(page) {
   const full = page.getByRole('button', { name: 'Use Full layout' })
 
-  if (!(await full.isVisible())) {
-    await page
-      .getByRole('button', { name: /^Tools/ })
-      .first()
-      .click()
-  }
-
   await full.scrollIntoViewIfNeeded({ timeout: 5_000 })
   await page.waitForTimeout(500)
 }

@@ -14,6 +14,7 @@ export type PresenterSearchScope =
   | 'notices'
   | 'hadith'
   | 'created'
+  | 'recitations'
 
 /** What a search scope looks at. A Library tab carries its own, so a new tab needs no search change. */
 export interface PresenterSearchProfile {

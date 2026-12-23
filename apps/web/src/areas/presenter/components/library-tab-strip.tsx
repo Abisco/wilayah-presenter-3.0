@@ -8,6 +8,7 @@ import type { LibraryTab, LibraryTabId } from '../services'
 
 export interface LibraryTabStripProps {
   activeId: LibraryTabId
+  className?: string | undefined
   onChange: (id: LibraryTabId) => void
   tabs: readonly LibraryTab[]
 }
@@ -17,7 +18,12 @@ export interface LibraryTabStripProps {
  * them share one search box and one Library group, which is named after the active tab.
  * It scrolls sideways when they do not fit and keeps the active one in view.
  */
-export function LibraryTabStrip({ activeId, onChange, tabs }: LibraryTabStripProps) {
+export function LibraryTabStrip({
+  activeId,
+  className,
+  onChange,
+  tabs,
+}: LibraryTabStripProps) {
   const stripRef = useRef<HTMLElement>(null)
   const [hiddenEnds, setHiddenEnds] = useState({ end: false, start: false })
   const measure = useCallback(() => {
@@ -58,7 +64,10 @@ export function LibraryTabStrip({ activeId, onChange, tabs }: LibraryTabStripPro
   return (
     <nav
       aria-label="Library content types"
-      className="flex shrink-0 gap-1 overflow-x-auto overscroll-x-contain pb-0.5"
+      className={cn(
+        'flex shrink-0 gap-1 overflow-x-auto overscroll-x-contain pb-0.5',
+        className,
+      )}
       data-library-tab-strip="true"
       data-tabs-hidden-end={hiddenEnds.end || undefined}
       data-tabs-hidden-start={hiddenEnds.start || undefined}

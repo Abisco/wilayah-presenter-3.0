@@ -32,6 +32,22 @@ describe('the library tab registry', () => {
     expect(getLibraryTabForShortcut(10, tabs)).toBeNull()
   })
 
+  it('puts Recitations after the other tabs, so it never takes a shortcut from one', () => {
+    const recitations = libraryTabs.find((tab) => tab.id === 'recitations')
+
+    expect(recitations?.shortcut).toBe(libraryTabs.length)
+    expect(getLibraryTabForShortcut(libraryTabs.length)?.id).toBe('recitations')
+    expect(getLibraryTab('recitations').lookup.browse.kind).toBe('recitations')
+  })
+
+  it('searches created sets only, never other local content', () => {
+    const { search } = getLibraryTab('recitations').lookup
+
+    expect(search.searchLocal).toBe(true)
+    expect(search.searchQuran).toBe(false)
+    expect(search.kinds).toEqual({ only: ['noha', 'matam', 'marshiya', 'qasida'] })
+  })
+
   it('scopes every tab to its own source', () => {
     expect(getLibraryTab('quran').lookup.scope).toBe('quran')
     expect(getLibraryTab('hadith').lookup.scope).toBe('hadith')

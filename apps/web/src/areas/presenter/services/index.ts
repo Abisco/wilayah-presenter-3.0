@@ -156,6 +156,22 @@ export {
   storeLibraryTabId,
 } from './library-tab-persistence'
 export type { SelectedContentRef } from './library-tab-persistence'
+export {
+  getRecitationSetOfContentId,
+  groupRecitationSets,
+  isCreatedSlideContentId,
+  mergeById,
+} from './library-recitations'
+export type { RecitationSet } from './library-recitations'
+export {
+  closeLibraryEditor,
+  closedLibraryEditors,
+  getLibraryEditorKey,
+  getLibraryEditorTitle,
+  openLibraryEditor,
+  toggleLibraryEditor,
+} from './library-editor-state'
+export type { LibraryEditorState, LibraryEditorTarget } from './library-editor-state'
 export { getLibraryEdgeView } from './library-edge-view'
 export type {
   LibraryEdgeView,

@@ -11,3 +11,12 @@ export interface LibraryBrowseProps {
   onSelect: (content: ContentItem, event: MouseEvent<HTMLElement>) => void
   selectedContentId: string
 }
+
+export interface LibraryRecitationsProps {
+  /** Every created slide the console holds; the tab groups them into sets. */
+  canEdit?: (setId: string) => boolean
+  items: readonly ContentItem[]
+  onEdit?: (setId: string, event: MouseEvent<HTMLElement>) => void
+}
+
+export const noRecitations: LibraryRecitationsProps = { items: [] }

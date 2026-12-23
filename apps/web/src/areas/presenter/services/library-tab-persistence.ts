@@ -1,3 +1,4 @@
+import { isCreatedSlideContentId } from './library-recitations'
 import { libraryTabs } from './library-tabs'
 import type { LibraryTab, LibraryTabId } from './library-tabs'
 
@@ -21,7 +22,8 @@ export function getLibraryTabForContent(
       ({ lookup }) =>
         lookup.idPrefixes.some((prefix) => content.id.startsWith(prefix)) ||
         (content.kind !== undefined &&
-          lookup.ownedKinds?.includes(content.kind) === true),
+          lookup.ownedKinds?.includes(content.kind) === true) ||
+        (lookup.browse.kind === 'recitations' && isCreatedSlideContentId(content.id)),
     ) ?? tabs[0]!
   )
 }

@@ -123,6 +123,15 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
     ),
   },
   {
+    title: 'New set',
+    items: [
+      {
+        label: 'Close the editor and go back to the Library (your draft is kept)',
+        keys: ['Esc'],
+      },
+    ],
+  },
+  {
     title: 'Library list',
     items: [
       { label: 'Move between slides in the list', keys: ['↑', '↓'] },
