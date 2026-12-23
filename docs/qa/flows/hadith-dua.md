@@ -1,7 +1,7 @@
 # Flow: Hadith and Dua Presenting
 
 Status: stub, not scripted. Drive it by hand with the commands at the end. The tab, browse,
-search and hint checks for hadith are scripted in `quick-present` steps 52 to 58.
+search and hint checks for hadith are scripted in `quick-present` steps 52 to 61.
 
 **Who:** a speaker quoting a hadith, or a reciter leading a dua or ziyarat line
 by line.

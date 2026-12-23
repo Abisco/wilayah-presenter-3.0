@@ -4,7 +4,8 @@ export const hadithSearchInput = 'input[aria-label="Search hadith"]'
 export const hadithPrefix = 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:'
 const hadithList = '[data-library-browse="hadith"] [data-library-slide-list]'
 
-export type LibraryTabId = 'quran' | 'hadith' | 'more'
+/** A registered tab's id. The ids come from the registry: the DOM carries them in `data-library-tab`, and a name that no tab has fails the wait. */
+export type LibraryTabId = string
 
 export const hadithTitle = (number: number) =>
   `Al-Kafi - Hadith ${number}, Book 2, Chapter 1`

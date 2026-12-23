@@ -431,18 +431,22 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
   first. Consequence: #233 adds Duas and Notices as registry entries.
 - **Tab keys read the physical key.** `Alt+digit` matches `event.code` `Digit1` to
   `Digit9`, so Option+digit on a Mac, which reports a symbol as `key`, still switches and the
-  symbol is not typed. It runs before the typing guard, so it works inside the search box,
-  and is swallowed for all nine digits, including one with no tab, so no symbol reaches the
-  box. A dialog (`aria-modal`) keeps its own keys. Bare digits are still not tab keys: they
-  start a Quran reference search. Tradeoff: Alt+digit is no longer usable by anything else on
-  the console, and layouts with digits on a shifted row (such as AZERTY) need Shift for the
-  digit but not for `code`, so the key still works there.
+  symbol is not typed. It runs before the typing guard so it works inside the Library search
+  box, but only there and outside text fields (`resolveLibraryTabKey`, a pure function over a
+  described target): in the prepared text editor, custom content and deck textareas, and any
+  other input, select or contenteditable, Option+digit still types its symbol and no tab
+  changes behind the operator. A dialog or popover (`role="dialog"`, `alertdialog`,
+  `<dialog>`, `aria-modal`) keeps its own keys. A digit with no tab (Alt+9 with three tabs) is
+  not handled and not cancelled. Bare digits are still not tab keys: they start a Quran
+  reference search. Tradeoff: Alt+digit is no longer usable by anything else on the console
+  surface; the key is the physical position, so on AZERTY it is the unshifted top-row key
+  whatever character it prints.
 - **A tab switch changes only the list.** It never moves the selection or what is on air,
   and it keeps the typed text: the same text is searched again in the new tab's scope. That
   is what makes "Search Quran" in the hint useful (type `2:255` in Hadith, switch, see the
   verse) and it means `Alt+1` after a mistyped tab does not lose the query. The Clear button
   and Esc empty it. This replaces slice 5, where a tab click cleared the box. Every tab's
-  body stays mounted and hides, so a tab keeps its list position, its loaded hadith and its
+  body stays mounted and hides, so a tab keeps its loaded hadith and its
   chosen surah. Tradeoff: the hidden Quran list keeps 287 rows in the DOM.
 - **Search is scoped by kind as well as by query.** `isKindInSearchScope` is applied to
   every result after the corpus, local and Quran sources are merged, so a signed-in corpus
@@ -471,26 +475,60 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
   exists, probably with #233's work for duas.
 - **An end is a best answer.** The resilient corpus library turns a failed cloud fetch into
   `null`, the same answer as a missing hadith, so a flaky connection can look like the end of the
-  chapter. The end note says "No later hadith found" with a Check again button, and the
-  adapter's real fix (report failure apart from absence) is left to its own ticket.
+  chapter. The edge says "Nothing found after hadith N. This may be the end of the chapter, or a
+  slow or failed connection." and offers Check again, which fetches only the next hadith and
+  says what it got ("Checked again: no hadith 10 either", or "Found hadith 10" and the Load
+  button back). The window stays one contiguous run, so when items loaded beyond a hadith that
+  did not, they are dropped and the edge says it is a gap or a slow connection, not the end.
+  The adapter's real fix (report failure apart from absence) is #247.
 - **A real Next defect, fixed here.** A hadith picked from search was in the navigation list twice
   (the library copy and the fetched copy that `selectContent` caches), and the neighbour lookup
   returned its twin, which the Next card reads as the end of the source. Previous worked because
   it used the first copy's index. The lookup now dedupes by id. The same fix covers any source
   opened from search, such as Ziyarat Ashura. On-demand neighbour fetching also accepts
   `:hadith:N` ids, which only `:passage:N` ids had before.
-- **A temporary "More" tab keeps duas, ziyarat, notices and created text reachable.** It is
-  search only, scope `more` (everything except the Quran and hadith), and the Announcements
-  tool still presents a notice. #233 replaces it with Duas and Notices tabs and deletes it, the
-  `more` scope and `moreWorkKinds` with it. This is a smaller throwaway than the interim tab it
-  replaces: it holds no hadith.
+- **A temporary "More" tab keeps duas and ziyarat reachable.** It is search only, scope `more`
+  (everything except the Quran and hadith). Notices and announcements are not searchable from
+  it, because local data does not index them; the Announcements tool still presents one, and
+  #233 makes them reachable with a Notices tab. #233 replaces More with Duas and Notices tabs
+  and deletes it, the `more` scope and its search profile with it. This is a smaller throwaway
+  than the interim tab it replaces: it holds no hadith. When #233 removes More it also has to
+  update `quick-present` step 53 (it uses More as the third tab) and step 58 (Alt+3 scrolls to
+  More), and decide the fate of the `search-only` browse variant: Duas will most likely browse
+  a sequence of lines, which leaves Notices as the only search-only user, or removes the variant
+  if Notices lists its items.
+- **A tab's search lives in the registry.** `lookup.search` is a profile: whether to search the
+  Quran, the corpus works to ask for, whether local content counts, and the kinds a result may
+  have. The search code resolves a scope's profile from the registry and holds profiles only for
+  scopes with no tab, so #233 registers Duas and Notices and edits no search code. The
+  `LibraryTabId` type is derived from the registry, and the QA helpers take a tab id as a string
+  and read it from `data-library-tab`, so a name no tab has fails the wait.
+- **The strip is a nav of toggle buttons, by design.** Buttons carry `aria-pressed` inside
+  `nav[aria-label="Library content types"]`. It is not an ARIA tablist: the tabs share one
+  search box and one Library group (named after the active tab), the panel is not swapped per
+  tab, and there is no arrow-key roving between tabs. The buttons therefore have no
+  `aria-controls`, which would have pointed three controls at one group. Every button is a tab
+  stop and Alt+digit is the shortcut. Real tab semantics would need a panel per tab and roving
+  focus; revisit if the registry grows past a handful.
+- **The tab is remembered.** The active tab id is stored in the console's local storage
+  (`wilayah-presenter:v3:library-tab`). With nothing stored the console opens the tab that
+  owns the selection (a selected hadith opens Hadith). An id that no longer exists falls back
+  the same way, so removing a tab in #233 cannot strand anyone, and an unreadable store is
+  ignored.
+- **Paging buttons keep focus.** An edge's one button stays mounted and focusable while it
+  loads (it is `aria-disabled` and says "Loading…"), and Retry at the top keeps its alert and
+  returns focus to the list. A button that unmounted would drop focus to the page, where the
+  next Enter presents the selection live.
+- **Sequence titles keep their number.** The Previous and Next cards shorten the name and
+  never the reference, as for verses: "Al-Kafi Hadith 5", not "Al-Kafi - Ha…"; the full title
+  stays in the label and the hover text.
 - **The strip's tab label is the only visible shortcut cue.** Each tab has `title="Hadith
 (Alt+2)"` and `aria-keyshortcuts`; the shortcut list in Help has a Library tabs group. No
   digit badge on the tab, to keep the strip narrow.
 
 Deferred: a collection and chapter picker for hadith; Duas, Notices and the removal of More (#233);
 arrow-key paging at the end of a hadith list (the Load buttons are tab stops); reporting a failed
-corpus fetch apart from a missing item.
+corpus fetch apart from a missing item (#247).
 
 ### Slice 8 decisions (#234)
 

@@ -91,6 +91,9 @@ after the first depends on the one before it, so a failure skips the rest.
 56. Hadith search lists only hadith, and a Quran or More search never lists one
 57. A Quran reference typed in Hadith or More shows a one-line hint, and Search Quran opens the Quran tab with the same text
 58. The tab strip scrolls sideways when its tabs do not fit and keeps the active tab in view, at 390x844 with no page scroll
+59. Alt+digit is left alone in the prepared text editor and behind the help popover, where Option+digit still types and nothing switches tab
+60. Enter on a Hadith paging button keeps focus there, and a second Enter puts nothing on air
+61. A reload keeps the active Library tab, opens the tab that owns the selection when none is remembered, and ignores an unknown stored tab
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -188,13 +191,13 @@ the transitions this flow cannot reach, such as Start while blanked.
 
 Step 48 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 49 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 50 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**. Step 51 adds 14 rows with Shift+Enter from the Library search at 1440x900 and checks the last row sits inside the right column's visible area after the column scrolled by itself, with the stage rects and every scroll offset of the stage's ancestors unchanged.
 
-Steps 52 to 58 cover the tab registry (#232). The tabs come from `libraryTabs`
+Steps 52 to 61 cover the tab registry (#232). The tabs come from `libraryTabs`
 (`services/library-tabs.ts`): Quran, Hadith and a temporary **More** tab that keeps
-duas, ziyarat and notices reachable until #233 gives them tabs. Alt+1 to Alt+9
+duas and ziyarat reachable until #233 gives them a tab (notices arrive there too). Alt+1 to Alt+9
 switch tabs by physical key (`event.code`). Step 52 presses Alt+2 and Alt+1 with
 the cursor in the search box and checks the text is untouched, then sends the event a
 Mac produces for Option+2 (`key` is `™`, `code` is `Digit2`) and for Alt+9, which has no
-tab, and expects both to be cancelled so no symbol is typed. It also types a bare `2` into the
+tab, and expects the first to be cancelled (so no symbol is typed) and the second to be left alone. It also types a bare `2` into the
 box and expects the digit typed and the tab unchanged. Step 53 reads the selection, the
 on-air line, `/output` and the stage rects, switches tabs by key and by click, and expects all
 of them unchanged. Step 54 opens Hadith (hadith 1 to 5 and "No earlier hadith found"), pages
@@ -209,7 +212,7 @@ Step 57 types `2:255` in Hadith and More and expects the one-line hint, with **S
 moving to the Quran tab with the text kept and no change to the selection or the hall. Step 58
 drops to 390x844, checks the strip scrolls itself (`overflow-x: auto`) with no sideways page scroll,
 squeezes it to 90px the way a long registry would, and checks Alt+3 and Alt+1 scroll the active
-tab into view. `fill ''` is not used to clear the box in these steps: it leaves the app's own query
+tab into view. Step 59 sends the Option+2 event to the prepared text editor and to a button inside the help popover and expects neither cancelled and no tab change. Step 60 clicks hadith 3 (selected, not on air), focuses the paging button, presses Enter twice and expects focus still on that button and the selection, the on-air line and `/output` unchanged. Step 61 reloads with Hadith open, then with the stored tab removed (the selected hadith owns it), then with an unknown stored id, then with Quran stored. `fill ''` is not used to clear the box in these steps: it leaves the app's own query
 behind and a tab switch brings it back, so they press the Clear button.
 
 ## What good looks like

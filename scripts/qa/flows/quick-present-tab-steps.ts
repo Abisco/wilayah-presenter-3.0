@@ -26,6 +26,7 @@ import {
   waitForSearchSettled,
 } from '../library-tabs-console'
 import type { FlowStep } from '../run-flow'
+import { createTabReviewSteps } from './quick-present-tab-review-steps'
 
 type Windows = {
   onConsole: (browser: Browser) => void
@@ -51,10 +52,11 @@ const optionDigit = (selector: string, code: string, character: string) => `(() 
 })()`
 
 /**
- * Steps 52 to 58 of quick-present: the tab registry, Alt+digit tab keys, the Hadith tab with
+ * Steps 52 to 61 of quick-present: the tab registry, Alt+digit tab keys, the Hadith tab with
  * browse and scoped search, the Quran reference hint and the scrolling tab strip (#232).
  */
-export function createTabSteps({ onConsole, onOutput }: Windows): FlowStep[] {
+export function createTabSteps(windows: Windows): FlowStep[] {
+  const { onConsole, onOutput } = windows
   const expectOutputTitle = (browser: Browser, title: string) => {
     onOutput(browser)
     waitForOutputTitle(browser, title)
@@ -85,8 +87,8 @@ export function createTabSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         screenshot('console-hadith-tab')
         browser.run(['press', 'Alt+1'])
         waitForLibraryTab(browser, 'quran')
-        // What a Mac sends: Option+1 reports a symbol as the key and must still switch, and
-        // must be swallowed so the symbol is not typed. Alt+9 has no tab and is swallowed too.
+        // What a Mac sends: Option+2 reports a symbol as the key and must still switch, and
+        // must be swallowed so the symbol is not typed. Alt+9 has no tab, so it is left alone.
         browser.run(['click', librarySearchInput])
         const symbol = JSON.parse(
           String(browser.evaluate(optionDigit(librarySearchInput, 'Digit2', '™'))),
@@ -99,9 +101,9 @@ export function createTabSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         const spare = JSON.parse(
           String(browser.evaluate(optionDigit(hadithSearchInput, 'Digit9', '‹'))),
         ) as { prevented: boolean; value: string }
-        if (!symbol.prevented || !spare.prevented) {
+        if (!symbol.prevented || spare.prevented) {
           throw new Error(
-            `Option+digit must not reach the text box, saw ${JSON.stringify({ symbol, spare })}`,
+            `Option+digit with a tab is swallowed and one without is not, saw ${JSON.stringify({ symbol, spare })}`,
           )
         }
         if (readPressedTab(browser) !== 'hadith') {
@@ -313,7 +315,7 @@ export function createTabSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         }
         const more = idsFor(
           'more',
-          '[data-console-library] input[aria-label="Search duas, ziyarat and more"]',
+          '[data-console-library] input[aria-label="Search duas and ziyarat"]',
           'Hadith 4, Book 2',
         )
         if (more.some((id) => id.startsWith('hadith:') || id.startsWith('quran:'))) {
@@ -455,5 +457,6 @@ export function createTabSteps({ onConsole, onOutput }: Windows): FlowStep[] {
         setViewport(browser, 1440, 900)
       },
     },
+    ...createTabReviewSteps(windows),
   ]
 }
