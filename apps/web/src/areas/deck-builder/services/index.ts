@@ -2,6 +2,7 @@ export {
   DeckValidationError,
   createContentItemsFromDeckSetDraft,
   createDeckTagsFromInput,
+  getDeckSequenceId,
   parseDeckSetDraft,
   rebaseDeckSetDraftId,
   validateDeckSetDraft,
@@ -11,6 +12,7 @@ export {
   createLocalDeckLibrary,
   localDeckLibraryStorageKey,
   readLocalDeckSetDrafts,
+  reconcileLocalDecks,
   searchLocalDeckDrafts,
   writeLocalDeckSetDrafts,
 } from './local-deck-library'
@@ -24,14 +26,17 @@ export type {
   DeckSlideDraft,
   StyledDeckLine,
 } from './deck-builder'
+export { getSavedDeckSummary } from './deck-set-summary'
 export { serializeDeckSetDraftForEditing } from './deck-editing-text'
 export {
   deckSelectionBlockedMessage,
+  deckSelectionDifferentMessage,
   deckSetBlockedNotice,
   getDeckLiveBlockReason,
   getDeckSelectionBlockReason,
   getDeckSetBlockReason,
   isDeckSlideContent,
+  isDeckSlideContentId,
 } from './deck-output-availability'
 export type { DeckLiveAction } from './deck-output-availability'
 export { deckValidationSamples } from './deck-samples'

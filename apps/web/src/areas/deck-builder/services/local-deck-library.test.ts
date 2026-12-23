@@ -8,6 +8,7 @@ import {
   createLocalDeckLibrary,
   localDeckLibraryStorageKey,
   readLocalDeckSetDrafts,
+  reconcileLocalDecks,
   searchLocalDeckDrafts,
   writeLocalDeckSetDrafts,
 } from './local-deck-library'
@@ -143,3 +144,18 @@ function createSampleDraft(id: string, sampleIndex: number, now: Date) {
     now,
   }).draft
 }
+
+describe('reconcileLocalDecks', () => {
+  const kept = createSampleDraft('deck:kept', 0, firstNow)
+  const rewritten = { ...kept, title: 'Rewritten elsewhere' }
+  const added = createSampleDraft('deck:added', 1, firstNow)
+
+  it('gains a set another window added', () => {
+    expect(reconcileLocalDecks([kept], [kept, added])).toEqual([kept, added])
+  })
+
+  it('never loses or rewrites a set it already loaded', () => {
+    expect(reconcileLocalDecks([kept], [rewritten, added])).toEqual([kept, added])
+    expect(reconcileLocalDecks([kept], [])).toEqual([kept])
+  })
+})

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ContentItem } from '@wilayah/domain'
 
 import { getBrowserStorage } from '../../../lib/browser-storage'
@@ -6,6 +6,8 @@ import {
   createContentItemsFromDeckSetDraft,
   createContentItemsFromLocalDeckDrafts,
   createLocalDeckLibrary,
+  localDeckLibraryStorageKey,
+  reconcileLocalDecks,
 } from '../services'
 import type { DeckSetDraft } from '../services'
 
@@ -29,6 +31,23 @@ export function useLocalDeckLibrary(): UseLocalDeckLibraryResult {
   )
   const [decks, setDecks] = useState<readonly DeckSetDraft[]>(() => library?.list() ?? [])
   const items = useMemo(() => createContentItemsFromLocalDeckDrafts(decks), [decks])
+
+  // Another window writing the library shows up here without a reload; a set already loaded stays.
+  useEffect(() => {
+    if (!library) {
+      return
+    }
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === localDeckLibraryStorageKey || event.key === null) {
+        setDecks((loaded) => reconcileLocalDecks(loaded, library.list()))
+      }
+    }
+
+    window.addEventListener('storage', handleStorage)
+
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [library])
 
   function saveDeck(draft: DeckSetDraft): SavedDeckResult {
     if (!library) {

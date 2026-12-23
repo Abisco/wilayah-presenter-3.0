@@ -890,7 +890,8 @@ function createDeckSetDraftId(kind: DeckContentKind, now: Date): string {
   return `${kind}:${timestamp}:${random}`
 }
 
-function getDeckSequenceId(draftId: string): string {
+/** The id of a set's slides' sequence: a bare cloud uuid and a local `deck:` id both map to `deck:<id>`. */
+export function getDeckSequenceId(draftId: string): string {
   return draftId.startsWith('deck:') ? draftId : `deck:${draftId}`
 }
 

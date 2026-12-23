@@ -78,6 +78,21 @@ export function createLocalDeckLibrary(storage: KeyValueStorage): LocalDeckLibra
   }
 }
 
+/**
+ * The decks a window holds after another window changed storage. A window keeps every deck it
+ * already loaded, as loaded, and gains the new ones: a deck removed or rewritten elsewhere never
+ * empties or changes the hall mid-service, and never makes a set vanish from the console's list.
+ * Whether the output can still show a deck is asked of storage itself, not of this list.
+ */
+export function reconcileLocalDecks(
+  loaded: readonly DeckSetDraft[],
+  stored: readonly DeckSetDraft[],
+): readonly DeckSetDraft[] {
+  const loadedIds = new Set(loaded.map((deck) => deck.id))
+
+  return [...loaded, ...stored.filter((deck) => !loadedIds.has(deck.id))]
+}
+
 export function createContentItemsFromLocalDeckDrafts(
   drafts: readonly DeckSetDraft[],
 ): readonly ContentItem[] {
