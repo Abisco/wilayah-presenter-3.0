@@ -653,7 +653,7 @@ export function CustomContentPanel({
       className="@container grid gap-2.5"
       onSubmit={(event) => event.preventDefault()}
     >
-      {showRestoredNote && restoredDraft ? (
+      {showRestoredNote ? (
         <CustomContentRestoredNote sent={restoredDraft.sent} />
       ) : null}
 
