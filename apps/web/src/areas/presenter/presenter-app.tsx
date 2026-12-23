@@ -89,6 +89,7 @@ import {
   usePresenterHotkeys,
   usePresenterPreviewStrips,
   usePresenterSession,
+  useRevealNewQueueRow,
 } from './hooks'
 import type { BackgroundAssetCatalogState, ConsoleOnAirView } from './hooks'
 import {
@@ -373,6 +374,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const { onAir, selected } = useConsoleOutputViews(presenter, backgroundAssetCatalog)
   const consoleStatus = useConsoleStatus(presenter, contentLibrary.status === 'error')
   const presentButtonRef = useRef<HTMLButtonElement>(null)
+  useRevealNewQueueRow(presenter.state.queue.length)
   const chorusTargetContent = useMemo(
     () => getDeckChorusTarget(presenter.liveContent, contentLibrary.items),
     [contentLibrary.items, presenter.liveContent],
@@ -430,6 +432,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   // Bare digits start a Quran reference search, so they switch to the Quran tab first.
   usePresenterHotkeys(presenter, {
+    presentBlocked: consoleStatus.presentBlock != null && !presenter.selectionOnAir,
     onSearchShortcut: (initialValue) => {
       setLibraryTab('quran')
       startLibrarySearch(initialValue)
@@ -442,21 +445,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   function addSearchResult(result: ContentItem): void {
     presenter.addContentToQueue(result)
-    revealQueue()
   }
 
   function toggleOperatorTheme(): void {
     setOperatorTheme((theme) => (theme === 'dark' ? 'light' : 'dark'))
-  }
-
-  // The Queue is the top of the right column. Scroll only that column, never the page:
-  // scrollIntoView would also scroll every ancestor and move the stage.
-  function revealQueue(): void {
-    const column = document.querySelector<HTMLElement>('[data-operator-side-column]')
-
-    if (column && column.scrollHeight > column.clientHeight) {
-      column.scrollTop = 0
-    }
   }
 
   function presentCustomContentNow(item: ContentItem, look: OutputLookKind): void {
@@ -470,7 +462,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     presenter.addContentToQueue(item, {
       outputLookOverride: preferredOutputLook,
     })
-    revealQueue()
   }
 
   function saveDeck(
@@ -493,7 +484,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
         outputLookOverride: preferredOutputLook,
       })
     }
-    revealQueue()
   }
 
   function showDeckChorus(): void {
@@ -1138,6 +1128,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
               onPresent: presenter.presentSelection,
               onPrevious: presenter.previous,
               onToggleBlank: presenter.toggleBlank,
+              presentBlock: consoleStatus.presentBlock ?? null,
               presentButtonRef,
               previousContent: presenter.previousContent,
               selectionOnAir: presenter.selectionOnAir,

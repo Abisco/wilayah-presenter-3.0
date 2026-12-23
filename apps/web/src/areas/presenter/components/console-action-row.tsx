@@ -22,6 +22,8 @@ export interface ConsoleActionRowProps {
   onPresent: () => void
   onPrevious: () => void
   onToggleBlank: () => void
+  /** Why Present does nothing right now, or null. Shown on the status row too. */
+  presentBlock?: string | null
   /** Where focus goes after a pointer click, so Enter presents instead of re-clicking it. */
   presentButtonRef: RefObject<HTMLButtonElement | null>
   previousContent: ContentItem | null
@@ -37,11 +39,13 @@ export function ConsoleActionRow({
   onPresent,
   onPrevious,
   onToggleBlank,
+  presentBlock = null,
   presentButtonRef,
   previousContent,
   selectionOnAir,
 }: ConsoleActionRowProps) {
   const presentHintId = useId()
+  const presentBlocked = presentBlock !== null && !selectionOnAir
   // Only a pointer click moves focus; Enter or Space on a focused button leaves it there.
   const afterClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (shouldMovePresentFocus(event)) {
@@ -86,19 +90,25 @@ export function ConsoleActionRow({
       </Button>
       <Button
         aria-describedby={presentHintId}
+        aria-disabled={presentBlocked}
         aria-keyshortcuts="Enter"
         className={cn(
           'h-14 w-full shrink-0 flex-col gap-0 px-2 sm:w-28',
           selectionOnAir && 'border-line bg-soft text-muted shadow-none',
+          // Not `disabled`, which would drop keyboard focus; hover keeps the resting fill.
+          presentBlocked && 'cursor-default opacity-50 hover:bg-green hover:border-green',
         )}
+        data-present-blocked={presentBlocked ? 'true' : undefined}
         data-present-state={selectionOnAir ? 'on-air' : 'pending'}
         intent={selectionOnAir ? 'secondary' : 'success'}
-        onClick={onPresent}
+        onClick={presentBlocked ? undefined : onPresent}
         ref={presentButtonRef}
         title={
-          selectionOnAir
-            ? 'The selected slide is already on air (Enter)'
-            : 'Put the selected slide on air (Enter)'
+          presentBlocked
+            ? presentBlock
+            : selectionOnAir
+              ? 'The selected slide is already on air (Enter)'
+              : 'Put the selected slide on air (Enter)'
         }
         type="button"
       >
@@ -109,9 +119,11 @@ export function ConsoleActionRow({
       </Button>
       {/* The small visible tag is decoration; this is how the state reaches a screen reader. */}
       <span className="sr-only" id={presentHintId}>
-        {selectionOnAir
-          ? 'The selected slide is already on air.'
-          : 'The selected slide is not on air. Press to put it on air.'}
+        {presentBlock && !selectionOnAir
+          ? presentBlock
+          : selectionOnAir
+            ? 'The selected slide is already on air.'
+            : 'The selected slide is not on air. Press to put it on air.'}
       </span>
       <StepButton
         arrowsFollow={arrowsFollow}
@@ -157,7 +169,12 @@ function StepButton({
       className={cn(
         'h-14 min-w-[5.5rem] flex-1 justify-start gap-1 overflow-hidden px-2 py-1',
         // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
-        !item && 'cursor-default opacity-50 hover:border-line hover:bg-surface',
+        // Hover keeps the resting colours: the primary fill is the page colour in the other
+        // theme, so a surface hover fill would hide its surface-coloured text.
+        !item &&
+          (primary
+            ? 'cursor-default opacity-50 hover:border-ink hover:bg-ink'
+            : 'cursor-default opacity-50 hover:border-line hover:bg-surface'),
       )}
       aria-disabled={!item}
       data-arrows-follow={arrowsFollow}

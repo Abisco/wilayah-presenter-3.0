@@ -10,6 +10,8 @@ import type { UsePresenterSessionResult } from './use-presenter-session'
 
 export interface UsePresenterHotkeysOptions {
   onSearchShortcut?: (initialValue: string) => void
+  /** Enter does nothing while the selection cannot be put on air; the console says why. */
+  presentBlocked?: boolean
   /** `output` is the projector window: Enter never presents from there. */
   surface?: PresenterHotkeySurface
 }
@@ -38,7 +40,7 @@ export function usePresenterHotkeys(
   options: UsePresenterHotkeysOptions = {},
 ): void {
   const { applyHotkeyAction, openOutputWindow } = presenter
-  const { onSearchShortcut, surface = 'console' } = options
+  const { onSearchShortcut, presentBlocked = false, surface = 'console' } = options
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -84,11 +86,15 @@ export function usePresenterHotkeys(
         return
       }
 
+      if (action === 'present-selection' && presentBlocked) {
+        return
+      }
+
       applyHotkeyAction(action)
     }
 
     window.addEventListener('keydown', handleKeyDown)
 
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [applyHotkeyAction, onSearchShortcut, openOutputWindow, surface])
+  }, [applyHotkeyAction, onSearchShortcut, openOutputWindow, presentBlocked, surface])
 }

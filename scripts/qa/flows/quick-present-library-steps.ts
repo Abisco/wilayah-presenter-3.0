@@ -372,7 +372,7 @@ export function createLibraryFlowSteps({
       },
     },
     {
-      name: 'With the Quran data blocked the Library says so with a Retry, the preview says the slide cannot load, and Retry brings the list back',
+      name: 'With the Quran data blocked the Library says so with a Retry, the preview says the slide cannot load, Present is unavailable with its reason, and Retry brings the list back',
       run({ browser, screenshot }) {
         onConsole(browser)
         browser.run(['select', 'select[aria-label="Surah"]', '2'])
@@ -404,6 +404,29 @@ export function createLibraryFlowSteps({
             preview: string
           }
           screenshot('console-quran-failed')
+          const blocked = JSON.parse(
+            String(
+              browser.evaluate(`JSON.stringify({
+                  present: document.querySelector('[data-present-state]')?.getAttribute('aria-disabled') ?? '',
+                  reason: document.querySelector('[data-present-block]')?.textContent ?? '',
+                })`),
+            ),
+          ) as { present: string; reason: string }
+          if (
+            blocked.present !== 'true' ||
+            !blocked.reason.includes('Retry from the Library')
+          ) {
+            throw new Error(
+              `Present should be unavailable with a visible reason, saw ${JSON.stringify(blocked)}`,
+            )
+          }
+          dropFocus(browser)
+          browser.run(['press', 'Enter'])
+          browser.run(['click', '[data-present-state]'])
+          browser.run(['wait', '600'])
+          if (readSelection(browser).presentState === 'on-air') {
+            throw new Error('Enter or a click on Present put an unloaded slide on air')
+          }
           if (
             !failed.alert.includes('could not be loaded') ||
             failed.list ||
@@ -427,6 +450,13 @@ export function createLibraryFlowSteps({
         browser.run(['click', '[data-library-retry]'])
         browser.run(['wait', '[data-library-slide-list]'])
         browser.run(['wait', '[data-library-slide-list] button[aria-current="true"]'])
+        if (
+          String(
+            browser.evaluate("document.querySelector('[data-present-blocked]') === null"),
+          ) !== 'true'
+        ) {
+          throw new Error('Present stayed unavailable after the Quran data loaded')
+        }
       },
     },
   ]

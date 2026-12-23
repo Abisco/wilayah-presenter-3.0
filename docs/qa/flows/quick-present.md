@@ -69,7 +69,7 @@ after the first depends on the one before it, so a failure skips the rest.
 34. Arrow keys keep their row after the results of the Hadith, duas & more tab settle
 35. Clicking a deep Library row straight after the list jumps there selects that row, five times in a row
 36. Present after clicking a search result clears the search, like Enter in the box
-37. With the Quran data blocked the Library says so with a Retry, the preview says the slide cannot load, and Retry brings the list back
+37. With the Quran data blocked the Library says so with a Retry, the preview says the slide cannot load, Present is unavailable with its reason, and Retry brings the list back
 38. Adding 2:255, 2:260 and 2:262 to the Queue leaves /output, the selection and the Library arrows alone
 39. Start with 2:256 on air puts the first Queue row, 2:255, on /output and the arrows follow the Queue
 40. Next follows the Queue to 2:260, not the Library verse 2:256
@@ -79,10 +79,11 @@ after the first depends on the one before it, so a failure skips the rest.
 44. Removing the on-air row keeps 2:262 on /output and moves only the selection to 2:260
 45. Removing every row disables Start with its reason, hands the arrows to the Library and leaves /output alone
 46. Start from the keyboard leaves focus on Present, and Enter afterwards never restarts the Queue
-47. Next names the next row even when it holds the same verse, and keeps focus at the end of the Queue
+47. Next names the next row even when it holds the same verse, keeps focus at the end of the Queue and stays readable under the pointer
 48. The Queue and Library tags sit fully inside Next and Previous, beside the reference, at 4.5:1 contrast, at 1440, 1280, 1024 and 390
 49. Emptying a running Queue anchors the arrows at the on-air slide, so Next goes on from it, not from the older Library pick
 50. Start stays in view next to the hall at 1024x768 and 390x844, and a real click on it starts the Queue
+51. Shift+Enter in the search keeps the newest Queue row in view at 1440x900, scrolling only the Queue column
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -155,7 +156,7 @@ Enter on the Present button the click focused, and expects the search box to be 
 The header button that opens the output
 window is labelled **Output** (its title is `Open the live output window`).
 
-Steps 38 to 50 cover the Queue and which list the arrows follow (#234). Step 38 first presents 2:255 again, since the Library steps leave another verse on air. There is no
+Steps 38 to 51 cover the Queue and which list the arrows follow (#234). Step 38 first presents 2:255 again, since the Library steps leave another verse on air. There is no
 Browse or Playlist switch: the last thing picked decides. The Queue panel says so
 (`[data-arrows-follow]` reads `library` or `queue`), marks the row the arrows continue
 from (`data-queue-row-following`), and the **Next** card names the slide the arrow goes
@@ -172,13 +173,13 @@ reads, so a late change is caught. Step 46 adds 2:255 twice and 2:260, presses E
 **Present** (not Start), so the next Enter presents and cannot restart the Queue; with row 2
 selected Start is disabled and says the Queue is already running. Step 47 relies on the same
 queue: from row 2 (a second 2:255) the **Next** card must still name row 3, 2:260; at the last
-row, Space on the focused **Next** goes nowhere and focus stays on it (the button is
+row, Space on the focused **Next** goes nowhere and focus stays on it, and hovering the disabled **Next** keeps its text at 4.5:1 or better against its fill (the button is
 `aria-disabled`, not `disabled`, so keyboard focus is not dropped). The **Next** and
 **Previous** buttons carry a Library or Queue tag (`data-arrows-follow`), which steps 39 and
 41 assert. The unit tests in `presenter-arrows-follow.test.ts` cover
 the transitions this flow cannot reach, such as Start while blanked.
 
-Step 48 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 49 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 50 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**.
+Step 48 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 49 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 50 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**. Step 51 adds 14 rows with Shift+Enter from the Library search at 1440x900 and checks the last row sits inside the right column's visible area after the column scrolled by itself, with the stage rects and every scroll offset of the stage's ancestors unchanged.
 
 ## What good looks like
 

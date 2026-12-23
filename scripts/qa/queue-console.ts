@@ -205,3 +205,25 @@ export function readStartBar(browser: Browser) {
     ),
   ) as { top: number; bottom: number; height: number; scrollX: number } | null
 }
+
+/** WCAG contrast of a button's own text on its own fill, as it is drawn right now. */
+export function readButtonContrast(browser: Browser, selector: string) {
+  return Number(
+    browser.evaluate(`(() => {
+      const toRgb = (css) => {
+        const ctx = document.createElement('canvas').getContext('2d')
+        ctx.fillStyle = '#000'
+        ctx.fillStyle = css
+        ctx.fillRect(0, 0, 1, 1)
+        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      const luminance = (rgb) => {
+        const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const style = getComputedStyle(document.querySelector(${JSON.stringify(selector)}))
+      const [a, b] = [luminance(toRgb(style.color)), luminance(toRgb(style.backgroundColor))]
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    })()`),
+  )
+}

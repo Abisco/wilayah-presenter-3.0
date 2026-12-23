@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { getOnAirDetail, getOnAirTitle, getSelectedTitle } from './on-air-labels'
+import {
+  getOnAirDetail,
+  getOnAirTitle,
+  getPresentBlock,
+  getSelectedTitle,
+  quranNotLoadedPresentBlock,
+} from './on-air-labels'
 
 const live = { contentId: 'quran:2:255', startedAt: 1 } as never
 
@@ -33,5 +39,20 @@ describe('titles for content that has not loaded', () => {
         liveContent: null,
       }),
     ).toBe('Nothing yet')
+  })
+})
+
+describe('when Present has nothing it can put on air', () => {
+  const item = { id: 'quran:2:255' } as never
+
+  it('blocks a Quran slide whose text failed to load', () => {
+    expect(getPresentBlock('quran:2:255', null, true)).toBe(quranNotLoadedPresentBlock)
+  })
+
+  it('does not block while the text is still loading, once it loaded, or for other content', () => {
+    expect(getPresentBlock('quran:2:255', null, false)).toBeNull()
+    expect(getPresentBlock('quran:2:255', item, true)).toBeNull()
+    expect(getPresentBlock('hadith:1', null, true)).toBeNull()
+    expect(getPresentBlock(null, null, true)).toBeNull()
   })
 })

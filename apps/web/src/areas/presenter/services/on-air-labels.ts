@@ -43,6 +43,8 @@ export interface ConsoleStatusView {
   selectedTitle: string
   selectionOnAir: boolean
   selectionElsewhereNote?: string | null
+  /** Why Present would do nothing, or null when it can run. */
+  presentBlock?: string | null
   /** Set when the on-air item has stayed unresolved too long; the hall may be showing nothing. */
   liveWarning?: string | null
 }
@@ -70,6 +72,19 @@ export function getSelectedTitle(
   contentFailed: boolean,
 ): string {
   return selectedContent?.title ?? unresolvedTitle(contentFailed)
+}
+
+export const quranNotLoadedPresentBlock = 'Quran text not loaded. Retry from the Library.'
+
+/** A Quran slide whose text failed to load cannot go on air: the hall would show a background only. */
+export function getPresentBlock(
+  selectedContentId: string | null,
+  selectedContent: ContentItem | null,
+  contentFailed: boolean,
+): string | null {
+  return contentFailed && !selectedContent && selectedContentId?.startsWith('quran:')
+    ? quranNotLoadedPresentBlock
+    : null
 }
 
 function unresolvedTitle(contentFailed: boolean): string {
