@@ -94,3 +94,4 @@ export {
   readStoredCustomContentDraft,
   writeStoredCustomContentDraft,
 } from './custom-content-draft-store'
+export type { StoredCustomContentDraft } from './custom-content-draft-store'

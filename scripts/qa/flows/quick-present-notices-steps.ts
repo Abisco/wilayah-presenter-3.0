@@ -38,6 +38,18 @@ const noticeTitle = 'Impl233 notice'
 const noticeText = 'Please move your car to the side lot.'
 const sideways = `document.documentElement.scrollWidth - innerWidth`
 
+/** How far the last tab runs past the strip's right edge, and whether the strip has to scroll. */
+const stripFit = `(() => {
+  const strip = document.querySelector('[data-library-tab-strip]')
+  const tabs = [...strip.querySelectorAll('[data-library-tab]')]
+  const last = tabs[tabs.length - 1].getBoundingClientRect()
+  const box = strip.getBoundingClientRect()
+  return JSON.stringify({
+    runsPast: Math.max(0, Math.round(last.right - box.right)),
+    scrolls: strip.scrollWidth > strip.clientWidth,
+  })
+})()`
+
 /** Steps 65 to 68 of quick-present: the Notices tab (#233). */
 export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[] {
   return [
@@ -276,6 +288,15 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
               clickEditor(browser, 'clear')
             } else {
               screenshot(`console-duas-${width}x${height}`)
+            }
+            const strip = JSON.parse(String(browser.evaluate(stripFit))) as {
+              runsPast: number
+              scrolls: boolean
+            }
+            if (strip.runsPast > 0 || strip.scrolls) {
+              throw new Error(
+                `the tab strip does not fit at ${width}x${height}: ${JSON.stringify(strip)}`,
+              )
             }
             const clipped = readLeftColumnClipping(browser, 'Library')
             const overflow = Number(browser.evaluate(sideways))

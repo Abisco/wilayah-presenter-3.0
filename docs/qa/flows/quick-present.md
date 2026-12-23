@@ -103,8 +103,9 @@ after the first depends on the one before it, so a failure skips the rest.
 68. The Notices and Duas lists sit inside the Library at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844, typing in the editor never moves the stage, and Present now is reachable and a real click on it moves nothing
 69. Escape on the Replace or Keep prompt keeps the draft and returns focus to the chip, and a following Enter puts nothing on air
 70. Enter in the Title, timer label or minutes field presents nothing and queues nothing; only the Present now button does
-71. An unsent notice draft survives a reload with a Restored note and puts nothing on air, and Clear or Present now removes it for good
-72. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
+71. An unsent notice draft survives a reload with a Restored note and puts nothing on air, and Clear removes it for good, and Present now or Add to Queue keep it marked as sent
+72. A salaat countdown whose prayer time has passed refuses Present now with the reason beside the button, and nothing new goes on air
+73. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -250,15 +251,21 @@ repeats the Notices and Duas lists at the five sizes and fails if anything in th
 or the stage moves while typing. It then scrolls the notice column (never the stage) until Present
 now shows, checks nothing covers it, makes a real click on it and fails if any stage rect or scroll
 offset moved. Because the tool's own click scrolls a below-the-fold field into view, the step scrolls
-the editor into view first, the way an operator would; the app never scrolls the page.
+the editor into view first, the way an operator would; the app never scrolls the page. At every
+size it also fails if the last Library tab runs past the tab strip or the strip has to scroll.
 
-Steps 69 to 72 came from the #248 review. Step 69 opens the Replace or Keep prompt from a
+Steps 69 to 73 came from the #248 review. Step 69 opens the Replace or Keep prompt from a
 Quick start and answers it with Escape, Keep draft and Replace draft: the draft is kept except on
 Replace, focus returns to the chip that asked, and an Enter pressed there asks again instead of
 presenting. Step 70 presses Enter in the Title, timer label and minutes fields: nothing goes on air
 and nothing is queued, until the Present now button is clicked. Step 71 types a draft, reloads and
 expects it back under a "Restored your unsent draft" note with nothing on air, then expects it gone
-after **Clear** and after **Present now**. Step 72 opens Ashura line 107, a rubric ("Instruction")
+after **Clear**. After **Present now** or **Add to Queue** the editor keeps the draft, and so does the
+stored copy, marked as sent: a reload brings it back saying it was already presented or queued. Step 72
+stubs the prayer-times request with a prayer 30 minutes ahead, picks it, moves the page clock two hours
+on and presses **Present now**: the refusal ("... has already passed") must show in an alert right
+under the button, inside the notice column and the window, the "ready" line and badge must be gone, and
+`/output` must not change. Step 73 opens Ashura line 107, a rubric ("Instruction")
 line, from a search, checks its row carries an Instruction tag and English text only, that selecting
 it leaves `/output` alone and that Enter shows its text. Steps 54 and 62 also check that the earlier
 end of a list that opens at item 1 reads "Start of …" with no doubt about the connection. Step 63

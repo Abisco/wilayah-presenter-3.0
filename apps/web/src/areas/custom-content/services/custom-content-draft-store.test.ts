@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryStorage } from '../../../lib/browser-storage'
 import { defaultCustomContentInput } from './custom-content-draft-state'
 import {
-  clearStoredCustomContentDraft,
   customContentDraftStorageKey,
   readStoredCustomContentDraft,
   writeStoredCustomContentDraft,
@@ -22,9 +21,9 @@ describe('the stored unsent notice draft', () => {
     const timed = { ...typed, mode: 'manual_timer' as const, timer }
 
     writeStoredCustomContentDraft(storage, typed)
-    expect(readStoredCustomContentDraft(storage)).toEqual(typed)
+    expect(readStoredCustomContentDraft(storage)).toEqual({ input: typed, sent: false })
     writeStoredCustomContentDraft(storage, timed)
-    expect(readStoredCustomContentDraft(storage)).toEqual(timed)
+    expect(readStoredCustomContentDraft(storage)).toEqual({ input: timed, sent: false })
   })
 
   it('stores nothing for an empty draft and removes what was there', () => {
@@ -36,12 +35,13 @@ describe('the stored unsent notice draft', () => {
     expect(readStoredCustomContentDraft(storage)).toBeNull()
   })
 
-  it('clears on request', () => {
+  it('remembers that a draft was already sent, until it is edited again', () => {
     const storage = createMemoryStorage()
 
-    writeStoredCustomContentDraft(storage, typed)
-    clearStoredCustomContentDraft(storage)
-    expect(readStoredCustomContentDraft(storage)).toBeNull()
+    writeStoredCustomContentDraft(storage, typed, true)
+    expect(readStoredCustomContentDraft(storage)).toEqual({ input: typed, sent: true })
+    writeStoredCustomContentDraft(storage, { ...typed, title: 'Edited' })
+    expect(readStoredCustomContentDraft(storage)?.sent).toBe(false)
   })
 
   it('ignores anything it cannot trust instead of repairing it', () => {
@@ -80,6 +80,5 @@ describe('the stored unsent notice draft', () => {
 
     expect(readStoredCustomContentDraft(broken)).toBeNull()
     expect(() => writeStoredCustomContentDraft(broken, typed)).not.toThrow()
-    expect(() => clearStoredCustomContentDraft(broken)).not.toThrow()
   })
 })

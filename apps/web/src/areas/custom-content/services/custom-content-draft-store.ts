@@ -21,13 +21,19 @@ const textFields = [
   'preferredOutputLook',
 ] as const
 
+export interface StoredCustomContentDraft {
+  input: CustomContentDraftInput
+  /** True when the draft was presented or queued after the operator last edited it. */
+  sent: boolean
+}
+
 /**
- * The unsent notice draft saved on this device, or null when none is stored or what is stored
- * cannot be trusted. A bad value is ignored, never repaired into something that could go on air.
+ * The notice draft saved on this device, or null when none is stored or what is stored cannot
+ * be trusted. A bad value is ignored, never repaired into something that could go on air.
  */
 export function readStoredCustomContentDraft(
   storage: KeyValueStorage | null,
-): CustomContentDraftInput | null {
+): StoredCustomContentDraft | null {
   let value: unknown
 
   try {
@@ -63,24 +69,31 @@ export function readStoredCustomContentDraft(
   const draft = stored as unknown as CustomContentDraftInput
 
   return {
-    ...(draft.mode ? { mode: draft.mode } : {}),
-    ...(timer ? { timer } : {}),
-    kind: draft.kind,
-    title: draft.title,
-    primaryText: draft.primaryText,
-    primaryLanguage: draft.primaryLanguage,
-    translationText: draft.translationText,
-    translationLanguage: draft.translationLanguage,
-    transliterationText: draft.transliterationText,
-    transliterationLanguage: draft.transliterationLanguage,
-    preferredOutputLook: draft.preferredOutputLook,
+    sent: value.sent === true,
+    input: {
+      ...(draft.mode ? { mode: draft.mode } : {}),
+      ...(timer ? { timer } : {}),
+      kind: draft.kind,
+      title: draft.title,
+      primaryText: draft.primaryText,
+      primaryLanguage: draft.primaryLanguage,
+      translationText: draft.translationText,
+      translationLanguage: draft.translationLanguage,
+      transliterationText: draft.transliterationText,
+      transliterationLanguage: draft.transliterationLanguage,
+      preferredOutputLook: draft.preferredOutputLook,
+    },
   }
 }
 
-/** Keeps the draft across a reload. An empty draft removes the entry, so nothing stale comes back. */
+/**
+ * Keeps the draft across a reload, in step with the editor. An empty draft removes the entry.
+ * `sent` marks a draft that was presented or queued, so a reload can say so.
+ */
 export function writeStoredCustomContentDraft(
   storage: KeyValueStorage | null,
   input: CustomContentDraftInput,
+  sent = false,
 ): void {
   try {
     if (isCustomContentDraftPristine(input, defaultCustomContentInput)) {
@@ -90,7 +103,7 @@ export function writeStoredCustomContentDraft(
 
     storage?.setItem(
       customContentDraftStorageKey,
-      JSON.stringify({ version: draftVersion, input }),
+      JSON.stringify({ version: draftVersion, input, sent }),
     )
   } catch {
     // Not remembered across a reload, but the draft still works.

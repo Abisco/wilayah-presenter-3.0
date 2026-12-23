@@ -42,6 +42,7 @@ import {
   CustomContentPresentAction,
   CustomContentQueueActions,
 } from './custom-content-actions'
+import { CustomContentRestoredNote, CustomContentStatus } from './custom-content-notes'
 import { CustomContentStarts } from './custom-content-starts'
 import { KindButton, TimerDurationInput } from './custom-content-timer-fields'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
@@ -136,8 +137,11 @@ export function CustomContentPanel({
       ? readStoredCustomContentDraft(draftStore)
       : null,
   )
+  const [sentInput, setSentInput] = useState<CustomContentDraftInput | null>(
+    restoredDraft?.sent ? restoredDraft.input : null,
+  )
   const [input, setInput] = useState<CustomContentDraftInput>(() =>
-    cloneCustomContentTemplateInput(restoredDraft ?? initialInput),
+    cloneCustomContentTemplateInput(restoredDraft?.input ?? initialInput),
   )
   const [loadedSavedContent, setLoadedSavedContent] = useState<CustomContentDraft | null>(
     null,
@@ -158,6 +162,7 @@ export function CustomContentPanel({
   )
   const [salaatTarget, setSalaatTarget] = useState<SalaatTimerTarget | null>(null)
   const salaatDerivedDraft = salaatTarget !== null
+  const [salaatExpired, setSalaatExpired] = useState(false)
   const [isLoadingSalaatTimings, setIsLoadingSalaatTimings] = useState(false)
   const [isRequestingSalaatLocation, setIsRequestingSalaatLocation] = useState(false)
   const isTimerMode = input.kind === 'announcement' && input.mode === 'manual_timer'
@@ -166,16 +171,20 @@ export function CustomContentPanel({
     loadedTemplate?.input ?? loadedSavedContent ?? defaultCustomContentInput,
   )
   const showRestoredNote =
-    restoredDraft !== null && isCustomContentDraftPristine(input, restoredDraft)
+    restoredDraft !== null && isCustomContentDraftPristine(input, restoredDraft.input)
   const timerDraft = input.timer ?? emptyManualTimerDraft
 
   useEffect(() => {
     if (salaatDerivedDraft) {
       clearStoredCustomContentDraft(draftStore)
     } else {
-      writeStoredCustomContentDraft(draftStore, input)
+      writeStoredCustomContentDraft(
+        draftStore,
+        input,
+        sentInput !== null && isCustomContentDraftPristine(input, sentInput),
+      )
     }
-  }, [draftStore, input, salaatDerivedDraft])
+  }, [draftStore, input, salaatDerivedDraft, sentInput])
   const timerDurationParts = getTimerDurationParts(timerDraft.durationSeconds)
 
   function handleKindChange(kind: CustomContentKind): void {
@@ -397,6 +406,7 @@ export function CustomContentPanel({
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
     setFieldErrors({})
+    setSalaatExpired(false)
     setSalaatTarget({
       label: refreshedOption.label,
       localTime: refreshedOption.localTime,
@@ -585,6 +595,8 @@ export function CustomContentPanel({
 
         if (!salaatTimer.ok) {
           setStatusMessage({ tone: 'error', text: salaatTimer.error })
+          setSalaatStatusMessage({ tone: 'error', text: salaatTimer.error })
+          setSalaatExpired(true)
           return
         }
 
@@ -606,7 +618,7 @@ export function CustomContentPanel({
         onAddToPlaylist(item, input.preferredOutputLook)
       }
 
-      clearStoredCustomContentDraft(draftStore)
+      setSentInput(actionInput)
       setRestoredDraft(null)
 
       setStatusMessage({
@@ -641,14 +653,8 @@ export function CustomContentPanel({
       className="@container grid gap-2.5"
       onSubmit={(event) => event.preventDefault()}
     >
-      {showRestoredNote ? (
-        <p
-          className="rounded-compact bg-saffron/10 px-2 py-1 text-xs font-semibold text-ink"
-          data-custom-content-restored="true"
-          role="status"
-        >
-          Restored your unsent draft. Nothing is on air until you press Present now.
-        </p>
+      {showRestoredNote && restoredDraft ? (
+        <CustomContentRestoredNote sent={restoredDraft.sent} />
       ) : null}
 
       <div className="grid gap-2">
@@ -824,7 +830,7 @@ export function CustomContentPanel({
               onRequestCurrentLocation={requestSalaatCurrentLocation}
               options={salaatOptions}
               prayerTimesDay={salaatPrayerTimesDay}
-              salaatDerivedDraft={salaatDerivedDraft}
+              salaatDerivedDraft={salaatDerivedDraft && !salaatExpired}
               statusMessage={salaatStatusMessage}
             />
           </div>
@@ -850,6 +856,7 @@ export function CustomContentPanel({
           </>
         )}
         <CustomContentPresentAction onPresent={() => void handleAction('present')} />
+        <CustomContentStatus message={statusMessage} />
 
         <CustomContentStarts
           draftPristine={draftPristine}
@@ -957,19 +964,6 @@ export function CustomContentPanel({
           </p>
         ) : null}
       </div>
-
-      {statusMessage ? (
-        <p
-          className={[
-            'rounded-compact border p-3 text-sm font-semibold',
-            statusMessage.tone === 'error'
-              ? 'border-red/30 bg-red/10 text-red'
-              : 'border-blue/30 bg-blue/10 text-ink',
-          ].join(' ')}
-        >
-          {statusMessage.text}
-        </p>
-      ) : null}
 
       <details className="group rounded-panel border border-line bg-surface p-2.5">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
