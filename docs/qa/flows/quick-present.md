@@ -106,6 +106,10 @@ after the first depends on the one before it, so a failure skips the rest.
 71. An unsent notice draft survives a reload with a Restored note and puts nothing on air, and Clear removes it for good, and Present now or Add to Queue keep it marked as sent
 72. A salaat countdown whose prayer time has passed refuses Present now with the reason beside the button, and nothing new goes on air
 73. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
+74. Recitations opens with Alt+4 and lists the set with its text, a click only selects, Present then Next carry /output, and no Tools panel is left
+75. A set the output cannot load shows its note, keeps Present and Enter off, and leaves /output alone (#182)
+76. New text and New set open over the list from the Library header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor
+77. Edit opens the set in the builder with its text and title loaded, and Esc returns focus to Edit
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -272,6 +276,8 @@ end of a list that opens at item 1 reads "Start of …" with no doubt about the 
 searches "kafi", which finds Al-Kafi hadith in Hadith and must find nothing in Duas, and "ashura",
 which must list Ashura lines only.
 
+Steps 74 to 77 cover Recitations and the editors (#235). They seed one set (`QA recitation set`, two verses and a chorus slide) in the local deck library the output reads (`wilayah-presenter:v3:deck-library`) and reload the console and `/output`, because both read that storage when they mount. Step 74 presses Alt+4, checks the old Tools panel and its table of contents are gone, checks the slide text is in the list, selects a slide (the on-air line and `/output` must not change), presents it and presses the right arrow. Step 75 removes the set from storage after the console loaded, which leaves the console holding a set the output can no longer load: selecting a slide must show the saffron note in the tab and the one-line reason in the Selected card, grey Present (`data-present-blocked`), and neither Enter nor a click may change the on-air line or `/output`. Step 76 opens **New text** from the header, fills the title, presses Esc, expects focus back on the button, reopens it and finds the draft, switches to **New set** and back, and presses Alt+1 from the header button to leave an open editor for the Quran tab. Step 77 presses **Edit** and expects the set's title and structured text in the builder, then Esc to return focus to **Edit**.
+
 ## What good looks like
 
 Each action changes the output at once, the language toggles never leave the
@@ -307,6 +313,12 @@ check what the script cannot:
 - `65-console-notices.png`: the Notices tab with its editor first, then quick
   starts and the saved-notices section, **Add to Queue** and **Present now** well apart.
 - `66-console-notices-replace-prompt.png`: the Replace draft or Keep draft prompt.
+- `74-console-recitations.png`: the Recitations tab with the set picker, Edit, the
+  caption and the slides with their text, no note, nothing cut at the column edge.
+- `75-console-recitation-blocked.png`: the saffron note above the slides, the red
+  one-line reason in the Selected card, Present greyed.
+- `76-console-editor-text.png` and `76-console-editor-set.png`: the editors in place
+  of the list inside the Library, the header buttons still visible, the stage unchanged.
 - `45-console-queue-empty.png`: the empty Queue, Start greyed out with the
   sentence that says why.
 

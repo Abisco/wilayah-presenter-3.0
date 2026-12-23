@@ -82,9 +82,10 @@ longer exists, or if a flow doc is missing from it.
 | Search                 | `areas/presenter/hooks/use-library-search.ts`          | `quick-present`, `blank-and-present`, `hadith-dua`               |
 | Search                 | `packages/data/`                                       | `hadith-dua`, `quick-present`, `long-text-fit`                   |
 | Announcements          | `areas/custom-content/`                                | `announcements`                                                  |
+| Recitations            | `areas/deck-builder/`                                  | `quick-present`, `dual-monitor`, `announcements`                 |
 | Backgrounds            | `areas/presenter/services/presenter-background-`       | `obs-crop`                                                       |
 | Backgrounds            | `areas/background-assets/`                             | `obs-crop`                                                       |
 
-No row covers deck builder, workspaces, auth, feedback, analytics or the
+No row covers workspaces, auth, feedback, analytics or the
 maintainer pages yet. A change there gets no flow run until a flow doc covers
 it.

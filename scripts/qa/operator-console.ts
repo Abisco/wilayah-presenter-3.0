@@ -304,15 +304,9 @@ const readRegionClipping = (label: string) => `(() => {
   return JSON.stringify(problems)
 })()`
 
-/**
- * Controls in a left-column panel that stick out of it or clip their text; empty when none.
- * Defaults to the tools panel; pass `Library` for the Library.
- */
-export function readLeftColumnClipping(
-  browser: Browser,
-  region: 'operator tools' | 'Library' = 'operator tools',
-): string[] {
-  return JSON.parse(String(browser.evaluate(readRegionClipping(region)))) as string[]
+/** Controls in the Library, with whichever editor is showing, that stick out of it or clip their text; empty when none. */
+export function readLeftColumnClipping(browser: Browser): string[] {
+  return JSON.parse(String(browser.evaluate(readRegionClipping('Library')))) as string[]
 }
 
 const readScrollPositions = `(() => {

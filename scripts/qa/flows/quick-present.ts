@@ -18,6 +18,7 @@ import {
 import { createNoticesReviewSteps } from './quick-present-notices-review-steps'
 import { createNoticesSteps } from './quick-present-notices-steps'
 import { createQueueSteps } from './quick-present-queue'
+import { createRecitationSteps } from './quick-present-recitations-steps'
 import { createTabSteps } from './quick-present-tab-steps'
 
 type Expectation = {
@@ -525,6 +526,7 @@ export function createQuickPresentFlow(): Flow {
       ...createDuasNoticesKeySteps({ onConsole, onOutput }),
       ...createNoticesSteps({ onConsole, onOutput }),
       ...createNoticesReviewSteps({ onConsole, onOutput }),
+      ...createRecitationSteps({ onConsole, onOutput }),
     ],
   }
 }
