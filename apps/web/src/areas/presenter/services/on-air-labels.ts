@@ -81,7 +81,12 @@ export function getPresentBlock(
   selectedContentId: string | null,
   selectedContent: ContentItem | null,
   contentFailed: boolean,
+  deckBlock: string | null = null,
 ): string | null {
+  if (deckBlock) {
+    return deckBlock
+  }
+
   return contentFailed && !selectedContent && selectedContentId?.startsWith('quran:')
     ? quranNotLoadedPresentBlock
     : null

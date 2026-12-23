@@ -55,4 +55,11 @@ describe('when Present has nothing it can put on air', () => {
     expect(getPresentBlock('hadith:1', null, true)).toBeNull()
     expect(getPresentBlock(null, null, true)).toBeNull()
   })
+
+  it('blocks a set the output cannot load, with the reason it was given', () => {
+    expect(getPresentBlock('deck:a:slide:01', item, false, 'Cannot load')).toBe(
+      'Cannot load',
+    )
+    expect(getPresentBlock('deck:a:slide:01', item, false, null)).toBeNull()
+  })
 })
