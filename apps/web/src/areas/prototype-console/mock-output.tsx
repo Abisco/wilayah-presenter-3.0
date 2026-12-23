@@ -3,13 +3,22 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import type { Slide } from './content'
-import type { FitResult, OutputLayout, OutputResolution } from './use-console-model'
+import type { FitResult, OutputResolution } from './use-console-model'
+
+export interface MockLook {
+  boxColor: string
+  boxOpacity: number
+  arabicColor: string
+  englishColor: string
+  metaColor: string
+  arabicFont: string
+}
 
 export const FIT_FLOOR_PX = 12
 
 interface MockOutputProps {
   slide: Slide | null
-  layout: OutputLayout
+  layout: 'third' | 'full' | 'keyable' | 'alert'
   background: string
   arabicPx: number
   englishPx: number
@@ -17,8 +26,9 @@ interface MockOutputProps {
   showArabic: boolean
   showEnglish: boolean
   resolution: OutputResolution
-  onFit?: (fit: FitResult) => void
-  className?: string
+  onFit?: ((fit: FitResult) => void) | undefined
+  className?: string | undefined
+  look?: MockLook | undefined
 }
 
 export function MockOutput({
@@ -33,6 +43,7 @@ export function MockOutput({
   resolution,
   onFit,
   className,
+  look,
 }: MockOutputProps) {
   const frameRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -47,7 +58,9 @@ export function MockOutput({
       return
     }
 
-    const observer = new ResizeObserver(() => setScale(frame.clientWidth / resolution.width))
+    const observer = new ResizeObserver(() =>
+      setScale(frame.clientWidth / resolution.width),
+    )
     observer.observe(frame)
     setScale(frame.clientWidth / resolution.width)
     return () => observer.disconnect()
@@ -72,7 +85,11 @@ export function MockOutput({
 
     apply()
 
-    for (let guard = 0; guard < 80 && box.scrollHeight > box.clientHeight + 1; guard += 1) {
+    for (
+      let guard = 0;
+      guard < 80 && box.scrollHeight > box.clientHeight + 1;
+      guard += 1
+    ) {
       a *= 0.96
       e *= 0.96
       apply()
@@ -84,16 +101,36 @@ export function MockOutput({
       englishPx: Math.round(e),
       belowFloor: Math.min(...used) < FIT_FLOOR_PX,
     })
-  }, [slide, layout, arabicPx, englishPx, lineSpacing, showArabic, showEnglish, resolution, onFit])
+  }, [
+    slide,
+    layout,
+    arabicPx,
+    englishPx,
+    lineSpacing,
+    showArabic,
+    showEnglish,
+    resolution,
+    onFit,
+  ])
 
-  const bandHeight = Math.round(resolution.height * 0.28)
-  const isThird = layout === 'third'
+  const bandHeight = Math.round(resolution.height * (layout === 'alert' ? 0.45 : 0.28))
+  const isThird = layout !== 'full'
+  const boxBackground = look
+    ? hexToRgba(look.boxColor, layout === 'keyable' ? 1 : look.boxOpacity / 100)
+    : 'rgba(0,0,0,0.86)'
+  const arabicFamily =
+    look?.arabicFont ??
+    "'Noto Naskh Arabic','Scheherazade New','Geeza Pro','Al Nile',serif"
 
   return (
     <div
       ref={frameRef}
       className={className}
-      style={{ height: resolution.height * scale, position: 'relative', overflow: 'hidden' }}
+      style={{
+        height: resolution.height * scale,
+        position: 'relative',
+        overflow: 'hidden',
+      }}
     >
       <div
         style={{
@@ -104,7 +141,7 @@ export function MockOutput({
           height: resolution.height,
           transform: `scale(${scale})`,
           transformOrigin: 'top left',
-          background,
+          background: layout === 'keyable' ? '#00b140' : background,
           fontFamily: 'Inter, system-ui, sans-serif',
         }}
       >
@@ -114,10 +151,11 @@ export function MockOutput({
               position: 'absolute',
               left: 0,
               right: 0,
-              bottom: 0,
               top: isThird ? undefined : 0,
               height: isThird ? bandHeight : undefined,
-              background: isThird ? 'rgba(0,0,0,0.86)' : 'transparent',
+              bottom: layout === 'alert' ? '27%' : 0,
+              border: layout === 'alert' ? '8px solid #d93025' : undefined,
+              background: isThird ? boxBackground : 'transparent',
               display: 'flex',
               flexDirection: 'column',
             }}
@@ -144,9 +182,9 @@ export function MockOutput({
                   dir="rtl"
                   style={{
                     margin: 0,
-                    color: '#fff',
+                    color: look?.arabicColor ?? '#fff',
                     fontSize: arabicPx,
-                    fontFamily: "'Noto Naskh Arabic','Scheherazade New','Geeza Pro','Al Nile',serif",
+                    fontFamily: arabicFamily,
                   }}
                 >
                   {slide.arabic}
@@ -155,7 +193,13 @@ export function MockOutput({
               {showEnglish ? (
                 <p
                   ref={englishRef}
-                  style={{ margin: 0, color: '#f7e19a', fontWeight: 600, fontSize: englishPx }}
+                  style={{
+                    margin: 0,
+                    color: look?.englishColor ?? '#f7e19a',
+                    fontWeight: 600,
+                    fontSize: englishPx,
+                    whiteSpace: 'pre-line',
+                  }}
                 >
                   {slide.english}
                 </p>
@@ -167,7 +211,7 @@ export function MockOutput({
                 justifyContent: 'space-between',
                 padding: '0 24px 8px',
                 fontSize: 13,
-                color: 'rgba(255,255,255,0.7)',
+                color: look?.metaColor ?? 'rgba(255,255,255,0.7)',
               }}
             >
               <span>{slide.footerLeft}</span>
@@ -178,4 +222,12 @@ export function MockOutput({
       </div>
     </div>
   )
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const value = hex.replace('#', '')
+  const channel = (start: number) =>
+    Number.parseInt(value.slice(start, start + 2), 16) || 0
+
+  return `rgba(${channel(0)},${channel(2)},${channel(4)},${alpha})`
 }

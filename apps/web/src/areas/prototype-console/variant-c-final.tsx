@@ -328,10 +328,13 @@ function Library({ model }: { model: ConsoleModel }) {
   const selectedRow = useRef<HTMLLIElement>(null)
 
   // When the selection moves from outside the panel (queue click, search jump), follow it.
-  useEffect(() => {
+  const [followed, setFollowed] = useState(model.cursor.sequenceId)
+
+  if (followed !== model.cursor.sequenceId) {
+    setFollowed(model.cursor.sequenceId)
     setTab(model.sequence.type)
     setBrowsing((current) => ({ ...current, [model.sequence.type]: model.cursor.sequenceId }))
-  }, [model.sequence.type, model.cursor.sequenceId])
+  }
 
   useEffect(() => {
     selectedRow.current?.scrollIntoView({ block: 'center' })

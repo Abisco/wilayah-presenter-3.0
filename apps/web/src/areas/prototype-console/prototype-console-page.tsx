@@ -9,7 +9,7 @@
 //   C  final candidate: B restructured after review (tabs inside the library, fixed stage position).
 // Extras for judging: `?res=1080|720|768` (output resolution, to see the #217 warning) and a
 // light/dark console toggle (dim-hall check).
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 
 import { useConsoleModel, type OutputResolution } from './use-console-model'
 import { useUrlParam } from './use-url-param'
@@ -17,8 +17,13 @@ import { VariantA } from './variant-a-v2-familiar'
 import { VariantB } from './variant-b-grouped'
 import { VariantC } from './variant-c-final'
 
-const variants = ['c', 'b', 'a'] as const
+const VariantD = lazy(() =>
+  import('./d/variant-d').then((module) => ({ default: module.VariantD })),
+)
+
+const variants = ['d', 'c', 'b', 'a'] as const
 const variantNames = {
+  d: 'Realistic reset (phase A)',
   a: 'v2-familiar',
   b: 'Grouped by content type',
   c: 'Final candidate',
@@ -26,6 +31,10 @@ const variantNames = {
 const monitorModes = ['single', 'dual'] as const
 const resolutions = ['1080', '720', '768'] as const
 const themes = ['light', 'dark'] as const
+const moreModes = ['dialog', 'inline'] as const
+const views = ['console', 'inventory'] as const
+const flags = ['0', '1'] as const
+const chromeStates = ['closed', 'open'] as const
 
 const resolutionSizes: Record<(typeof resolutions)[number], OutputResolution> = {
   '1080': { width: 1920, height: 1080 },
@@ -34,10 +43,14 @@ const resolutionSizes: Record<(typeof resolutions)[number], OutputResolution> = 
 }
 
 export function PrototypeConsolePage() {
-  const [variant, setVariant] = useUrlParam('variant', 'c', variants)
+  const [variant, setVariant] = useUrlParam('variant', 'd', variants)
   const [monitors, setMonitors] = useUrlParam('monitors', 'single', monitorModes)
   const [res, setRes] = useUrlParam('res', '1080', resolutions)
   const [theme, setTheme] = useUrlParam('theme', 'light', themes)
+  const [more, setMore] = useUrlParam('more', 'dialog', moreModes)
+  const [view, setView] = useUrlParam('view', 'console', views)
+  const [budget, setBudget] = useUrlParam('budget', '0', flags)
+  const [chrome, setChrome] = useUrlParam('chrome', 'closed', chromeStates)
   const model = useConsoleModel(monitors)
   const resolution = resolutionSizes[res]
 
@@ -52,7 +65,10 @@ export function PrototypeConsolePage() {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
 
-      if (target?.closest('input, textarea, select, [contenteditable]') || !event.shiftKey) {
+      if (
+        target?.closest('input, textarea, select, [contenteditable]') ||
+        !event.shiftKey
+      ) {
         return
       }
 
@@ -71,7 +87,19 @@ export function PrototypeConsolePage() {
 
   return (
     <>
-      {variant === 'a' ? (
+      {variant === 'd' ? (
+        <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
+          <VariantD
+            monitors={monitors}
+            resolution={resolution}
+            theme={theme}
+            onTheme={setTheme}
+            more={more}
+            view={view}
+            budget={budget === '1'}
+          />
+        </Suspense>
+      ) : variant === 'a' ? (
         <VariantA model={model} resolution={resolution} />
       ) : variant === 'b' ? (
         <VariantB model={model} resolution={resolution} />
@@ -79,30 +107,74 @@ export function PrototypeConsolePage() {
         <VariantC model={model} resolution={resolution} />
       )}
 
-      <div className="fixed bottom-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black px-4 py-2 text-xs text-white shadow-lg">
+      {chrome === 'closed' ? (
         <button
           type="button"
-          aria-label="Previous variant"
-          onClick={() =>
-            setVariant(variants[(variants.indexOf(variant) + variants.length - 1) % variants.length]!)
-          }
+          data-proto-chrome
+          className="fixed bottom-1 right-2 z-50 rounded-compact bg-black px-2.5 py-1 text-[11px] text-white shadow-lg"
+          onClick={() => setChrome('open')}
         >
-          ◀
+          ⚙ Prototype {variant.toUpperCase()}
         </button>
-        <span className="min-w-44 text-center font-semibold">
-          {variant.toUpperCase()} ({variantNames[variant]})
-        </span>
-        <button
-          type="button"
-          aria-label="Next variant"
-          onClick={() => setVariant(variants[(variants.indexOf(variant) + 1) % variants.length]!)}
+      ) : (
+        <div
+          data-proto-chrome
+          className="fixed bottom-1 right-2 z-50 flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-compact bg-black px-3 py-1.5 text-[11px] text-white shadow-lg"
         >
-          ▶
-        </button>
-        <Segment label="Monitors" value={monitors} options={monitorModes} onChange={setMonitors} />
-        <Segment label="Output" value={res} options={resolutions} onChange={setRes} />
-        <Segment label="Theme" value={theme} options={themes} onChange={setTheme} />
-      </div>
+          <button
+            type="button"
+            aria-label="Previous variant"
+            onClick={() =>
+              setVariant(
+                variants[
+                  (variants.indexOf(variant) + variants.length - 1) % variants.length
+                ]!,
+              )
+            }
+          >
+            ◀
+          </button>
+          <span className="min-w-28 text-center font-semibold">
+            {variant.toUpperCase()} ({variantNames[variant]})
+          </span>
+          <button
+            type="button"
+            aria-label="Next variant"
+            onClick={() =>
+              setVariant(variants[(variants.indexOf(variant) + 1) % variants.length]!)
+            }
+          >
+            ▶
+          </button>
+          <Segment
+            label="Monitors"
+            value={monitors}
+            options={monitorModes}
+            onChange={setMonitors}
+          />
+          <Segment label="Output" value={res} options={resolutions} onChange={setRes} />
+          <Segment label="Theme" value={theme} options={themes} onChange={setTheme} />
+          {variant === 'd' ? (
+            <>
+              <Segment label="More" value={more} options={moreModes} onChange={setMore} />
+              <Segment label="View" value={view} options={views} onChange={setView} />
+              <Segment
+                label="Budget"
+                value={budget}
+                options={flags}
+                onChange={setBudget}
+              />
+            </>
+          ) : null}
+          <button
+            type="button"
+            aria-label="Hide prototype controls"
+            onClick={() => setChrome('closed')}
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </>
   )
 }
