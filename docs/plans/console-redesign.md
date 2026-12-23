@@ -183,12 +183,14 @@ tab registry means they land per type without touching the panel.
 Confirm: a reference-shaped query (`2:255`) typed in a non-Quran tab shows one
 line "Looks like a Quran reference: search Quran" rather than returning nothing.
 
-### D6. Browse windows stay
+### D6. Browse lists: the Quran is the whole surah, sparse sources still need windowing
 
-The current preview strip pages sparse sources (load earlier and later pages).
-The Library slide list needs the same windowing before the strip can go, or a
-big surah silently shows part of its verses. Slice 5 reuses the existing
-hydration, not a new loader.
+Quran: the whole surah, because the corpus is local and holds every verse once it has
+loaded (slice 5 lists all 286 verses of Al-Baqarah plus its Bismillah, with no paging).
+Sparse sources (hadith, duas) in #232 and #233 still need windowing: they load from the
+cloud corpus in pages, so a long work would silently show part of its lines if its
+list were built the Quran's way. Those slices reuse the existing hydration, not a new
+loader.
 
 ### D7. No Browse/Playlist toggle: arrows follow where you last picked from
 
@@ -324,8 +326,92 @@ output window`) is unchanged, so flows and screen readers still find it.
   and only `/output` says `Live output:`, so assistive tech and the flow scripts
   cannot mistake the preview for the hall.
 
-Deferred: the Library tab and on-air dot (slice 5), the queue move and mode
-toggle removal (slice 8), the single-monitor stage (slice 10).
+Deferred: the queue move and mode toggle removal (slice 8), the single-monitor
+stage (slice 10). The Library tab and on-air dot landed in slice 5.
+
+### Slice 5 decisions (#231)
+
+Slice 5 replaces the old search section and the preview strip with the Library.
+What it decided beyond D1 to D8:
+
+- **The list shows every slide of one surah, so there is no paging.** The strip
+  built a window of neighbours one step at a time and paged earlier and later. The
+  Library builds from the Quran library, which holds every verse once it has
+  loaded, so it lists the surah's Bismillah (the slide the arrows step through for
+  every surah except Al-Fatihah and At-Tawbah) and all its verses. Until the
+  library loads the panel says "Loading the Quran" instead of a short list. If a
+  load fails, the list counts the verses it does hold and says "Only X of Y verses
+  are loaded here" in an alert, so a short list is never mistaken for a full one.
+  A test checks all 114 surahs of the served corpus, Al-Baqarah (286 verses plus
+  its Bismillah) included.
+- **The surah picker only changes the list.** Picking a surah never moves the
+  selection or the hall. A selection that moves from outside (Next, the playlist, a
+  search result) takes the list to its surah, and the list scrolls to the selected
+  row only when it is out of view, inside its own container, so a clicked row never
+  slides under the pointer and the stage never moves.
+- **Search replaces the list, and Enter never uses the pointer.** Enter presents
+  the keyboard-highlighted result (the first until an arrow moves it) and Shift+Enter
+  adds it to the playlist. The old code moved the highlight on `mouseenter`, which was
+  #185; hover is now styling only. Results lag typing by a 220 ms debounce. While
+  they are stale the old rows are dimmed, nothing is highlighted and the status says
+  "Searching…", so what Enter would present is never shown wrongly. Enter on a typed
+  Quran reference (`2:255`) runs that search and presents the verse, never the result
+  for `2:25`. For any other term Enter waits: it presents nothing the operator has
+  not seen, highlights the first result when they land, and the next Enter presents
+  it. A failed search shows an error line and Enter retries. The decisions are a pure
+  reducer in `library-search-state.ts` and the debounce and Enter races are a plain
+  class, `library-search-runner.ts`, both unit tested. A surah number or name is a
+  free-text term here, so Enter inside the debounce waits and the operator presses
+  Enter again when the results appear; the reference rule is deliberately not
+  widened. A repeat search for the term on screen (the corpus cache changing) keeps
+  the highlight and never restarts the debounce. Clicking a result only selects and
+  leaves the results up, so the operator can preview several. Enter clears the box
+  and drops focus so hotkeys work again.
+- **The search service takes a scope.** `filter` became `scope`
+  (`PresenterSearchScope`), the filter menu was removed, and the Quran tab passes
+  `quran`. Matching is unchanged. It was already async.
+- **An interim "Hadith, duas & more" tab keeps everything reachable.** The old
+  search was the only way to reach hadith, duas, ziyarat and created text, and the
+  Hadith and Duas tabs are slices 6 and 7. Deleting the search without it would
+  have left no way to present them from `main`, which breaks D1. The tab is search
+  only, scope `other` (everything except the Quran), and slice 6 replaces it with the
+  tab registry. Tradeoff: one throwaway tab, and `long-text-fit` needs to click it
+  for its hadith step.
+- **A digit outside any field starts a Quran search**, switching to the Quran tab
+  first, because a bare digit is a Quran reference.
+- **Rows are one tab stop.** The list is a single tab stop on the selected row, with
+  arrow keys, Home, End, Page Up and Page Down moving focus, so a keyboard operator does not tab through
+  286 verses. Enter or Space on a row selects it and focus stays put, matching the
+  slice 4 rule that only a pointer click moves focus to Present.
+- **The on-air mark is a dot and a word.** Green "On air", or red "Blank" while the
+  hall is blanked, so colour never carries it alone.
+- **Chorus actions moved.** The Chorus and Back buttons lived on the strip's rail.
+  They now sit in a row under the stage, shown only when they apply.
+- **The left column splits 2:1.** The Library takes two thirds and Tools one third
+  on a tall window, so the list shows more than a couple of verses at 1280x720. Tools
+  scrolls inside its own panel until slice 9 removes it.
+- **The follow room strip is unchanged.** Only the console strip was deleted. The
+  follow room still builds its window from what is on air.
+
+Removing the interim "Hadith, duas & more" tab with #232 (a checklist, so none is left
+behind):
+
+- [ ] `components/library-panel.tsx`: the `tab === 'other'` branch and its hint.
+- [ ] `services/library-tabs.ts`: the `other` entry and the `'other'` id.
+- [ ] `shouldSearchLocalContent` in `presenter-app.tsx`: the `'other'` case.
+- [ ] `services/presenter-content-search.ts` and `presenter-search.ts`: the `'other'`
+      scope, its kind filter, and its test.
+- [ ] `scripts/qa/operator-console.ts`: `otherSearchInput` and the `tab` parameter of
+      `presentFromSearch`, with their callers in `long-text-fit` and `hadith-dua`.
+- [ ] The help sentence "search only for now" in `services/operator-help-content.ts`.
+- [ ] The Quran-reference hint (D3) that replaces it, and the flow docs that name the tab.
+
+The scope filters out `quran_verse` items by kind, so a signed-in cloud corpus that
+carries its own Quran verses never shows them under Hadith, duas & more.
+
+Deferred: Alt+digit tab keys, the "Looks like a Quran reference" hint in another tab
+and the tab registry (slice 6); browse lists for hadith, duas and notices (6, 7);
+adding from a browse row (slice 8).
 
 ### Slice 8 decisions (#234)
 
@@ -460,19 +546,19 @@ the Queue, with a Start button. What it decided beyond D7:
 Every control in the current console has a home by slice 9. Anything
 not listed here is a gap found in review and gets added to this table.
 
-| Today                                    | After                                                       |
-| ---------------------------------------- | ----------------------------------------------------------- |
-| Search with filter menu                  | Library search scoped to tab (filter menu retired)          |
-| Tools: Playlist                          | Queue, right column                                         |
-| Tools: Display                           | Display, right column, same panel                           |
-| Tools: Recitations (decks)               | Library tab, deck builder opened from the Library header    |
-| Tools: Announcements and custom text     | Notices tab, editor opened from the Library header          |
-| Preview strip with paging                | Library slide list with the same windowing                  |
-| Previous / Next cards                    | Action row, same neighbour text                             |
-| Header (account, feedback, theme, help)  | Unchanged                                                   |
-| Header Present, follow room, mode toggle | Present and follow room unchanged; mode toggle removed (D7) |
-| Text size and language shortcuts         | Unchanged                                                   |
-| #217 fit warning                         | Fixed slot under the action row                             |
+| Today                                    | After                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| Search with filter menu                  | Library search scoped to tab (filter menu retired)                               |
+| Tools: Playlist                          | Queue, right column                                                              |
+| Tools: Display                           | Display, right column, same panel                                                |
+| Tools: Recitations (decks)               | Library tab, deck builder opened from the Library header                         |
+| Tools: Announcements and custom text     | Notices tab, editor opened from the Library header                               |
+| Preview strip with paging                | Library slide list: whole surah for the Quran; windowing for sparse sources (D6) |
+| Previous / Next cards                    | Action row, same neighbour text                                                  |
+| Header (account, feedback, theme, help)  | Unchanged                                                                        |
+| Header Present, follow room, mode toggle | Present and follow room unchanged; mode toggle removed (D7)                      |
+| Text size and language shortcuts         | Unchanged                                                                        |
+| #217 fit warning                         | Fixed slot under the action row                                                  |
 
 ## Order against #203
 
@@ -520,19 +606,19 @@ One PR per row. Each leaves `main` green with every control reachable. Each
 runs `pnpm verify`, runs the `flow-tester` for UI changes, and states whether
 the operator help menu needed a change.
 
-| #   | Slice                                                                                                                                 | Blocked by |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1   | Script the `quick-present` flow against the current console (baseline, no product change)                                             | none       |
-| 2   | Session live pointer (D2): output, follow room and look resolution read live; live follows selection in the current UI                | none       |
-| 3   | Explicit Blank on the current console: `B`, a button, a visible "On air: Blank", output shows background                              | 2          |
-| 4   | New console shell: three-column layout, status row, stage, action row with select, present and step; old search and tools stay left   | 1, 2, 3    |
-| 5   | Library, Quran tab: slide list with on-air dot, windowing, scoped search, `Enter` presents; replaces the old search and preview strip | 4          |
-| 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                     | 5          |
-| 7   | Duas and Notices tabs, with notice entry                                                                                              | 6          |
-| 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                     | 4          |
-| 9   | Recitations tab, and custom text and deck builder opened from the Library header; old Tools panel deleted                             | 6, 8       |
-| 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                 | 4, #206    |
-| 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                          | 5 to 9     |
+| #   | Slice                                                                                                                                        | Blocked by |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 1   | Script the `quick-present` flow against the current console (baseline, no product change)                                                    | none       |
+| 2   | Session live pointer (D2): output, follow room and look resolution read live; live follows selection in the current UI                       | none       |
+| 3   | Explicit Blank on the current console: `B`, a button, a visible "On air: Blank", output shows background                                     | 2          |
+| 4   | New console shell: three-column layout, status row, stage, action row with select, present and step; old search and tools stay left          | 1, 2, 3    |
+| 5   | Library, Quran tab: slide list with on-air dot, whole-surah list, scoped search, `Enter` presents; replaces the old search and preview strip | 4          |
+| 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                            | 5          |
+| 7   | Duas and Notices tabs, with notice entry                                                                                                     | 6          |
+| 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                            | 4          |
+| 9   | Recitations tab, and custom text and deck builder opened from the Library header; old Tools panel deleted                                    | 6, 8       |
+| 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                        | 4, #206    |
+| 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                                 | 5 to 9     |
 
 Slices 5 and 8 can run in parallel once 4 lands. Slices 6 and 7 follow 5.
 Slice 10 can run any time after #206 is decided. All slices are agent-startable.
