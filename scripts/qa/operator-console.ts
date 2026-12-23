@@ -163,15 +163,6 @@ export function waitForSelectedTitle(browser: Browser, title: string) {
   )
 }
 
-export function waitForNewOutputTitle(browser: Browser, previous: string) {
-  waitFor(
-    browser,
-    `${frameTitle(outputFrame, 'Live output: ')} !== ${JSON.stringify(previous)}`,
-    () => `/output stayed on "${previous}"`,
-  )
-  return readOutputTitle(browser)
-}
-
 /** Waits for the console's on-air line to leave `previous` and returns the new title. */
 export function waitForNewOnAirTitle(browser: Browser, previous: string) {
   waitFor(

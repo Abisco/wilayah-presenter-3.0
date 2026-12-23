@@ -5,7 +5,6 @@ export const hadithPrefix = 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:
 const hadithList = '[data-library-browse="hadith"] [data-library-slide-list]'
 
 export const duasSearchInput = 'input[aria-label="Search duas and ziyarat"]'
-export const noticesSearchInput = 'input[aria-label="Search saved notices"]'
 export const ashuraPrefix = 'ziyarat:ashura:passage:'
 
 /** A registered tab's id. The ids come from the registry: the DOM carries them in `data-library-tab`, and a name that no tab has fails the wait. */

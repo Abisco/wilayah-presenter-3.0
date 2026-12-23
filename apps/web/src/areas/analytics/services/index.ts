@@ -19,7 +19,6 @@ export {
   trackBackgroundAssetSubmitted,
   trackFeedbackSubmitted,
   trackOutputOpened,
-  trackPresentationModeChanged,
   trackProgramCreated,
   trackWorkspaceInvitationCreated,
   trackWorkspaceRequestReviewed,

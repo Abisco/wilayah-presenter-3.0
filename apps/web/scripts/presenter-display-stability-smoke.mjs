@@ -21,7 +21,7 @@ const screenshots = {
   layoutBefore: path.join(outputDir, 'layout-1-lower-third.png'),
   layoutAnnouncement: path.join(outputDir, 'layout-2-announcement.png'),
   layoutAnnouncementNarrow: path.join(outputDir, 'layout-2-announcement-narrow.png'),
-  layoutAfterReturn: path.join(outputDir, 'layout-3-after-return.png'),
+  layoutVerseAgain: path.join(outputDir, 'layout-3-verse-again.png'),
   layoutOperatorWins: path.join(outputDir, 'layout-4-operator-wins.png'),
 }
 const steps = []
@@ -72,10 +72,9 @@ async function runDesktopStabilityPass(browser) {
 
   try {
     await preparePage(page)
-    await runStep('desktop has exact preview and readable slide text', async () => {
+    await runStep('desktop has an exact preview and the language controls', async () => {
       await expectNoRoleButton(page, 'Readable')
       await expectNoRoleButton(page, 'Exact')
-      await expectText(page, 'Slide text')
       await expectText(page, 'Output languages')
       await expectText(page, 'Both')
       await expectText(page, 'Arabic')
@@ -96,53 +95,56 @@ async function runDesktopStabilityPass(browser) {
       })
       await clickLanguageOutputMode(page, 'english')
       await assertPreviewStable(page, 'English-only output')
-      await expectLabelDisabled(page, 'Arabic auto text fit')
-      await expectLabelDisabled(page, 'Arabic and translation balance')
+      await expectStepperHidden(page, 'arabic', true)
+      await expectStepperHidden(page, 'translation', false)
       await clickLanguageOutputMode(page, 'arabic')
       await assertPreviewStable(page, 'Arabic-only output')
-      await expectLabelDisabled(page, 'English/readable auto text fit')
-      await expectLabelDisabled(page, 'Arabic and translation balance')
+      await expectStepperHidden(page, 'arabic', false)
+      await expectStepperHidden(page, 'translation', true)
       await clickLanguageOutputMode(page, 'both')
       await assertPreviewStable(page, 'dual-language output restored')
-      await page.getByLabel('Arabic auto text fit').waitFor({ state: 'visible' })
-      await page
-        .getByLabel('English/readable auto text fit')
-        .waitFor({ state: 'visible' })
-      await page.getByLabel('Arabic and translation balance').waitFor({
-        state: 'visible',
-      })
+      await expectStepperHidden(page, 'arabic', false)
+      await expectStepperHidden(page, 'translation', false)
     })
 
-    await runStep('text-fit controls do not remount preview', async () => {
-      await assertPreviewStableDuring(page, 'rapid text-fit changes', async () => {
-        await setRangeValue(page, 'Text amount', 96)
+    await runStep('text size steppers do not remount preview', async () => {
+      const arabicBefore = await readStepperValue(page, 'arabic')
+      const readableBefore = await readStepperValue(page, 'translation')
+
+      await assertPreviewStableDuring(page, 'rapid text size changes', async () => {
+        await clickStepper(page, 'Arabic', 'Decrease')
         await page.waitForTimeout(80)
-        await setRangeValue(page, 'Arabic and translation balance', 65)
+        await clickStepper(page, 'English/readable', 'Decrease')
         await page.waitForTimeout(80)
-        await setRangeValue(page, 'Text amount', 78)
+        await clickStepper(page, 'Arabic', 'Increase')
         await page.waitForTimeout(80)
-        await setRangeValue(page, 'Arabic and translation balance', 42)
+        await clickStepper(page, 'English/readable', 'Increase')
       })
-      await setRangeValue(page, 'Text amount', 96)
-      await assertPreviewStable(page, 'text amount changed')
-      await setRangeValue(page, 'Arabic and translation balance', 65)
-      await assertPreviewStable(page, 'balance changed')
-      await page.getByLabel('Arabic auto text fit').setChecked(false)
-      await assertPreviewStable(page, 'Arabic manual fit')
-      await page.getByLabel('Arabic auto text fit').setChecked(true)
-      await assertPreviewStable(page, 'Arabic auto fit restored')
-      await page.getByLabel('English/readable auto text fit').setChecked(false)
-      await assertPreviewStable(page, 'English/readable manual fit')
-      await page.getByLabel('English/readable auto text fit').setChecked(true)
-      await assertPreviewStable(page, 'English/readable auto fit restored')
+      await clickStepper(page, 'Arabic', 'Decrease')
+      await assertPreviewStable(page, 'Arabic maximum size decreased')
+      await clickStepper(page, 'English/readable', 'Decrease')
+      await assertPreviewStable(page, 'English/readable maximum size decreased')
+
+      if (
+        (await readStepperValue(page, 'arabic')) >= arabicBefore ||
+        (await readStepperValue(page, 'translation')) >= readableBefore
+      ) {
+        throw new Error('The text size steppers did not lower the maximum sizes.')
+      }
+
+      await clickStepper(page, 'Arabic', 'Increase')
+      await clickStepper(page, 'English/readable', 'Increase')
+      await assertPreviewStable(page, 'maximum sizes restored')
     })
 
     await runStep('huge verse preview stays exact and bounded', async () => {
+      const stageBefore = await readGeometry(page)
+
       await presentSearchResult(page, '2:282', 'quran:2:282')
       await expectText(page, 'Al-Baqarah 2:282')
       await primePreviewMarker(page)
       await assertPreviewStable(page, 'huge verse preview')
-      await assertOperatorSurfaceBounded(page, 'huge verse operator surface')
+      await assertOperatorSurfaceBounded(page, 'huge verse operator surface', stageBefore)
     })
 
     await page.screenshot({ fullPage: true, path: screenshots.desktop })
@@ -162,7 +164,7 @@ async function runLayoutSurvivesAnnouncementPass(browser) {
     const outputPage = await context.newPage()
     await outputPage.goto(`${baseUrl}/output`)
     await runStep(
-      'lower third survives presenting an announcement and Return',
+      'lower third survives presenting an announcement and presenting the verse again',
       async () => {
         await openToolSection(page, 'Display')
         await page.getByRole('button', { name: 'Use Lower third layout' }).click()
@@ -195,12 +197,16 @@ async function runLayoutSurvivesAnnouncementPass(browser) {
 
         await presentVerseAgain(page)
         await expectText(page, 'Al-Ahzab 33:33')
-        await expectOnAirLayout(page, 'lower-third', 'verse after Return')
-        await expectOnAirLayout(outputPage, 'lower-third', 'output window after Return')
-        await expectLayoutButtonPressed(page, 'Lower third', 'after Return')
-        await presentSearchResult(page, '33:33', 'quran:33:33')
-        await expectOnAirLayout(page, 'lower-third', 'verse presented again after Return')
-        await page.screenshot({ path: screenshots.layoutAfterReturn })
+        await expectOnAirLayout(page, 'lower-third', 'verse presented again')
+        await expectOnAirLayout(
+          outputPage,
+          'lower-third',
+          'output window after the verse is presented again',
+        )
+        await expectLayoutButtonPressed(page, 'Lower third', 'verse presented again')
+        await presentVerseAgain(page)
+        await expectOnAirLayout(page, 'lower-third', 'verse presented a second time')
+        await page.screenshot({ path: screenshots.layoutVerseAgain })
 
         if (!hintVisible) {
           throw new Error(
@@ -252,7 +258,7 @@ async function presentProgramStartingAnnouncement(page) {
   await page.locator('[data-custom-content-action="present"]').click()
 }
 
-// There is no Return button: presenting the verse again is how the operator goes back.
+// Presenting the verse again is how the operator goes back to the layout they chose (no Return button).
 async function presentVerseAgain(page) {
   await presentSearchResult(page, '33:33', 'quran:33:33')
 }
@@ -325,11 +331,10 @@ async function runMobileLayoutPass(browser) {
   try {
     await preparePage(page)
     await runStep(
-      'mobile hides preview mode toggle and keeps slide text reachable',
+      'mobile hides the preview mode toggle and keeps the stage preview visible',
       async () => {
         await expectNoRoleButton(page, 'Readable')
         await expectNoRoleButton(page, 'Exact')
-        await expectText(page, 'Slide text')
         await primePreviewMarker(page)
         await assertPreviewStable(page, 'mobile preview')
         const geometry = await readGeometry(page)
@@ -338,8 +343,8 @@ async function runMobileLayoutPass(browser) {
           throw new Error('Mobile operator surface has horizontal overflow.')
         }
 
-        if (!geometry.slideText || geometry.slideText.height <= 0) {
-          throw new Error('Slide text summary was not visible on mobile.')
+        if (!geometry.stagePreview || geometry.stagePreview.height <= 0) {
+          throw new Error('The stage preview slot was not visible on mobile.')
         }
       },
     )
@@ -376,7 +381,7 @@ async function presentSearchResult(page, term, resultId) {
 async function primePreviewMarker(page) {
   await page.evaluate(() => {
     const frame = document.querySelector(
-      '[data-output-preview-canvas="scaled"] [aria-label^="Live output:"]',
+      '[data-output-preview-canvas="scaled"] [aria-label^="Selected slide:"]',
     )
 
     if (!(frame instanceof HTMLElement)) {
@@ -390,7 +395,7 @@ async function primePreviewMarker(page) {
 async function assertPreviewStable(page, label) {
   await page.waitForFunction(() => {
     const frame = document.querySelector(
-      '[data-output-preview-canvas="scaled"] [aria-label^="Live output:"]',
+      '[data-output-preview-canvas="scaled"] [aria-label^="Selected slide:"]',
     )
 
     return Boolean(frame?.textContent?.trim())
@@ -431,7 +436,7 @@ async function assertPreviewStableDuring(page, label, action) {
     function samplePreviewFrame() {
       const preview = document.querySelector('[data-output-preview-canvas="scaled"]')
       const canvas = preview?.firstElementChild
-      const frame = preview?.querySelector('[aria-label^="Live output:"]')
+      const frame = preview?.querySelector('[aria-label^="Selected slide:"]')
       const rectOf = (element) => {
         if (!element) {
           return null
@@ -504,15 +509,24 @@ async function assertPreviewStableDuring(page, label, action) {
   }
 }
 
-async function assertOperatorSurfaceBounded(page, label) {
+// A long verse must neither widen the page nor resize the stage: the preview slot is fixed.
+async function assertOperatorSurfaceBounded(page, label, before) {
   const geometry = await readGeometry(page)
 
   if (geometry.document.scrollWidth > geometry.viewport.width + 2) {
     throw new Error(`${label}: operator surface has horizontal overflow.`)
   }
 
-  if (!geometry.slideText || geometry.slideText.height > 180) {
-    throw new Error(`${label}: slide text summary was not visibly bounded.`)
+  if (!geometry.stagePreview || !before.stagePreview) {
+    throw new Error(`${label}: the stage preview slot was missing.`)
+  }
+
+  const moved = ['height', 'width', 'top', 'left'].filter(
+    (edge) => Math.abs(geometry.stagePreview[edge] - before.stagePreview[edge]) > 2,
+  )
+
+  if (moved.length > 0) {
+    throw new Error(`${label}: the stage preview slot changed its ${moved.join(', ')}.`)
   }
 }
 
@@ -536,8 +550,8 @@ async function readGeometry(page) {
     }
     const preview = document.querySelector('[data-output-preview-canvas="scaled"]')
     const previewCanvas = preview?.firstElementChild
-    const previewFrame = preview?.querySelector('[aria-label^="Live output:"]')
-    const slideText = document.querySelector('[data-slide-text-summary="true"]')
+    const previewFrame = preview?.querySelector('[aria-label^="Selected slide:"]')
+    const stagePreview = document.querySelector('[data-console-preview="true"]')
 
     return {
       document: {
@@ -557,21 +571,13 @@ async function readGeometry(page) {
             text: previewFrame.textContent?.replace(/\s+/g, ' ').trim() ?? '',
           }
         : null,
-      slideText: rectOf(slideText),
+      stagePreview: rectOf(stagePreview),
       viewport: {
         height: window.innerHeight,
         width: window.innerWidth,
       },
     }
   })
-}
-
-async function setRangeValue(page, label, value) {
-  await page.getByLabel(label).evaluate((input, nextValue) => {
-    input.value = String(nextValue)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.dispatchEvent(new Event('change', { bubbles: true }))
-  }, value)
 }
 
 async function clickLanguageOutputMode(page, mode) {
@@ -585,22 +591,46 @@ async function expectText(page, text) {
   )
 }
 
+// Exact, because Playwright matches a role name as a substring: 'Readable' alone also hits the
+// 'Decrease/Increase English/readable maximum size' buttons, which are meant to be there.
 async function expectNoRoleButton(page, name) {
-  const count = await page.getByRole('button', { name }).count()
+  const count = await page.getByRole('button', { exact: true, name }).count()
 
   if (count > 0) {
     throw new Error(`Expected no visible button named ${name}.`)
   }
 }
 
-async function expectLabelDisabled(page, label) {
-  const control = page.getByLabel(label)
+async function expectStepperHidden(page, language, hidden) {
+  const stepper = page.locator(`[data-max-font-size-stepper="${language}"]`)
 
-  await control.waitFor({ state: 'visible' })
+  await stepper.waitFor({ state: 'visible' })
+  const text = (await stepper.innerText()).toLowerCase()
 
-  if (!(await control.isDisabled())) {
-    throw new Error(`Expected ${label} to be disabled.`)
+  if (text.includes('hidden') !== hidden) {
+    throw new Error(
+      `Expected the ${language} text size to ${hidden ? 'say Hidden' : 'not say Hidden'}.`,
+    )
   }
+}
+
+async function readStepperValue(page, language) {
+  const text = await page
+    .locator(`[data-max-font-size-stepper="${language}"]`)
+    .innerText()
+  const match = /(\d+)px/.exec(text)
+
+  if (!match) {
+    throw new Error(`The ${language} text size stepper shows no px value.`)
+  }
+
+  return Number(match[1])
+}
+
+async function clickStepper(page, label, direction) {
+  await page
+    .getByRole('button', { exact: true, name: `${direction} ${label} maximum size` })
+    .click()
 }
 
 async function runStep(name, action) {

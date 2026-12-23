@@ -8,7 +8,6 @@ export const analyticsEventNames = [
   'background_asset_submitted',
   'background_asset_reviewed',
   'output_opened',
-  'presentation_mode_changed',
 ] as const
 
 export type AnalyticsEventName = (typeof analyticsEventNames)[number]

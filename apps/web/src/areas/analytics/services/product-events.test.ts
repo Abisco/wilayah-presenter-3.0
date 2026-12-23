@@ -7,7 +7,6 @@ import {
   trackBackgroundAssetSubmitted,
   trackFeedbackSubmitted,
   trackOutputOpened,
-  trackPresentationModeChanged,
   trackProgramCreated,
   trackWorkspaceInvitationCreated,
   trackWorkspaceRequestReviewed,
@@ -59,11 +58,6 @@ describe('product analytics events', () => {
     await trackOutputOpened(analytics, {
       route: '/output?access_token=secret',
       trigger: 'route',
-    })
-    await trackPresentationModeChanged(analytics, {
-      mode: 'playlist',
-      previousMode: 'source-browse',
-      trigger: 'mode_toggle',
     })
 
     expect(provider.events).toEqual([
@@ -140,15 +134,6 @@ describe('product analytics events', () => {
           route: '/output',
           surface: 'output',
           trigger: 'route',
-        },
-      },
-      {
-        name: 'presentation_mode_changed',
-        properties: {
-          mode: 'playlist',
-          previousMode: 'source-browse',
-          surface: 'operator',
-          trigger: 'mode_toggle',
         },
       },
     ])

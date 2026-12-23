@@ -31,7 +31,7 @@ console and output agree.
 
 - What should `/output` show if the console tab is gone: the last frame, or a
   calm blank?
-- Which state must survive a console reload: live item, playlist, display
+- Which state must survive a console reload: live item, the Queue, display
   settings?
 
 ## Drive it by hand

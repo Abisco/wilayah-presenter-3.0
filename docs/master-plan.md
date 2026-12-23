@@ -582,7 +582,9 @@ Phase plan: `docs/plans/phase-4-5-operator-chrome.md`.
 Goal: clean the operator header and add lightweight guidance before more Phase
 5 deck-builder controls increase surface area.
 
-Must ship:
+Must ship (the Present and Browse/Playlist parts were superseded by
+`docs/plans/console-redesign.md`: the header now has Output and the follow room,
+Present is a stage control, and there is no mode toggle):
 
 - reserve the top-right corner for the primary `Present` action and truly
   presentation-critical controls such as Browse/Playlist mode

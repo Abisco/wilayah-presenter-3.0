@@ -132,10 +132,11 @@ must have a tooltip. Prefer a familiar icon plus tooltip over visible helper
 copy when the operator already has enough context.
 
 The operator header should reserve the top-right corner for the primary action
-path, currently `Present`, plus truly presentation-critical controls such as
-Browse/Playlist mode. Secondary actions such as feedback, operator theme, and
-help should live in lower-priority locations and may be icon-first with
-tooltips.
+path, currently the **Output** button that opens the output window, plus the
+follow room button. Presenting a slide is a stage control (the **Present**
+button under the preview), not a header one, and there is no Browse/Playlist
+mode control. Secondary actions such as feedback, operator theme, and help
+should live in lower-priority locations and may be icon-first with tooltips.
 
 Button and text density should match action importance. Primary live actions can
 stay comfortable and prominent, but routine desktop controls should use compact
@@ -146,8 +147,9 @@ targets become unreliable; desktop density and mobile tap targets may need
 separate variants.
 
 Add a compact help popover/menu when a workflow needs explanation. It should
-explain concepts like Browse vs Playlist, Present/output behavior, search
-filters, next/previous behavior, display settings, create/custom content, and
+explain concepts like selected versus on air, which list the arrows follow
+(Library or Queue), Present/output behavior, scoped search, next/previous
+behavior, display settings, create/custom content, and
 feedback. Help and tooltip copy must never render on the live output route.
 
 Every user-visible workflow change must include a help-menu check. If the change

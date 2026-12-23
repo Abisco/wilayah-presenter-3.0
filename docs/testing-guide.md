@@ -86,7 +86,7 @@ responsive screenshots. At minimum, a mobile mock run should cover:
 - phone portrait, where preview must not be covered by open sections
 - foldable/tablet portrait, where header actions must not crowd the preview
 - foldable/tablet landscape, which may use a compact desktop-like controller
-- search, next/previous, Present, Create, Display, and Playlist reachability
+- search, next/previous, Present, Notices, Display, and Queue reachability
 - screenshot evidence proving no floating section covers the live preview
 
 If a phone is expected to remote-control an output in a future phase, mock runs

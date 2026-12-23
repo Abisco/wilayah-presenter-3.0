@@ -90,22 +90,6 @@ export function trackOutputOpened(
   })
 }
 
-export function trackPresentationModeChanged(
-  analytics: Analytics,
-  input: {
-    mode: string
-    previousMode: string
-    trigger: string
-  },
-): Promise<void> {
-  return trackProductEvent(analytics, 'presentation_mode_changed', {
-    mode: input.mode,
-    previousMode: input.previousMode,
-    surface: 'operator',
-    trigger: input.trigger,
-  })
-}
-
 export function trackProgramCreated(
   analytics: Analytics,
   input: {
