@@ -171,7 +171,7 @@ export function createPresenterSessionState(
     emptyPresenterSessionState.browseContentId
 
   const selection = {
-    mode: input.mode ?? emptyPresenterSessionState.mode,
+    mode: resolveFollowedList(input.mode, queue),
     queue,
     activeIndex,
     display: normalizePresenterDisplaySettings({
@@ -196,6 +196,18 @@ export function createPresenterSessionState(
         : input.live,
     blanked,
   }
+}
+
+/**
+ * Which list Next and Previous follow, set by where the last selection came from. A
+ * Queue with no rows has nothing to follow, so a stored 'playlist' session whose rows
+ * are gone follows the Library instead; the selection and what is on air stay as they were.
+ */
+function resolveFollowedList(
+  mode: PresenterMode | undefined,
+  queue: readonly PresenterQueueEntry[],
+): PresenterMode {
+  return mode === 'playlist' && queue.length > 0 ? 'playlist' : 'source-browse'
 }
 
 export function createLivePointerFromSelection(
@@ -232,6 +244,15 @@ export function createQueueEntryFromContent(
     sourceLabel: content.source.label,
     ...(input.outputLookOverride ? { outputLookOverride: input.outputLookOverride } : {}),
   }
+}
+
+let queueEntrySequence = 0
+
+/** Unique even for two Adds in the same millisecond, which Date.now() alone is not. */
+export function createQueueEntryId(contentId: string, now: number = Date.now()): string {
+  queueEntrySequence += 1
+
+  return `queue:${contentId}:${now}:${queueEntrySequence}`
 }
 
 export function addQueueEntry(
@@ -312,28 +333,6 @@ export function selectQueueIndex(
   const activeEntry = state.queue[safeIndex]
 
   return withPlaylistSelection(state, state.queue, safeIndex, activeEntry)
-}
-
-export function enterPlaylistMode(state: PresenterSessionState): PresenterSessionState {
-  return selectQueueIndex(state, state.activeIndex)
-}
-
-export function enterSourceBrowseMode(
-  state: PresenterSessionState,
-): PresenterSessionState {
-  const activePlaylistEntry = getActivePlaylistEntry(state)
-
-  return selectSourceBrowseContent(
-    state,
-    activePlaylistEntry?.contentId ?? state.browseContentId,
-  )
-}
-
-export function setPresenterMode(
-  state: PresenterSessionState,
-  mode: PresenterMode,
-): PresenterSessionState {
-  return mode === 'playlist' ? enterPlaylistMode(state) : enterSourceBrowseMode(state)
 }
 
 export function setPresenterFollowRoomInvite(

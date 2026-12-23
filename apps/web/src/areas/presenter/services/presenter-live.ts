@@ -10,11 +10,9 @@ import {
   selectQueueIndex,
   selectSourceBrowseContent,
   selectTemporaryContent,
-  setPresenterMode,
 } from './presenter-state'
 import type {
   PresenterLivePointer,
-  PresenterMode,
   PresenterSessionState,
   PresenterSourceNavigation,
 } from './presenter-state'
@@ -23,7 +21,6 @@ export type PresenterSelectTarget =
   | { kind: 'source'; contentId: string }
   | { kind: 'temporary'; contentId: string }
   | { kind: 'queue'; index: number }
-  | { kind: 'mode'; mode: PresenterMode }
 
 export type PresenterStepDirection = 'next' | 'previous'
 
@@ -67,8 +64,6 @@ export function select(
       return selectTemporaryContent(state, target.contentId)
     case 'queue':
       return selectQueueIndex(state, target.index)
-    case 'mode':
-      return setPresenterMode(state, target.mode)
   }
 }
 
@@ -160,7 +155,7 @@ export function removeEntryKeepingLive(
   }
 
   const live = state.live
-  const removed = removeQueueEntry(state, entryId)
+  const removed = anchorEmptiedQueueAtLive(state, removeQueueEntry(state, entryId), live)
 
   if (!live || live.queueEntryId !== entryId) {
     return { ...removed, live }
@@ -177,6 +172,20 @@ export function removeEntryKeepingLive(
   }
 
   return { ...removed, live: detached }
+}
+
+// Emptying the Queue hands the arrows to the Library. Anchoring that Library at the
+// on-air slide, not at an older pick, keeps Next and Previous relative to what the hall shows.
+function anchorEmptiedQueueAtLive(
+  before: PresenterSessionState,
+  after: PresenterSessionState,
+  live: PresenterLivePointer | null,
+): PresenterSessionState {
+  if (!live || before.mode !== 'playlist' || after.queue.length > 0) {
+    return after
+  }
+
+  return { ...after, selectedContentId: live.contentId, browseContentId: live.contentId }
 }
 
 export function carryLive(state: PresenterSessionState): PresenterSessionState {

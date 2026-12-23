@@ -9,10 +9,13 @@ import {
   applyPresenterSessionAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
+  createQueueEntryId,
   getNextSourceBrowseContentId,
   getLiveReference,
   getOnAirPresenterState,
   getPresenterContentItem,
+  getQueueNeighbourContent,
+  getStartBlock,
   getPreviousSourceBrowseContentId,
   getSelectedDisplaySettings,
   getSequentialSourceBrowseContentId,
@@ -32,13 +35,17 @@ import type {
   PresenterDisplaySettings,
   PresenterFollowRoomInvite,
   PresenterHotkeyAction,
-  PresenterMode,
   PresenterSessionAction,
   PresenterSessionState,
   PresenterStepDirection,
+  StartBlock,
 } from '../services'
 import { phaseOneFallbackQuranLibrary } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
+import { useStalledKey } from './use-stalled-key'
+
+// How long the first Queue row may stay unresolved before Start says it failed.
+const startLoadingFailureDelayMs = 5000
 
 export interface UsePresenterSessionResult {
   /** The session with the on-air look in `display`. The selection is `selectedContent`. */
@@ -47,16 +54,16 @@ export interface UsePresenterSessionResult {
   selectedDisplay: PresenterDisplaySettings
   selectionOnAir: boolean
   liveContent: ContentItem | null
-  hasTemporaryContent: boolean
+  startBlock: StartBlock | null
   previousContent: ContentItem | null
   nextContent: ContentItem | null
   setOutputLook: (look: OutputLookKind) => void
   setDisplay: (display: Partial<PresenterDisplaySettings>) => void
   setFollowRoomInvite: (invite: PresenterFollowRoomInvite | null) => void
-  setMode: (mode: PresenterMode) => void
   outputLookSource: OutputLookSource
   selectContent: (content: ContentItem) => void
   presentSelection: () => void
+  startQueue: () => void
   presentContentNow: (content: ContentItem, options?: PresentNowOptions) => void
   updateActiveContent: (content: ContentItem) => void
   addContentToQueue: (content: ContentItem, options?: PresentNowOptions) => void
@@ -181,9 +188,17 @@ export function usePresenterSession(
   }, [storage])
 
   const liveContentId = state.live?.contentId
+  const firstQueueEntry = state.queue[0]
+  const firstQueueContentId = firstQueueEntry?.contentSnapshot
+    ? undefined
+    : firstQueueEntry?.contentId
 
   useEffect(() => {
-    const contentIds = [state.selectedContentId, liveContentId].filter(
+    const contentIds = [
+      state.selectedContentId,
+      liveContentId,
+      firstQueueContentId,
+    ].filter(
       (contentId): contentId is string =>
         contentId !== undefined && !getCachedContentItem(contentId),
     )
@@ -208,6 +223,7 @@ export function usePresenterSession(
   }, [
     fetchContentItem,
     getCachedContentItem,
+    firstQueueContentId,
     liveContentId,
     rememberHydratedContentItems,
     state.selectedContentId,
@@ -328,24 +344,38 @@ export function usePresenterSession(
     : null
   const onAirState = useMemo(() => getOnAirPresenterState(state), [state])
   const selectedDisplay = useMemo(() => getSelectedDisplaySettings(state), [state])
-  const hasTemporaryContent =
-    state.mode === 'source-browse' && state.selectedContentId !== state.browseContentId
-  const previousContentId =
-    state.mode === 'playlist'
-      ? state.queue[state.activeIndex - 1]?.contentId
-      : getPreviousSourceBrowseContentId(state.browseContentId, navigationContentLibrary)
-  const nextContentId =
-    state.mode === 'playlist'
-      ? state.queue[state.activeIndex + 1]?.contentId
-      : getNextSourceBrowseContentId(state.browseContentId, navigationContentLibrary)
+  const lookupContent = (contentId: string) =>
+    getPresenterContentItem(contentId, contentLibrary, contentById)
+  const loadingStartBlock = getStartBlock(state, (contentId, snapshot) =>
+    getPresenterContentItem(contentId, contentLibrary, contentById, snapshot),
+  )
+  // A first row that stays unresolved is a failure the operator must be able to act on.
+  const firstRowStalled = useStalledKey(
+    loadingStartBlock === 'loading' ? (state.queue[0]?.id ?? null) : null,
+    startLoadingFailureDelayMs,
+  )
+  const startBlock =
+    loadingStartBlock === 'loading' && firstRowStalled ? 'failed' : loadingStartBlock
+  const previousContentId = getPreviousSourceBrowseContentId(
+    state.browseContentId,
+    navigationContentLibrary,
+  )
+  const nextContentId = getNextSourceBrowseContentId(
+    state.browseContentId,
+    navigationContentLibrary,
+  )
+  // In the Queue the neighbour is the adjacent row, whatever its content id; in the Library
+  // a neighbour equal to the selection means the boundary, so there is none.
+  const libraryNeighbour = (contentId: string) =>
+    contentId !== state.selectedContentId ? lookupContent(contentId) : null
   const previousContent =
-    previousContentId && previousContentId !== state.selectedContentId
-      ? getPresenterContentItem(previousContentId, contentLibrary, contentById)
-      : null
+    state.mode === 'playlist'
+      ? getQueueNeighbourContent(state, -1, lookupContent)
+      : libraryNeighbour(previousContentId)
   const nextContent =
-    nextContentId && nextContentId !== state.selectedContentId
-      ? getPresenterContentItem(nextContentId, contentLibrary, contentById)
-      : null
+    state.mode === 'playlist'
+      ? getQueueNeighbourContent(state, 1, lookupContent)
+      : libraryNeighbour(nextContentId)
 
   const setOutputLook = useCallback((look: OutputLookKind) => {
     setState((current) => setOperatorOutputLook(current, look))
@@ -359,13 +389,6 @@ export function usePresenterSession(
     setState((current) => setPresenterFollowRoomInvite(current, invite))
   }, [])
 
-  const setMode = useCallback(
-    (mode: PresenterMode) => {
-      setState((current) => applyAction(current, { type: 'set-mode', mode }))
-    },
-    [applyAction],
-  )
-
   const selectContent = useCallback(
     (content: ContentItem) => {
       rememberHydratedContentItems([content])
@@ -376,6 +399,10 @@ export function usePresenterSession(
 
   const presentSelection = useCallback(() => {
     setState((current) => applyAction(current, { type: 'present-selection' }))
+  }, [applyAction])
+
+  const startQueue = useCallback(() => {
+    setState((current) => applyAction(current, { type: 'start-queue' }))
   }, [applyAction])
 
   const presentContentNow = useCallback(
@@ -403,7 +430,7 @@ export function usePresenterSession(
         addQueueEntry(
           current,
           createQueueEntryFromContent(content, {
-            id: `queue:${content.id}:${Date.now()}`,
+            id: createQueueEntryId(content.id),
             ...(options.outputLookOverride
               ? { outputLookOverride: options.outputLookOverride }
               : {}),
@@ -485,15 +512,15 @@ export function usePresenterSession(
     selectedDisplay,
     selectionOnAir: isSelectionOnAir(state),
     liveContent,
-    hasTemporaryContent,
+    startBlock,
     previousContent,
     nextContent,
     setOutputLook,
     setDisplay,
     setFollowRoomInvite,
-    setMode,
     selectContent,
     presentSelection,
+    startQueue,
     presentContentNow,
     updateActiveContent,
     addContentToQueue,

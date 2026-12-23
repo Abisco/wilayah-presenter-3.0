@@ -10,8 +10,6 @@ import {
   FileText,
   MessageSquareText,
   NotebookText,
-  Plus,
-  RotateCcw,
   Save,
   Timer,
   Trash2,
@@ -38,6 +36,10 @@ import {
   type SalaatLocationField,
   type SalaatLocationForm,
 } from './salaat-countdown-controls'
+import {
+  CustomContentPresentAction,
+  CustomContentQueueActions,
+} from './custom-content-actions'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 import type {
   CustomContentDraft,
@@ -812,20 +814,10 @@ export function CustomContentPanel({
           >
             {isTimerMode ? 'Timer' : 'Text'}
           </label>
-          <div className="flex grow flex-wrap gap-1.5 [&>button]:flex-auto [&>button]:whitespace-nowrap">
-            <Button onClick={clearDraft} size="sm" title="Clear draft" type="button">
-              <RotateCcw aria-hidden="true" size={15} />
-              Clear
-            </Button>
-            <Button onClick={() => void handleAction('add')} size="sm" type="button">
-              <Plus aria-hidden="true" size={17} />
-              Add to playlist
-            </Button>
-            <Button intent="success" size="sm" type="submit">
-              <MessageSquareText aria-hidden="true" size={17} />
-              Present
-            </Button>
-          </div>
+          <CustomContentQueueActions
+            onAdd={() => void handleAction('add')}
+            onClear={clearDraft}
+          />
         </div>
         {isTimerMode ? (
           <div className="grid gap-2">
@@ -918,6 +910,7 @@ export function CustomContentPanel({
             ) : null}
           </>
         )}
+        <CustomContentPresentAction />
         {onSaveTemplate ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-compact border border-line bg-soft px-2 py-1.5">
             <div className="min-w-0">
@@ -1176,8 +1169,8 @@ function getActionStatusMessage(input: {
   }
 
   return input.loadedSavedContent
-    ? 'Updated and added to playlist.'
-    : 'Saved and added to playlist.'
+    ? 'Updated and added to the Queue.'
+    : 'Saved and added to the Queue.'
 }
 
 function getCustomContentKindLabel(kind: CustomContentKind): string {

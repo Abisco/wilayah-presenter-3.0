@@ -17,6 +17,8 @@ import { TextFitWarning } from './text-fit-warning'
 export interface ConsoleStageProps {
   actions: ConsoleActionRowProps
   children?: ReactNode
+  /** Below the width where the Queue is beside the stage: Start, kept near the hall. */
+  queueBar?: ReactNode
   preview: {
     backgroundAsset: BackgroundAsset | null | undefined
     display: PresenterDisplaySettings
@@ -33,7 +35,13 @@ export interface ConsoleStageProps {
  * Status row, preview, action row and the text-size warning slot, in that order and each
  * at a fixed height. The preview shows the selection; the hall may be showing something else.
  */
-export function ConsoleStage({ actions, children, preview, status }: ConsoleStageProps) {
+export function ConsoleStage({
+  actions,
+  children,
+  preview,
+  queueBar,
+  status,
+}: ConsoleStageProps) {
   const [textFit, setTextFit] = useState<TextFitResult>(textFitAtMaximum)
   const { frame } = preview
 
@@ -85,6 +93,7 @@ export function ConsoleStage({ actions, children, preview, status }: ConsoleStag
       ) : (
         <div className="mt-2 h-28 shrink-0 sm:h-14" data-text-fit-warning-slot="true" />
       )}
+      {queueBar}
       {children}
     </Panel>
   )

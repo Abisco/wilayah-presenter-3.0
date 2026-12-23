@@ -4,6 +4,7 @@ import {
   setViewport,
   waitForOutputTitle,
 } from '../operator-console'
+import { addToQueue, clickStart, removeQueueRow } from '../queue-console'
 import type { Flow, FlowStep, StepContext } from '../run-flow'
 
 type Browser = StepContext['browser']
@@ -389,6 +390,23 @@ export function createBlankAndPresentFlow(): Flow {
           screenshot('console')
           onOutput(browser)
           expectOutputBlank(browser)
+        },
+      },
+      {
+        name: 'Start while blanked unblanks and puts the first Queue row, 2:255, on /output',
+        run({ browser, screenshot }) {
+          onConsole(browser)
+          // Step 16 left the hall blanked with 2:256 on air and 1:1 only selected.
+          addToQueue(browser, '2:255', 'quran:2:255')
+          expectConsoleBlank(browser, true)
+          clickStart(browser)
+          expectConsoleBlank(browser, false)
+          screenshot('console')
+          onOutput(browser)
+          expectOutputShows(browser, 'Al-Baqarah 2:255')
+          onConsole(browser)
+          // Leave the Queue as it was found; the on-air row keeps its content on air.
+          removeQueueRow(browser, 'Al-Baqarah 2:255')
         },
       },
       {

@@ -52,7 +52,8 @@ after the first depends on the one before it, so a failure skips the rest.
 14. Ctrl+B and Cmd+B do not blank the output
 15. B while typing in the search field types the letter and does not blank
 16. Browsing another result while blanked keeps the output blank
-17. A blank with nothing on air shows a blank output, not "No live content selected"
+17. Start while blanked unblanks and puts the first Queue row, 2:255, on /output
+18. A blank with nothing on air shows a blank output, not "No live content selected"
 
 Each step acts on the console tab and asserts both windows. The console is
 driven at 1440x900 and the output is checked at 1920x1080.
@@ -93,7 +94,9 @@ reach the other window. Step 15 also checks that the `b` landed in the search
 field. Step 16 types `1:1` in search and clicks that result by its id
 (`quran:1:1`; typing `1:1` also ranks Al-Baqarah 2:1 first), which only selects
 it (the **Selected** card reads Al-Fatihah 1:1), then checks the output stayed
-blank; the unit tests cover `select` on a blanked session. Step 17 edits the stored session to
+blank; the unit tests cover `select` on a blanked session. Step 17 adds 2:255 to the Queue from the search results, checks the console still says
+**On air: Blank**, clicks **Start**, and expects the blank gone and 2:255 on `/output`; it removes
+the row afterwards. Step 18 edits the stored session to
 `live: null` to model "never presented", first reloads with it unblanked to
 prove the edit leaves the idle message, then reloads blanked and expects the
 blank output.
@@ -106,7 +109,8 @@ blank output.
 - `03-output.png`: a plain black screen. Nothing else.
 - `04-output.png`: Al-Baqarah 2:255 back, laid out as before.
 - `10-output.png`: still black after the reload, not a flash of text.
-- `16-output.png`: black again, with nothing on air.
+- `17-console.png`: Start has unblanked the console and the Queue row is on air.
+- `18-output.png`: black again, with nothing on air.
 
 ## Evidence
 

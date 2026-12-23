@@ -58,6 +58,19 @@ after the first depends on the one before it, so a failure skips the rest.
 23. Next with 2:253 on air carries the output back to 2:254
 24. Selecting 2:255 leaves /output on 2:254
 25. A Prepared text edit on a slide that is off air stays out of the hall until Present, then shows
+26. Adding 2:255, 2:260 and 2:262 to the Queue leaves /output, the selection and the Library arrows alone
+27. Start with 2:256 on air puts the first Queue row, 2:255, on /output and the arrows follow the Queue
+28. Next follows the Queue to 2:260, not the Library verse 2:256
+29. Picking 2:253 from search only selects it, and the arrows go back to the Library
+30. Next carries the output along the Library to 2:254
+31. Clicking Queue row 2 only selects it, and Next then follows the Queue to row 3, 2:262
+32. Removing the on-air row keeps 2:262 on /output and moves only the selection to 2:260
+33. Removing every row disables Start with its reason, hands the arrows to the Library and leaves /output alone
+34. Start from the keyboard leaves focus on Present, and Enter afterwards never restarts the Queue
+35. Next names the next row even when it holds the same verse, and keeps focus at the end of the Queue
+36. The Queue and Library tags sit fully inside Next and Previous, beside the reference, at 4.5:1 contrast, at 1440, 1280, 1024 and 390
+37. Emptying a running Queue anchors the arrows at the on-air slide, so Next goes on from it, not from the older Library pick
+38. Start stays in view next to the hall at 1024x768 and 390x844, and a real click on it starts the Queue
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -104,6 +117,31 @@ then shows the edited text.
 The header button that opens the output
 window is labelled **Output** (its title is `Open the live output window`).
 
+Steps 26 to 38 cover the Queue and which list the arrows follow (#234). There is no
+Browse or Playlist switch: the last thing picked decides. The Queue panel says so
+(`[data-arrows-follow]` reads `library` or `queue`), marks the row the arrows continue
+from (`data-queue-row-following`), and the **Next** card names the slide the arrow goes
+to. The Queue holds 2:255, 2:260 and 2:262, added from the search results' **Add** button
+(`scripts/qa/queue-console.ts`), in an order that differs from the Library, so an arrow
+that follows the wrong list lands on the wrong verse. Step 27 presses **Next** first, so
+**Start** has to change what is on air, and checks focus lands on **Present** after the
+pointer click, since Enter on a focused Start would restart the Queue. Step 29 picks a
+search result with its preview button, which only selects. Steps 31 to 33 click a row's
+select button, then remove rows: removing the on-air row keeps its verse on `/output` and
+moves only the selection, and an emptied Queue leaves Start disabled with its reason
+visible and the arrows on the Library. Every "stays on" check waits 500 ms and then
+reads, so a late change is caught. Step 34 adds 2:255 twice and 2:260, presses Enter on a focused **Start**, and checks focus is on
+**Present** (not Start), so the next Enter presents and cannot restart the Queue; with row 2
+selected Start is disabled and says the Queue is already running. Step 35 relies on the same
+queue: from row 2 (a second 2:255) the **Next** card must still name row 3, 2:260; at the last
+row, Space on the focused **Next** goes nowhere and focus stays on it (the button is
+`aria-disabled`, not `disabled`, so keyboard focus is not dropped). The **Next** and
+**Previous** buttons carry a Library or Queue tag (`data-arrows-follow`), which steps 27 and
+29 assert. The unit tests in `presenter-arrows-follow.test.ts` cover
+the transitions this flow cannot reach, such as Start while blanked.
+
+Step 36 reads the tag on both buttons (`data-step-tag`) while the arrows follow the Library and then the Queue, at four widths: the tag must say the right list, lie inside the button and inside the label area (so it cannot overhang or be cut), the reference (`data-step-reference`, as in 2:255) must stay visible, and the tag's text must reach 4.5:1 against its own fill. Step 37 starts a two-row Queue, presses **Next** to 2:260, removes both rows and checks the selection moved to the on-air 2:260 and that **Next** then reaches 2:261 (counting from the older Library pick, 2:253, it would have been 2:254). Step 38 checks the compact Start bar under the stage (`data-queue-start-bar`, shown below 1280px where the Queue is far below the hall) is inside the visible window without scrolling, and that a real click on it starts the Queue and leaves focus on **Present**.
+
 ## What good looks like
 
 Each action changes the output at once, the language toggles never leave the
@@ -119,6 +157,11 @@ check what the script cannot:
   button, and a preview that did not move while the selection changed.
 - `15-console-on-air.png`: the same layout with Present muted and **Selected**
   saying it is on air.
+- `26-console-queue.png` and `27-console-started.png`: the Queue in the right
+  column with its rows, **Start** enabled, row 1 marked on air after Start, and
+  "Arrows follow: Queue".
+- `33-console-queue-empty.png`: the empty Queue, Start greyed out with the
+  sentence that says why.
 
 ## Enter with a hovered search result (#185)
 
@@ -149,7 +192,7 @@ and asserts Enter presents the highlighted one, and delete the paragraph above.
 
 ## Evidence
 
-Attach `02-output.png` and `10-output.png` to the PR, plus the printed PASS/FAIL
+Attach `02-output.png`, `10-output.png` and `27-console-started.png` to the PR, plus the printed PASS/FAIL
 lines.
 
 ## Known quirks

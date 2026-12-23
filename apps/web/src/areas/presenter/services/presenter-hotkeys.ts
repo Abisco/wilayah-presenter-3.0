@@ -100,14 +100,14 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
     items: [
       { label: 'Start reference search', keys: ['0-9'] },
       { label: 'Present the first or highlighted result', keys: ['Enter'] },
-      { label: 'Add the highlighted result to the playlist', keys: ['Shift', 'Enter'] },
+      { label: 'Add the highlighted result to the Queue', keys: ['Shift', 'Enter'] },
     ],
   },
   {
     title: 'Navigation',
     items: [
-      { label: 'Previous (carries live)', keys: ['←'] },
-      { label: 'Next (carries live)', keys: ['→'] },
+      { label: 'Previous in the Library or Queue (carries live)', keys: ['←'] },
+      { label: 'Next in the Library or Queue (carries live)', keys: ['→'] },
       { label: 'Present the selected slide', keys: ['Enter'] },
       { label: 'Blank / unblank output', keys: ['B'] },
       { label: 'Open output', keys: ['F'] },

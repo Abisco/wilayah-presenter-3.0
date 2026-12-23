@@ -61,7 +61,12 @@ export function getCountdownTimerDisplay(
   timer: Extract<RenderBlock, { type: 'countdownTimer' }>,
   now: Date,
 ): string {
-  const remainingSeconds = getRemainingCountdownSeconds(timer.endsAt, now)
+  // A clock that is a few seconds behind the moment the timer started would read more than
+  // the time that was set. Never show a time longer than the timer.
+  const remainingSeconds = Math.min(
+    getRemainingCountdownSeconds(timer.endsAt, now),
+    timer.durationSeconds,
+  )
 
   if (remainingSeconds <= 0) {
     return countdownCompleteLabel

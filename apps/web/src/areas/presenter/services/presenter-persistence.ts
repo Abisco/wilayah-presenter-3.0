@@ -96,17 +96,20 @@ export function parsePresenterSessionState(value: unknown): PresenterSessionStat
     value.state.blanked !== undefined &&
     value.state.blanked !== false
 
-  const session = createPresenterSessionState({
-    queue,
-    blanked,
-    ...(mode ? { mode } : {}),
-    ...(activeIndex !== undefined ? { activeIndex } : {}),
-    display,
-    followRoomInvite,
-    ...(selectedContentId ? { selectedContentId } : {}),
-    ...(browseContentId ? { browseContentId } : {}),
-    ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
-  })
+  const session = followStoredList(
+    mode,
+    createPresenterSessionState({
+      queue,
+      blanked,
+      ...(mode ? { mode } : {}),
+      ...(activeIndex !== undefined ? { activeIndex } : {}),
+      display,
+      followRoomInvite,
+      ...(selectedContentId ? { selectedContentId } : {}),
+      ...(browseContentId ? { browseContentId } : {}),
+      ...(activeContentSnapshot ? { activeContentSnapshot } : {}),
+    }),
+  )
 
   if (value.version === presenterSessionVersion) {
     const live = parseLivePointer(value.state.live, session)
@@ -423,4 +426,27 @@ function readHexColor(value: unknown): string | null {
   const normalizedValue = value.trim()
 
   return /^#[0-9a-fA-F]{6}$/.test(normalizedValue) ? normalizedValue : null
+}
+
+/**
+ * A stored 'playlist' session is only trusted when the arrows would start from the row the
+ * selection is on. Otherwise (rows that no longer read, an index that points elsewhere) they
+ * follow the Library, anchored at the selection, so a stale browse position can never carry
+ * the hall to a slide nobody chose. Live and the selection are not touched.
+ */
+function followStoredList(
+  storedMode: PresenterMode | undefined,
+  session: PresenterSessionState,
+): PresenterSessionState {
+  if (storedMode !== 'playlist') {
+    return session
+  }
+
+  const trusted =
+    session.mode === 'playlist' &&
+    session.queue[session.activeIndex]?.contentId === session.selectedContentId
+
+  return trusted
+    ? session
+    : { ...session, mode: 'source-browse', browseContentId: session.selectedContentId }
 }

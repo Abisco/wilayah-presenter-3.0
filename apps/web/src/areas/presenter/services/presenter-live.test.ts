@@ -73,7 +73,6 @@ describe('select', () => {
     ['a source item', { kind: 'source', contentId: 'quran:36:1' }],
     ['temporary content', { kind: 'temporary', contentId: announcement.id }],
     ['a queue row', { kind: 'queue', index: 1 }],
-    ['playlist mode', { kind: 'mode', mode: 'playlist' }],
   ]
 
   it.each(selectTargets)(

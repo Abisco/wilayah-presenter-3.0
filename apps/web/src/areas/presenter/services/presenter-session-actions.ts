@@ -12,33 +12,26 @@ import type { ResolvePresenterContent } from './presenter-content-snapshots'
 import {
   carryLive,
   isLiveUnchanged,
-  isSelectionLive,
-  isSelectionOnAir,
-  present,
   removeEntryKeepingLive,
   select,
   step,
   toggleBlank,
-  unblank,
 } from './presenter-live'
 import type { PresenterLiveReference, PresenterStepDirection } from './presenter-live'
+import { presentSelection, startQueue } from './presenter-queue-start'
 import { selectSourceBrowseContent } from './presenter-state'
-import type {
-  PresenterMode,
-  PresenterSessionState,
-  PresenterSourceNavigation,
-} from './presenter-state'
+import type { PresenterSessionState, PresenterSourceNavigation } from './presenter-state'
 
 /**
  * Every operator action that moves the selection or what is on air. Only `present-content`,
- * `present-selection`, `step` and its hydrated landing, and `remove-entry` for the on-air
- * row can change what the hall sees. The rest move the selection and leave the output alone.
+ * `present-selection`, `start-queue`, `step` and its hydrated landing, and `remove-entry`
+ * for the on-air row can change what the hall sees. The rest move the selection and leave the output alone.
  */
 export type PresenterSessionAction =
-  | { type: 'set-mode'; mode: PresenterMode }
   | { type: 'select-content'; content: ContentItem }
   | { type: 'present-content'; content: ContentItem; options?: PresentNowOptions }
   | { type: 'present-selection' }
+  | { type: 'start-queue' }
   | { type: 'select-entry'; index: number }
   | { type: 'remove-entry'; entryId: string }
   | {
@@ -67,14 +60,14 @@ export function applyPresenterSessionAction(
     next === current ? current : applyContentSnapshots(next, current, resolveContent)
 
   switch (action.type) {
-    case 'set-mode':
-      return withSnapshots(select(current, { kind: 'mode', mode: action.mode }))
     case 'select-content':
       return selectContent(current, action.content)
     case 'present-content':
       return presentContent(current, action.content, action.options)
     case 'present-selection':
-      return presentSelection(current, withSnapshots)
+      return presentSelection(current, resolveContent)
+    case 'start-queue':
+      return startQueue(current, resolveContent)
     case 'select-entry':
       return withSnapshots(select(current, { kind: 'queue', index: action.index }))
     case 'remove-entry':
@@ -91,18 +84,6 @@ export function applyPresenterSessionAction(
     case 'display-hotkey':
       return withSnapshots(applyPresenterHotkeyAction(current, action.action))
   }
-}
-
-/** Present on a selection that is already live only unblanks, keeping a present-now look. */
-function presentSelection(
-  current: PresenterSessionState,
-  withSnapshots: (next: PresenterSessionState) => PresenterSessionState,
-): PresenterSessionState {
-  if (isSelectionOnAir(current)) {
-    return current
-  }
-
-  return isSelectionLive(current) ? unblank(current) : withSnapshots(present(current))
 }
 
 /** Carries live only if the item on air is still the one at request time; unblanks unless blanked meanwhile. */

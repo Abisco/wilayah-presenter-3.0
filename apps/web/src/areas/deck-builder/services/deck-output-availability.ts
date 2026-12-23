@@ -9,7 +9,7 @@ const deckNotLiveMessages: Record<DeckLiveAction, string> = {
   present:
     'This set was not sent live: the output window cannot load it yet, and it would show "No live content selected". Nothing on the live screen changed.',
   'add-to-playlist':
-    'This set was not added to the playlist: the output window cannot load it yet, and it would show "No live content selected".',
+    'This set was not added to the Queue: the output window cannot load it yet, and it would show "No live content selected".',
 }
 
 export function getDeckLiveBlockReason(

@@ -15,7 +15,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
 }> = [
   {
     title: 'Find and choose content',
-    summary: 'Search, the selected slide, Browse, and Playlist.',
+    summary: 'Search, the selected slide, the Library, and the Queue.',
     items: [
       {
         title: 'Search',
@@ -25,17 +25,17 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Selected and On air',
         description:
-          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or playlist row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, playlist row, Next or Previous with a mouse or touch, focus moves to Present, so Enter then presents. From the keyboard, Enter or Space on a focused button only activates that button and focus stays on it, so a second press repeats it; Tab to Present to put the selection on air. After a mouse click on Blank, Enter presents the pending selection. Press Enter in search to present the first or highlighted result.',
+          'The status row shows On air (what the room sees) beside Selected (what you are previewing). Clicking a result, slide, or Queue row only changes Selected. Present, or Enter, puts the selection on air; the Present button turns green while they differ. After you click a result, slide, Queue row, Next or Previous with a mouse or touch, focus moves to Present, so Enter then presents. From the keyboard, Enter or Space on a focused button only activates that button and focus stays on it, so a second press repeats it; Tab to Present to put the selection on air. After a mouse click on Blank, Enter presents the pending selection. Press Enter in search to present the first or highlighted result.',
       },
       {
-        title: 'Browse',
+        title: 'Queue',
         description:
-          'Use Browse when you want Next and Previous to follow the current source in order.',
+          "The Queue, in the right column, holds tonight's order across different sources and custom slides. Add search results to it, remove rows with the bin button, and press Start to select the first row and put it on air. Start is greyed out, with a note, while the Queue is empty.",
       },
       {
-        title: 'Playlist',
+        title: 'Next and Previous follow your last pick',
         description:
-          'Use Playlist when tonight needs a prepared order across different sources or custom slides.',
+          'There is no Browse or Playlist switch. Pick a Library slide or a search result and the arrows follow the Library, one slide at a time. Pick a Queue row, or press Start, and they follow the Queue. Both the Next and Previous buttons carry a Library or Queue tag, the Queue panel says it too, and the buttons show the slide they will go to. Glance at the tag before you press: the arrows carry the room along. At the end of the Queue the arrows stop: they never jump to the Library by themselves. Removing the last Queue row hands the arrows back to the Library, and the room keeps what it was showing; if something is on air, your selection moves to that slide, so Next and Previous count from what the room shows, and nothing changes until you press them or Present. Notices and other temporary slides are picked outside the Library order, so the arrows continue from the last Library slide you picked, which may not be where you were. If the tag says Library, check the slide on Next first. Start is greyed out, with the reason, while the Queue is running, while its first slide is still loading (or could not be loaded: remove row 1), and while the Queue is empty; below 1280 pixels wide a Start bar under the stage keeps it next to the hall. Start always leaves focus on Present.',
       },
     ],
   },
@@ -66,7 +66,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Operator control',
         description:
-          'Browse, Playlist, Display, and Next stay under your control while the room follows along.',
+          'The Library, the Queue, Display, and Next stay under your control while the room follows along.',
       },
     ],
   },
@@ -118,7 +118,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Announcements',
         description:
-          'Create quick text, alerts, notes, and other one-off slides for the current program.',
+          'Create quick text, alerts, notes, and other one-off slides for the current program. Add to Queue sits beside the text label and only queues the slide; Present now is the green button below the fields and puts it on air at once, as does Enter in a field.',
       },
       {
         title: 'Timers and salaat countdowns',

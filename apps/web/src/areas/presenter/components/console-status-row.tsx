@@ -15,13 +15,16 @@ export function ConsoleStatusRow({
   onAirState,
   selectedEdited = false,
   selectedTitle,
+  selectionElsewhereNote = null,
   selectionOnAir,
 }: ConsoleStatusRowProps) {
   const selectedState = selectionOnAir
     ? 'On air'
-    : onAirState === 'blank'
-      ? 'Not on air. Enter presents it and unblanks.'
-      : 'Not on air. Enter presents it.'
+    : selectionElsewhereNote
+      ? selectionElsewhereNote
+      : onAirState === 'blank'
+        ? 'Not on air. Enter presents it and unblanks.'
+        : 'Not on air. Enter presents it.'
 
   return (
     <div

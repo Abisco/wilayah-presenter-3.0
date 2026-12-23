@@ -31,7 +31,9 @@ committing them.
 | [Quick present](flows/quick-present.md)                  | `quick-present`     |
 | [Refresh and reopen recovery](flows/refresh-recovery.md) | stub                |
 
-To script a stub, add `scripts/qa/flows/<flow>.ts` and register it in `flows` in
+Flows that drive the Queue share the helpers in `scripts/qa/queue-console.ts`
+(add from search, select a row, Start, remove, and a reader for the arrows-follow
+indicator). To script a stub, add `scripts/qa/flows/<flow>.ts` and register it in `flows` in
 `scripts/qa/run-flow.ts`. `pnpm test` fails if a scripted flow's doc lists
 different numbered steps from the names the runner prints.
 
@@ -60,6 +62,7 @@ longer exists, or if a flow doc is missing from it.
 | Session and sync       | `areas/presenter/hooks/use-presenter-session.ts`       | `dual-monitor`, `refresh-recovery`                               |
 | Session and sync       | `areas/presenter/services/presenter-state.ts`          | `dual-monitor`, `refresh-recovery`, `blank-and-present`          |
 | Session and sync       | `areas/presenter/services/presenter-live.ts`           | `blank-and-present`, `dual-monitor`, `refresh-recovery`          |
+| Session and sync       | `areas/presenter/services/presenter-queue-start.ts`    | `quick-present`, `blank-and-present`, `dual-monitor`             |
 | Session and sync       | `areas/presenter/services/presenter-persistence.ts`    | `refresh-recovery`, `dual-monitor`, `blank-and-present`          |
 | Session and sync       | `lib/browser-storage.ts`                               | `refresh-recovery`, `dual-monitor`                               |
 | Hotkeys and navigation | `areas/presenter/hooks/use-presenter-hotkeys.ts`       | `quick-present`, `dual-monitor`, `blank-and-present`             |

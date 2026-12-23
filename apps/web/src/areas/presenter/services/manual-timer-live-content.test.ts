@@ -46,6 +46,17 @@ describe('manual timer live content', () => {
     )
   })
 
+  it('never reads longer than the timer, whatever clock it is given', () => {
+    const timer = createCountdownBlock({
+      endsAt: '2026-06-26T18:31:00.000Z',
+      startedAt: '2026-06-26T18:00:00.000Z',
+    })
+
+    expect(getCountdownTimerDisplay(timer, new Date('2026-06-26T17:59:54.000Z'))).toBe(
+      '31:00',
+    )
+  })
+
   it('formats timers at one hour or more with hours', () => {
     const timer = createCountdownBlock({
       endsAt: '2026-06-26T20:05:06.000Z',
@@ -89,7 +100,7 @@ function createCountdownBlock(input: {
     type: 'countdownTimer',
     id: 'announcement:maghrib-timer:timer',
     label: 'Maghrib in:',
-    durationSeconds: 1860,
+    durationSeconds: (Date.parse(input.endsAt) - Date.parse(input.startedAt)) / 1000,
     language: 'en',
     direction: 'ltr',
     supportingText: 'Please prepare for salah.',

@@ -327,6 +327,134 @@ output window`) is unchanged, so flows and screen readers still find it.
 Deferred: the Library tab and on-air dot (slice 5), the queue move and mode
 toggle removal (slice 8), the single-monitor stage (slice 10).
 
+### Slice 8 decisions (#234)
+
+Slice 8 removes the Browse and Playlist toggle and renames the Playlist panel to
+the Queue, with a Start button. What it decided beyond D7:
+
+- **The session's `mode` stays, with no version bump and no migration.** The
+  field was already set by where the last selection came from: picking a
+  Library slide (`select-content`) writes `source-browse`, picking a Queue row
+  (`select-entry`) writes `playlist`. Removing the toggle therefore deletes the
+  `set-mode` action, the `kind: 'mode'` select target and the enter-mode
+  helpers, and nothing else in the pure model. A stored session of any version
+  loads exactly as before, with live unchanged and on air content preserved, so
+  there is no deploy skew on the persisted shape. The one new rule is on load: a
+  `playlist` session whose Queue has no readable rows follows the Library
+  instead, because stepping an empty Queue would have moved the selection to
+  the Library position and carried live with it. Selection and live are
+  untouched by that rule. Tradeoff: the field is still named `mode`, so the name
+  outlives the feature it described; renaming it would force a persisted version
+  bump and the deploy-skew risk above for no behaviour change. Slice 11 can
+  rename it with the next version bump.
+- **The arrows are specified by transition, and each is tested** in
+  `presenter-arrows-follow.test.ts` and `presenter-arrows-follow-persistence.test.ts`:
+
+  | Last action                                | Arrows follow | Selection                              | On air             |
+  | ------------------------------------------ | ------------- | -------------------------------------- | ------------------ |
+  | Pick a Library slide or search result      | Library       | that slide, becomes the Library anchor | unchanged          |
+  | Pick a Queue row                           | Queue         | that row, `activeIndex` set            | unchanged          |
+  | Pick a notice or other temporary slide     | Library       | that slide; the anchor is not moved    | unchanged          |
+  | Next or Previous                           | same list     | one step along it, no step at the end  | carried if on air  |
+  | Remove a row above or below the selection  | unchanged     | same slide, `activeIndex` shifts       | unchanged          |
+  | Remove the selected row, more rows remain  | Queue         | the row that took its place            | unchanged          |
+  | Remove the last remaining row              | Library       | the Library anchor                     | unchanged          |
+  | Remove the on-air row                      | unchanged     | as above                               | kept, detached     |
+  | Start, Queue empty                         | unchanged     | unchanged                              | unchanged          |
+  | Start, Queue has rows                      | Queue         | row one                                | row one, unblanked |
+  | Start, row one already on air and selected | Queue         | row one                                | unchanged          |
+  | Start, row one selected and blanked        | Queue         | row one                                | unblanked, as is   |
+
+  The arrows never fall through to the other list at the end of the one they
+  follow. A step at the last Queue row changes nothing, because jumping to the
+  Library there would be the "why did Next jump to a different dua?" trap D7
+  exists to remove.
+
+- **Start is a present action, so it takes focus like one.** Every Start
+  activation, pointer or keyboard, moves focus to **Present**, because Enter on
+  a focused Start would restart the Queue from row one. Row clicks move focus
+  only for pointer clicks. Start is also a no-op, shown disabled with the reason
+  on screen, in three cases: the Queue is empty; the Queue is already running
+  (the on-air slide is a Queue row in Queue mode), so an Enter meant as Present
+  can never send the hall back to row one; and row one has not loaded yet, so
+  Start cannot put a background-only hall on air. Row one's content is hydrated
+  as soon as it is the first row. Start is "click row one, then Enter": a held
+  edit of a religious row stays only if it belongs to that selection, otherwise
+  the library text goes on air.
+- **The Queue panel and the arrows say which list the arrows follow.** "Arrows
+  follow: Library" or "Queue" (`data-arrows-follow`) in the panel, and a tag on
+  the Next and Previous buttons themselves, so the operator sees where an arrow
+  goes before pressing it. The Next and Previous steps use `aria-disabled`, not
+  `disabled`, so reaching the end of the Queue does not drop keyboard focus to
+  the page.
+- **Queue neighbours resolve by position.** The Next and Previous cards read
+  `queue[activeIndex ± 1]` with the row's own `contentSnapshot` first, so a Queue
+  holding the same verse twice still names its neighbour, and custom content
+  survives a reload. Queue entry ids carry a counter, so two adds in one
+  millisecond cannot collide.
+- **A stored Queue session is trusted only if it is consistent.** On load, mode
+  `playlist` is kept only when `queue[activeIndex]` is the selected content;
+  otherwise the arrows follow the Library, anchored at the selection (a v5
+  session with a stale browse anchor used to jump the hall to an unrelated
+  slide on the first Next). Live and selection are untouched.
+- **Emptying the Queue anchors the Library at what is on air.** When the last
+  row goes while the arrows follow the Queue and something is on air, the
+  selection and the Library anchor move to the on-air slide, so Next and
+  Previous count from what the room shows and never from an older Library pick
+  (which made Next carry the hall backwards). With nothing on air the last
+  Library pick stays. Nothing changes in the room until the operator steps or
+  presents. An item that is not in a sequence (a notice) has no neighbours, so
+  the arrows then do nothing rather than going somewhere else.
+- **The status says when the hall already shows the selection.** A Queue row
+  and the status use the live pointer. If the hall shows the selected slide
+  through the other list entry, the status reads "Already on air from a Queue
+  row" (or "the Library") instead of "Not on air".
+- **A first row that never loads is reported.** After five seconds Start says the
+  first slide could not be loaded and to remove row 1; it recovers if the slide
+  arrives.
+- **Start stays near the hall below 1280px.** A compact bar under the stage
+  holds the row count, a short reason and Start, at a fixed height so no stage
+  slot moves. At 1280px and wider the Queue is beside the stage and the bar is
+  hidden.
+- **The on-air action in the Announcements form is apart from Add to Queue and
+  never moves after typing.** The tools column no longer scrolls smoothly, which
+  had animated focus scrolling for about 300ms after typing. Present now sits
+  below the fields; Add to Queue stays beside the text label.
+- **Countdown previews never read longer than the timer.** The preview clock is
+  set when the output frame mounts, so a timer started later could read a few
+  seconds above its set time for up to a second. The display now clamps to the
+  timer's duration. A selected, not yet started timer still previews as an empty
+  bar, because the render contract returns no countdown block for an idle
+  timer; showing it needs a renderer change and is left for a follow-up.
+- **Returning to the Library is a pick, not a switch.** The old header
+  **Return** button (shown after a temporary slide) is gone. The preview strip
+  shows the list the arrows follow, so with the Queue followed the strip shows
+  the Queue; the operator returns to the Library by picking a Library slide or
+  a search result. Next after a temporary slide continues from the last Library
+  position, as the arrow keys already did. Tradeoff: until slice 5 puts the
+  Library list beside the Queue, there is no always-visible Library slide list.
+- **The Queue vocabulary replaces "playlist" in operator copy.** Panel title,
+  the search result **Add** button title, the shortcut list, the deck and
+  custom text buttons and messages, the follow room hint and the help menu.
+  The refusal for sets the output cannot load (#182) is unchanged except for
+  that word. Internal names (`playlist` mode, `PlaylistEntry` helpers) are
+  untouched until slice 11.
+- **Adding to the Queue no longer scrolls the page.** The old reveal used
+  `scrollIntoView`, which also scrolls every ancestor and so moves the stage at
+  widths where the page scrolls. The new reveal only resets the right column's
+  own scroll, and does nothing where the column is not a scroll container.
+  Tradeoff: below 1280px the Queue can be below the fold when a row is added; the
+  Queue's own count and the search popover closing are the only feedback there.
+- **No reorder control exists on `main`, and none is added.** The pure
+  `moveQueueEntry` stays; a Move up and Move down pair is a separate small slice.
+- **The `presentation_mode_changed` analytics event is no longer sent.** Nothing
+  toggles a mode any more. The event name and its helper stay until slice 11
+  removes them with the other dead code.
+- **Deploy.** Reload every console and `/output` window after this deploy. The
+  persisted session is unchanged, so an open window from the previous build keeps
+  working against the same storage, but it still shows the toggle and writes
+  `set-mode` results, which the new build reads as any other stored mode.
+
 ## Parity inventory
 
 Every control in the current console has a home by slice 9. Anything
