@@ -24,6 +24,7 @@ import {
   removeQueueRow,
 } from '../queue-console'
 import type { Flow } from '../run-flow'
+import { createTabGeometryStep } from './dual-monitor-tab-steps'
 
 type OutputScreen = {
   stage: number[]
@@ -398,6 +399,7 @@ export function createDualMonitorFlow(): Flow {
           setViewport(browser, 1440, 900)
         },
       },
+      createTabGeometryStep({ getConsoleTab: () => consoleTab }),
     ],
   }
 }

@@ -183,7 +183,7 @@ export function waitForNewOnAirTitle(browser: Browser, previous: string) {
 }
 
 export const librarySearchInput = 'input[aria-label="Search Quran"]'
-export const otherSearchInput = 'input[aria-label="Search hadith, duas and more"]'
+export const activeSearchInput = '[data-console-library] input[aria-label^="Search"]'
 
 /** Waits until the Library's search results list the slide with this title. */
 export function waitForSearchResult(browser: Browser, title: string) {
@@ -199,15 +199,9 @@ export function librarySlide(title: string) {
   return `[data-console-library] button[aria-label^="${`Show ${title}.`}"]`
 }
 
-/** Types in the search of a Library tab and presses Enter. Console tab active. */
-export function presentFromSearch(
-  browser: Browser,
-  query: string,
-  title: string,
-  tab: 'quran' | 'other' = 'quran',
-) {
-  browser.run(['click', `[data-library-tab="${tab}"]`])
-  browser.run(['fill', tab === 'quran' ? librarySearchInput : otherSearchInput, query])
+/** Types in the search box of the open Library tab and presses Enter. Console tab active. */
+export function presentFromSearch(browser: Browser, query: string, title: string) {
+  browser.run(['fill', activeSearchInput, query])
   waitForSearchResult(browser, title)
   browser.run(['press', 'Enter'])
   waitForOnAirTitle(browser, title)
