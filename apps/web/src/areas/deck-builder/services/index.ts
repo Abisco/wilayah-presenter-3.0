@@ -7,6 +7,7 @@ export {
   rebaseDeckSetDraftId,
   validateDeckSetDraft,
 } from './deck-builder'
+export { getCloudDeckSaveMessage } from './cloud-deck-save-message'
 export {
   createContentItemsFromLocalDeckDrafts,
   createLocalDeckLibrary,

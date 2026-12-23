@@ -5,8 +5,6 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { Button } from '@wilayah/ui/components'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import { CustomContentPanel } from '../../custom-content'
-import type { CustomContentPanelProps } from '../../custom-content'
 import { DeckBuilderPanel } from '../../deck-builder'
 import type { DeckBuilderPanelProps, DeckSetDraft } from '../../deck-builder'
 import type { LibraryEditorController } from '../hooks'
@@ -25,18 +23,16 @@ export interface LibraryEditorsProps {
   /** Ids of the sets the cloud library holds; any other set opened for editing lives only in this browser. */
   cloudDeckIds: ReadonlySet<string>
   controller: LibraryEditorController
-  customContent: CustomContentPanelProps
   deck: Omit<DeckBuilderPanelProps, 'initialDeck'>
 }
 
 /**
- * The existing custom text and deck builder panels, shown in place of the Library list. Each
+ * The existing deck builder, shown in place of the Library list for a new set or an edit. Each
  * editor the operator has used stays mounted while hidden, so closing one never drops a draft.
  */
 export function LibraryEditors({
   cloudDeckIds,
   controller,
-  customContent,
   deck,
 }: LibraryEditorsProps) {
   const { active, opened } = controller.state
@@ -56,23 +52,19 @@ export function LibraryEditors({
             targetKey={key}
             title={getLibraryEditorTitle(target, draft?.title ?? null)}
           >
-            {target.kind === 'text' ? (
-              <CustomContentPanel {...customContent} />
-            ) : (
-              <DeckBuilderPanel
-                {...deck}
-                {...(draft ? { initialDeck: draft } : {})}
-                {...(draft && !cloudDeckIds.has(draft.id)
-                  ? {
-                      notice: browserOnlySetNotice,
-                      saveDeckUnavailableMessage: getBrowserOnlySaveMessage(
-                        deck.saveDeckUnavailableMessage ?? '',
-                      ),
-                      saveLabel: browserOnlySaveLabel,
-                    }
-                  : {})}
-              />
-            )}
+            <DeckBuilderPanel
+              {...deck}
+              {...(draft ? { initialDeck: draft } : {})}
+              {...(draft && !cloudDeckIds.has(draft.id)
+                ? {
+                    notice: browserOnlySetNotice,
+                    saveDeckUnavailableMessage: getBrowserOnlySaveMessage(
+                      deck.saveDeckUnavailableMessage ?? '',
+                    ),
+                    saveLabel: browserOnlySaveLabel,
+                  }
+                : {})}
+            />
           </LibraryEditorView>
         )
       })}
@@ -84,9 +76,7 @@ function findDraft(
   target: LibraryEditorTarget,
   decks: readonly DeckSetDraft[],
 ): DeckSetDraft | null {
-  return target.kind === 'set' && target.deckId
-    ? findDeckOfSet(decks, target.deckId)
-    : null
+  return target.deckId ? findDeckOfSet(decks, target.deckId) : null
 }
 
 interface LibraryEditorViewProps {

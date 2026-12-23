@@ -107,11 +107,11 @@ after the first depends on the one before it, so a failure skips the rest.
 72. A salaat countdown whose prayer time has passed refuses Present now with the reason beside the button, and nothing new goes on air
 73. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
 74. Recitations opens with Alt+5 and lists the set with its text, a click only selects, Present then Next carry /output, and no Tools panel is left
-75. A set the output cannot load shows its note, keeps Present and Enter off, and leaves /output alone (#182)
+75. A set the output cannot load shows its note, keeps Present and Enter off, keeps the search when Enter only selects it, and leaves /output alone (#182)
 76. New set opens over the list from the Library header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor
 77. Edit opens the set in the builder with its text and title loaded, and Esc returns focus to Edit
 78. With a verse on air and a set the output cannot load previewed, the right arrow and Next move the selection only, and the hall stays on the verse (#182)
-79. Edit on a set only this browser holds says so, names Save as a copy to the cloud, and refuses it with a reason when signed out
+79. Edit on a set only this browser holds says so, names Save as a copy to the cloud, and refuses it with the reason cloud saves give
 80. An unedited set presents from its editor, and the same set edited but not saved is refused with a reason and leaves the hall alone
 
 Every step acts on the console tab and then asserts what the `/output` tab
@@ -279,9 +279,9 @@ end of a list that opens at item 1 reads "Start of …" with no doubt about the 
 searches "kafi", which finds Al-Kafi hadith in Hadith and must find nothing in Duas, and "ashura",
 which must list Ashura lines only.
 
-Steps 74 to 77 cover Recitations and the editors (#235). They seed one set (`QA recitation set`, a chorus slide first, then two verses) in the local deck library the output reads (`wilayah-presenter:v3:deck-library`) and reload the console and `/output`, because both read that storage when they mount. Step 74 presses Alt+4, checks the old Tools panel and its table of contents are gone, checks the slide text is in the list, selects a slide (the on-air line and `/output` must not change), presents it and presses the right arrow. Step 75 removes the set from storage after the console loaded, which leaves the console holding a set the output can no longer load: selecting a slide must show the saffron note in the tab and the one-line reason in the Selected card, grey Present (`data-present-blocked`), and neither Enter nor a click may change the on-air line or `/output`. Step 76 opens **New text** from the header, fills the title, presses Esc, expects focus back on the button, reopens it and finds the draft, switches to **New set** and back, and presses Alt+1 from the header button to leave an open editor for the Quran tab. Step 77 presses **Edit** and expects the set's title and structured text in the builder, then Esc to return focus to **Edit**.
+Steps 74 to 77 cover Recitations and the set editor (#235). They seed one set (`QA recitation set`, a chorus slide first, then two verses) in the local deck library the output reads (`wilayah-presenter:v3:deck-library`) and reload the console and `/output`, because both read that storage when they mount. Step 74 presses Alt+5, checks the old Tools panel and its table of contents are gone, checks the slide text is in the list, selects a slide (the on-air line and `/output` must not change), presents it and presses the right arrow. Step 75 removes the set from storage after the console loaded, which leaves the console holding a set the output can no longer load: selecting a slide must show the saffron note in the tab and the one-line reason in the Selected card, grey Present (`data-present-blocked`), and neither Enter nor a click may change the on-air line or `/output`. Enter in the Recitations search on a result of that set only selects it: the query stays in the box. Step 76 opens **New set** from the header, pastes a set, presses Esc, expects focus back on the button, reopens it and finds the draft, presses the button again to close it, and presses Alt+1 from the header button to leave an open editor for the Quran tab. Step 77 presses **Edit** and expects the set's title and structured text in the builder, then Esc to return focus to **Edit**.
 
-Steps 78 to 80 come from the #235 review. Step 78 puts a verse on air, removes the set from storage, previews slide 1 of the set and presses the right arrow, **Next** and the left arrow: the selection must walk through the set while the on-air line and `/output` stay on the verse, and the Selected card must say why. Step 79 opens **Edit** on the seeded set, which only this browser holds: the editor must say so, offer **Save copy to cloud** and no **Save set**, and refuse the save with a reason when signed out. Step 80 presents the unedited set from its editor (it must go on air), then changes the first line and presents again: the editor must say the text differs, and the on-air line and `/output` must not change.
+Steps 78 to 80 come from the #235 review. Step 78 puts a verse on air, removes the set from storage, previews slide 1 of the set and presses the right arrow, **Next** and the left arrow: the selection must walk through the set while the on-air line and `/output` stay on the verse, and the Selected card must say why. Step 79 opens **Edit** on the seeded set, which only this browser holds: the editor must say so, offer **Save copy to cloud** and no **Save set**, and refuse the save with the reason cloud saves give (the QA server has no cloud configured, so it reads "not configured"; the signed-out wording is a unit test). Step 80 presents the unedited set from its editor (it must go on air), then changes the first line and presents again: the editor must say the text differs, and the on-air line and `/output` must not change.
 
 ## What good looks like
 
@@ -322,8 +322,8 @@ check what the script cannot:
   caption and the slides with their text, no note, nothing cut at the column edge.
 - `75-console-recitation-blocked.png`: the saffron note above the slides, the red
   one-line reason in the Selected card, Present greyed.
-- `76-console-editor-text.png` and `76-console-editor-set.png`: the editors in place
-  of the list inside the Library, the header buttons still visible, the stage unchanged.
+- `76-console-editor-set.png`: the set editor in place
+  of the list inside the Library, the header button still visible, the stage unchanged.
 - `45-console-queue-empty.png`: the empty Queue, Start greyed out with the
   sentence that says why.
 

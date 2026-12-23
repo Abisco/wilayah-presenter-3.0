@@ -1,6 +1,7 @@
-export type LibraryEditorTarget =
-  | { kind: 'text' }
-  | { kind: 'set'; deckId: string | null }
+/** A recitation set builder: a new set, or the set with this id opened for editing. */
+export interface LibraryEditorTarget {
+  deckId: string | null
+}
 
 /** `opened` keeps every editor the operator has used mounted, so closing one never drops a draft. */
 export interface LibraryEditorState {
@@ -11,7 +12,7 @@ export interface LibraryEditorState {
 export const closedLibraryEditors: LibraryEditorState = { active: null, opened: [] }
 
 export function getLibraryEditorKey(target: LibraryEditorTarget): string {
-  return target.kind === 'text' ? 'text' : `set:${target.deckId ?? 'new'}`
+  return `set:${target.deckId ?? 'new'}`
 }
 
 export function openLibraryEditor(
@@ -45,10 +46,6 @@ export function getLibraryEditorTitle(
   target: LibraryEditorTarget,
   deckTitle: string | null,
 ): string {
-  if (target.kind === 'text') {
-    return 'Custom text'
-  }
-
   return target.deckId
     ? `Edit set: ${deckTitle ?? 'Recitation set'}`
     : 'New recitation set'
@@ -60,8 +57,9 @@ export const browserOnlySetNotice =
 
 export const browserOnlySaveLabel = 'Save copy to cloud'
 
+/** What Save copy to cloud says when it cannot run: why edits are not stored here, then the cloud's own reason. */
 export function getBrowserOnlySaveMessage(reason: string): string {
-  return `This set lives only in this browser, so edits cannot be stored here. ${reason}`
+  return `This set lives only in this browser, so edits cannot be stored here. ${reason}`.trim()
 }
 
 /** Esc closes an editor unless a field, a menu or an IME composition already used the key. */

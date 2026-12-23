@@ -41,6 +41,7 @@ import { getBrowserStorage } from '../../lib/browser-storage'
 import { createBrowserAnalytics } from '../analytics'
 import { AccountPopover, useCloudAuth } from '../auth'
 import {
+  CustomContentPanel,
   useCloudCustomContentLibrary,
   useLocalCustomContentTemplates,
 } from '../custom-content'
@@ -90,7 +91,6 @@ import {
   isKindInSearchScope,
   rankPresenterSearchResults,
   searchLocalPresenterContent,
-  isKindInSearchScope,
   shouldSearchLocal,
 } from './services/presenter-content-search'
 import type {
@@ -486,11 +486,14 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     return select ? presenter.selectContent(result) : presenter.addContentToQueue(result)
   }
 
-  function presentSearchResult(item: ContentItem): void {
-    const select =
-      getSearchResultAction(deckGuard.getSlideBlock(item), 'present') === 'select'
+  function presentSearchResult(item: ContentItem): boolean {
+    if (getSearchResultAction(deckGuard.getSlideBlock(item), 'present') === 'select') {
+      presenter.selectContent(item)
+      return false
+    }
 
-    return select ? presenter.selectContent(item) : presenter.presentContentNow(item)
+    presenter.presentContentNow(item)
+    return true
   }
 
   function toggleOperatorTheme(): void {
@@ -1124,19 +1127,6 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                   <LibraryEditors
                     cloudDeckIds={cloudDeckIds}
                     controller={libraryEditor}
-                    customContent={{
-                      canSaveContent: customContentLibrary.canSave,
-                      createTemporaryContent: customContentLibrary.createTemporaryContent,
-                      onAddToPlaylist: addCustomContentToQueue,
-                      onDeleteSavedContent: customContentLibrary.deleteContent,
-                      onDeleteTemplate: customContentTemplates.deleteTemplate,
-                      onPresentNow: presentCustomContentNow,
-                      onSave: customContentLibrary.saveContent,
-                      onSaveTemplate: customContentTemplates.saveTemplate,
-                      saveContentUnavailableMessage: customContentLibrary.message,
-                      savedContent: customContentLibrary.drafts,
-                      templates: customContentTemplates.templates,
-                    }}
                     deck={{
                       canSaveDeck: deckLibrary.canSave,
                       createTemporaryDeckResult: deckLibrary.createTemporaryDeckResult,
@@ -1180,7 +1170,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 getSetBlock: deckGuard.getSetBlock,
                 items: createdSetItems,
                 onEdit: (setId, event) =>
-                  libraryEditor.open({ kind: 'set', deckId: setId }, event.currentTarget),
+                  libraryEditor.open({ deckId: setId }, event.currentTarget),
               }}
               search={librarySearch}
               selectedContentId={presenter.state.selectedContentId}

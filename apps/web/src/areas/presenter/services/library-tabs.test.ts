@@ -17,7 +17,8 @@ describe('the library tab registry', () => {
     expect(getLibraryTabForShortcut(2)?.id).toBe('hadith')
     expect(getLibraryTabForShortcut(3)?.id).toBe('duas')
     expect(getLibraryTabForShortcut(4)?.id).toBe('notices')
-    expect(getLibraryTabForShortcut(5)).toBeNull()
+    expect(getLibraryTabForShortcut(5)?.id).toBe('recitations')
+    expect(getLibraryTabForShortcut(6)).toBeNull()
     expect(getLibraryTabForShortcut(9)).toBeNull()
   })
 
@@ -64,6 +65,7 @@ describe('the library tab registry', () => {
       'hadith',
       'duas',
       'notices',
+      'recitations',
     ])
     expect(new Set(libraryTabs.map((tab) => tab.lookup.scope)).size).toBe(
       libraryTabs.length,

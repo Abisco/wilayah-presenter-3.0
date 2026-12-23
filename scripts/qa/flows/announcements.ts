@@ -10,25 +10,16 @@ import {
   waitForOutputTitle,
   waitForSelectedTitle,
 } from '../operator-console'
+import { openLibraryTab } from '../library-tabs-console'
+import { clickEditor, fillEditor, readEditor } from '../notices-console'
 import { checkOutputFit } from '../output-fit'
-import { recitationEditorOpen } from '../recitations-console'
+import { newSetButton } from '../recitations-console'
 import type { Flow } from '../run-flow'
 
 const verse = 'Al-Fatihah 1:1'
 const notice = { body: 'Please move cars from the side road.', title: 'Parking notice' }
-const textEditor = '[data-library-editor="text"]:not([hidden])'
 const setEditor = '[data-library-editor="set:new"]:not([hidden])'
 const pastedSet = '[Verse 1]\nYa Hussain\nTranslation: O Hussain'
-
-function clickButtonNamed(browser: Browser, scope: string, name: string) {
-  const found = browser.evaluate(
-    `(() => { const b = [...document.querySelectorAll('${scope} button')].find((n) => n.textContent.trim() === ${JSON.stringify(name)}); b?.click(); return b ? 'yes' : 'no' })()`,
-  )
-
-  if (found !== 'yes') {
-    throw new Error(`${scope} has no "${name}" button`)
-  }
-}
 
 export function createAnnouncementsFlow(): Flow {
   let consoleTab = ''
@@ -46,7 +37,7 @@ export function createAnnouncementsFlow(): Flow {
 
   return {
     title:
-      'Announcements: write a notice in New text, put it on /output, return to the earlier slide, and keep drafts in New text and New set',
+      'Announcements: write a notice in the Notices tab, put it on /output, return to the earlier slide, and keep the notice and set drafts',
     steps: [
       {
         name: 'Console opens, Present opens /output, and the live item and its layout are noted',
@@ -62,22 +53,13 @@ export function createAnnouncementsFlow(): Flow {
         },
       },
       {
-        name: 'New text opens in place of the Library list, and Present now puts the notice on /output in its own layout, fitting',
+        name: 'The Notices tab takes a notice, and Present now puts it on /output in its own layout, fitting',
         async run({ browser, screenshot }) {
           onConsole(browser)
-          browser.run(['click', recitationEditorOpen('text')])
-          browser.run(['wait', textEditor])
-          browser.run([
-            'fill',
-            `${textEditor} input[placeholder="Parking notice"]`,
-            notice.title,
-          ])
-          browser.run([
-            'fill',
-            `${textEditor} textarea[placeholder="Mercedes CWWX 995 towing now"]`,
-            notice.body,
-          ])
-          clickButtonNamed(browser, textEditor, 'Present now')
+          openLibraryTab(browser, 'notices')
+          fillEditor(browser, 'title', notice.title)
+          fillEditor(browser, 'textarea', notice.body)
+          clickEditor(browser, 'present')
           waitForOnAirTitle(browser, notice.title)
           screenshot('console-notice-on-air')
           onOutput(browser)
@@ -94,10 +76,10 @@ export function createAnnouncementsFlow(): Flow {
         },
       },
       {
-        name: 'Esc returns to the Library, presenting the earlier slide again restores its item and layout, and the notice draft is still in New text',
+        name: 'Presenting the earlier slide again restores its item and layout, and the notice draft is still in the Notices tab',
         async run({ browser, screenshot }) {
           onConsole(browser)
-          browser.run(['press', 'Escape'])
+          openLibraryTab(browser, 'quran')
           browser.run(['wait', `${librarySlide(verse)}`])
           browser.run(['click', librarySlide(verse)])
           waitForSelectedTitle(browser, verse)
@@ -115,31 +97,24 @@ export function createAnnouncementsFlow(): Flow {
           }
 
           onConsole(browser)
-          browser.run(['click', recitationEditorOpen('text')])
-          browser.run(['wait', textEditor])
-          const draft = String(
-            browser.evaluate(
-              `document.querySelector('${textEditor} input[placeholder="Parking notice"]').value`,
-            ),
-          )
+          openLibraryTab(browser, 'notices')
+          const draft = readEditor(browser).title
 
           if (draft !== notice.title) {
-            throw new Error(`the New text draft was cleared: "${draft}"`)
+            throw new Error(`the notice draft was cleared: "${draft}"`)
           }
         },
       },
       {
-        name: 'New set keeps a pasted set across closing the same way, and nothing in either editor clears without its own button',
+        name: 'New set keeps a pasted set across closing, and neither editor clears without its own button',
         async run({ browser, screenshot }) {
           onConsole(browser)
-          browser.run(['press', 'Escape'])
-          await delay(300)
-          browser.run(['click', recitationEditorOpen('set')])
+          browser.run(['click', newSetButton])
           browser.run(['wait', setEditor])
           browser.run(['fill', `${setEditor} textarea`, pastedSet])
           browser.run(['press', 'Escape'])
           await delay(300)
-          browser.run(['click', recitationEditorOpen('set')])
+          browser.run(['click', newSetButton])
           browser.run(['wait', setEditor])
           const kept = String(
             browser.evaluate(`document.querySelector('${setEditor} textarea').value`),

@@ -92,7 +92,7 @@ export function createRecitationGuardSteps(windows: Windows): FlowStep[] {
       },
     },
     {
-      name: 'Edit on a set only this browser holds says so, names Save as a copy to the cloud, and refuses it with a reason when signed out',
+      name: 'Edit on a set only this browser holds says so, names Save as a copy to the cloud, and refuses it with the reason cloud saves give',
       async run({ browser, screenshot }) {
         loadWithSeededSet(browser, windows)
         openLibraryTab(browser, 'recitations')

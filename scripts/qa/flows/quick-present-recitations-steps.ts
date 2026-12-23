@@ -18,7 +18,7 @@ import {
   readFocusedEditor,
   readOpenEditor,
   recitationBlockedNote,
-  recitationEditorOpen,
+  newSetButton,
   recitationRow,
   recitationSetId,
   recitationSlideTitle,
@@ -50,7 +50,7 @@ export function loadWithSeededSet(browser: Browser, { onConsole, onOutput }: Win
 }
 
 /**
- * Steps 62 to 65 of quick-present, from #235: the Recitations tab, the refusal for a set the
+ * Steps 74 to 77 of quick-present, from #235: the Recitations tab, the refusal for a set the
  * output cannot load (#182), the editors opened from the Library header, and Edit on a set.
  */
 export function createRecitationSteps(windows: Windows): FlowStep[] {
@@ -58,10 +58,10 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
 
   return [
     {
-      name: 'Recitations opens with Alt+4 and lists the set with its text, a click only selects, Present then Next carry /output, and no Tools panel is left',
+      name: 'Recitations opens with Alt+5 and lists the set with its text, a click only selects, Present then Next carry /output, and no Tools panel is left',
       async run({ browser, screenshot }) {
         loadWithSeededSet(browser, windows)
-        browser.run(['press', 'Alt+4'])
+        browser.run(['press', 'Alt+5'])
         waitForLibraryTab(browser, 'recitations')
         browser.run(['wait', recitationRow(1)])
         const leftovers = String(
@@ -109,7 +109,7 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
       },
     },
     {
-      name: 'A set the output cannot load shows its note, keeps Present and Enter off, and leaves /output alone (#182)',
+      name: 'A set the output cannot load shows its note, keeps Present and Enter off, keeps the search when Enter only selects it, and leaves /output alone (#182)',
       async run({ browser, screenshot }) {
         loadWithSeededSet(browser, windows)
         removeRecitationSet(browser)
@@ -147,55 +147,62 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
         if (readOnAirTitle(browser) !== before.onAir.replace(/^On air: /, '')) {
           throw new Error('clicking the blocked Present button changed what is on air')
         }
+        const search = 'input[aria-label="Search recitations"]'
+        browser.run(['fill', search, 'Salaam alayki'])
+        await delay(1200)
+        browser.run(['press', 'Enter'])
+        await delay(800)
+        const kept = String(browser.evaluate(`document.querySelector('${search}').value`))
+        if (kept !== 'Salaam alayki') {
+          throw new Error(`Enter on a result the output cannot load cleared the search: "${kept}"`)
+        }
+        if (readOnAirTitle(browser) !== before.onAir.replace(/^On air: /, '')) {
+          throw new Error('Enter in the search put a set the output cannot load on air')
+        }
+        browser.run(['click', 'button[aria-label="Clear search"]'])
       },
     },
     {
-      name: 'New text and New set open over the list from the Library header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor',
+      name: 'New set opens over the list from the Library header with focus inside, Esc returns focus to the button, a draft survives closing, and a tab key leaves the editor',
       async run({ browser, screenshot }) {
+        const setEditor = '[data-library-editor="set:new"]:not([hidden])'
+        const pasted = '[Verse 1]\nYa Hussain\nTranslation: O Hussain'
         loadWithSeededSet(browser, windows)
-        browser.run(['click', recitationEditorOpen('text')])
-        browser.run(['wait', '[data-library-editor="text"]:not([hidden])'])
-        if (readFocusedEditor(browser) !== 'text') {
+        browser.run(['click', newSetButton])
+        browser.run(['wait', setEditor])
+        if (readFocusedEditor(browser) !== 'set:new') {
           throw new Error(
             `focus did not move into the editor: ${readFocusedEditor(browser)}`,
           )
         }
-        browser.run(['fill', 'input[placeholder="Parking notice"]', 'Draft notice'])
-        screenshot('console-editor-text')
+        browser.run(['fill', `${setEditor} textarea`, pasted])
+        screenshot('console-editor-set')
         browser.run(['press', 'Escape'])
         await delay(300)
         if (readOpenEditor(browser) !== '') {
           throw new Error(`Esc left the ${readOpenEditor(browser)} editor open`)
         }
-        if (readFocusedEditor(browser) !== 'opener:text') {
+        if (readFocusedEditor(browser) !== 'opener:set') {
           throw new Error(
-            `Esc did not return focus to New text: ${readFocusedEditor(browser)}`,
+            `Esc did not return focus to New set: ${readFocusedEditor(browser)}`,
           )
         }
-        browser.run(['click', recitationEditorOpen('text')])
-        browser.run(['wait', '[data-library-editor="text"]:not([hidden])'])
+        browser.run(['click', newSetButton])
+        browser.run(['wait', setEditor])
         const draft = String(
-          browser.evaluate(
-            `document.querySelector('input[placeholder="Parking notice"]').value`,
-          ),
+          browser.evaluate(`document.querySelector('${setEditor} textarea').value`),
         )
-        if (draft !== 'Draft notice') {
+        if (draft !== pasted) {
           throw new Error(`closing the editor cleared the draft: "${draft}"`)
         }
-        browser.run(['click', recitationEditorOpen('set')])
-        browser.run(['wait', '[data-library-editor="set:new"]:not([hidden])'])
-        if (readOpenEditor(browser) !== 'set:new') {
-          throw new Error(`New set opened "${readOpenEditor(browser)}"`)
-        }
-        screenshot('console-editor-set')
-        browser.run(['click', recitationEditorOpen('set')])
+        browser.run(['click', newSetButton])
         await delay(300)
         if (readOpenEditor(browser) !== '') {
           throw new Error('a second press on New set did not close its editor')
         }
-        browser.run(['click', recitationEditorOpen('text')])
-        browser.run(['wait', '[data-library-editor="text"]:not([hidden])'])
-        browser.run(['focus', recitationEditorOpen('text')])
+        browser.run(['click', newSetButton])
+        browser.run(['wait', setEditor])
+        browser.run(['focus', newSetButton])
         browser.run(['press', 'Alt+1'])
         waitForLibraryTab(browser, 'quran')
         if (readOpenEditor(browser) !== '' || readPressedTab(browser) !== 'quran') {

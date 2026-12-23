@@ -227,7 +227,7 @@ export function createDualMonitorFlow(): Flow {
             browser.evaluate(openSections)
             for (const mode of ['Text', 'Timer'] as const) {
               clickMode(browser, mode)
-              const clipped = readLeftColumnClipping(browser, 'Library')
+              const clipped = readLeftColumnClipping(browser)
               screenshot(`console-left-column-${width}-${mode.toLowerCase()}`)
               if (clipped.length > 0) {
                 throw new Error(

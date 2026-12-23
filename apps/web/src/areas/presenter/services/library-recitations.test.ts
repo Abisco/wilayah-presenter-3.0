@@ -5,6 +5,7 @@ import {
   deckValidationSamples,
   parseDeckSetDraft,
 } from '../../deck-builder/services'
+import { buildPresenterContentPreviewText } from './presenter-preview-text'
 import {
   findDeckOfSet,
   getRecitationSetOfContentId,
@@ -109,5 +110,25 @@ describe('finding the saved set behind a Recitations set', () => {
     expect(isCreatedSlideContentId('custom:thing:slide:01')).toBe(false)
     expect(isCreatedSlideContentId(`${cloudId}:slide:01`)).toBe(true)
     expect(isCreatedSlideContentId('deck:abc:def:slide:01')).toBe(true)
+  })
+})
+
+describe('a slide that repeats a chorus', () => {
+  it('previews the chorus words in the list, as the preview and the output show them', () => {
+    const { draft } = parseDeckSetDraft(
+      'Title: Chorus set\nType: noha\n\n[Chorus]\nYa Hussain, ya Hussain\nTranslation: O Hussain, O Hussain\n\n[Verse 1]\nYa Fatima\nTranslation: O Fatima',
+      { id: 'deck:chorus', now: new Date('2026-06-21T00:00:00.000Z') },
+    )
+    const chorusSlide = draft.sections[0]?.slides[0]
+
+    expect(chorusSlide?.chorusRefId).toBeTruthy()
+    expect(chorusSlide?.sourceLines).toEqual([])
+
+    const preview = buildPresenterContentPreviewText(
+      createContentItemsFromDeckSetDraft(draft)[0]!,
+    )
+
+    expect(preview.originalText).toBe('Ya Hussain, ya Hussain')
+    expect(preview.translationText).toBe('O Hussain, O Hussain')
   })
 })

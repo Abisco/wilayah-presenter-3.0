@@ -720,16 +720,17 @@ the Queue, with a Start button. What it decided beyond D7:
 
 ### Slice 9 decisions (#235)
 
-Slice 9 adds the Recitations tab, moves custom text and the deck builder to the Library header
-and deletes the Tools panel. What it decided beyond D1 to D8:
+Slice 9 adds the Recitations tab, opens the deck builder from a New set button in the Library
+header and deletes the Tools panel. The custom text panel had already moved into the Notices tab
+(slice 7), so slice 9 adds no second place to write a notice. What it decided beyond D1 to D8:
 
-- **Recitations is a registry tab and the last one.** It browses a new shape, `recitations`: a
+- **Recitations is a registry tab and the last one (Alt+5).** It browses a new shape, `recitations`: a
   set picker (like the Quran's surah picker) and the picked set's slides, each with its text.
   Picking a set only changes the list; a selection that moves from outside takes the list to
   its set. Created slides belong to it by id (`deck:...:slide:NN` for local sets, a uuid for
   cloud sets, so the rule is the `:slide:NN` ending), which extends the remembered-tab and
-  tab-owns-selection logic. It is last so no existing tab loses its Alt+digit: today it is
-  Alt+4, and when #233 replaces More with Duas and Notices it moves to Alt+5. Next and
+  tab-owns-selection logic. It is last so no existing tab loses its Alt+digit: Quran, Hadith, Duas
+  and Notices keep Alt+1 to Alt+4 and Recitations is Alt+5. Next and
   Previous inside a set use the existing sequence neighbours and stop at the end of the set;
   they never jump to another set.
 - **The tab lists the cloud sets and the sets in this browser's local library.** The output
@@ -768,11 +769,13 @@ and deletes the Tools panel. What it decided beyond D1 to D8:
   is refused with the reason. This browser's own copy never changes. Sets made in the console are
   cloud-only, so they list and preview but stay blocked until the #182 follow-up lets the output
   load them; only a set already in the output's local storage presents.
-- **New text and New set sit in the Library header and open in place of the list.** The
-  panels are the existing `CustomContentPanel` and `DeckBuilderPanel`, not rewritten. Edit, beside
+- **New set sits in the Library header and opens in place of the list; there is no New text.**
+  Notices live in the Notices tab (slice 7), so a header button for custom text would have been a
+  second editor for the same drafts and templates. The panel is the existing `DeckBuilderPanel`,
+  not rewritten. Edit, beside
   the set picker, opens the picked set in the same builder through one additive prop,
   `initialDeck`, which does what Load does in Saved sets. Why in place and not a modal: the
-  status row, the stage and the Queue stay visible and usable while someone writes a notice
+  status row, the stage and the Queue stay visible and usable while someone pastes a set
   mid-majlis, and nothing moves. Tradeoff: the editor has the Library's width and height (the
   old Tools panel's), and the list is hidden while it is open. A modal would have hidden the
   on-air card.
@@ -787,8 +790,8 @@ and deletes the Tools panel. What it decided beyond D1 to D8:
 - **Nothing clears silently.** Every editor the operator opens stays mounted while hidden, one
   per set (`New set`, and each `Edit`), so closing, switching tab or pressing Esc never drops a draft.
   The only clearing is each panel's own Clear button.
-- **No Tools panel and no table of contents.** Only two sections lived there, Recitations and
-  Announcements. Display and the Queue were already in the right column (#230, #234). Display keeps
+- **No Tools panel and no table of contents.** Only Recitations was left in it, Announcements
+  having moved to the Notices tab in slice 7. Display and the Queue were already in the right column (#230, #234). Display keeps
   that home: beside the stage from 1280px, where its column scrolls on its own and the stage never
   moves, and under the stage below that, where the page scrolls as slice 4 decided. Moving
   it into a drawer was rejected as a new surface for a control the operator uses mid-service.
@@ -821,13 +824,11 @@ review and gets added to this table. The status column says where it landed.
 | Recitations: Load sample, Title, Type, Details | New set editor, same panel                                                       | #235       |
 | Recitations: Saved sets (Load)                 | Edit beside the set picker, and still in the New set editor                      | #235       |
 | Recitations: Present, Add all, Save set, Clear | New set editor, same panel, #182 refusal unchanged                               | #235       |
-| Tools: Announcements and custom text           | New text in the Library header, same panel; a Notices tab lists them (#233)      | #235, #233 |
-| Custom text: quick starts, Type, Mode, Title   | New text editor, same panel                                                      | #235       |
-| Custom text: Present now, Add to Queue, Save   | New text editor, same panel                                                      | #235       |
-| Custom text: timers and salaat countdowns      | New text editor, Timer mode, same panel                                          | #235       |
-| Custom text: saved drafts and templates        | New text editor, same panel                                                      | #235       |
-| Tools: table of contents (two icons)           | Retired: each section has a header button and a tab                              | #235       |
-| Tools: collapsed toggle below 1024px           | Retired: the Library header buttons are always visible                           | #235       |
+| Tools: Announcements and custom text           | Notices tab: the editor, quick starts and saved notices (slice 7)                | #233       |
+| Custom text: Present now, Add to Queue, Save   | Notices tab, same panel                                                          | #233       |
+| Custom text: timers and salaat countdowns      | Notices tab, Timer mode, same panel                                              | #233       |
+| Tools: table of contents (two icons)           | Retired: Recitations has a tab and a New set button, notices a tab                              | #235       |
+| Tools: collapsed toggle below 1024px           | Retired: the tabs and the New set button are always visible                           | #235       |
 | Preview strip with paging                      | Library slide list: whole surah for the Quran; windowing for sparse sources (D6) | #231, #232 |
 | Chorus and Back buttons on the strip rail      | Row under the stage, shown when they apply                                       | #231       |
 | Previous / Next cards                          | Action row, same neighbour text                                                  | #230       |
@@ -896,7 +897,7 @@ the operator help menu needed a change.
 | 6   | Tab registry and Hadith tab, `Alt+1`-`Alt+9` (D4)                                                                                            | 5          |
 | 7   | Duas and Notices tabs, with notice entry                                                                                                     | 6          |
 | 8   | Queue panel in the right column, add from Library, "Start", arrows follow the last pick, mode toggle removed (D7)                            | 4          |
-| 9   | Recitations tab, and custom text and deck builder opened from the Library header; old Tools panel deleted                                    | 6, 8       |
+| 9   | Recitations tab, and the deck builder opened from the Library header; old Tools panel deleted                                            | 6, 8       |
 | 10  | Single-monitor stage: on-page output region, crop outline, "Selected, not on air" bar                                                        | 4, #206    |
 | 11  | Cleanup: delete dead code, lower the file cap, amend the decomposition plan and the QA table                                                 | 5 to 9     |
 

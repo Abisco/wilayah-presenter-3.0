@@ -298,7 +298,7 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
                 `the tab strip does not fit at ${width}x${height}: ${JSON.stringify(strip)}`,
               )
             }
-            const clipped = readLeftColumnClipping(browser, 'Library')
+            const clipped = readLeftColumnClipping(browser)
             const overflow = Number(browser.evaluate(sideways))
             if (clipped.length > 0 || overflow > 0) {
               throw new Error(

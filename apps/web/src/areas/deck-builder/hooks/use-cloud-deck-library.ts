@@ -12,6 +12,7 @@ import {
 import {
   createBrowserCloudDeckRepository,
   createContentItemsFromDeckSetDraft,
+  getCloudDeckSaveMessage,
   rebaseDeckSetDraftId,
 } from '../services'
 import type { DeckSetDraft } from '../services'
@@ -65,7 +66,10 @@ export function useCloudDeckLibrary(
     setup.ok && loadedDecks?.userId === signedInUserId ? loadedDecks.decks : emptyDecks
   const items = useMemo(() => createContentItemsFromDeckSetDrafts(decks), [decks])
   const canSave = Boolean(signedInState && setup.ok)
-  const message = getCloudDeckSaveMessage({ authState, setupOk: setup.ok })
+  const message = getCloudDeckSaveMessage({
+    setupOk: setup.ok,
+    signedIn: authState.status === 'signed-in',
+  })
 
   useEffect(() => {
     if (!signedInState || !setup.ok) {
@@ -192,21 +196,6 @@ function createSavedDeckResult(draft: DeckSetDraft): SavedDeckResult {
     draft,
     items: createContentItemsFromDeckSetDraft(draft),
   }
-}
-
-function getCloudDeckSaveMessage(input: {
-  authState: CloudAuthState
-  setupOk: boolean
-}): string {
-  if (!input.setupOk) {
-    return 'Cloud saves are not configured in this environment.'
-  }
-
-  if (input.authState.status !== 'signed-in') {
-    return 'Sign in to save recitation sets across devices.'
-  }
-
-  return ''
 }
 
 function isUuid(value: string): boolean {

@@ -8,7 +8,7 @@ import {
 import { waitForLibraryTab } from '../library-tabs-console'
 import {
   readOpenEditor,
-  recitationEditorOpen,
+  newSetButton,
   recitationRow,
   seedRecitationSet,
 } from '../recitations-console'
@@ -25,7 +25,7 @@ const sizes = [
 type Target = { name: string; act: () => void; selector?: string; expectOpen?: string }
 
 /**
- * Step 14 of dual-monitor: opening and closing New text, New set and Edit, and picking a
+ * Step 14 of dual-monitor: opening and closing New set and Edit, and picking a
  * Recitations slide, move no stage slot and no scroll container at every supported size.
  */
 export function createRecitationsGeometryStep({
@@ -34,7 +34,7 @@ export function createRecitationsGeometryStep({
   getConsoleTab: () => string
 }): FlowStep {
   return {
-    name: 'A real click or key on the Recitations tab, a set slide, New text, New set, Edit or Back moves no slot and no scroll container, at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844',
+    name: 'A real click or key on the Recitations tab, a set slide, New set, Edit or Back moves no slot and no scroll container, at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844',
     async run({ browser, baseUrl, screenshot }) {
       browser.run(['tab', getConsoleTab()])
       for (const [width, height] of sizes) {
@@ -56,16 +56,9 @@ export function createRecitationsGeometryStep({
             act: click(recitationRow(2)),
           },
           {
-            name: 'New text',
-            selector: recitationEditorOpen('text'),
-            act: click(recitationEditorOpen('text')),
-            expectOpen: 'text',
-          },
-          { name: 'Esc', act: () => browser.run(['press', 'Escape']), expectOpen: '' },
-          {
             name: 'New set',
-            selector: recitationEditorOpen('set'),
-            act: click(recitationEditorOpen('set')),
+            selector: newSetButton,
+            act: click(newSetButton),
             expectOpen: 'set:new',
           },
           {

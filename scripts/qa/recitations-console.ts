@@ -64,8 +64,7 @@ export const recitationSlideTitle = (number: 1 | 2 | 3) =>
 export const recitationRow = (number: 1 | 2 | 3) =>
   `[data-library-browse="recitations"] button[data-library-slide-id="${setId}:slide:0${number}"]`
 
-export const recitationEditorOpen = (kind: 'set' | 'text') =>
-  `button[data-library-editor-open="${kind}"]`
+export const newSetButton = 'button[data-library-editor-open="set"]'
 
 export const recitationBlockedNote = '[data-library-recitation-blocked]'
 

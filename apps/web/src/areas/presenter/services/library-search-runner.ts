@@ -19,7 +19,8 @@ export interface LibrarySearchHandlers {
   /** Runs after a result is presented, such as dropping focus from the search box. */
   afterPresent?: () => void
   onAdd: (item: ContentItem) => void
-  onPresent: (item: ContentItem) => void
+  /** Returns false when the item was only selected, as for a set the output cannot load: the search then stays so its reason can be read. */
+  onPresent: (item: ContentItem) => boolean | void
   search: (
     term: string,
     options: { scope: PresenterSearchScope },
@@ -171,7 +172,10 @@ export class LibrarySearchRunner {
       return
     }
 
-    this.handlers.onPresent(item)
+    if (this.handlers.onPresent(item) === false) {
+      return
+    }
+
     this.clear()
     this.handlers.afterPresent?.()
   }

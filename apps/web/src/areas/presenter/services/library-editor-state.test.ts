@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { getCloudDeckSaveMessage } from '../../deck-builder/services'
+
 import {
   browserOnlySaveLabel,
   browserOnlySetNotice,
@@ -15,25 +17,24 @@ import {
   toggleLibraryEditor,
 } from './library-editor-state'
 
-const text = { kind: 'text' } as const
-const newSet = { kind: 'set', deckId: null } as const
-const editSet = { kind: 'set', deckId: 'deck:a' } as const
+const newSet = { deckId: null } as const
+const editSet = { deckId: 'deck:a' } as const
 
 describe('library editors', () => {
   it('opens one editor at a time and keeps each one mounted once used', () => {
-    const withText = openLibraryEditor(closedLibraryEditors, text)
-    const withSet = openLibraryEditor(withText, newSet)
+    const withNew = openLibraryEditor(closedLibraryEditors, newSet)
+    const withEdit = openLibraryEditor(withNew, editSet)
 
-    expect(withSet.active).toEqual(newSet)
-    expect(withSet.opened.map(getLibraryEditorKey)).toEqual(['text', 'set:new'])
+    expect(withEdit.active).toEqual(editSet)
+    expect(withEdit.opened.map(getLibraryEditorKey)).toEqual(['set:new', 'set:deck:a'])
   })
 
   it('closing hides the editor and keeps its draft mounted', () => {
-    const open = openLibraryEditor(closedLibraryEditors, text)
+    const open = openLibraryEditor(closedLibraryEditors, newSet)
     const closed = closeLibraryEditor(open)
 
     expect(closed.active).toBeNull()
-    expect(closed.opened).toEqual([text])
+    expect(closed.opened).toEqual([newSet])
     expect(closeLibraryEditor(closed)).toBe(closed)
   })
 
@@ -50,7 +51,7 @@ describe('library editors', () => {
   it('gives each set its own editor, so editing one never replaces another draft', () => {
     const state = openLibraryEditor(
       openLibraryEditor(openLibraryEditor(closedLibraryEditors, newSet), editSet),
-      { kind: 'set', deckId: 'deck:b' },
+      { deckId: 'deck:b' },
     )
 
     expect(state.opened.map(getLibraryEditorKey)).toEqual([
@@ -61,15 +62,14 @@ describe('library editors', () => {
   })
 
   it('toggles from the header: a second press closes the showing editor, another opens', () => {
-    const open = toggleLibraryEditor(closedLibraryEditors, text)
+    const open = toggleLibraryEditor(closedLibraryEditors, newSet)
 
-    expect(open.active).toEqual(text)
-    expect(toggleLibraryEditor(open, text).active).toBeNull()
-    expect(toggleLibraryEditor(open, newSet).active).toEqual(newSet)
+    expect(open.active).toEqual(newSet)
+    expect(toggleLibraryEditor(open, newSet).active).toBeNull()
+    expect(toggleLibraryEditor(open, editSet).active).toEqual(editSet)
   })
 
   it('titles each editor for what it does', () => {
-    expect(getLibraryEditorTitle(text, null)).toBe('Custom text')
     expect(getLibraryEditorTitle(newSet, null)).toBe('New recitation set')
     expect(getLibraryEditorTitle(editSet, 'Fatimiyyah noha')).toBe(
       'Edit set: Fatimiyyah noha',
@@ -119,6 +119,17 @@ describe('a set that only this browser holds', () => {
     expect(getBrowserOnlySaveMessage('Sign in to save.')).toBe(
       'This set lives only in this browser, so edits cannot be stored here. Sign in to save.',
     )
+  })
+
+  it('tells a signed-out operator to sign in, and says cloud saves are missing only when they are', () => {
+    const setup = { setupOk: true, signedIn: false }
+
+    expect(getBrowserOnlySaveMessage(getCloudDeckSaveMessage(setup))).toMatch(
+      /edits cannot be stored here\. Sign in to save/,
+    )
+    expect(
+      getBrowserOnlySaveMessage(getCloudDeckSaveMessage({ ...setup, setupOk: false })),
+    ).toMatch(/Cloud saves are not configured/)
   })
 })
 
