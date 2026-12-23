@@ -95,7 +95,7 @@ describe('presenter content search', () => {
           quran,
           corpus: reviewCorpusOnlyLibrary,
         },
-        { scope: 'dua-ziyarat' },
+        { scope: 'duas' },
       ),
     ).resolves.toMatchObject([
       {

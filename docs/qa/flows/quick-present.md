@@ -100,7 +100,11 @@ after the first depends on the one before it, so a failure skips the rest.
 65. In the Notices tab, Add to Queue only queues and Present now alone puts the notice on air, with nothing moving under the pointer
 66. The notice draft survives tab switches and Text or Timer, a Quick start over typed text asks first, and only Clear empties it
 67. A timer written in the Notices tab starts at Present now, not at Add to Queue, and the output shows its label and a clock
-68. The Notices and Duas lists sit inside the Library at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844, and typing in the editor never moves the stage
+68. The Notices and Duas lists sit inside the Library at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844, typing in the editor never moves the stage, and Present now is reachable and a real click on it moves nothing
+69. Escape on the Replace or Keep prompt keeps the draft and returns focus to the chip, and a following Enter puts nothing on air
+70. Enter in the Title, timer label or minutes field presents nothing and queues nothing; only the Present now button does
+71. An unsent notice draft survives a reload with a Restored note and puts nothing on air, and Clear or Present now removes it for good
+72. An Ashura instruction line shows an Instruction tag in the Duas list, previews without going live, and presents its English text on /output
 
 Every step acts on the console tab and then asserts what the `/output` tab
 shows: the live title, and whether the Arabic verse and the English translation
@@ -241,10 +245,25 @@ stay), then picks a Quick start over it: a Replace draft or Keep draft prompt ap
 Keep draft; Keep closes it and keeps the text, Replace loads the quick start. A quick start over an
 unedited quick start, or over an empty draft, loads without a prompt; over an edited one it asks.
 Only **Clear** empties the draft. Step 67 writes a one-minute timer: Add to Queue does not start it,
-Present now does and the output shows its label with a clock. Step 68 repeats the Notices and Duas
-lists at the five sizes and fails if anything in the Library sticks out or the stage moves while typing.
-Because the tool's own click scrolls a below-the-fold field into view, that step scrolls the editor
-into view first, the way an operator would; the app never scrolls the page.
+Present now does and the output reads the exact label followed by a clock of 5:00 or less. Step 68
+repeats the Notices and Duas lists at the five sizes and fails if anything in the Library sticks out
+or the stage moves while typing. It then scrolls the notice column (never the stage) until Present
+now shows, checks nothing covers it, makes a real click on it and fails if any stage rect or scroll
+offset moved. Because the tool's own click scrolls a below-the-fold field into view, the step scrolls
+the editor into view first, the way an operator would; the app never scrolls the page.
+
+Steps 69 to 72 came from the #248 review. Step 69 opens the Replace or Keep prompt from a
+Quick start and answers it with Escape, Keep draft and Replace draft: the draft is kept except on
+Replace, focus returns to the chip that asked, and an Enter pressed there asks again instead of
+presenting. Step 70 presses Enter in the Title, timer label and minutes fields: nothing goes on air
+and nothing is queued, until the Present now button is clicked. Step 71 types a draft, reloads and
+expects it back under a "Restored your unsent draft" note with nothing on air, then expects it gone
+after **Clear** and after **Present now**. Step 72 opens Ashura line 107, a rubric ("Instruction")
+line, from a search, checks its row carries an Instruction tag and English text only, that selecting
+it leaves `/output` alone and that Enter shows its text. Steps 54 and 62 also check that the earlier
+end of a list that opens at item 1 reads "Start of …" with no doubt about the connection. Step 63
+searches "kafi", which finds Al-Kafi hadith in Hadith and must find nothing in Duas, and "ashura",
+which must list Ashura lines only.
 
 ## What good looks like
 
@@ -278,8 +297,8 @@ check what the script cannot:
   selected line inside the list.
 - `63-console-duas-kumayl-search.png`: the Kumayl search saying what the console
   holds, not a blank list.
-- `65-console-notices.png`: the Notices tab with its saved-notices section, quick
-  starts and editor, **Add to Queue** and **Present now** well apart.
+- `65-console-notices.png`: the Notices tab with its editor first, then quick
+  starts and the saved-notices section, **Add to Queue** and **Present now** well apart.
 - `66-console-notices-replace-prompt.png`: the Replace draft or Keep draft prompt.
 - `45-console-queue-empty.png`: the empty Queue, Start greyed out with the
   sentence that says why.

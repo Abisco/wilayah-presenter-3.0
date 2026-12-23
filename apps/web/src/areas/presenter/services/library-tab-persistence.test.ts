@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  getLibraryTabForContentId,
+  getLibraryTabForContent,
   libraryTabStorageKey,
   resolveInitialLibraryTabId,
   storeLibraryTabId,
@@ -24,39 +24,54 @@ function storageWith(value: string | null) {
 
 describe('library tab persistence', () => {
   it('finds the tab that owns a selection, and the first tab for anything else', () => {
-    expect(getLibraryTabForContentId(hadithId).id).toBe('hadith')
-    expect(getLibraryTabForContentId(verseId).id).toBe('quran')
-    expect(getLibraryTabForContentId('dua:kumayl:passage:003').id).toBe('duas')
-    expect(getLibraryTabForContentId('ziyarat:ashura:passage:001').id).toBe('duas')
-    expect(getLibraryTabForContentId('announcement:20261201:abc123').id).toBe('notices')
-    expect(getLibraryTabForContentId('custom_text:20261201:abc123').id).toBe('notices')
-    expect(getLibraryTabForContentId('lecture_note:20261201:abc123').id).toBe('notices')
-    expect(getLibraryTabForContentId('temporary:announcement:7f3a').id).toBe('notices')
-    expect(getLibraryTabForContentId('something:else').id).toBe('quran')
+    expect(getLibraryTabForContent({ id: hadithId }).id).toBe('hadith')
+    expect(getLibraryTabForContent({ id: verseId }).id).toBe('quran')
+    expect(getLibraryTabForContent({ id: 'dua:kumayl:passage:003' }).id).toBe('duas')
+    expect(getLibraryTabForContent({ id: 'ziyarat:ashura:passage:001' }).id).toBe('duas')
+    expect(getLibraryTabForContent({ id: 'something:else' }).id).toBe('quran')
+  })
+
+  it('gives a saved notice to Notices by its kind, however its id looks', () => {
+    const cloudId = '3f2b1c9e-6a1d-4b0e-9d52-0c7a1f6e8b44'
+
+    for (const kind of ['announcement', 'custom_text', 'lecture_note']) {
+      expect(getLibraryTabForContent({ id: cloudId, kind }).id).toBe('notices')
+      expect(getLibraryTabForContent({ id: `temporary:${kind}:7f3a`, kind }).id).toBe(
+        'notices',
+      )
+    }
+    expect(getLibraryTabForContent({ id: cloudId }).id).toBe('quran')
+    expect(getLibraryTabForContent({ id: verseId, kind: 'quran_verse' }).id).toBe('quran')
+    expect(
+      resolveInitialLibraryTabId({
+        selectedContent: { id: cloudId, kind: 'announcement' },
+        storage: storageWith(null),
+      }),
+    ).toBe('notices')
   })
 
   it('opens the tab that owns the selection when nothing is stored', () => {
     expect(
       resolveInitialLibraryTabId({
-        selectedContentId: hadithId,
+        selectedContent: { id: hadithId },
         storage: storageWith(null),
       }),
     ).toBe('hadith')
     expect(
-      resolveInitialLibraryTabId({ selectedContentId: hadithId, storage: null }),
+      resolveInitialLibraryTabId({ selectedContent: { id: hadithId }, storage: null }),
     ).toBe('hadith')
   })
 
   it('prefers the tab the operator last used', () => {
     expect(
       resolveInitialLibraryTabId({
-        selectedContentId: hadithId,
+        selectedContent: { id: hadithId },
         storage: storageWith('quran'),
       }),
     ).toBe('quran')
     expect(
       resolveInitialLibraryTabId({
-        selectedContentId: verseId,
+        selectedContent: { id: verseId },
         storage: storageWith('notices'),
       }),
     ).toBe('notices')
@@ -65,7 +80,7 @@ describe('library tab persistence', () => {
   it('falls back to the selection for the removed More tab', () => {
     expect(
       resolveInitialLibraryTabId({
-        selectedContentId: 'ziyarat:ashura:passage:004',
+        selectedContent: { id: 'ziyarat:ashura:passage:004' },
         storage: storageWith('more'),
       }),
     ).toBe('duas')
@@ -74,13 +89,13 @@ describe('library tab persistence', () => {
   it('falls back safely for an id that no longer exists or a store that throws', () => {
     expect(
       resolveInitialLibraryTabId({
-        selectedContentId: hadithId,
+        selectedContent: { id: hadithId },
         storage: storageWith('gone'),
       }),
     ).toBe('hadith')
     expect(
       resolveInitialLibraryTabId({
-        selectedContentId: verseId,
+        selectedContent: { id: verseId },
         storage: {
           getItem: () => {
             throw new Error('blocked')

@@ -148,6 +148,7 @@ export function LibrarySequenceBrowse({
               onRecheck={() => recheck(-1)}
               onRetry={retry}
               status={snapshot.earlier}
+              workName={heading}
             />
           </>
         }

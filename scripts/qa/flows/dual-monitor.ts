@@ -24,7 +24,7 @@ import {
   removeQueueRow,
 } from '../queue-console'
 import { openLibraryTab } from '../library-tabs-console'
-import { clickMode } from '../notices-console'
+import { clickEditor, clickMode } from '../notices-console'
 import type { Flow } from '../run-flow'
 import { createTabGeometryStep } from './dual-monitor-tab-steps'
 
@@ -373,6 +373,8 @@ export function createDualMonitorFlow(): Flow {
             }
             browser.run(['wait', '[data-console-status-row]'])
             openLibraryTab(browser, 'notices')
+            // An unsent draft from an earlier step comes back after a reload, as it should.
+            clickEditor(browser, 'clear')
             await new Promise((resolve) => setTimeout(resolve, 900))
             browser.run(['fill', 'input[placeholder="Parking notice"]', 'Hall notice'])
             browser.run(['type', '#custom-content-primary-text', 'Doors open at seven'])

@@ -5,25 +5,34 @@ export const libraryTabStorageKey = 'wilayah-presenter:v3:library-tab'
 
 export type LibraryTabStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-/** The tab that owns a selected item, by the id prefixes its lookup lists, else the first. */
-export function getLibraryTabForContentId(
-  contentId: string,
+export interface SelectedContentRef {
+  id: string
+  /** Known once the item is loaded. Saved notices have bare ids, so only their kind says whose they are. */
+  kind?: string | undefined
+}
+
+/** The tab that owns a selected item, by the id prefixes or kinds its lookup lists, else the first. */
+export function getLibraryTabForContent(
+  content: SelectedContentRef,
   tabs: readonly LibraryTab[] = libraryTabs,
 ): LibraryTab {
   return (
-    tabs.find(({ lookup }) =>
-      lookup.idPrefixes.some((prefix) => contentId.startsWith(prefix)),
+    tabs.find(
+      ({ lookup }) =>
+        lookup.idPrefixes.some((prefix) => content.id.startsWith(prefix)) ||
+        (content.kind !== undefined &&
+          lookup.ownedKinds?.includes(content.kind) === true),
     ) ?? tabs[0]!
   )
 }
 
 /** The remembered tab if it still exists, else the one that owns the selection. */
 export function resolveInitialLibraryTabId(input: {
-  selectedContentId: string
+  selectedContent: SelectedContentRef
   storage: LibraryTabStorage | null
   tabs?: readonly LibraryTab[]
 }): LibraryTabId {
-  const { selectedContentId, storage, tabs = libraryTabs } = input
+  const { selectedContent, storage, tabs = libraryTabs } = input
   let stored: string | null = null
 
   try {
@@ -34,7 +43,7 @@ export function resolveInitialLibraryTabId(input: {
 
   return (
     tabs.find((tab) => tab.id === stored) ??
-    getLibraryTabForContentId(selectedContentId, tabs)
+    getLibraryTabForContent(selectedContent, tabs)
   ).id
 }
 

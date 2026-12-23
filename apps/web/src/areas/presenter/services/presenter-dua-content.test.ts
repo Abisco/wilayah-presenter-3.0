@@ -4,6 +4,7 @@ import { createDuaKumaylFixtures } from '@wilayah/data'
 import { createZiyaratAshuraFixtures } from '@wilayah/data/browser'
 
 import { corpusItemToPresenterContentItem } from './corpus-presenter-adapter'
+import { isInstructionContent } from './library-instruction'
 import { getLibraryTab } from './library-tabs'
 import { createReviewPresenterCorpusLibrary } from './presenter-corpus-library'
 import { buildPresenterContentPreviewText } from './presenter-preview-text'
@@ -51,6 +52,16 @@ describe('the dua data the console holds', () => {
       'ziyarat:ashura:passage:141',
     )
     expect(getSequentialContentIdAt(ashura[0]!.id, -1)).toBeNull()
+  })
+
+  it('tells the four rubric lines apart from the dua lines', () => {
+    const ids = ashura.filter(isInstructionContent).map((line) => line.id)
+
+    expect(ids).toEqual(
+      [107, 114, 124, 133].map(
+        (n) => `ziyarat:ashura:passage:${String(n).padStart(3, '0')}`,
+      ),
+    )
   })
 
   it('gives every Ashura line its Arabic and English text, and the four rubric lines their instruction', () => {

@@ -48,7 +48,6 @@ describe('CustomContentPanel', () => {
 
     expect(html).toContain('Quick starts')
     expect(html).toContain('Parking / towing')
-    expect(html).toContain('Built-in')
     expect(html).toContain('Alert')
     expect(html).toContain('Text')
     expect(html).toContain('Note')
@@ -63,6 +62,25 @@ describe('CustomContentPanel', () => {
     expect(html).toContain('Present')
     expect(html).not.toContain('Supporting text')
     expect(html).not.toContain('Countdown to Salaat')
+  })
+
+  it('has no submit button, so Enter in a field cannot put text on air', () => {
+    const html = renderToStaticMarkup(
+      <CustomContentPanel
+        createTemporaryContent={() => createPreviewCustomContentItem()}
+        onAddToPlaylist={() => undefined}
+        onPresentNow={() => undefined}
+        onSave={() => createPreviewCustomContentItem()}
+        templates={starterCustomContentTemplates}
+      />,
+    )
+
+    expect(html).not.toContain('type="submit"')
+    const presentButton = /<button[^>]*data-custom-content-action="present"[^>]*>/.exec(
+      html,
+    )
+
+    expect(presentButton?.[0]).toContain('type="button"')
   })
 
   it('renders salaat timing controls inside manual timer mode', () => {

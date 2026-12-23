@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { ContentItem, OutputLookKind } from '@wilayah/domain'
 import { Button } from '@wilayah/ui/components'
@@ -19,9 +18,15 @@ import {
   CustomContentValidationError,
   cloneCustomContentTemplateInput,
   createSalaatCountdownOptions,
+  createSalaatActionTimer,
+  getTimerDurationParts,
+  getTimerDurationSeconds,
   createSalaatTimerDraftFromOption,
   defaultCustomContentInput,
+  clearStoredCustomContentDraft,
   isCustomContentDraftPristine,
+  readStoredCustomContentDraft,
+  writeStoredCustomContentDraft,
   loadSalaatPrayerTimesDay,
   normalizeSalaatCountdownLocation,
   readStoredSalaatCountdownLocation,
@@ -38,6 +43,7 @@ import {
   CustomContentQueueActions,
 } from './custom-content-actions'
 import { CustomContentStarts } from './custom-content-starts'
+import { KindButton, TimerDurationInput } from './custom-content-timer-fields'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 import type {
   CustomContentDraft,
@@ -51,6 +57,7 @@ import type {
   CustomContentTemplateSaveOptions,
   SalaatCountdownLocation,
   SalaatCountdownOption,
+  SalaatTimerTarget,
   SalaatPrayerTimesDay,
   SalaatPrayerTimesLoadResult,
 } from '../services'
@@ -76,6 +83,8 @@ export interface CustomContentPanelProps {
   requestCurrentPosition?: CurrentPositionRequester
   saveContentUnavailableMessage?: string
   salaatLocationStorage?: KeyValueStorage | null
+  /** Where the unsent draft is kept across a reload. Defaults to the browser's; null keeps none. */
+  draftStorage?: KeyValueStorage | null
   savedContent?: readonly CustomContentDraft[]
   templates?: readonly CustomContentTemplate[]
 }
@@ -88,11 +97,6 @@ type CurrentPositionRequester = (
   errorCallback?: PositionErrorCallback,
   options?: PositionOptions,
 ) => void
-
-interface TimerDurationParts {
-  hours: number
-  minutes: number
-}
 
 const emptyManualTimerDraft: CustomContentManualTimerDraft = {
   label: '',
@@ -108,6 +112,7 @@ const defaultSalaatCountdownLocation: SalaatCountdownLocation = {
 export function CustomContentPanel({
   canSaveContent = true,
   createTemporaryContent,
+  draftStorage,
   getNow = () => new Date(),
   initialInput = defaultCustomContentInput,
   loadSalaatPrayerTimes = loadSalaatPrayerTimesDay,
@@ -123,8 +128,16 @@ export function CustomContentPanel({
   savedContent = [],
   templates = [],
 }: CustomContentPanelProps) {
+  const [draftStore] = useState(() =>
+    draftStorage === undefined ? getBrowserStorage() : draftStorage,
+  )
+  const [restoredDraft, setRestoredDraft] = useState(() =>
+    initialInput === defaultCustomContentInput
+      ? readStoredCustomContentDraft(draftStore)
+      : null,
+  )
   const [input, setInput] = useState<CustomContentDraftInput>(() =>
-    cloneCustomContentTemplateInput(initialInput),
+    cloneCustomContentTemplateInput(restoredDraft ?? initialInput),
   )
   const [loadedSavedContent, setLoadedSavedContent] = useState<CustomContentDraft | null>(
     null,
@@ -143,7 +156,8 @@ export function CustomContentPanel({
   const [salaatStatusMessage, setSalaatStatusMessage] = useState<StatusMessage | null>(
     null,
   )
-  const [salaatDerivedDraft, setSalaatDerivedDraft] = useState(false)
+  const [salaatTarget, setSalaatTarget] = useState<SalaatTimerTarget | null>(null)
+  const salaatDerivedDraft = salaatTarget !== null
   const [isLoadingSalaatTimings, setIsLoadingSalaatTimings] = useState(false)
   const [isRequestingSalaatLocation, setIsRequestingSalaatLocation] = useState(false)
   const isTimerMode = input.kind === 'announcement' && input.mode === 'manual_timer'
@@ -151,13 +165,23 @@ export function CustomContentPanel({
     input,
     loadedTemplate?.input ?? loadedSavedContent ?? defaultCustomContentInput,
   )
+  const showRestoredNote =
+    restoredDraft !== null && isCustomContentDraftPristine(input, restoredDraft)
   const timerDraft = input.timer ?? emptyManualTimerDraft
+
+  useEffect(() => {
+    if (salaatDerivedDraft) {
+      clearStoredCustomContentDraft(draftStore)
+    } else {
+      writeStoredCustomContentDraft(draftStore, input)
+    }
+  }, [draftStore, input, salaatDerivedDraft])
   const timerDurationParts = getTimerDurationParts(timerDraft.durationSeconds)
 
   function handleKindChange(kind: CustomContentKind): void {
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
     setInput((value) => ({
       ...value,
       kind,
@@ -170,7 +194,7 @@ export function CustomContentPanel({
   function handleAnnouncementModeChange(mode: 'static_text' | 'manual_timer'): void {
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
     setInput((value) => ({
       ...value,
       kind: 'announcement',
@@ -183,7 +207,7 @@ export function CustomContentPanel({
   }
 
   function updateTimerDraft(update: Partial<CustomContentManualTimerDraft>): void {
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
     setInput((value) => ({
       ...value,
       kind: 'announcement',
@@ -196,7 +220,7 @@ export function CustomContentPanel({
   }
 
   function updateTimerDuration(part: TimerDurationPart, rawValue: string): void {
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
     const parsedValue = Number.parseInt(rawValue, 10)
     const maxValue = part === 'hours' ? 12 : 59
     const nextValue = Number.isFinite(parsedValue)
@@ -373,7 +397,11 @@ export function CustomContentPanel({
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
     setFieldErrors({})
-    setSalaatDerivedDraft(true)
+    setSalaatTarget({
+      label: refreshedOption.label,
+      localTime: refreshedOption.localTime,
+      targetAt: refreshedOption.targetAt,
+    })
     setSalaatStatusMessage({
       tone: 'info',
       text: `${refreshedOption.label} countdown is ready to present.`,
@@ -386,7 +414,7 @@ export function CustomContentPanel({
     setLoadedTemplate(template)
     setFieldErrors({})
     setStatusMessage(null)
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
   }
 
   function applySavedContent(draft: CustomContentDraft): void {
@@ -407,7 +435,7 @@ export function CustomContentPanel({
     setLoadedTemplate(null)
     setFieldErrors({})
     setStatusMessage(null)
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
   }
 
   function saveTemplate(mode: 'new' | 'update'): void {
@@ -475,12 +503,13 @@ export function CustomContentPanel({
   }
 
   function clearDraft(): void {
+    setRestoredDraft(null)
     setInput(cloneCustomContentTemplateInput(defaultCustomContentInput))
     setLoadedSavedContent(null)
     setLoadedTemplate(null)
     setFieldErrors({})
     setStatusMessage(null)
-    setSalaatDerivedDraft(false)
+    setSalaatTarget(null)
   }
 
   async function saveAsNewContent(): Promise<void> {
@@ -549,19 +578,36 @@ export function CustomContentPanel({
     setStatusMessage(null)
 
     try {
+      let actionInput = input
+
+      if (salaatTarget) {
+        const salaatTimer = createSalaatActionTimer(action, salaatTarget, getNow())
+
+        if (!salaatTimer.ok) {
+          setStatusMessage({ tone: 'error', text: salaatTimer.error })
+          return
+        }
+
+        actionInput = { ...input, timer: salaatTimer.timer }
+        setInput(actionInput)
+      }
+
       const shouldSaveBeforeAction = canSaveContent && !salaatDerivedDraft
       const item = shouldSaveBeforeAction
         ? await onSave(
-            input,
+            actionInput,
             loadedSavedContent ? { id: loadedSavedContent.id } : undefined,
           )
-        : createTemporaryContent(input)
+        : createTemporaryContent(actionInput)
 
       if (action === 'present') {
         onPresentNow(item, input.preferredOutputLook)
       } else {
         onAddToPlaylist(item, input.preferredOutputLook)
       }
+
+      clearStoredCustomContentDraft(draftStore)
+      setRestoredDraft(null)
 
       setStatusMessage({
         tone: 'info',
@@ -593,78 +639,79 @@ export function CustomContentPanel({
   return (
     <form
       className="@container grid gap-2.5"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void handleAction('present')
-      }}
+      onSubmit={(event) => event.preventDefault()}
     >
-      <CustomContentStarts
-        draftPristine={draftPristine}
-        loadedSavedContentId={loadedSavedContent?.id ?? null}
-        loadedTemplateId={loadedTemplate?.id ?? null}
-        onApplySavedContent={applySavedContent}
-        onApplyTemplate={applyTemplate}
-        savedContent={savedContent}
-        templates={templates}
-      />
+      {showRestoredNote ? (
+        <p
+          className="rounded-compact bg-saffron/10 px-2 py-1 text-xs font-semibold text-ink"
+          data-custom-content-restored="true"
+          role="status"
+        >
+          Restored your unsent draft. Nothing is on air until you press Present now.
+        </p>
+      ) : null}
 
-      <div
-        aria-label="Content type"
-        className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
-      >
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Type</p>
+      <div className="grid gap-2">
         <div
           aria-label="Content type"
-          className="grid grid-cols-3 gap-1 rounded-compact border border-line bg-soft p-0.5"
-          role="group"
-        >
-          <KindButton
-            active={input.kind === 'announcement'}
-            icon={<Bell aria-hidden="true" size={14} />}
-            label="Alert"
-            onClick={() => handleKindChange('announcement')}
-          />
-          <KindButton
-            active={input.kind === 'custom_text'}
-            icon={<FileText aria-hidden="true" size={14} />}
-            label="Text"
-            onClick={() => handleKindChange('custom_text')}
-          />
-          <KindButton
-            active={input.kind === 'lecture_note'}
-            icon={<NotebookText aria-hidden="true" size={14} />}
-            label="Note"
-            onClick={() => handleKindChange('lecture_note')}
-          />
-        </div>
-      </div>
-
-      {input.kind === 'announcement' ? (
-        <div
-          aria-label="Announcement mode"
           className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
         >
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Mode</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Type</p>
           <div
-            aria-label="Announcement mode"
-            className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5"
+            aria-label="Content type"
+            className="grid grid-cols-3 gap-1 rounded-compact border border-line bg-soft p-0.5"
             role="group"
           >
             <KindButton
-              active={!isTimerMode}
-              icon={<MessageSquareText aria-hidden="true" size={14} />}
-              label="Text"
-              onClick={() => handleAnnouncementModeChange('static_text')}
+              active={input.kind === 'announcement'}
+              icon={<Bell aria-hidden="true" size={14} />}
+              label="Alert"
+              onClick={() => handleKindChange('announcement')}
             />
             <KindButton
-              active={isTimerMode}
-              icon={<Timer aria-hidden="true" size={14} />}
-              label="Timer"
-              onClick={() => handleAnnouncementModeChange('manual_timer')}
+              active={input.kind === 'custom_text'}
+              icon={<FileText aria-hidden="true" size={14} />}
+              label="Text"
+              onClick={() => handleKindChange('custom_text')}
+            />
+            <KindButton
+              active={input.kind === 'lecture_note'}
+              icon={<NotebookText aria-hidden="true" size={14} />}
+              label="Note"
+              onClick={() => handleKindChange('lecture_note')}
             />
           </div>
         </div>
-      ) : null}
+
+        {input.kind === 'announcement' ? (
+          <div
+            aria-label="Announcement mode"
+            className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
+          >
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+              Mode
+            </p>
+            <div
+              aria-label="Announcement mode"
+              className="grid grid-cols-2 gap-1 rounded-compact border border-line bg-soft p-0.5"
+              role="group"
+            >
+              <KindButton
+                active={!isTimerMode}
+                icon={<MessageSquareText aria-hidden="true" size={14} />}
+                label="Text"
+                onClick={() => handleAnnouncementModeChange('static_text')}
+              />
+              <KindButton
+                active={isTimerMode}
+                icon={<Timer aria-hidden="true" size={14} />}
+                label="Timer"
+                onClick={() => handleAnnouncementModeChange('manual_timer')}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
 
       <label
         className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2"
@@ -673,6 +720,7 @@ export function CustomContentPanel({
         <span className="text-sm font-semibold text-ink">Title</span>
         <input
           className="h-9 w-full min-w-0 rounded-compact border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
+          id="custom-content-title"
           onChange={(event) =>
             setInput((value) => ({ ...value, title: event.target.value }))
           }
@@ -703,6 +751,15 @@ export function CustomContentPanel({
         </div>
         {isTimerMode ? (
           <div className="grid gap-2">
+            {input.primaryText.trim() ? (
+              <p
+                className="rounded-compact bg-saffron/10 px-2 py-1 text-xs font-semibold text-ink"
+                data-custom-content-timer-note="true"
+              >
+                Timer mode does not use your text, and a timer is saved without it. Switch
+                back to Text to present it.
+              </p>
+            ) : null}
             <label className="grid min-w-0 gap-1.5">
               <span className="text-sm font-semibold text-ink">Label</span>
               <input
@@ -792,7 +849,17 @@ export function CustomContentPanel({
             ) : null}
           </>
         )}
-        <CustomContentPresentAction />
+        <CustomContentPresentAction onPresent={() => void handleAction('present')} />
+
+        <CustomContentStarts
+          draftPristine={draftPristine}
+          loadedSavedContentId={loadedSavedContent?.id ?? null}
+          loadedTemplateId={loadedTemplate?.id ?? null}
+          onApplySavedContent={applySavedContent}
+          onApplyTemplate={applyTemplate}
+          savedContent={savedContent}
+          templates={templates}
+        />
         {onSaveTemplate ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-compact border border-line bg-soft px-2 py-1.5">
             <div className="min-w-0">
@@ -950,81 +1017,6 @@ export function CustomContentPanel({
       </details>
     </form>
   )
-}
-
-function TimerDurationInput({
-  ariaLabel,
-  label,
-  onChange,
-  value,
-}: {
-  ariaLabel: string
-  label: string
-  onChange: (value: string) => void
-  value: number
-}) {
-  return (
-    <label className="grid min-w-0 gap-1.5">
-      <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
-        {label}
-      </span>
-      <input
-        aria-label={ariaLabel}
-        className="h-11 w-full min-w-0 rounded-compact border border-line bg-surface px-2 text-center text-base font-bold tabular-nums text-ink placeholder:text-muted/70 focus:border-saffron focus:outline-none focus:ring-2 focus:ring-saffron/20"
-        inputMode="numeric"
-        min={0}
-        onChange={(event) => onChange(event.target.value)}
-        type="number"
-        value={value}
-      />
-    </label>
-  )
-}
-
-function KindButton({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean
-  icon: ReactNode
-  label: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      aria-pressed={active}
-      className={[
-        'flex h-6 cursor-pointer items-center justify-center gap-1 rounded-compact border px-1.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-        active
-          ? 'border-ink bg-ink text-surface'
-          : 'border-transparent text-muted hover:bg-surface hover:text-ink',
-      ].join(' ')}
-      onClick={onClick}
-      type="button"
-    >
-      {icon}
-      {label}
-    </button>
-  )
-}
-
-function getTimerDurationParts(durationSeconds: number): TimerDurationParts {
-  const normalizedSeconds =
-    Number.isFinite(durationSeconds) && durationSeconds > 0
-      ? Math.floor(durationSeconds)
-      : 0
-  const normalizedMinutes = Math.ceil(normalizedSeconds / 60)
-
-  return {
-    hours: Math.floor(normalizedMinutes / 60),
-    minutes: normalizedMinutes % 60,
-  }
-}
-
-function getTimerDurationSeconds(parts: TimerDurationParts): number {
-  return parts.hours * 3600 + parts.minutes * 60
 }
 
 function getActionStatusMessage(input: {

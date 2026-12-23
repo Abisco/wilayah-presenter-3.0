@@ -7,6 +7,8 @@ import {
   getCloudSyncStatusClassName,
   getCloudSyncStatusLabel,
 } from '../../../lib/cloud-sync-status'
+import { decideReplacePrompt } from '../services'
+import type { ReplacePromptEvent } from '../services'
 import type {
   CustomContentDraft,
   CustomContentKind,
@@ -47,6 +49,7 @@ export function CustomContentStarts({
 }: CustomContentStartsProps) {
   const [pending, setPending] = useState<PendingLoad | null>(null)
   const keepButtonRef = useRef<HTMLButtonElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (pending) {
@@ -54,22 +57,38 @@ export function CustomContentStarts({
     }
   }, [pending])
 
-  function request(load: PendingLoad): void {
+  function request(load: PendingLoad, opener: HTMLElement): void {
     if (draftPristine) {
       apply(load)
       return
     }
 
+    openerRef.current = opener
     setPending(load)
   }
 
   function apply(load: PendingLoad): void {
-    setPending(null)
-
     if (load.kind === 'template') {
       onApplyTemplate(load.template)
     } else {
       onApplySavedContent(load.draft)
+    }
+  }
+
+  function answer(load: PendingLoad, event: ReplacePromptEvent): void {
+    const opener = openerRef.current
+    const decision = decideReplacePrompt(event, Boolean(opener?.isConnected))
+    const target =
+      decision.focus === 'opener'
+        ? opener
+        : document.getElementById('custom-content-title')
+
+    target?.focus({ preventScroll: true })
+    openerRef.current = null
+    setPending(null)
+
+    if (decision.applyLoad) {
+      apply(load)
     }
   }
 
@@ -82,14 +101,11 @@ export function CustomContentStarts({
   return (
     <>
       {templates.length > 0 ? (
-        <section
-          aria-label="Announcement templates"
-          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
-        >
+        <section aria-label="Announcement templates" className="grid gap-1">
           <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
             Quick starts
           </h3>
-          <div className="flex gap-1 overflow-x-auto pb-1">
+          <div className="flex flex-wrap gap-1">
             {templates.map((template) => {
               const selected = loadedTemplateId === template.id
 
@@ -103,7 +119,9 @@ export function CustomContentStarts({
                       : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
                   ].join(' ')}
                   key={template.id}
-                  onClick={() => request({ kind: 'template', template })}
+                  onClick={(event) =>
+                    request({ kind: 'template', template }, event.currentTarget)
+                  }
                   title={
                     template.builtIn
                       ? `${template.title} is built in. Load it, edit the draft, then save as new.`
@@ -113,9 +131,7 @@ export function CustomContentStarts({
                 >
                   {selected ? <Check aria-hidden="true" size={12} /> : null}
                   <span>{template.title}</span>
-                  <ChipTag selected={selected}>
-                    {template.builtIn ? 'Built-in' : 'Saved'}
-                  </ChipTag>
+                  {template.builtIn ? null : <ChipTag selected={selected}>Saved</ChipTag>}
                 </button>
               )
             })}
@@ -148,7 +164,9 @@ export function CustomContentStarts({
                         : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
                     ].join(' ')}
                     key={draft.id}
-                    onClick={() => request({ kind: 'saved', draft })}
+                    onClick={(event) =>
+                      request({ kind: 'saved', draft }, event.currentTarget)
+                    }
                     title={`Load ${draft.title}`}
                     type="button"
                   >
@@ -179,6 +197,13 @@ export function CustomContentStarts({
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-compact border border-saffron/60 bg-saffron/10 px-2 py-1.5"
           data-custom-content-replace="true"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              answer(pending, 'escape')
+            }
+          }}
           role="alert"
         >
           <p className="min-w-0 text-xs font-bold text-ink">
@@ -187,7 +212,7 @@ export function CustomContentStarts({
           <div className="flex flex-wrap justify-end gap-1.5">
             <Button
               data-custom-content-replace-action="replace"
-              onClick={() => apply(pending)}
+              onClick={() => answer(pending, 'replace')}
               size="sm"
               type="button"
             >
@@ -196,7 +221,7 @@ export function CustomContentStarts({
             <Button
               data-custom-content-replace-action="keep"
               intent="quiet"
-              onClick={() => setPending(null)}
+              onClick={() => answer(pending, 'keep')}
               ref={keepButtonRef}
               size="sm"
               type="button"

@@ -118,7 +118,7 @@ export const operatorHelpDetailSections: ReadonlyArray<{
       {
         title: 'Announcements',
         description:
-          'Open the Notices tab (Alt+4) to write quick text, alerts, notes, timers and other one-off slides. Saved notices are listed above the editor with their text; clicking one only selects it, and Present or Enter puts it on air. In the editor, Add to Queue sits beside the text label and only queues the slide; Present now is the green button below the fields and puts it on air at once, as does Enter in a field. Your draft stays when you switch tabs or between Text and Timer. A Quick start or saved item loaded over text you typed asks first (Replace draft or Keep draft); only Clear empties the draft.',
+          'Open the Notices tab (Alt+4) to write quick text, alerts, notes, timers and other one-off slides. The editor comes first, with Quick starts below Present now and your saved notices listed under them with their text; clicking one only selects it, and Present or Enter puts it on air. In the editor, Add to Queue sits beside the text label and only queues the slide; Present now is the green button below the fields and puts it on air at once; Enter in a field never does. Your draft stays when you switch tabs or between Text and Timer (a timer is saved without the text, and the editor says so). A Quick start or saved item loaded over text you typed asks first (Replace draft, or Keep draft, which Esc also chooses); only Clear empties the draft. A salaat countdown ends at its prayer time, so it is worked out again when you press Present now, it cannot be added to the Queue, and it will not present once the prayer has passed.',
       },
       {
         title: 'Timers and salaat countdowns',

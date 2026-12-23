@@ -32,12 +32,19 @@ export function LibraryNoticesBrowse({
       className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5"
       data-library-notices="true"
     >
+      <section
+        aria-label="New notice"
+        className="shrink-0 rounded-panel border border-line bg-surface p-2.5"
+        data-library-notice-editor="true"
+      >
+        {editor}
+      </section>
       <section aria-label="Saved notices" className="grid shrink-0 gap-1">
         <h3 className="px-1 text-xs font-bold uppercase tracking-[0.12em] text-muted">
           Saved notices
         </h3>
         {savedNotices.length > 0 ? (
-          <div className="flex max-h-48 min-h-0 flex-col" data-library-notice-list="true">
+          <div className="flex max-h-32 min-h-0 flex-col" data-library-notice-list="true">
             <LibrarySlideList
               ariaLabel="Saved notices"
               labelFor={getNoticeRowLabel}
@@ -60,13 +67,6 @@ export function LibraryNoticesBrowse({
               : 'No saved notices yet. A notice you present or add to the Queue is saved here.'}
           </p>
         )}
-      </section>
-      <section
-        aria-label="New notice"
-        className="shrink-0 rounded-panel border border-line bg-surface p-2.5"
-        data-library-notice-editor="true"
-      >
-        {editor}
       </section>
     </div>
   )

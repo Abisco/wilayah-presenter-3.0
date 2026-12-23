@@ -29,6 +29,60 @@ describe('getLibraryEdgeView', () => {
     )
   })
 
+  it('says it is the start, with no failed-connection wording, when line 1 is loaded', () => {
+    const earlier = {
+      ...base,
+      direction: 'earlier' as const,
+      edgeNumber: 1,
+      labels: { item: 'line', items: 'lines', whole: 'dua or ziyarat' },
+      workName: 'Ziyarat Ashura · Imam Hussain (as)',
+    }
+
+    for (const status of ['idle', 'ended'] as const) {
+      const view = getLibraryEdgeView({ ...earlier, status })
+
+      expect(view).toMatchObject({
+        action: 'none',
+        buttonLabel: 'Start of Ziyarat Ashura · Imam Hussain (as)',
+        message: null,
+      })
+    }
+    expect(
+      getLibraryEdgeView({ ...earlier, status: 'ended', workName: '' }).buttonLabel,
+    ).toBe('Start of the dua or ziyarat')
+    expect(
+      getLibraryEdgeView({
+        ...earlier,
+        check: { number: 0, result: 'none' },
+        status: 'ended',
+      }).message,
+    ).toBeNull()
+  })
+
+  it('keeps the failed-connection wording where an earlier item could exist', () => {
+    const view = getLibraryEdgeView({
+      ...base,
+      direction: 'earlier',
+      edgeNumber: 11,
+      status: 'ended',
+    })
+
+    expect(view.message).toContain('slow or failed connection')
+    expect(view.action).toBe('recheck')
+    expect(
+      getLibraryEdgeView({
+        ...base,
+        direction: 'earlier',
+        edgeNumber: 1,
+        status: 'error',
+      }).action,
+    ).toBe('retry')
+    expect(
+      getLibraryEdgeView({ ...base, direction: 'later', edgeNumber: 1, status: 'ended' })
+        .action,
+    ).toBe('recheck')
+  })
+
   it('is busy only while loading, and still has a label for the button', () => {
     expect(getLibraryEdgeView({ ...base, status: 'loading' })).toMatchObject({
       busy: true,

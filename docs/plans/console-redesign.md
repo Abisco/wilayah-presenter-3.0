@@ -487,16 +487,11 @@ Slice 6 makes the Library's tabs data, adds the Hadith tab and puts the tab keys
   it used the first copy's index. The lookup now dedupes by id. The same fix covers any source
   opened from search, such as Ziyarat Ashura. On-demand neighbour fetching also accepts
   `:hadith:N` ids, which only `:passage:N` ids had before.
-- **A temporary "More" tab keeps duas and ziyarat reachable.** It is search only, scope `more`
-  (everything except the Quran and hadith). Notices and announcements are not searchable from
-  it, because local data does not index them; the Announcements tool still presents one, and
-  #233 makes them reachable with a Notices tab. #233 replaces More with Duas and Notices tabs
-  and deletes it, the `more` scope and its search profile with it. This is a smaller throwaway
-  than the interim tab it replaces: it holds no hadith. When #233 removes More it also has to
-  update `quick-present` step 53 (it uses More as the third tab) and step 58 (Alt+3 scrolls to
-  More), and decide the fate of the `search-only` browse variant: Duas will most likely browse
-  a sequence of lines, which leaves Notices as the only search-only user, or removes the variant
-  if Notices lists its items.
+- **A temporary "More" tab kept duas and ziyarat reachable until #233.** It was search only, scope
+  `more` (everything except the Quran and hadith), and notices were not searchable from it. #233
+  replaced it with the Duas and Notices tabs and deleted it, the `more` scope, its search profile and
+  the `search-only` browse variant (see "Slice 7 decisions"), and re-pointed `quick-present` steps 53
+  and 58 and `library-tabs-console.ts`.
 - **A tab's search lives in the registry.** `lookup.search` is a profile: whether to search the
   Quran, the corpus works to ask for, whether local content counts, and the kinds a result may
   have. The search code resolves a scope's profile from the registry and holds profiles only for
@@ -547,9 +542,9 @@ Slice 7 adds the Duas and Notices tabs and removes the temporary More tab. What 
   cannot list works, so the tab starts at a fixed id and pages by line with the same edges and
   windowing. Opening a line from search keeps its neighbours. A picker waits for a listing API.
   Tradeoff: with a cloud corpus the operator reaches Kumayl by search, and the list then follows.
-- **Notices is the editor and a saved list, not a search-only tab.** The tab body shows **Saved
-  notices** (announcements, custom text and notes, newest first, from the custom content library)
-  and the **New notice** editor under it, with Quick starts and Saved items. Search is scoped to saved
+- **Notices is the editor and a saved list, not a search-only tab.** The tab body shows the **New
+  notice** editor, then Quick starts and Saved items, then **Saved notices** (announcements, custom
+  text and notes, newest first, from the custom content library). Search is scoped to saved
   notices and local content. Choosing a notice in the list selects it like any Library row. Because
   Notices browses its own items, the `search-only` browse variant had no user and was deleted with
   the `more` scope, its profile and its `presenter-content-search.ts` cases. Tradeoff: the list shows
@@ -571,6 +566,22 @@ Slice 7 adds the Duas and Notices tabs and removes the temporary More tab. What 
   optional empty-search hint. The shortcut list in Help is generated from the registry. A stored
   `more` tab id from a previous version falls back to the tab that owns the selection, so reloading
   after deploy strands nobody. The console and output windows need one reload.
+- **Review round (#248).** Answering the Replace or Keep prompt returns focus to the chip that asked
+  (Escape is Keep), because focus left on the page would make the next Enter present the selection.
+  A salaat countdown stores its prayer time, not the seconds left, and is worked out again at Present
+  now; it refuses once the prayer has passed and cannot be queued (a queued countdown would start
+  later with the old duration). Enter in a single-line field no longer submits: Present now is a
+  button, never a form submit. Notices are owned by kind (`ownedKinds`) as well as by id prefix, since
+  cloud-saved notices have bare ids. Rubric lines show an Instruction tag and can still be presented
+  (open question for the owner in the PR). An unsent notice draft is kept in local storage
+  (`wilayah-presenter:v3:notice-draft`, versioned, ignored when corrupt) and restored with a note after
+  a reload; Clear, Present now and Add to Queue remove it, and a salaat-derived draft is never kept.
+  The earlier end of a list that opens at item 1 says "Start of <work>" and drops the
+  failed-connection wording; it only appears where an earlier item could exist. The Notices tab puts the
+  editor first (Type, Mode, Title, Text and Present now fit the Library at 1280x720 without
+  scrolling), then the Quick starts, which wrap and no longer carry a Built-in tag (it is in the
+  tooltip), then the saved notices. A pinned Present now was tried and dropped: it covered the text
+  field.
 - **File caps went down.** `presenter-app.tsx` 2841 to 2692 and `custom-content-panel.tsx` 1131 to
   1007 in `eslint-file-length.config.js`; the quick starts, draft-state and notice list code are
   new small files.

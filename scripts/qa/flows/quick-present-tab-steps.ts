@@ -16,6 +16,7 @@ import {
   hadithRow,
   hadithSearchInput,
   hadithTitle,
+  expectKnownStart,
   openLibraryTab,
   readHadithBrowse,
   readPressedTab,
@@ -177,6 +178,7 @@ export function createTabSteps(windows: Windows): FlowStep[] {
             `Hadith should open at hadith 1 with its chapter, saw ${JSON.stringify(opened)}`,
           )
         }
+        expectKnownStart(opened, 'Hadith at hadith 1')
         browser.run([
           'click',
           '[data-library-browse="hadith"] [data-library-edge="later"] button',

@@ -12,7 +12,6 @@ export type PresenterSearchScope =
   | 'quran'
   | 'duas'
   | 'notices'
-  | 'dua-ziyarat'
   | 'hadith'
   | 'created'
 

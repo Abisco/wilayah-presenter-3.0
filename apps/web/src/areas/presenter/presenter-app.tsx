@@ -414,7 +414,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     () => selectSavedNotices(customContentLibrary.items),
     [customContentLibrary.items],
   )
-  const libraryTab = useLibraryTab(presenter.state.selectedContentId)
+  const libraryTab = useLibraryTab(
+    presenter.state.selectedContentId,
+    presenter.selectedContent,
+  )
   const libraryTabScope = libraryTab.tab.lookup.scope
   const librarySearch = useLibrarySearch({
     loading: libraryTabScope === 'quran' && contentLibrary.status === 'loading',
@@ -1748,12 +1751,9 @@ function OperatorToolsPanel({
 }) {
   return (
     <div className="mt-3 flex min-h-0 flex-1 flex-col lg:mt-0">
-      <div className="mb-2 min-w-0 shrink-0">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-          Tools
-        </p>
-        <h2 className="truncate text-sm font-bold text-ink">Recitations</h2>
-      </div>
+      <h2 className="mb-2 min-w-0 shrink-0 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+        Tools
+      </h2>
 
       <div
         className="max-h-[48svh] min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-[calc(100svh-420px)]"

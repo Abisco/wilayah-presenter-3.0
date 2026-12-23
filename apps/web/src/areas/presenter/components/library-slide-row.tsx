@@ -4,7 +4,11 @@ import type { MouseEvent, ReactNode, Ref } from 'react'
 import type { ContentItem } from '@wilayah/domain'
 import { cn } from '@wilayah/ui/lib/cn'
 
-import { buildPresenterContentPreviewText, isRtlPreviewText } from '../services'
+import {
+  buildPresenterContentPreviewText,
+  isInstructionContent,
+  isRtlPreviewText,
+} from '../services'
 import { LibraryHighlightedText } from './library-highlighted-text'
 
 export type LibraryOnAirMark = 'live' | 'blank' | null
@@ -46,6 +50,7 @@ export const LibrarySlideRow = memo(function LibrarySlideRow({
       ? text.translationText
       : ''
   const showSummary = !text.originalText && !translation
+  const instruction = useMemo(() => isInstructionContent(content), [content])
 
   return (
     <li className="flex items-stretch gap-1">
@@ -80,6 +85,14 @@ export const LibrarySlideRow = memo(function LibrarySlideRow({
               label
             )}
           </span>
+          {instruction ? (
+            <span
+              className="rounded-full bg-saffron/15 px-1 py-px text-[9px] font-bold text-ink"
+              data-library-instruction="true"
+            >
+              Instruction
+            </span>
+          ) : null}
           <OnAirMark mark={onAir} />
         </span>
         <span className="grid min-w-0 gap-0.5" id={textId}>
@@ -87,6 +100,7 @@ export const LibrarySlideRow = memo(function LibrarySlideRow({
             <span
               className={cn(
                 'line-clamp-2 break-words text-sm font-semibold text-ink',
+                instruction && 'font-normal italic',
                 isRtlPreviewText(text.originalDirection) &&
                   'font-arabic text-right text-base',
               )}

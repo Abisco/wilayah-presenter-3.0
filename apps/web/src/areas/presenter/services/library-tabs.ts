@@ -25,6 +25,8 @@ export interface LibraryTabLookup {
   emptySearchHint?: string
   /** Selected ids starting with one of these belong to the tab. */
   idPrefixes: readonly string[]
+  /** Selected items of these kinds belong to the tab whatever their id, such as a cloud-saved notice. */
+  ownedKinds?: readonly string[]
   /** A reference such as 2:255 typed here points the operator to the Quran tab. */
   quranReferenceHint: boolean
   scope: PresenterSearchScope
@@ -122,14 +124,8 @@ const libraryTabDefinitions = [
     label: 'Notices',
     lookup: {
       browse: { kind: 'notices' },
-      idPrefixes: [
-        'announcement:',
-        'custom_text:',
-        'lecture_note:',
-        'temporary:announcement:',
-        'temporary:custom_text:',
-        'temporary:lecture_note:',
-      ],
+      idPrefixes: [],
+      ownedKinds: ['announcement', 'custom_text', 'lecture_note'],
       quranReferenceHint: true,
       scope: 'notices',
       search: {

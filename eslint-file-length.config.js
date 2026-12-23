@@ -4,7 +4,7 @@ export const defaultMaxLines = 500
 
 export const grandfatheredMaxLines = {
   'apps/web/scripts/background-image-editor-browser-smoke.ts': 644,
-  'apps/web/src/areas/custom-content/components/custom-content-panel.tsx': 1007,
+  'apps/web/src/areas/custom-content/components/custom-content-panel.tsx': 997,
   'apps/web/src/areas/custom-content/services/salaat-countdown.ts': 632,
   'apps/web/src/areas/deck-builder/components/deck-builder-panel.tsx': 601,
   'apps/web/src/areas/deck-builder/services/deck-builder.ts': 802,

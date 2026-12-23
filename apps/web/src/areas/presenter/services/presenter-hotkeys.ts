@@ -116,7 +116,7 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
         ? []
         : [
             {
-              label: `${tab.label} tab${tab.shortcut === 1 ? ' (works from the search box too)' : ''}`,
+              label: `${tab.label} tab (works from the search box too)`,
               keys: ['Alt', String(tab.shortcut)],
             },
           ],

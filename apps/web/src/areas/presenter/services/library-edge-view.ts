@@ -14,10 +14,12 @@ export interface LibraryEdgeViewInput {
   gap: boolean
   labels: SequenceLabels
   status: SparseEdgeStatus
+  /** What the list is of, such as the work's heading, for "Start of …". Empty when unknown. */
+  workName?: string
 }
 
 export interface LibraryEdgeView {
-  action: 'load' | 'recheck' | 'retry'
+  action: 'load' | 'none' | 'recheck' | 'retry'
   busy: boolean
   buttonLabel: string
   message: string | null
@@ -26,10 +28,24 @@ export interface LibraryEdgeView {
 
 /** What one end of a paged list says and offers. The button is in every state, so focus is never dropped. */
 export function getLibraryEdgeView(input: LibraryEdgeViewInput): LibraryEdgeView {
-  const { check, direction, edgeNumber, gap, labels, status } = input
+  const { check, direction, edgeNumber, gap, labels, status, workName = '' } = input
   const side = direction === 'earlier' ? 'before' : 'after'
   const reached = direction === 'earlier' ? 'start' : 'end'
   const anchor = edgeNumber === null ? '' : ` ${edgeNumber}`
+
+  if (
+    direction === 'earlier' &&
+    edgeNumber === 1 &&
+    (status === 'idle' || status === 'ended')
+  ) {
+    return {
+      action: 'none',
+      busy: false,
+      buttonLabel: `Start of ${workName || `the ${labels.whole}`}`,
+      message: null,
+      tone: null,
+    }
+  }
 
   if (status === 'loading') {
     return {

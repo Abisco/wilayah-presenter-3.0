@@ -50,6 +50,8 @@ export type HadithBrowseReading = {
   /** How many rows are in the tab order: one, the selected row, or the first until a pick. */
   tabStops: number
   earlier: string
+  /** What the earlier end says, buttons included. */
+  earlierText: string
   later: string
   heading: string
 }
@@ -73,6 +75,7 @@ export function readSequenceBrowse(browser: Browser, tab: string): HadithBrowseR
           selected: selected ? number(selected) : null,
           tabStops: rows.filter((row) => row.tabIndex === 0).length,
           earlier: edge('earlier'),
+          earlierText: (root?.querySelector('[data-library-edge="earlier"]')?.textContent ?? '').replace(/\\s+/g, ' ').trim(),
           later: edge('later'),
           heading: root?.querySelector('[data-library-sequence-heading]')?.textContent?.trim() ?? '',
         })
@@ -146,4 +149,16 @@ export function clearLibrarySearch(browser: Browser) {
     '--fn',
     `document.querySelector('[data-console-library] input[aria-label^="Search"]').value === ''`,
   ])
+}
+
+/** Throws unless the earlier end of a list that opens at item 1 says it is the start, with no doubt about the connection. */
+export function expectKnownStart(reading: HadithBrowseReading, where: string) {
+  if (
+    !reading.earlierText.startsWith('Start of') ||
+    /fail|slow|check again|nothing found|either/i.test(reading.earlierText)
+  ) {
+    throw new Error(
+      `${where} should say it is the start without doubting the connection, saw "${reading.earlierText}"`,
+    )
+  }
 }

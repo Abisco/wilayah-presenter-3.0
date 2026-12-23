@@ -150,11 +150,12 @@ export type {
   LibraryTabLookup,
 } from './library-tabs'
 export {
-  getLibraryTabForContentId,
+  getLibraryTabForContent,
   libraryTabStorageKey,
   resolveInitialLibraryTabId,
   storeLibraryTabId,
 } from './library-tab-persistence'
+export type { SelectedContentRef } from './library-tab-persistence'
 export { getLibraryEdgeView } from './library-edge-view'
 export type {
   LibraryEdgeView,
@@ -162,6 +163,7 @@ export type {
   SequenceLabels,
 } from './library-edge-view'
 export { getSequenceHeading } from './library-sequence-heading'
+export { isInstructionContent } from './library-instruction'
 export { getNoticeRowLabel, selectSavedNotices } from './library-notices'
 export { getLibraryTabKeyDigit, resolveLibraryTabKey } from './library-tab-keys'
 export type { LibraryTabKeyTarget } from './library-tab-keys'

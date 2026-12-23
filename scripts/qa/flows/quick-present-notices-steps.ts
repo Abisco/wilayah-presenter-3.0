@@ -15,6 +15,7 @@ import {
   readOutputText,
   readPresentButtonRect,
   replaceAction,
+  revealPresentNow,
 } from '../notices-console'
 import {
   expectGeometryUnmoved,
@@ -206,15 +207,24 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
         browser.run([
           'wait',
           '--fn',
-          `document.body.innerText.includes('Impl233 timer in:') && /\\d{1,2}:\\d{2}/.test(document.body.innerText)`,
+          `/Impl233 timer in:\\s*\\d{1,2}:\\d{2}/.test(document.body.innerText)`,
         ])
+        const clock = /Impl233 timer in:\s*(\d{1,2}):(\d{2})/.exec(
+          readOutputText(browser),
+        )
+        const remaining = clock ? Number(clock[1]) * 60 + Number(clock[2]) : Number.NaN
+        if (!(remaining > 0 && remaining <= 300)) {
+          throw new Error(
+            `a 5 minute timer started at Present now should read 5:00 or less, saw "${clock?.[0] ?? 'no clock'}"`,
+          )
+        }
         onConsole(browser)
         clickMode(browser, 'Text')
         clickEditor(browser, 'clear')
       },
     },
     {
-      name: 'The Notices and Duas lists sit inside the Library at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844, and typing in the editor never moves the stage',
+      name: 'The Notices and Duas lists sit inside the Library at 1440x900, 1280x720, 1024x768, 1440x600 and 390x844, typing in the editor never moves the stage, and Present now is reachable and a real click on it moves nothing',
       async run({ browser, screenshot }) {
         const sizes: ReadonlyArray<readonly [number, number]> = [
           [1440, 900],
@@ -244,8 +254,26 @@ export function createNoticesSteps({ onConsole, onOutput }: Windows): FlowStep[]
                 readConsoleGeometry(browser),
                 `after typing in the notice editor at ${width}x${height}`,
               )
-              clickEditor(browser, 'clear')
+              const reach = revealPresentNow(browser)
+              if (!reach.inViewport || !reach.uncovered) {
+                throw new Error(
+                  `Present now is not reachable at ${width}x${height}: ${JSON.stringify(reach)}`,
+                )
+              }
+              await delay(200)
+              const beforeClick = readConsoleGeometry(browser)
               screenshot(`console-notices-${width}x${height}`)
+              clickEditor(browser, 'present')
+              await delay(500)
+              expectGeometryUnmoved(
+                beforeClick,
+                readConsoleGeometry(browser),
+                `after a real click on Present now at ${width}x${height}`,
+              )
+              if (!/presented/i.test(readEditor(browser).status)) {
+                throw new Error(`Present now did nothing at ${width}x${height}`)
+              }
+              clickEditor(browser, 'clear')
             } else {
               screenshot(`console-duas-${width}x${height}`)
             }

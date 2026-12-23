@@ -6,6 +6,8 @@ import {
   ashuraTitle,
   clearLibrarySearch,
   duasSearchInput,
+  expectKnownStart,
+  hadithSearchInput,
   openLibraryTab,
   readPressedTab,
   readSearchResultIds,
@@ -62,6 +64,7 @@ export function createDuasSteps({ onConsole, onOutput }: Windows): FlowStep[] {
             `Duas should open at Ashura line 1 under its heading, saw ${JSON.stringify(opened)}`,
           )
         }
+        expectKnownStart(opened, 'Duas at line 1')
         const rowText = String(
           browser.evaluate(
             `document.querySelector(${JSON.stringify(ashuraRow(3))})?.innerText ?? ''`,
@@ -172,17 +175,43 @@ export function createDuasSteps({ onConsole, onOutput }: Windows): FlowStep[] {
           )
         }
         clearLibrarySearch(browser)
-        for (const term of ['Hadith 4, Book 2', 'knowledge', 'Kawthar']) {
-          browser.run(['fill', duasSearchInput, term])
-          waitForSearchSettled(browser)
-          const found = readSearchResultIds(browser)
-          if (found.some((id) => !/^(dua|ziyarat):/.test(id))) {
-            throw new Error(
-              `"${term}" in Duas listed another kind: ${JSON.stringify(found)}`,
-            )
-          }
-          clearLibrarySearch(browser)
+        // "kafi" names the Al-Kafi hadith, so it can match something that is not a dua: Hadith
+        // finds it and Duas must not. An empty Duas list proves the scope, not an empty corpus.
+        openLibraryTab(browser, 'hadith')
+        browser.run(['fill', hadithSearchInput, 'kafi'])
+        waitForSearchSettled(browser)
+        const hadithKafi = readSearchResultIds(browser)
+        if (
+          hadithKafi.length === 0 ||
+          hadithKafi.some((id) => !id.startsWith('hadith:'))
+        ) {
+          throw new Error(
+            `"kafi" should find hadith in Hadith, saw ${JSON.stringify(hadithKafi)}`,
+          )
         }
+        clearLibrarySearch(browser)
+        openLibraryTab(browser, 'duas')
+        browser.run(['fill', duasSearchInput, 'kafi'])
+        waitForSearchSettled(browser)
+        const duasKafi = readSearchResultIds(browser)
+        if (duasKafi.length !== 0) {
+          throw new Error(
+            `"kafi" in Duas should list nothing, saw ${JSON.stringify(duasKafi)}`,
+          )
+        }
+        clearLibrarySearch(browser)
+        browser.run(['fill', duasSearchInput, 'ashura'])
+        waitForSearchSettled(browser)
+        const duasAshura = readSearchResultIds(browser)
+        if (
+          duasAshura.length === 0 ||
+          duasAshura.some((id) => !id.startsWith('ziyarat:ashura:'))
+        ) {
+          throw new Error(
+            `"ashura" in Duas should list Ashura lines only, saw ${JSON.stringify(duasAshura)}`,
+          )
+        }
+        clearLibrarySearch(browser)
         const placeholder = String(
           browser.evaluate(
             `document.querySelector(${JSON.stringify(duasSearchInput)}).placeholder`,

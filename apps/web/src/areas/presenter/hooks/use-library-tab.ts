@@ -19,11 +19,24 @@ export interface LibraryTabController {
   tab: LibraryTab
 }
 
-/** `selectedContentId` only picks the first tab, when none was remembered: the selection's own. */
-export function useLibraryTab(selectedContentId: string): LibraryTabController {
+/**
+ * The selection only picks the first tab, when none was remembered: the selection's own. Its kind
+ * counts once the item is loaded, because a saved notice's id says nothing about whose it is.
+ */
+export function useLibraryTab(
+  selectedContentId: string,
+  selectedContent: { id: string; kind: string } | null,
+): LibraryTabController {
   const storage = useMemo(() => getBrowserStorage(), [])
   const [tabId, setTabId] = useState<LibraryTabId>(() =>
-    resolveInitialLibraryTabId({ selectedContentId, storage }),
+    resolveInitialLibraryTabId({
+      selectedContent: {
+        id: selectedContentId,
+        kind:
+          selectedContent?.id === selectedContentId ? selectedContent.kind : undefined,
+      },
+      storage,
+    }),
   )
   const setTab = useCallback(
     (id: LibraryTabId) => {

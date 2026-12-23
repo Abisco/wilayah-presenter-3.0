@@ -88,3 +88,38 @@ export function readPresentButtonRect(browser: Browser): number[] {
     ),
   ) as number[]
 }
+
+export type PresentReach = {
+  inViewport: boolean
+  inColumn: boolean
+  /** True when the button itself, not something over it, is at its own centre point. */
+  uncovered: boolean
+}
+
+/**
+ * Scrolls the notice column, never the page or the stage, until Present now shows, and reports
+ * whether it is reachable. When the stacked layout leaves it below the window, the page scrolls
+ * instead, as an operator's would. Console tab active.
+ */
+export function revealPresentNow(browser: Browser): PresentReach {
+  const read = `(() => {
+    const button = document.querySelector(${JSON.stringify(parts.present)})
+    const column = document.querySelector('[data-library-notices]')
+    if (!button || !column) return JSON.stringify({ inViewport: false, inColumn: false, uncovered: false })
+    const box = button.getBoundingClientRect()
+    const area = column.getBoundingClientRect()
+    if (box.bottom > area.bottom) column.scrollTop += box.bottom - area.bottom + 8
+    else if (box.top < area.top) column.scrollTop -= area.top - box.top + 8
+    const moved = button.getBoundingClientRect()
+    if (moved.bottom > innerHeight) scrollBy(0, moved.bottom - innerHeight + 12)
+    const at = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)
+    return JSON.stringify({
+      inViewport: at.top >= 0 && at.bottom <= innerHeight,
+      inColumn: at.top >= area.top - 1 && at.bottom <= area.bottom + 1,
+      uncovered: Boolean(hit && button.contains(hit)),
+    })
+  })()`
+
+  return JSON.parse(String(browser.evaluate(read))) as PresentReach
+}
