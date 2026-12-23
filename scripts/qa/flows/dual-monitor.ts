@@ -23,6 +23,8 @@ import {
   readQueueClipping,
   removeQueueRow,
 } from '../queue-console'
+import { openLibraryTab } from '../library-tabs-console'
+import { clickMode } from '../notices-console'
 import type { Flow } from '../run-flow'
 import { createTabGeometryStep } from './dual-monitor-tab-steps'
 
@@ -195,7 +197,7 @@ export function createDualMonitorFlow(): Flow {
         },
       },
       {
-        name: 'The left column clips nothing in the Library, the announcement and set forms with every section open, at 1280, 1440, 1024 and 390',
+        name: 'The left column clips nothing in the Library, the set form and the Notices tab with every section open, at 1280, 1440, 1024 and 390',
         run({ browser, screenshot }) {
           browser.run(['tab', consoleTab])
           for (const [width, height] of [
@@ -222,13 +224,12 @@ export function createDualMonitorFlow(): Flow {
             if (sets.length > 0) {
               throw new Error(`at ${width}px the set builder clips: ${sets.join('; ')}`)
             }
-            browser.run(['click', 'button[aria-label^="Announcements"]'])
+            // The announcement form lives in the Library's Notices tab.
+            openLibraryTab(browser, 'notices')
             browser.evaluate(openSections)
-            for (const mode of ['Text', 'Timer']) {
-              browser.evaluate(
-                `[...document.querySelectorAll('[aria-label="operator tools"] button')].filter((b) => b.textContent.trim() === '${mode}').at(-1)?.click()`,
-              )
-              const clipped = readLeftColumnClipping(browser)
+            for (const mode of ['Text', 'Timer'] as const) {
+              clickMode(browser, mode)
+              const clipped = readLeftColumnClipping(browser, 'Library')
               screenshot(`console-left-column-${width}-${mode.toLowerCase()}`)
               if (clipped.length > 0) {
                 throw new Error(
@@ -348,7 +349,7 @@ export function createDualMonitorFlow(): Flow {
         },
       },
       {
-        name: 'Add to Queue and Present now sit apart and do not move for 600ms after typing in the Announcements form, at 1440x900, 1280x720, 1024x768 and 390x844',
+        name: 'Add to Queue and Present now sit apart and do not move for 600ms after typing in the Notices tab, at 1440x900, 1280x720, 1024x768 and 390x844',
         async run({ browser, baseUrl, screenshot }) {
           browser.run(['tab', consoleTab])
           const readActions = () =>
@@ -370,10 +371,7 @@ export function createDualMonitorFlow(): Flow {
               if (!String(error).includes('waiting for load state')) throw error
             }
             browser.run(['wait', '[data-console-status-row]'])
-            browser.evaluate(
-              `document.querySelector('[aria-label="operator tools"] > button[aria-expanded="false"]')?.click()`,
-            )
-            browser.run(['click', 'button[aria-label^="Announcements"]'])
+            openLibraryTab(browser, 'notices')
             await new Promise((resolve) => setTimeout(resolve, 900))
             browser.run(['fill', 'input[placeholder="Parking notice"]', 'Hall notice'])
             browser.run(['type', '#custom-content-primary-text', 'Doors open at seven'])

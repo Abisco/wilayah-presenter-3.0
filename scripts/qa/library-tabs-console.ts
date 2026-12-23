@@ -4,6 +4,10 @@ export const hadithSearchInput = 'input[aria-label="Search hadith"]'
 export const hadithPrefix = 'hadith:thaqalayn:al-kafi:volume:1:book:2:chapter:1:hadith:'
 const hadithList = '[data-library-browse="hadith"] [data-library-slide-list]'
 
+export const duasSearchInput = 'input[aria-label="Search duas and ziyarat"]'
+export const noticesSearchInput = 'input[aria-label="Search saved notices"]'
+export const ashuraPrefix = 'ziyarat:ashura:passage:'
+
 /** A registered tab's id. The ids come from the registry: the DOM carries them in `data-library-tab`, and a name that no tab has fails the wait. */
 export type LibraryTabId = string
 
@@ -34,6 +38,12 @@ export function readPressedTab(browser: Browser): string {
   )
 }
 
+export const ashuraTitle = (line: number) => `Ziyarat Ashura - Line ${line}`
+export const ashuraId = (line: number) =>
+  `${ashuraPrefix}${String(line).padStart(3, '0')}`
+export const ashuraRow = (line: number) =>
+  `[data-library-browse="duas"] [data-library-slide-list] button[data-library-slide-id="${ashuraId(line)}"]`
+
 export type HadithBrowseReading = {
   numbers: number[]
   selected: number | null
@@ -44,17 +54,18 @@ export type HadithBrowseReading = {
   heading: string
 }
 
-/** What the Hadith list shows: its numbers, the selected one, both edges. */
-export function readHadithBrowse(browser: Browser): HadithBrowseReading {
+/** What a paged tab's list shows: its numbers, the selected one, both edges. */
+export function readSequenceBrowse(browser: Browser, tab: string): HadithBrowseReading {
   return JSON.parse(
     String(
       browser.evaluate(`(() => {
-        const list = document.querySelector('${hadithList}')
+        const root = document.querySelector('[data-library-browse="${tab}"]')
+        const list = root?.querySelector('[data-library-slide-list]')
         const rows = [...(list?.querySelectorAll('button[data-library-slide-id]') ?? [])]
         const number = (row) => Number(row.getAttribute('data-library-slide-id').split(':').pop())
         const selected = rows.find((row) => row.getAttribute('aria-current') === 'true')
         const edge = (name) => {
-          const node = document.querySelector('[data-library-browse="hadith"] [data-library-edge="' + name + '"]')
+          const node = root?.querySelector('[data-library-edge="' + name + '"]')
           return node ? node.getAttribute('data-library-edge-state') : 'none'
         }
         return JSON.stringify({
@@ -63,15 +74,27 @@ export function readHadithBrowse(browser: Browser): HadithBrowseReading {
           tabStops: rows.filter((row) => row.tabIndex === 0).length,
           earlier: edge('earlier'),
           later: edge('later'),
-          heading: document.querySelector('[data-library-sequence-heading]')?.textContent?.trim() ?? '',
+          heading: root?.querySelector('[data-library-sequence-heading]')?.textContent?.trim() ?? '',
         })
       })()`),
     ),
   ) as HadithBrowseReading
 }
 
+/** What the Hadith list shows: its numbers, the selected one, both edges. */
+export function readHadithBrowse(browser: Browser): HadithBrowseReading {
+  return readSequenceBrowse(browser, 'hadith')
+}
+
 export function waitForHadithList(browser: Browser) {
   browser.run(['wait', `${hadithList} button[data-library-slide-id]`])
+}
+
+export function waitForDuasList(browser: Browser) {
+  browser.run([
+    'wait',
+    '[data-library-browse="duas"] [data-library-slide-list] button[data-library-slide-id]',
+  ])
 }
 
 /** The ids of the rows in the search results, in order. */

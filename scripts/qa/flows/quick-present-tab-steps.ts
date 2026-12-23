@@ -137,10 +137,11 @@ export function createTabSteps(windows: Windows): FlowStep[] {
         onOutput(browser)
         const outputBefore = readOutputTitle(browser)
         onConsole(browser)
-        for (const key of ['Alt+2', 'Alt+3', 'Alt+1', 'Alt+2']) {
+        for (const key of ['Alt+2', 'Alt+3', 'Alt+4', 'Alt+1', 'Alt+2']) {
           browser.run(['press', key])
         }
-        openLibraryTab(browser, 'more')
+        openLibraryTab(browser, 'duas')
+        openLibraryTab(browser, 'notices')
         openLibraryTab(browser, 'quran')
         await delay(500)
         const after = readSelectionAndOnAir(browser)
@@ -274,11 +275,11 @@ export function createTabSteps(windows: Windows): FlowStep[] {
       },
     },
     {
-      name: 'Hadith search lists only hadith, and a Quran or More search never lists one',
+      name: 'Hadith search lists only hadith, and a Quran or Duas search never lists one',
       run({ browser }) {
         onConsole(browser)
         const idsFor = (
-          tab: 'quran' | 'hadith' | 'more',
+          tab: 'quran' | 'hadith' | 'duas',
           input: string,
           term: string,
         ) => {
@@ -313,26 +314,26 @@ export function createTabSteps(windows: Windows): FlowStep[] {
             `Quran search must never return hadith, saw ${JSON.stringify(quranBook)}`,
           )
         }
-        const more = idsFor(
-          'more',
+        const duas = idsFor(
+          'duas',
           '[data-console-library] input[aria-label="Search duas and ziyarat"]',
           'Hadith 4, Book 2',
         )
-        if (more.some((id) => id.startsWith('hadith:') || id.startsWith('quran:'))) {
+        if (duas.some((id) => id.startsWith('hadith:') || id.startsWith('quran:'))) {
           throw new Error(
-            `More search must list neither hadith nor Quran, saw ${JSON.stringify(more)}`,
+            `Duas search must list neither hadith nor Quran, saw ${JSON.stringify(duas)}`,
           )
         }
         openLibraryTab(browser, 'quran')
       },
     },
     {
-      name: 'A Quran reference typed in Hadith or More shows a one-line hint, and Search Quran opens the Quran tab with the same text',
+      name: 'A Quran reference typed in Hadith, Duas or Notices shows a one-line hint, and Search Quran opens the Quran tab with the same text',
       async run({ browser, screenshot }) {
         onConsole(browser)
         const before = readSelectionAndOnAir(browser)
         const hint = '[data-library-hint="quran-reference"]'
-        for (const tab of ['hadith', 'more'] as const) {
+        for (const tab of ['hadith', 'duas', 'notices'] as const) {
           openLibraryTab(browser, tab)
           browser.run([
             'fill',
@@ -432,17 +433,17 @@ export function createTabSteps(windows: Windows): FlowStep[] {
             `a squeezed strip should scroll sideways, saw ${JSON.stringify(squeezed)}`,
           )
         }
-        browser.run(['press', 'Alt+3'])
-        waitForLibraryTab(browser, 'more')
+        browser.run(['press', 'Alt+4'])
+        waitForLibraryTab(browser, 'notices')
         const inView = (id: string) =>
           strip(
             `const nav2 = nav.getBoundingClientRect(); const b = nav.querySelector('[data-library-tab="${id}"]').getBoundingClientRect(); return JSON.stringify({ inside: b.left >= nav2.left - 1 && b.right <= nav2.right + 1, scrollLeft: nav.scrollLeft })`,
           )
-        const more = inView('more')
+        const last = inView('notices')
         screenshot('console-tab-strip-390')
-        if (!more.inside || Number(more.scrollLeft) <= 0) {
+        if (!last.inside || Number(last.scrollLeft) <= 0) {
           throw new Error(
-            `Alt+3 should scroll the strip to More, saw ${JSON.stringify(more)}`,
+            `Alt+4 should scroll the strip to Notices, saw ${JSON.stringify(last)}`,
           )
         }
         browser.run(['press', 'Alt+1'])
