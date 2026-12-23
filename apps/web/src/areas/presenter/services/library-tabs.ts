@@ -5,7 +5,7 @@ export type LibraryBrowse =
   | { kind: 'quran' }
   | {
       kind: 'sequence'
-      /** Which work label heads the list: the chapter for hadith, the work and its subtitle for duas. */
+      /** Which label heads the list. */
       heading: 'subtitle' | 'work-and-subtitle'
       /** Where the list opens until the operator has picked something from the tab. */
       startContentId: string
@@ -21,9 +21,9 @@ export type LibraryBrowse =
 
 export interface LibraryTabLookup {
   browse: LibraryBrowse
-  /** Said under "No results" when the tab knows why a search may find less than the operator expects. */
+  /** Said under "No results" when the tab knows why a search may find less. */
   emptySearchHint?: string
-  /** Selected ids that start with one of these belong to the tab, so a pick elsewhere leaves it alone. */
+  /** Selected ids starting with one of these belong to the tab. */
   idPrefixes: readonly string[]
   /** A reference such as 2:255 typed here points the operator to the Quran tab. */
   quranReferenceHint: boolean
@@ -100,9 +100,6 @@ const libraryTabDefinitions = [
         heading: 'work-and-subtitle',
         kind: 'sequence',
         labels: { item: 'line', items: 'lines', whole: 'dua or ziyarat' },
-        // The console bundles only Ziyarat Ashura. Every other dua and ziyarat comes from the
-        // cloud corpus, which has no listing call, so it is reached by search and the list then
-        // follows the pick.
         startContentId: 'ziyarat:ashura:passage:001',
       },
       emptySearchHint:

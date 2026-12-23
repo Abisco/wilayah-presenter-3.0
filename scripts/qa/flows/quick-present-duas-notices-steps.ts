@@ -137,7 +137,7 @@ export function createDuasSteps({ onConsole, onOutput }: Windows): FlowStep[] {
     },
     {
       name: 'A dua line opened from search keeps its neighbours, Duas search lists only ziyarat and duas, and a Kumayl search says what the console holds',
-      async run({ browser, screenshot }) {
+      run({ browser, screenshot }) {
         onConsole(browser)
         openLibraryTab(browser, 'duas')
         browser.run(['fill', duasSearchInput, 'Ashura'])
