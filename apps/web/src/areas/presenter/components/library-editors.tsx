@@ -10,10 +10,20 @@ import type { CustomContentPanelProps } from '../../custom-content'
 import { DeckBuilderPanel } from '../../deck-builder'
 import type { DeckBuilderPanelProps, DeckSetDraft } from '../../deck-builder'
 import type { LibraryEditorController } from '../hooks'
-import { getLibraryEditorKey, getLibraryEditorTitle } from '../services'
+import {
+  browserOnlySaveLabel,
+  browserOnlySetNotice,
+  findDeckOfSet,
+  getBrowserOnlySaveMessage,
+  getLibraryEditorKey,
+  getLibraryEditorTitle,
+  shouldCloseEditorOnKey,
+} from '../services'
 import type { LibraryEditorTarget } from '../services'
 
 export interface LibraryEditorsProps {
+  /** Ids of the sets the cloud library holds; any other set opened for editing lives only in this browser. */
+  cloudDeckIds: ReadonlySet<string>
   controller: LibraryEditorController
   customContent: CustomContentPanelProps
   deck: Omit<DeckBuilderPanelProps, 'initialDeck'>
@@ -23,7 +33,12 @@ export interface LibraryEditorsProps {
  * The existing custom text and deck builder panels, shown in place of the Library list. Each
  * editor the operator has used stays mounted while hidden, so closing one never drops a draft.
  */
-export function LibraryEditors({ controller, customContent, deck }: LibraryEditorsProps) {
+export function LibraryEditors({
+  cloudDeckIds,
+  controller,
+  customContent,
+  deck,
+}: LibraryEditorsProps) {
   const { active, opened } = controller.state
   const activeKey = active ? getLibraryEditorKey(active) : null
 
@@ -44,7 +59,19 @@ export function LibraryEditors({ controller, customContent, deck }: LibraryEdito
             {target.kind === 'text' ? (
               <CustomContentPanel {...customContent} />
             ) : (
-              <DeckBuilderPanel {...deck} {...(draft ? { initialDeck: draft } : {})} />
+              <DeckBuilderPanel
+                {...deck}
+                {...(draft ? { initialDeck: draft } : {})}
+                {...(draft && !cloudDeckIds.has(draft.id)
+                  ? {
+                      notice: browserOnlySetNotice,
+                      saveDeckUnavailableMessage: getBrowserOnlySaveMessage(
+                        deck.saveDeckUnavailableMessage ?? '',
+                      ),
+                      saveLabel: browserOnlySaveLabel,
+                    }
+                  : {})}
+              />
             )}
           </LibraryEditorView>
         )
@@ -58,7 +85,7 @@ function findDraft(
   decks: readonly DeckSetDraft[],
 ): DeckSetDraft | null {
   return target.kind === 'set' && target.deckId
-    ? (decks.find((candidate) => candidate.id === target.deckId) ?? null)
+    ? findDeckOfSet(decks, target.deckId)
     : null
 }
 
@@ -92,9 +119,11 @@ function LibraryEditorView({
 
   function closeOnEscape(event: KeyboardEvent<HTMLElement>): void {
     if (
-      event.key === 'Escape' &&
-      !event.defaultPrevented &&
-      !event.nativeEvent.isComposing
+      shouldCloseEditorOnKey({
+        defaultPrevented: event.defaultPrevented,
+        isComposing: event.nativeEvent.isComposing,
+        key: event.key,
+      })
     ) {
       event.preventDefault()
       onClose()

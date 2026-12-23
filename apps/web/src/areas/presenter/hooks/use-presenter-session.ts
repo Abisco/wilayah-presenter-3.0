@@ -6,7 +6,6 @@ import { getBrowserStorage } from '../../../lib/browser-storage'
 import {
   addQueueEntry,
   applyContentEdit,
-  applyPresenterSessionAction,
   createPresenterSessionState,
   createQueueEntryFromContent,
   createQueueEntryId,
@@ -34,15 +33,16 @@ import type {
   OutputLookSource,
   PresentNowOptions,
   PresenterDisplaySettings,
+  PresenterLiveGuard,
   PresenterFollowRoomInvite,
   PresenterHotkeyAction,
-  PresenterSessionAction,
   PresenterSessionState,
   PresenterStepDirection,
   StartBlock,
 } from '../services'
 import { phaseOneFallbackQuranLibrary } from '../services/phase-one-content'
 import type { PhaseOneQuranLibrary } from '../services/phase-one-content'
+import { useSessionActionApplier } from './use-session-action-applier'
 import { useStalledKey } from './use-stalled-key'
 
 // How long the first Queue row may stay unresolved before Start says it failed.
@@ -92,6 +92,7 @@ const fallbackPresenterSessionContentLibrary: PresenterSessionContentLibrary = {
 
 export function usePresenterSession(
   contentLibrary: PresenterSessionContentLibrary = fallbackPresenterSessionContentLibrary,
+  liveGuard?: PresenterLiveGuard,
 ): UsePresenterSessionResult {
   const storage = useMemo(() => getBrowserStorage(), [])
   const [state, setState] = useState<PresenterSessionState>(() =>
@@ -152,7 +153,11 @@ export function usePresenterSession(
     },
     [fetchContentItem, rememberHydratedContentItems],
   )
-  const applyAction = useSessionActionApplier({ contentById, contentLibrary })
+  const applyAction = useSessionActionApplier({
+    contentById,
+    contentLibrary,
+    ...(liveGuard ? { liveGuard } : {}),
+  })
 
   useEffect(() => {
     stateRef.current = state
@@ -347,8 +352,11 @@ export function usePresenterSession(
   const selectedDisplay = useMemo(() => getSelectedDisplaySettings(state), [state])
   const lookupContent = (contentId: string) =>
     getPresenterContentItem(contentId, contentLibrary, contentById)
-  const loadingStartBlock = getStartBlock(state, (contentId, snapshot) =>
-    getPresenterContentItem(contentId, contentLibrary, contentById, snapshot),
+  const loadingStartBlock = getStartBlock(
+    state,
+    (contentId, snapshot) =>
+      getPresenterContentItem(contentId, contentLibrary, contentById, snapshot),
+    liveGuard,
   )
   // A first row that stays unresolved is a failure the operator must be able to act on.
   const firstRowStalled = useStalledKey(
@@ -533,22 +541,4 @@ export function usePresenterSession(
     applyHotkeyAction,
     openOutputWindow,
   }
-}
-
-function useSessionActionApplier(input: {
-  contentById: ReadonlyMap<string, ContentItem>
-  contentLibrary: PresenterSessionContentLibrary
-}) {
-  return useCallback(
-    (current: PresenterSessionState, action: PresenterSessionAction) =>
-      applyPresenterSessionAction(current, action, (contentId, snapshot) =>
-        getPresenterContentItem(
-          contentId,
-          input.contentLibrary,
-          input.contentById,
-          snapshot,
-        ),
-      ),
-    [input.contentById, input.contentLibrary],
-  )
 }

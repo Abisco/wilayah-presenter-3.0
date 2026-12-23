@@ -4,13 +4,14 @@ import {
   closeLibraryEditor,
   closedLibraryEditors,
   openLibraryEditor,
+  pickFocusTarget,
   toggleLibraryEditor,
 } from '../services'
 import type { LibraryEditorState, LibraryEditorTarget } from '../services'
 
 export interface LibraryEditorController {
   close: () => void
-  /** Closes and puts focus back on the control that opened the editor. For Back and Esc. */
+  /** Closes the editor, if one is open, and puts focus back where it came from. For Back, Esc and Alt+digit. */
   closeAndRestoreFocus: () => void
   open: (target: LibraryEditorTarget, opener?: HTMLElement | null) => void
   state: LibraryEditorState
@@ -20,8 +21,13 @@ export interface LibraryEditorController {
 /** Which editor shows over the Library list. Opening and closing never touch the selection or what is on air. */
 export function useLibraryEditor(): LibraryEditorController {
   const [state, setState] = useState<LibraryEditorState>(closedLibraryEditors)
+  const stateRef = useRef(state)
   const openerRef = useRef<HTMLElement | null>(null)
   const [restoreRequest, setRestoreRequest] = useState(0)
+
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   const open = useCallback((target: LibraryEditorTarget, opener?: HTMLElement | null) => {
     openerRef.current = opener ?? null
@@ -36,15 +42,27 @@ export function useLibraryEditor(): LibraryEditorController {
   )
   const close = useCallback(() => setState(closeLibraryEditor), [])
   const closeAndRestoreFocus = useCallback(() => {
+    if (!stateRef.current.active) {
+      return
+    }
+
     setState(closeLibraryEditor)
     setRestoreRequest((current) => current + 1)
   }, [])
 
-  // The opener can live in the list the editor hides, so it takes focus only once the list shows again.
+  // The opener can live in the list the editor hides, or in a tab that was just left. It takes
+  // focus once drawn again; if it is gone, the active Library tab does.
   useEffect(() => {
-    if (restoreRequest > 0 && openerRef.current?.isConnected) {
-      openerRef.current.focus({ preventScroll: true })
+    if (restoreRequest === 0) {
+      return
     }
+
+    pickFocusTarget([
+      openerRef.current,
+      document.querySelector<HTMLElement>(
+        '[data-library-tab-strip] [aria-pressed="true"]',
+      ),
+    ])?.focus({ preventScroll: true })
   }, [restoreRequest])
 
   return { close, closeAndRestoreFocus, open, state, toggle }

@@ -6,6 +6,7 @@ import {
   parseDeckSetDraft,
 } from '../../deck-builder/services'
 import {
+  findDeckOfSet,
   getRecitationSetOfContentId,
   groupRecitationSets,
   isCreatedSlideContentId,
@@ -74,5 +75,39 @@ describe('created slide ids', () => {
     )
     expect(isCreatedSlideContentId('hadith:thaqalayn:al-kafi:hadith:1')).toBe(false)
     expect(isCreatedSlideContentId('quran:2:255')).toBe(false)
+  })
+})
+
+describe('finding the saved set behind a Recitations set', () => {
+  const cloudId = '3f2b8c1e-5a47-4d0e-9b61-2c7a9d4e8f10'
+  const draftOf = (id: string) =>
+    parseDeckSetDraft(deckValidationSamples[0]?.rawText ?? '', {
+      id,
+      now: new Date('2026-06-21T00:00:00.000Z'),
+    }).draft
+
+  it('matches a cloud set, whose draft id is a bare uuid but whose slides name the set deck:<uuid>', () => {
+    const cloud = draftOf(cloudId)
+    const [set] = groupRecitationSets(createContentItemsFromDeckSetDraft(cloud))
+
+    expect(set?.id).toBe(`deck:${cloudId}`)
+    expect(findDeckOfSet([cloud], set!.id)).toBe(cloud)
+  })
+
+  it('matches a local set, whose draft id already starts with deck:', () => {
+    const local = draftOf('deck:abc:def')
+    const [set] = groupRecitationSets(createContentItemsFromDeckSetDraft(local))
+
+    expect(findDeckOfSet([local], set!.id)).toBe(local)
+  })
+
+  it('finds nothing for a set that is not saved anywhere', () => {
+    expect(findDeckOfSet([draftOf(cloudId)], 'deck:other')).toBeNull()
+  })
+
+  it('does not take a custom text slide ending in :slide:NN for a created set', () => {
+    expect(isCreatedSlideContentId('custom:thing:slide:01')).toBe(false)
+    expect(isCreatedSlideContentId(`${cloudId}:slide:01`)).toBe(true)
+    expect(isCreatedSlideContentId('deck:abc:def:slide:01')).toBe(true)
   })
 })

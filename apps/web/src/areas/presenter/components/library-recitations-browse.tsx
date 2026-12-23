@@ -4,8 +4,6 @@ import { useMemo, useState } from 'react'
 import type { ContentItem } from '@wilayah/domain'
 import { Button } from '@wilayah/ui/components'
 
-import { getBrowserStorage } from '../../../lib/browser-storage'
-import { getDeckSetBlockReason } from '../../deck-builder/services'
 import { getRecitationSetOfContentId, groupRecitationSets } from '../services'
 import type { LibraryBrowseProps, LibraryRecitationsProps } from './library-browse-types'
 import { LibrarySlideList } from './library-slide-list'
@@ -39,10 +37,7 @@ export function LibraryRecitationsBrowse({
 
   const browsed =
     sets.find((set) => set.id === browsedSetId) ?? selectedSet ?? sets[0] ?? null
-  // Read on each render: what the output can load is whatever its library holds now.
-  const blockReason = browsed
-    ? getDeckSetBlockReason(getBrowserStorage(), browsed.slides)
-    : null
+  const blockReason = browsed ? (recitations.getSetBlock?.(browsed.slides) ?? null) : null
 
   if (!browsed) {
     return (

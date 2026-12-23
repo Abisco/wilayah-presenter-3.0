@@ -112,7 +112,12 @@ export function LibraryPanel({
   return (
     <Panel
       aria-label="Library"
-      className={cn('flex min-h-0 min-w-0 flex-col gap-1.5 p-2.5', className)}
+      // Below xl the page scrolls, so an editor takes the height it needs instead of a cramped 30rem box.
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-1.5 p-2.5',
+        className,
+        editorOpen && 'h-auto',
+      )}
       data-console-library="true"
     >
       {editor ? <LibraryHeader editor={editor.controller} /> : null}

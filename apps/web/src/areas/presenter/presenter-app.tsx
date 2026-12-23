@@ -44,11 +44,7 @@ import {
   useCloudCustomContentLibrary,
   useLocalCustomContentTemplates,
 } from '../custom-content'
-import {
-  getDeckSelectionBlockReason,
-  useCloudDeckLibrary,
-  useLocalDeckLibrary,
-} from '../deck-builder'
+import { useCloudDeckLibrary, useLocalDeckLibrary } from '../deck-builder'
 import type { DeckBuilderSaveResult, DeckSetDraft } from '../deck-builder'
 import {
   FeedbackDialog,
@@ -76,6 +72,8 @@ import {
   useBackgroundAssetCatalog,
   useConsoleOutputViews,
   useConsoleStatus,
+  useCreatedSets,
+  useDeckOutputGuard,
   useFollowRoomPublishKey,
   useLibraryEditor,
   useLibrarySearch,
@@ -113,7 +111,8 @@ import {
   getShortContentTitle,
   isDeckChorusContent,
   keepOnAirLook,
-  mergeById,
+  findDeckOfSet,
+  getSearchResultAction,
   presenterBackgroundColorPresets,
   selectSavedNotices,
   operatorHelpDetailSections,
@@ -307,14 +306,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const customContentTemplates = useLocalCustomContentTemplates()
   const deckLibrary = useCloudDeckLibrary(cloudAuth.state)
   const localDeckLibrary = useLocalDeckLibrary()
-  const savedDecks = useMemo(
-    () => mergeById(deckLibrary.decks, localDeckLibrary.decks),
-    [deckLibrary.decks, localDeckLibrary.decks],
-  )
-  const createdSetItems = useMemo(
-    () => mergeById(deckLibrary.items, localDeckLibrary.items),
-    [deckLibrary.items, localDeckLibrary.items],
-  )
+  const createdSets = useCreatedSets(deckLibrary, localDeckLibrary)
+  const { cloudDeckIds, savedDecks } = createdSets
+  const createdSetItems = createdSets.items
   const localContentItems = useMemo(
     () => [...customContentLibrary.items, ...createdSetItems],
     [customContentLibrary.items, createdSetItems],
@@ -343,8 +337,9 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     }),
     [localContentItems, phaseOneContentLibrary],
   )
-  const presenter = usePresenterSession(contentLibrary)
   const storage = useMemo(() => getBrowserStorage(), [])
+  const deckGuard = useDeckOutputGuard(localDeckLibrary.decks)
+  const presenter = usePresenterSession(contentLibrary, deckGuard.getSlideBlock)
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountPrompt, setAccountPrompt] = useState<AccountPrompt>('default')
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -381,7 +376,11 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
     )
   }, [analytics, storage])
   const { onAir, selected } = useConsoleOutputViews(presenter, backgroundAssetCatalog)
-  const consoleStatus = useConsoleStatus(presenter, contentLibrary.status === 'error')
+  const consoleStatus = useConsoleStatus(
+    presenter,
+    contentLibrary.status === 'error',
+    deckGuard.getSlideBlock(presenter.selectedContent),
+  )
   const presentButtonRef = useRef<HTMLButtonElement>(null)
   useRevealNewQueueRow(presenter.state.queue.length)
   const chorusTargetContent = useMemo(
@@ -446,6 +445,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const selectLibrarySlide = useLibrarySelect(presenter.selectContent, presentButtonRef)
   const startLibrarySearch = librarySearch.startWith
   const closeLibraryEditor = libraryEditor.close
+  const leaveLibraryEditor = libraryEditor.closeAndRestoreFocus
   const setLibraryTab = libraryTab.setTab
   const showLibraryTab = useCallback(
     (id: LibraryTabId) => {
@@ -457,10 +457,10 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
   const onTabShortcut = libraryTab.hotkeys.onTabShortcut
   const showLibraryTabForShortcut = useCallback(
     (digit: number) => {
-      closeLibraryEditor()
+      leaveLibraryEditor()
       onTabShortcut(digit)
     },
-    [closeLibraryEditor, onTabShortcut],
+    [leaveLibraryEditor, onTabShortcut],
   )
 
   // Bare digits start a Quran reference search, so they switch to the Quran tab first.
@@ -480,21 +480,17 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
 
   // A set the output cannot load is only selected: the stage says why it cannot go on air.
   function addSearchResult(result: ContentItem): void {
-    if (getDeckSelectionBlockReason(storage, result)) {
-      presenter.selectContent(result)
-      return
-    }
+    const select =
+      getSearchResultAction(deckGuard.getSlideBlock(result), 'add') === 'select'
 
-    presenter.addContentToQueue(result)
+    return select ? presenter.selectContent(result) : presenter.addContentToQueue(result)
   }
 
   function presentSearchResult(item: ContentItem): void {
-    if (getDeckSelectionBlockReason(storage, item)) {
-      presenter.selectContent(item)
-      return
-    }
+    const select =
+      getSearchResultAction(deckGuard.getSlideBlock(item), 'present') === 'select'
 
-    presenter.presentContentNow(item)
+    return select ? presenter.selectContent(item) : presenter.presentContentNow(item)
   }
 
   function toggleOperatorTheme(): void {
@@ -1126,6 +1122,7 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 controller: libraryEditor,
                 panels: (
                   <LibraryEditors
+                    cloudDeckIds={cloudDeckIds}
                     controller={libraryEditor}
                     customContent={{
                       canSaveContent: customContentLibrary.canSave,
@@ -1179,7 +1176,8 @@ export function PresenterApp({ backgroundAssetCatalogOverride }: PresenterAppPro
                 saved: savedNotices,
               }}
               recitations={{
-                canEdit: (setId) => savedDecks.some((deck) => deck.id === setId),
+                canEdit: (setId) => findDeckOfSet(savedDecks, setId) !== null,
+                getSetBlock: deckGuard.getSetBlock,
                 items: createdSetItems,
                 onEdit: (setId, event) =>
                   libraryEditor.open({ kind: 'set', deckId: setId }, event.currentTarget),
@@ -1747,9 +1745,8 @@ function SideSection({
 }) {
   return (
     <section
-      className="shrink-0 scroll-mt-3 overflow-hidden rounded-panel border border-line bg-surface"
+      className="shrink-0 overflow-hidden rounded-panel border border-line bg-surface"
       data-side-section={id}
-      id={`console-${id}`}
     >
       <div className="border-b border-line bg-soft px-3 py-2">
         <h3 className="text-sm font-bold text-ink">{title}</h3>

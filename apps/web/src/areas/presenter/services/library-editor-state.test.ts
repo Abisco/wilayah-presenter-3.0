@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  browserOnlySaveLabel,
+  browserOnlySetNotice,
   closeLibraryEditor,
   closedLibraryEditors,
+  getBrowserOnlySaveMessage,
   getLibraryEditorKey,
+  getSearchResultAction,
   getLibraryEditorTitle,
   openLibraryEditor,
+  pickFocusTarget,
+  shouldCloseEditorOnKey,
   toggleLibraryEditor,
 } from './library-editor-state'
 
@@ -68,5 +74,62 @@ describe('library editors', () => {
     expect(getLibraryEditorTitle(editSet, 'Fatimiyyah noha')).toBe(
       'Edit set: Fatimiyyah noha',
     )
+  })
+})
+
+describe('Esc in an editor', () => {
+  const key = { defaultPrevented: false, isComposing: false, key: 'Escape' }
+
+  it('closes it', () => {
+    expect(shouldCloseEditorOnKey(key)).toBe(true)
+  })
+
+  it('leaves Esc alone when something already used it, an IME is composing, or it is another key', () => {
+    expect(shouldCloseEditorOnKey({ ...key, defaultPrevented: true })).toBe(false)
+    expect(shouldCloseEditorOnKey({ ...key, isComposing: true })).toBe(false)
+    expect(shouldCloseEditorOnKey({ ...key, key: 'Enter' })).toBe(false)
+  })
+})
+
+describe('where focus goes when an editor closes', () => {
+  const drawn = { isConnected: true, getClientRects: () => [{}] }
+  const hidden = { isConnected: true, getClientRects: () => [] }
+  const gone = { isConnected: false, getClientRects: () => [{}] }
+  const tab = { isConnected: true, getClientRects: () => [{}], name: 'tab' }
+
+  it('goes to the opener while it is on the page and drawn', () => {
+    expect(pickFocusTarget([drawn, tab])).toBe(drawn)
+  })
+
+  it('falls back to the active tab when the opener is detached or hidden, or missing', () => {
+    expect(pickFocusTarget([gone, tab])).toBe(tab)
+    expect(pickFocusTarget([hidden, tab])).toBe(tab)
+    expect(pickFocusTarget([null, tab])).toBe(tab)
+  })
+
+  it('goes nowhere rather than to a control that cannot take it', () => {
+    expect(pickFocusTarget([gone, hidden, null])).toBeNull()
+  })
+})
+
+describe('a set that only this browser holds', () => {
+  it('says Save makes a copy, and that nothing here stores edits', () => {
+    expect(browserOnlySaveLabel).toMatch(/copy/i)
+    expect(browserOnlySetNotice).toMatch(/only in this browser/i)
+    expect(getBrowserOnlySaveMessage('Sign in to save.')).toBe(
+      'This set lives only in this browser, so edits cannot be stored here. Sign in to save.',
+    )
+  })
+})
+
+describe('Present or Add on a search result', () => {
+  it('does what was asked for a set the output can show', () => {
+    expect(getSearchResultAction(null, 'present')).toBe('present')
+    expect(getSearchResultAction(null, 'add')).toBe('add')
+  })
+
+  it('only selects a set the output cannot show, for either button', () => {
+    expect(getSearchResultAction('Preview only.', 'present')).toBe('select')
+    expect(getSearchResultAction('Preview only.', 'add')).toBe('select')
   })
 })

@@ -7,6 +7,7 @@ import {
   select,
   unblank,
 } from './presenter-live'
+import type { PresenterLiveGuard } from './presenter-live-guard'
 import type { PresenterSessionState } from './presenter-state'
 
 // A selection that is already live only unblanks: rebuilding it would drop the look a
@@ -24,7 +25,7 @@ export function presentSelection(
     : applyContentSnapshots(present(current), current, resolveContent)
 }
 
-export type StartBlock = 'empty' | 'running' | 'loading' | 'failed'
+export type StartBlock = 'empty' | 'running' | 'loading' | 'failed' | 'blocked'
 
 export const startBlockReasons: Record<StartBlock, string> = {
   empty:
@@ -34,6 +35,8 @@ export const startBlockReasons: Record<StartBlock, string> = {
   loading: 'Loading the first slide. Start is ready once it has loaded.',
   failed:
     'The first slide could not be loaded. Remove row 1 to continue, or check the connection and wait.',
+  blocked:
+    'Row 1 is a set the output cannot load, so it would show "No live content selected". Remove row 1 to continue.',
 }
 
 // Why Start would do nothing. Running: it would send the hall back to row one. Loading:
@@ -44,11 +47,13 @@ export const startBlockShortReasons: Record<StartBlock, string> = {
   running: 'Queue is running',
   loading: 'Loading row 1',
   failed: 'Row 1 failed to load',
+  blocked: 'Row 1 cannot go on air',
 }
 
 export function getStartBlock(
   state: PresenterSessionState,
   resolveContent: ResolvePresenterContent,
+  guard?: PresenterLiveGuard,
 ): StartBlock | null {
   const first = state.queue[0]
 
@@ -62,17 +67,22 @@ export function getStartBlock(
     return 'running'
   }
 
-  return first.contentSnapshot || resolveContent(first.contentId, undefined)
-    ? null
-    : 'loading'
+  const firstContent = first.contentSnapshot ?? resolveContent(first.contentId, undefined)
+
+  if (!firstContent) {
+    return 'loading'
+  }
+
+  return guard?.(firstContent) ? 'blocked' : null
 }
 
 // Start = click row one + Enter; a held edit stays only if it belongs to that selection.
 export function startQueue(
   current: PresenterSessionState,
   resolveContent: ResolvePresenterContent,
+  guard?: PresenterLiveGuard,
 ): PresenterSessionState {
-  if (getStartBlock(current, resolveContent)) {
+  if (getStartBlock(current, resolveContent, guard)) {
     return current
   }
 

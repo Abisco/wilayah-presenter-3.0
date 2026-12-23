@@ -101,6 +101,7 @@ export {
   startBlockShortReasons,
 } from './presenter-queue-start'
 export type { StartBlock } from './presenter-queue-start'
+export type { PresenterLiveGuard } from './presenter-live-guard'
 export {
   defaultOutputViewport,
   outputViewportStorageKey,
@@ -158,20 +159,32 @@ export {
 export type { SelectedContentRef } from './library-tab-persistence'
 export {
   getRecitationSetOfContentId,
+  findDeckOfSet,
   groupRecitationSets,
   isCreatedSlideContentId,
   mergeById,
 } from './library-recitations'
 export type { RecitationSet } from './library-recitations'
 export {
+  browserOnlySaveLabel,
+  browserOnlySetNotice,
   closeLibraryEditor,
   closedLibraryEditors,
+  getBrowserOnlySaveMessage,
+  getSearchResultAction,
   getLibraryEditorKey,
   getLibraryEditorTitle,
   openLibraryEditor,
+  pickFocusTarget,
+  shouldCloseEditorOnKey,
   toggleLibraryEditor,
 } from './library-editor-state'
-export type { LibraryEditorState, LibraryEditorTarget } from './library-editor-state'
+export type {
+  FocusCandidate,
+  LibraryEditorState,
+  LibraryEditorTarget,
+  SearchResultIntent,
+} from './library-editor-state'
 export { getLibraryEdgeView } from './library-edge-view'
 export type {
   LibraryEdgeView,

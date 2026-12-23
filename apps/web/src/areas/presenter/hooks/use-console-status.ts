@@ -1,7 +1,3 @@
-import { useMemo } from 'react'
-
-import { getBrowserStorage } from '../../../lib/browser-storage'
-import { getDeckSelectionBlockReason } from '../../deck-builder/services'
 import {
   getOnAirDetail,
   getOnAirState,
@@ -25,14 +21,13 @@ import type { UsePresenterSessionResult } from './use-presenter-session'
 export function useConsoleStatus(
   presenter: UsePresenterSessionResult,
   contentFailed = false,
+  deckBlock: string | null = null,
 ): ConsoleStatusView {
   const { blanked, live } = presenter.state
   const labelInput = { blanked, contentFailed, live, liveContent: presenter.liveContent }
   const loadingKey =
     !blanked && live && isOnAirLoading(labelInput) ? live.contentId : null
   const loadingStalled = useStalledKey(loadingKey, onAirLoadingWarningDelayMs)
-  const storage = useMemo(() => getBrowserStorage(), [])
-  const deckBlock = getDeckSelectionBlockReason(storage, presenter.selectedContent)
 
   return {
     contentFailed,

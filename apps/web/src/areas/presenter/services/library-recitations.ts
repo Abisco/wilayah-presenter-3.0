@@ -1,6 +1,11 @@
 import type { ContentItem } from '@wilayah/domain'
 
-import { isDeckSlideContent } from '../../deck-builder/services'
+import {
+  getDeckSequenceId,
+  isDeckSlideContent,
+  isDeckSlideContentId,
+} from '../../deck-builder/services'
+import type { DeckSetDraft } from '../../deck-builder/services'
 
 export interface RecitationSet {
   id: string
@@ -21,7 +26,8 @@ export function groupRecitationSets(
       continue
     }
 
-    const setId = item.sequence?.id ?? item.id.replace(/:slide:\d+$/, '')
+    const setId =
+      item.sequence?.id ?? getDeckSequenceId(item.id.replace(/:slide:\d+$/, ''))
     const slides = bySet.get(setId) ?? new Map<string, ContentItem>()
 
     slides.set(item.id, item)
@@ -75,5 +81,16 @@ export function mergeById<T extends { id: string }>(
 }
 
 export function isCreatedSlideContentId(contentId: string): boolean {
-  return /:slide:\d+$/.test(contentId)
+  return isDeckSlideContentId(contentId)
+}
+
+/**
+ * The saved set a Recitations set came from. Slides name their set by sequence id
+ * (`deck:<id>`), while a cloud set's own id is the bare uuid, so both are compared as sequence ids.
+ */
+export function findDeckOfSet(
+  decks: readonly DeckSetDraft[],
+  setId: string,
+): DeckSetDraft | null {
+  return decks.find((deck) => getDeckSequenceId(deck.id) === setId) ?? null
 }
