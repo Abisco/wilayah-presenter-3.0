@@ -33,6 +33,40 @@ Why it slipped through:
    showed what real content does to row height.
 5. UI slices merged without the owner seeing a screenshot.
 
+## Baseline walkthrough (main at 4e4735d, 2026-12-23)
+
+First run of `operator-walker` against the shipped console: 5 of 12 tasks done, 5 done with trouble,
+2 blocked. The right column is 3,767px (1440x900) and 3,996px (1280x720). Findings, most severe first:
+
+HIGH
+
+- The Queue cannot be reordered, and Library rows cannot be added to it (the "+" exists on search
+  results only). A wrong order means removing rows and re-adding.
+- Recitation sets cannot be presented or queued unless saved, and saving needs cloud (#182). The
+  error says "the output window cannot load it yet", not "sign in or save first".
+- After presenting a notice the arrows silently move from Queue to Library, so queue position is
+  lost. Previous, Next, Present and Blank change the hall without a warning when something else is
+  selected or when the output is blank.
+
+MEDIUM
+
+- Text size, language toggles, layout and background sit 2,000 to 3,400px down the right column.
+- Prepared text edits go live on `/output` as you type, with no show step. Open decision #188; this
+  is the "religious text changes silently" risk and needs the owner's call.
+- Search text persists across tabs and hides the Notices editor behind "No results".
+- Three dark background tiles read as the same; the "Background color" checkbox disagrees with the
+  active selection.
+- The set editor ignores the Title box and only parses after loading a sample; the format is
+  learned from the sample. The "Library and search" help is one long paragraph.
+
+LOW
+
+- "Reset layer" is how you undo a text edit. A notice stays in the editor after Add to Queue (a
+  second click duplicates it). Long header titles push the icons. Dua Kumayl is online-only.
+
+These become acceptance items for the diet slices and for prototype A and B. Walker also noted that
+Previous and Next labels truncate at 1280x720 and the Start bar can sit below the fold.
+
 ## What stays
 
 The behaviour is right and is not part of this plan: the live pointer and Blank, scoped
@@ -85,7 +119,7 @@ Measured by a script on every UI PR, at 1440x900 and 1280x720, default state:
 - At least 8 list rows visible in the Library in Quran, Duas and Hadith tabs.
 - Text size controls are in the first screen of the right column.
 - Visible interactive controls on first screen at or below the count measured on the
-  approved prototype (Phase A records it). Shipped today: 77.
+  approved prototype (Phase A records it, with one fixed counting rule: visible, enabled, in the viewport, buttons plus inputs).
 - Adding to the Queue takes one visible, labelled control from any list row.
 
 ## Recommended decisions (owner delegated these to the plan; confirm in the prototype)
