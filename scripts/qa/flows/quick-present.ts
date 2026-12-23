@@ -18,6 +18,7 @@ import {
 import { createNoticesReviewSteps } from './quick-present-notices-review-steps'
 import { createNoticesSteps } from './quick-present-notices-steps'
 import { createQueueSteps } from './quick-present-queue'
+import { createRecitationGuardSteps } from './quick-present-recitations-guard-steps'
 import { createRecitationSteps } from './quick-present-recitations-steps'
 import { createTabSteps } from './quick-present-tab-steps'
 
@@ -527,6 +528,7 @@ export function createQuickPresentFlow(): Flow {
       ...createNoticesSteps({ onConsole, onOutput }),
       ...createNoticesReviewSteps({ onConsole, onOutput }),
       ...createRecitationSteps({ onConsole, onOutput }),
+      ...createRecitationGuardSteps({ onConsole, onOutput }),
     ],
   }
 }

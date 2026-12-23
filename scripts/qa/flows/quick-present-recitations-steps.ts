@@ -27,7 +27,7 @@ import {
 } from '../recitations-console'
 import type { FlowStep } from '../run-flow'
 
-type Windows = {
+export type Windows = {
   onConsole: (browser: Browser) => void
   onOutput: (browser: Browser) => void
 }
@@ -38,7 +38,7 @@ const outputFrame = 'section[aria-label^="Live output"]'
 const pageText = (browser: Browser) => String(browser.evaluate(`document.body.innerText`))
 
 /** Seeds the set, then reloads the console and /output so both read it, as a reload before a service would. */
-function loadWithSeededSet(browser: Browser, { onConsole, onOutput }: Windows) {
+export function loadWithSeededSet(browser: Browser, { onConsole, onOutput }: Windows) {
   onConsole(browser)
   seedRecitationSet(browser)
   browser.run(['reload'])
@@ -96,7 +96,7 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
         waitForOnAirTitle(browser, recitationSlideTitle(1))
         onOutput(browser)
         waitForOutputTitle(browser, recitationSlideTitle(1))
-        if (!pageText(browser).includes('Ya Fatima')) {
+        if (!pageText(browser).includes('O Hussain')) {
           throw new Error('/output does not show the first slide text')
         }
         onConsole(browser)
@@ -111,13 +111,13 @@ export function createRecitationSteps(windows: Windows): FlowStep[] {
     {
       name: 'A set the output cannot load shows its note, keeps Present and Enter off, and leaves /output alone (#182)',
       async run({ browser, screenshot }) {
-        onConsole(browser)
+        loadWithSeededSet(browser, windows)
+        removeRecitationSet(browser)
         openLibraryTab(browser, 'recitations')
         const before = readSelectionAndOnAir(browser)
         onOutput(browser)
         const outputBefore = readOutputTitle(browser)
         onConsole(browser)
-        removeRecitationSet(browser)
         browser.run(['click', recitationRow(3)])
         waitForSelectedTitle(browser, recitationSlideTitle(3))
         browser.run(['wait', recitationBlockedNote])

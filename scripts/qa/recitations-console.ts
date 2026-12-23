@@ -14,7 +14,7 @@ const slide = (number: number, title: string, source: string, translation: strin
   translationLines: [line(number * 2 + 1, translation)],
 })
 
-/** A valid local deck: two verses and a chorus slide. The output reads the same storage key. */
+// What the parser makes from text with the chorus first, so Edit round-trips it unchanged.
 const seededDeck = {
   choruses: [
     {
@@ -36,16 +36,16 @@ const seededDeck = {
       id: `${setId}:section:main`,
       label: 'Main',
       slides: [
-        slide(1, 'Verse 1', 'Ya Fatima, ya Zahra', 'O Fatima, O Zahra'),
-        slide(2, 'Verse 2', 'Salaam alayki ya Zahra', 'Peace be upon you, Zahra'),
         {
           chorusRefId: `${setId}:chorus:01`,
-          id: `${setId}:slide:03`,
+          id: `${setId}:slide:01`,
           sourceLines: [],
           title: 'Chorus',
           transliterationLines: [],
           translationLines: [],
         },
+        slide(2, 'Verse 1', 'Ya Fatima, ya Zahra', 'O Fatima, O Zahra'),
+        slide(3, 'Verse 2', 'Salaam alayki ya Zahra', 'Peace be upon you, Zahra'),
       ],
     },
   ],
@@ -59,7 +59,7 @@ const seededDeck = {
 
 /** The title the console and /output give a slide of the seeded set: "<set> · <label> <number>". */
 export const recitationSlideTitle = (number: 1 | 2 | 3) =>
-  `${recitationSetTitle} · ${number === 3 ? 'Chorus' : `Verse ${number}`} ${number}`
+  `${recitationSetTitle} · ${['Chorus', 'Verse 1', 'Verse 2'][number - 1]} ${number}`
 
 export const recitationRow = (number: 1 | 2 | 3) =>
   `[data-library-browse="recitations"] button[data-library-slide-id="${setId}:slide:0${number}"]`
@@ -69,16 +69,17 @@ export const recitationEditorOpen = (kind: 'set' | 'text') =>
 
 export const recitationBlockedNote = '[data-library-recitation-blocked]'
 
-/** Puts the seeded set in the local deck library. A page that loaded earlier needs a reload to see it. */
 export function seedRecitationSet(browser: Browser) {
   browser.evaluate(
     `localStorage.setItem(${JSON.stringify(deckStorageKey)}, ${JSON.stringify(JSON.stringify([seededDeck]))})`,
   )
 }
 
-/** Takes the set out of the library the output reads, while a console that already loaded keeps holding it. */
+// Another window's write fires `storage` here; writing from this window does not, so it is sent by hand.
 export function removeRecitationSet(browser: Browser) {
-  browser.evaluate(`localStorage.removeItem(${JSON.stringify(deckStorageKey)})`)
+  browser.evaluate(
+    `localStorage.removeItem(${JSON.stringify(deckStorageKey)}); window.dispatchEvent(new StorageEvent('storage', { key: ${JSON.stringify(deckStorageKey)} }))`,
+  )
 }
 
 /** Whether an editor is showing: the dialog exists, is not hidden, and is named by its kind. */

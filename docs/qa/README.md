@@ -26,7 +26,7 @@ committing them.
 | [Long verse and hadith auto-fit](flows/long-text-fit.md) | `long-text-fit`     |
 | [Single-monitor OBS crop](flows/obs-crop.md)             | stub                |
 | [Lower third with ASL corner](flows/lower-third-asl.md)  | stub                |
-| [Announcements](flows/announcements.md)                  | stub                |
+| [Announcements](flows/announcements.md)                  | `announcements`     |
 | [Hadith and dua presenting](flows/hadith-dua.md)         | stub                |
 | [Quick present](flows/quick-present.md)                  | `quick-present`     |
 | [Refresh and reopen recovery](flows/refresh-recovery.md) | stub                |

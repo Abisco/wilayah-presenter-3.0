@@ -193,7 +193,7 @@ async function runLayoutSurvivesAnnouncementPass(browser) {
         })
         await page.setViewportSize({ height: 900, width: 1440 })
 
-        await page.getByRole('button', { exact: true, name: 'Return' }).click()
+        await presentVerseAgain(page)
         await expectText(page, 'Al-Ahzab 33:33')
         await expectOnAirLayout(page, 'lower-third', 'verse after Return')
         await expectOnAirLayout(outputPage, 'lower-third', 'output window after Return')
@@ -226,7 +226,7 @@ async function runLayoutSurvivesAnnouncementPass(browser) {
         await expectLayoutButtonPressed(page, 'Lower third', 'announcement after picking')
         await showLayoutControls(page)
         await page.screenshot({ path: screenshots.layoutOperatorWins })
-        await page.getByRole('button', { exact: true, name: 'Return' }).click()
+        await presentVerseAgain(page)
         await expectOnAirLayout(page, 'lower-third', 'verse after the operator pick')
       },
     )
@@ -250,6 +250,11 @@ async function presentProgramStartingAnnouncement(page) {
   }
 
   await page.locator('[data-custom-content-action="present"]').click()
+}
+
+// There is no Return button: presenting the verse again is how the operator goes back.
+async function presentVerseAgain(page) {
+  await presentSearchResult(page, '33:33', 'quran:33:33')
 }
 
 async function openToolSection(page, title) {

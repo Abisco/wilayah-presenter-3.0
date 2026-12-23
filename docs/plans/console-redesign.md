@@ -737,15 +737,37 @@ and deletes the Tools panel. What it decided beyond D1 to D8:
   that listed cloud sets alone could never show a set that can be presented. The union (cloud
   first on a repeated id) is what the output can and cannot load, side by side. Tradeoff: two
   sources feed one list until the #182 follow-up decides how a saved set reaches the output.
-- **#182 holds at every way in.** The builder still refuses Present and Add all for a set the
-  output cannot load. New: a selected slide of such a set cannot be put on air. Present, Enter and
-  the Present card stay off, and say so in one line that fits the phone-width status card
-  ("The output cannot load this set. Preview only."), with the full reason in a note above the
-  slides in the tab. Present and Add on a search result of such a set only select it, so
-  the same note appears. Selecting is a preview and never reaches `/output`. Tradeoff: until
-  the output can load cloud sets, a cloud-only set is listed and previewable but not
-  presentable, and the tab says why instead of hiding it. The check reads the storage the output
-  reads, each time the selection moves, so it lifts on its own when the follow-up lands.
+- **#182 holds at every way in, in the session layer.** The builder still refuses Present and
+  Add all for a set the output cannot load. New: no session action can move live onto a slide the
+  output cannot show. `applyPresenterSessionAction` takes a guard, and one check after the action
+  (`refuseBlockedLive`) keeps live and blanking as they were when present, present-selection,
+  start-queue, step, a fetched step or a queue pick would land on blocked content; only the
+  selection moves, so the status card shows the reason for the slide the operator landed on. A
+  blocked first row also turns Start off ("Row 1 cannot go on air"). The one-line reason fits the
+  phone-width status card ("The output cannot load this set. Preview only."), with the full reason
+  in a note above the slides in the tab. Present and Add on a search result of such a set only
+  select it. Tradeoff: until the output can load cloud sets, a cloud-only set is listed and
+  previewable but not presentable, and the tab says why instead of hiding it.
+- **"Cannot show" is about the words, not just the id.** The output holds its own stored copy.
+  A slide is blocked when it is missing there, and also when its words differ from the stored copy
+  (a set opened for editing, changed and not saved), with its own reason ("The output holds different
+  text. Preview only." and "...the text here differs from the copy the output holds"). Ids and
+  timestamps are not words, so a set parsed again from its editing text is not an edit. Religious text
+  therefore never differs between console and hall. The check is cached per local-library change
+  (`useDeckOutputGuard`), not recomputed on every render, and the local library hook follows storage
+  events so a change in another window lifts or sets the block. In both windows the hook only adds
+  sets: what a window already loaded stays as loaded until reload, so a set removed or rewritten
+  elsewhere never empties or changes the hall mid-service, and never makes a set vanish from the
+  console's list; the console keeps listing it and the check says it can no longer go on air.
+- **Edit, and what is and is not persisted.** Slides name their set `deck:<id>`, while a cloud set's
+  own id is the bare uuid, so Edit matches both through one helper (`findDeckOfSet`). Nothing in
+  the console writes the local library and the cloud save rebases a non-uuid id to a new one, so a
+  set that only this browser holds cannot be updated in place. Its editor says that, and Save is
+  named **Save copy to cloud**: signed in it stores the edited text as a new cloud set (the builder
+  then adopts the new id, so a second save updates that copy and never makes another), signed out it
+  is refused with the reason. This browser's own copy never changes. Sets made in the console are
+  cloud-only, so they list and preview but stay blocked until the #182 follow-up lets the output
+  load them; only a set already in the output's local storage presents.
 - **New text and New set sit in the Library header and open in place of the list.** The
   panels are the existing `CustomContentPanel` and `DeckBuilderPanel`, not rewritten. Edit, beside
   the set picker, opens the picked set in the same builder through one additive prop,
@@ -756,9 +778,12 @@ and deletes the Tools panel. What it decided beyond D1 to D8:
   on-air card.
 - **The editors are non-modal dialogs with their own focus rules.** Opening moves focus to
   **Library** (Back) without scrolling; Back and Esc close, and focus returns to the control
-  that opened it; the header buttons toggle and never take focus from where the pointer is. Bare keys
-  still run from outside the editor (arrows, B, Enter on the stage) and are ignored in
-  its fields, as for any dialog. Alt+digit and a bare digit leave the editor for the tab they name.
+  that opened it, or to the active Library tab when that control is gone or not drawn (the Edit
+  button of a tab just left); the header buttons toggle and never take focus from where the pointer
+  is. Bare keys still run from outside the editor (arrows, B, Enter on the stage) and are ignored in
+  its fields, as for any dialog. Alt+digit and a bare digit pressed outside the fields leave the
+  editor and keep the draft: Alt+digit goes to the tab it names and returns focus as Esc does, a
+  digit starts the Quran search, so focus is in the search box. In a field both are left to typing.
 - **Nothing clears silently.** Every editor the operator opens stays mounted while hidden, one
   per set (`New set`, and each `Edit`), so closing, switching tab or pressing Esc never drops a draft.
   The only clearing is each panel's own Clear button.
