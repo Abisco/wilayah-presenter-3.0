@@ -24,8 +24,10 @@ stepped through line by line.
 3. Search "Hadith 4, Book 2" in the Hadith tab, click the result and check Next
    and Previous name hadith 5 and 3. Type `2:255` and check the one-line Quran
    reference hint appears.
-4. Open the More tab with Alt+3, search "Ziyarat Ashura", present Line 1, then
-   press Next to reach Line 2.
+4. Open the Duas tab with Alt+3. Check it lists Ziyarat Ashura lines with Arabic and
+   English, click Line 3 (selection only), press Enter, then Next to reach Line 4.
+   Search "Ashura" and open a result, then search "Kumayl" and check the empty
+   result says what the console holds. Scripted as quick-present steps 62 and 63.
 5. Screenshot `/output` after each and run the fit check.
 
 ## What good looks like
@@ -36,8 +38,15 @@ on air, and a hadith search never lists a Quran verse.
 
 ## Open questions
 
-- Local search has Al-Kafi (nine hadith of Book 2, Chapter 1) and Ziyarat Ashura only. Long
-  duas such as Kumayl need the cloud corpus; which corpus should this flow assume?
+- Local data has Al-Kafi (nine hadith of Book 2, Chapter 1) and Ziyarat Ashura (140 passages;
+  136 Arabic and English lines and four English-only instructions) only. Kumayl and eight other
+  reviewed works (Tawassul, Jawshan Kabeer, Nudba, Jamiah Kabeera, Mujeer, the Twelfth Imam
+  dua, Aal-e-Yasin, Ahad) exist only in the online corpus and are not bundled. The Duas tab starts
+  at Ashura line 1, says so in its empty-search hint, and a Kumayl line has not been checked
+  end to end here. Which corpus should this flow assume?
+- When a fetch fails the edge text still reads "may be the end of the dua or ziyarat, or a
+  slow or failed connection", because the corpus adapter cannot tell failed from missing
+  ([#247](https://github.com/Abisco/wilayah-presenter-3.0/issues/247)).
 - The Hadith tab starts at Al-Kafi 1/2/1/1 and has no collection or chapter picker, because
   the corpus has no way to list works. A cloud corpus with more hadith is reached by search,
   after which the list follows the pick.
