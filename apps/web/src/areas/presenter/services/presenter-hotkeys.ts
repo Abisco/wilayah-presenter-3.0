@@ -1,3 +1,4 @@
+import { libraryTabs } from './library-tabs'
 import { stepTextMaxFontSize, updatePresenterDisplaySettings } from './presenter-state'
 import type { PresenterSessionState, TextFitLanguage } from './presenter-state'
 
@@ -110,12 +111,16 @@ export const presenterHotkeyHelpGroups: readonly PresenterHotkeyHelpGroup[] = [
   },
   {
     title: 'Library tabs',
-    items: [
-      {
-        label: 'Open the Library tab with that number, even from the search box',
-        keys: ['Alt', '1-9'],
-      },
-    ],
+    items: libraryTabs.flatMap((tab) =>
+      tab.shortcut === null
+        ? []
+        : [
+            {
+              label: `${tab.label} tab${tab.shortcut === 1 ? ' (works from the search box too)' : ''}`,
+              keys: ['Alt', String(tab.shortcut)],
+            },
+          ],
+    ),
   },
   {
     title: 'Library list',

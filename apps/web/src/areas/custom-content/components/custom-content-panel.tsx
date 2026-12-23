@@ -6,7 +6,6 @@ import { Button } from '@wilayah/ui/components'
 import {
   Bell,
   ChevronDown,
-  Check,
   FileText,
   MessageSquareText,
   NotebookText,
@@ -21,15 +20,13 @@ import {
   cloneCustomContentTemplateInput,
   createSalaatCountdownOptions,
   createSalaatTimerDraftFromOption,
+  defaultCustomContentInput,
+  isCustomContentDraftPristine,
   loadSalaatPrayerTimesDay,
   normalizeSalaatCountdownLocation,
   readStoredSalaatCountdownLocation,
   writeStoredSalaatCountdownLocation,
 } from '../services'
-import {
-  getCloudSyncStatusClassName,
-  getCloudSyncStatusLabel,
-} from '../../../lib/cloud-sync-status'
 import { getBrowserStorage } from '../../../lib/browser-storage'
 import {
   SalaatCountdownControls,
@@ -40,6 +37,7 @@ import {
   CustomContentPresentAction,
   CustomContentQueueActions,
 } from './custom-content-actions'
+import { CustomContentStarts } from './custom-content-starts'
 import type { KeyValueStorage } from '../../../lib/browser-storage'
 import type {
   CustomContentDraft,
@@ -96,17 +94,6 @@ interface TimerDurationParts {
   minutes: number
 }
 
-const defaultCustomContentInput: CustomContentDraftInput = {
-  kind: 'announcement',
-  title: '',
-  primaryText: '',
-  primaryLanguage: 'en',
-  translationText: '',
-  translationLanguage: 'en',
-  transliterationText: '',
-  transliterationLanguage: 'en',
-  preferredOutputLook: 'alert-banner',
-}
 const emptyManualTimerDraft: CustomContentManualTimerDraft = {
   label: '',
   durationSeconds: 0,
@@ -160,6 +147,10 @@ export function CustomContentPanel({
   const [isLoadingSalaatTimings, setIsLoadingSalaatTimings] = useState(false)
   const [isRequestingSalaatLocation, setIsRequestingSalaatLocation] = useState(false)
   const isTimerMode = input.kind === 'announcement' && input.mode === 'manual_timer'
+  const draftPristine = isCustomContentDraftPristine(
+    input,
+    loadedTemplate?.input ?? loadedSavedContent ?? defaultCustomContentInput,
+  )
   const timerDraft = input.timer ?? emptyManualTimerDraft
   const timerDurationParts = getTimerDurationParts(timerDraft.durationSeconds)
 
@@ -184,13 +175,6 @@ export function CustomContentPanel({
       ...value,
       kind: 'announcement',
       mode,
-      ...(mode === 'manual_timer'
-        ? {
-            primaryText: '',
-            translationText: '',
-            transliterationText: '',
-          }
-        : {}),
       preferredOutputLook: 'alert-banner',
       ...(mode === 'manual_timer' && !value.timer
         ? { timer: emptyManualTimerDraft }
@@ -383,9 +367,6 @@ export function CustomContentPanel({
       kind: 'announcement',
       mode: 'manual_timer',
       title: value.title || `${refreshedOption.label} countdown`,
-      primaryText: '',
-      translationText: '',
-      transliterationText: '',
       preferredOutputLook: 'alert-banner',
       timer: draftResult.timer,
     }))
@@ -617,114 +598,15 @@ export function CustomContentPanel({
         void handleAction('present')
       }}
     >
-      {templates.length > 0 ? (
-        <section
-          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"
-          aria-label="Announcement templates"
-        >
-          <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-            Quick starts
-          </h3>
-          <div className="flex gap-1 overflow-x-auto pb-1">
-            {templates.map((template) => {
-              const selected = loadedTemplate?.id === template.id
-
-              return (
-                <button
-                  aria-pressed={selected}
-                  className={[
-                    'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-                    selected
-                      ? 'border-ink bg-ink text-surface'
-                      : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
-                  ].join(' ')}
-                  key={template.id}
-                  onClick={() => applyTemplate(template)}
-                  title={
-                    template.builtIn
-                      ? `${template.title} is built in. Load it, edit the draft, then save as new.`
-                      : `${template.title} is saved locally. Load it to update or save as new.`
-                  }
-                  type="button"
-                >
-                  {selected ? <Check aria-hidden="true" size={12} /> : null}
-                  <span>{template.title}</span>
-                  <span
-                    className={[
-                      'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
-                      selected
-                        ? 'bg-surface/15 text-surface/75'
-                        : 'bg-surface text-muted',
-                    ].join(' ')}
-                  >
-                    {template.builtIn ? 'Built-in' : 'Saved'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {savedContent.length > 0 ? (
-        <details className="group rounded-panel border border-line bg-surface p-2">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
-            Saved items ({savedContent.length})
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 text-muted transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <div className="mt-2 max-h-28 overflow-y-auto pr-1">
-            <div className="flex flex-wrap gap-1 pb-1">
-              {savedContent.map((draft) => {
-                const selected = loadedSavedContent?.id === draft.id
-
-                return (
-                  <button
-                    aria-pressed={selected}
-                    className={[
-                      'inline-flex max-w-56 cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron',
-                      selected
-                        ? 'border-ink bg-ink text-surface'
-                        : 'border-line bg-soft text-ink hover:border-saffron hover:bg-saffron/10',
-                    ].join(' ')}
-                    key={draft.id}
-                    onClick={() => applySavedContent(draft)}
-                    title={`Load ${draft.title}`}
-                    type="button"
-                  >
-                    {selected ? <Check aria-hidden="true" size={12} /> : null}
-                    <span className="truncate">{draft.title}</span>
-                    <span
-                      className={[
-                        'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
-                        selected
-                          ? 'bg-surface/15 text-surface/75'
-                          : 'bg-surface text-muted',
-                      ].join(' ')}
-                    >
-                      {getCustomContentKindLabel(draft.kind)}
-                    </span>
-                    {draft.sync ? (
-                      <span
-                        className={[
-                          'rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em]',
-                          selected
-                            ? 'bg-surface/15 text-surface/75'
-                            : getCloudSyncStatusClassName(draft.sync.status),
-                        ].join(' ')}
-                      >
-                        {getCloudSyncStatusLabel(draft.sync.status)}
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </details>
-      ) : null}
+      <CustomContentStarts
+        draftPristine={draftPristine}
+        loadedSavedContentId={loadedSavedContent?.id ?? null}
+        loadedTemplateId={loadedTemplate?.id ?? null}
+        onApplySavedContent={applySavedContent}
+        onApplyTemplate={applyTemplate}
+        savedContent={savedContent}
+        templates={templates}
+      />
 
       <div
         aria-label="Content type"
@@ -1171,18 +1053,6 @@ function getActionStatusMessage(input: {
   return input.loadedSavedContent
     ? 'Updated and added to the Queue.'
     : 'Saved and added to the Queue.'
-}
-
-function getCustomContentKindLabel(kind: CustomContentKind): string {
-  if (kind === 'announcement') {
-    return 'Alert'
-  }
-
-  if (kind === 'lecture_note') {
-    return 'Note'
-  }
-
-  return 'Text'
 }
 
 function readInitialSalaatLocation(

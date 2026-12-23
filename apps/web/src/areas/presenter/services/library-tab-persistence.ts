@@ -5,15 +5,14 @@ export const libraryTabStorageKey = 'wilayah-presenter:v3:library-tab'
 
 export type LibraryTabStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-/** The tab that owns a selected item: a sequence tab by id prefix, else the first. */
+/** The tab that owns a selected item, by the id prefixes its lookup lists, else the first. */
 export function getLibraryTabForContentId(
   contentId: string,
   tabs: readonly LibraryTab[] = libraryTabs,
 ): LibraryTab {
   return (
-    tabs.find(
-      ({ lookup }) =>
-        lookup.browse.kind === 'sequence' && contentId.startsWith(lookup.browse.idPrefix),
+    tabs.find(({ lookup }) =>
+      lookup.idPrefixes.some((prefix) => contentId.startsWith(prefix)),
     ) ?? tabs[0]!
   )
 }

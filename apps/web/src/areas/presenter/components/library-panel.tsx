@@ -1,6 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 import type { ContentItem } from '@wilayah/domain'
 import { Panel } from '@wilayah/ui/components'
@@ -23,6 +23,12 @@ export interface LibraryPanelProps {
   onAirContentId: string | null
   onSelect: (content: ContentItem, event: MouseEvent<HTMLElement>) => void
   onTabChange: (tab: LibraryTabId) => void
+  /** The Notices tab: the editor beside the saved notices. The panel keeps it mounted across tab switches. */
+  notices: {
+    editor: ReactNode
+    saveUnavailableMessage: string
+    saved: readonly ContentItem[]
+  }
   /** Until the full Quran has loaded a partly loaded list is never shown as complete; after a failed load the panel says what it lacks and offers Retry. */
   library: Pick<
     PhaseOneContentLibrary,
@@ -46,6 +52,7 @@ export function LibraryPanel({
   onSelect,
   onTabChange,
   library,
+  notices,
   search,
   selectedContentId,
   tab,
@@ -152,6 +159,7 @@ export function LibraryPanel({
             onAirContentId={onAirContentId}
             onAirMark={onAirMark}
             onPresent={presentResult}
+            emptyHint={tab.lookup.emptySearchHint}
             onSelect={onSelect}
             query={query}
             resultsLabel={`${tab.label} search results`}
@@ -164,6 +172,7 @@ export function LibraryPanel({
             active={entry.id === tab.id}
             key={entry.id}
             library={library}
+            notices={notices}
             tab={entry}
             visible={entry.id === tab.id && !searching}
             {...browseProps}

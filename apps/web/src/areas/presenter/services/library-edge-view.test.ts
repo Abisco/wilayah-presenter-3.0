@@ -8,7 +8,7 @@ const base: LibraryEdgeViewInput = {
   direction: 'later',
   edgeNumber: 9,
   gap: false,
-  itemLabel: 'hadith',
+  labels: { item: 'hadith', items: 'hadith', whole: 'chapter' },
   status: 'idle',
 }
 
@@ -47,5 +47,34 @@ describe('getLibraryEdgeView', () => {
     expect(
       getLibraryEdgeView({ ...base, edgeNumber: null, status: 'ended' }).message,
     ).toContain('Nothing found after hadith.')
+  })
+
+  it('speaks of lines and of the dua or ziyarat for the Duas tab', () => {
+    const duas = {
+      ...base,
+      labels: { item: 'line', items: 'lines', whole: 'dua or ziyarat' },
+      edgeNumber: 140,
+    }
+
+    expect(getLibraryEdgeView({ ...duas, status: 'ended' }).message).toBe(
+      'Nothing found after line 140. This may be the end of the dua or ziyarat, or a slow or failed connection.',
+    )
+    expect(getLibraryEdgeView(duas).buttonLabel).toBe('Load later lines')
+    expect(getLibraryEdgeView({ ...duas, status: 'loading' }).message).toBe(
+      'Loading later lines…',
+    )
+    expect(getLibraryEdgeView({ ...duas, status: 'error' }).message).toBe(
+      'Could not load later lines.',
+    )
+    expect(
+      getLibraryEdgeView({
+        ...duas,
+        check: { number: 141, result: 'none' },
+        status: 'ended',
+      }).message,
+    ).toContain('Checked again: no line 141 either.')
+    expect(getLibraryEdgeView({ ...duas, gap: true, status: 'ended' }).message).toContain(
+      'not the end of the dua or ziyarat',
+    )
   })
 })

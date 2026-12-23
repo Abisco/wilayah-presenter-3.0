@@ -12,6 +12,8 @@ import { LibrarySlideRow } from './library-slide-row'
 import type { LibraryOnAirMark } from './library-slide-row'
 
 export interface LibrarySearchResultsProps {
+  /** Said under "No results", when the tab knows why a search can find less than expected. */
+  emptyHint?: string | undefined
   onAdd: (content: ContentItem) => void
   onAirContentId: string | null
   onAirMark: Exclude<LibraryOnAirMark, null>
@@ -25,6 +27,7 @@ export interface LibrarySearchResultsProps {
 
 /** Search results take the place of the slide list. Enter acts on the highlighted row, never the hovered one. */
 export function LibrarySearchResults({
+  emptyHint,
   onAdd,
   onAirContentId,
   onAirMark,
@@ -55,16 +58,23 @@ export function LibrarySearchResults({
       ref={scrollRef}
     >
       {results.length === 0 ? (
-        <p
-          className={cn(
-            'px-1 py-2 text-sm',
-            status === 'error' ? 'font-bold text-red' : 'text-muted',
-          )}
-          data-library-search-status={status}
-          role={status === 'error' ? 'alert' : 'status'}
-        >
-          {describeLibrarySearch(view, query)}
-        </p>
+        <>
+          <p
+            className={cn(
+              'px-1 py-2 text-sm',
+              status === 'error' ? 'font-bold text-red' : 'text-muted',
+            )}
+            data-library-search-status={status}
+            role={status === 'error' ? 'alert' : 'status'}
+          >
+            {describeLibrarySearch(view, query)}
+          </p>
+          {status === 'empty' && emptyHint ? (
+            <p className="px-1 pb-2 text-xs text-muted" data-library-search-hint="true">
+              {emptyHint}
+            </p>
+          ) : null}
+        </>
       ) : (
         <>
           <p className="sr-only" role="status">

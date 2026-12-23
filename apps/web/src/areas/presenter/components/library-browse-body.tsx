@@ -1,8 +1,12 @@
+import type { ReactNode } from 'react'
+
+import type { ContentItem } from '@wilayah/domain'
 import { cn } from '@wilayah/ui/lib/cn'
 
 import type { PhaseOneContentLibrary } from '../hooks'
 import type { LibraryTab } from '../services'
 import type { LibraryBrowseProps } from './library-browse-types'
+import { LibraryNoticesBrowse } from './library-notices-browse'
 import { LibraryQuranBrowse } from './library-quran-browse'
 import { LibrarySequenceBrowse } from './library-sequence-browse'
 
@@ -12,6 +16,12 @@ export interface LibraryBrowseBodyProps extends LibraryBrowseProps {
     PhaseOneContentLibrary,
     'getContentItem' | 'quran' | 'reloadQuran' | 'status'
   >
+  /** What the notices body shows: the editor, and the saved notices that sit above it. */
+  notices: {
+    editor: ReactNode
+    saveUnavailableMessage: string
+    saved: readonly ContentItem[]
+  }
   tab: LibraryTab
   visible: boolean
 }
@@ -20,6 +30,7 @@ export interface LibraryBrowseBodyProps extends LibraryBrowseProps {
 export function LibraryBrowseBody({
   active,
   library,
+  notices,
   tab,
   visible,
   ...browseProps
@@ -37,14 +48,18 @@ export function LibraryBrowseBody({
         <LibrarySequenceBrowse
           active={active}
           browse={browse}
+          idPrefixes={tab.lookup.idPrefixes}
           library={library}
           tabLabel={tab.label}
           {...browseProps}
         />
       ) : (
-        <p className="px-1 py-2 text-sm text-muted" data-library-state="hint">
-          {browse.hint}
-        </p>
+        <LibraryNoticesBrowse
+          editor={notices.editor}
+          saveUnavailableMessage={notices.saveUnavailableMessage}
+          savedNotices={notices.saved}
+          {...browseProps}
+        />
       )}
     </div>
   )

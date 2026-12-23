@@ -156,7 +156,13 @@ export {
   storeLibraryTabId,
 } from './library-tab-persistence'
 export { getLibraryEdgeView } from './library-edge-view'
-export type { LibraryEdgeView, LibraryEdgeViewInput } from './library-edge-view'
+export type {
+  LibraryEdgeView,
+  LibraryEdgeViewInput,
+  SequenceLabels,
+} from './library-edge-view'
+export { getSequenceHeading } from './library-sequence-heading'
+export { getNoticeRowLabel, selectSavedNotices } from './library-notices'
 export { getLibraryTabKeyDigit, resolveLibraryTabKey } from './library-tab-keys'
 export type { LibraryTabKeyTarget } from './library-tab-keys'
 export { looksLikeQuranReference } from './library-reference-hint'

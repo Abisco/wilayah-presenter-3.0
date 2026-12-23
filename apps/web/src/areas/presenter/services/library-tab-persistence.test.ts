@@ -26,7 +26,13 @@ describe('library tab persistence', () => {
   it('finds the tab that owns a selection, and the first tab for anything else', () => {
     expect(getLibraryTabForContentId(hadithId).id).toBe('hadith')
     expect(getLibraryTabForContentId(verseId).id).toBe('quran')
-    expect(getLibraryTabForContentId('dua:kumayl').id).toBe('quran')
+    expect(getLibraryTabForContentId('dua:kumayl:passage:003').id).toBe('duas')
+    expect(getLibraryTabForContentId('ziyarat:ashura:passage:001').id).toBe('duas')
+    expect(getLibraryTabForContentId('announcement:20261201:abc123').id).toBe('notices')
+    expect(getLibraryTabForContentId('custom_text:20261201:abc123').id).toBe('notices')
+    expect(getLibraryTabForContentId('lecture_note:20261201:abc123').id).toBe('notices')
+    expect(getLibraryTabForContentId('temporary:announcement:7f3a').id).toBe('notices')
+    expect(getLibraryTabForContentId('something:else').id).toBe('quran')
   })
 
   it('opens the tab that owns the selection when nothing is stored', () => {
@@ -51,9 +57,18 @@ describe('library tab persistence', () => {
     expect(
       resolveInitialLibraryTabId({
         selectedContentId: verseId,
+        storage: storageWith('notices'),
+      }),
+    ).toBe('notices')
+  })
+
+  it('falls back to the selection for the removed More tab', () => {
+    expect(
+      resolveInitialLibraryTabId({
+        selectedContentId: 'ziyarat:ashura:passage:004',
         storage: storageWith('more'),
       }),
-    ).toBe('more')
+    ).toBe('duas')
   })
 
   it('falls back safely for an id that no longer exists or a store that throws', () => {
@@ -89,7 +104,7 @@ describe('library tab persistence', () => {
             throw new Error('full')
           },
         },
-        'more',
+        'notices',
       ),
     ).not.toThrow()
   })

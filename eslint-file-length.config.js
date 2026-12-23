@@ -4,7 +4,7 @@ export const defaultMaxLines = 500
 
 export const grandfatheredMaxLines = {
   'apps/web/scripts/background-image-editor-browser-smoke.ts': 644,
-  'apps/web/src/areas/custom-content/components/custom-content-panel.tsx': 1131,
+  'apps/web/src/areas/custom-content/components/custom-content-panel.tsx': 1007,
   'apps/web/src/areas/custom-content/services/salaat-countdown.ts': 632,
   'apps/web/src/areas/deck-builder/components/deck-builder-panel.tsx': 601,
   'apps/web/src/areas/deck-builder/services/deck-builder.ts': 802,
@@ -13,7 +13,7 @@ export const grandfatheredMaxLines = {
   'apps/web/src/areas/presenter/components/output-frame.test.tsx': 751,
   'apps/web/src/areas/presenter/components/output-frame.tsx': 743,
   'apps/web/src/areas/presenter/follow-room-page.tsx': 612,
-  'apps/web/src/areas/presenter/presenter-app.tsx': 2841,
+  'apps/web/src/areas/presenter/presenter-app.tsx': 2692,
   'apps/web/src/areas/workspaces/components/program-prep-page.tsx': 838,
   'apps/web/src/areas/workspaces/components/workspace-shell-page.tsx': 879,
   'apps/web/src/areas/workspaces/services/supabase-workspace-repositories.ts': 821,

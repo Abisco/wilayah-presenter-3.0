@@ -1,12 +1,12 @@
 import { getLibraryEdgeView } from '../services'
-import type { SparseEdgeCheck, SparseEdgeStatus } from '../services'
+import type { SequenceLabels, SparseEdgeCheck, SparseEdgeStatus } from '../services'
 
 export interface LibrarySequenceEdgeProps {
   check: SparseEdgeCheck | null
   direction: 'earlier' | 'later'
   edgeNumber: number | null
   gap: boolean
-  itemLabel: string
+  labels: SequenceLabels
   onLoad: () => void
   onRecheck: () => void
   onRetry: () => void
@@ -26,7 +26,7 @@ export function LibrarySequenceEdge({
   direction,
   edgeNumber,
   gap,
-  itemLabel,
+  labels,
   onLoad,
   onRecheck,
   onRetry,
@@ -37,7 +37,7 @@ export function LibrarySequenceEdge({
     direction,
     edgeNumber,
     gap,
-    itemLabel,
+    labels,
     status,
   })
   const onClick = view.busy

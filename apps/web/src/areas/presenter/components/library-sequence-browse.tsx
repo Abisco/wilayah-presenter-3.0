@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react'
 
 import type { LibraryBrowse } from '../services'
-import { getSparseBounds, parseSequentialContentId } from '../services'
+import {
+  getSequenceHeading,
+  getSparseBounds,
+  parseSequentialContentId,
+} from '../services'
 import { useSparseSourceWindow } from '../hooks'
 import type { PhaseOneContentLibrary } from '../hooks'
 import type { LibraryBrowseProps } from './library-browse-types'
@@ -13,18 +17,21 @@ type SequenceBrowse = Extract<LibraryBrowse, { kind: 'sequence' }>
 export interface LibrarySequenceBrowseProps extends LibraryBrowseProps {
   active: boolean
   browse: SequenceBrowse
+  /** A selection with one of these prefixes is the tab's own, so a pick elsewhere leaves the list alone. */
+  idPrefixes: readonly string[]
   library: Pick<PhaseOneContentLibrary, 'getContentItem'>
   tabLabel: string
 }
 
 /**
- * A tab whose content is fetched an item at a time, such as hadith. It lists the numbered
+ * A tab whose content is fetched an item at a time, such as hadith or the lines of a dua. It lists the numbered
  * neighbours of the pick with paging both ways, and says when it is loading, failed or at the
  * end, so a long work never looks complete when it is not.
  */
 export function LibrarySequenceBrowse({
   active,
   browse,
+  idPrefixes,
   library,
   onAirContentId,
   onAirMark,
@@ -32,7 +39,9 @@ export function LibrarySequenceBrowse({
   selectedContentId,
   tabLabel,
 }: LibrarySequenceBrowseProps) {
-  const picked = selectedContentId.startsWith(browse.idPrefix) ? selectedContentId : null
+  const picked = idPrefixes.some((prefix) => selectedContentId.startsWith(prefix))
+    ? selectedContentId
+    : null
   const { loadEarlier, loadLater, recheck, retry, snapshot } = useSparseSourceWindow({
     active,
     fetchItem: library.getContentItem,
@@ -43,7 +52,8 @@ export function LibrarySequenceBrowse({
   const bounds = getSparseBounds(items)
   const rootRef = useRef<HTMLDivElement>(null)
   const focusAfterRetry = useRef(false)
-  const heading = items[0]?.source.workSecondaryLabel ?? items[0]?.source.workLabel
+  const { labels } = browse
+  const heading = getSequenceHeading(items[0], browse.heading)
 
   // After Retry the list replaces the alert and its button; keep keyboard focus in the list.
   useEffect(() => {
@@ -63,7 +73,7 @@ export function LibrarySequenceBrowse({
         data-library-state="loading"
         role="status"
       >
-        Loading {browse.itemLabel}…
+        Loading {labels.items}…
       </p>
     )
   }
@@ -78,8 +88,8 @@ export function LibrarySequenceBrowse({
       >
         <span>
           {status === 'missing'
-            ? `This ${browse.itemLabel} could not be found: it may not be in the library, or the connection was slow or failed.`
-            : `The ${browse.itemLabel} could not be loaded. Check the connection and try again.`}
+            ? `This ${labels.item} could not be found: it may not be in the library, or the connection was slow or failed.`
+            : `The ${labels.items} could not be loaded. Check the connection and try again.`}
         </span>
         <button
           aria-disabled={status === 'loading' || undefined}
@@ -110,7 +120,7 @@ export function LibrarySequenceBrowse({
             direction="later"
             edgeNumber={bounds?.high ?? null}
             gap={snapshot.gap.later}
-            itemLabel={browse.itemLabel}
+            labels={labels}
             onLoad={loadLater}
             onRecheck={() => recheck(1)}
             onRetry={retry}
@@ -133,7 +143,7 @@ export function LibrarySequenceBrowse({
               direction="earlier"
               edgeNumber={bounds?.low ?? null}
               gap={snapshot.gap.earlier}
-              itemLabel={browse.itemLabel}
+              labels={labels}
               onLoad={loadEarlier}
               onRecheck={() => recheck(-1)}
               onRetry={retry}

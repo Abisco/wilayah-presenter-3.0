@@ -22,6 +22,10 @@ export type {
   ValidatedCustomContentDraftInput,
 } from './custom-content-library'
 export {
+  defaultCustomContentInput,
+  isCustomContentDraftPristine,
+} from './custom-content-draft-state'
+export {
   CustomContentTemplateValidationError,
   cloneCustomContentTemplateInput,
   createCustomContentTemplate,
