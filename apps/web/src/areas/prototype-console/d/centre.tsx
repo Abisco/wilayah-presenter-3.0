@@ -1,69 +1,13 @@
-import { useState } from 'react'
-
-import { MockOutput, type MockLook } from '../mock-output'
-import { fontFamilies, type ModelD, type OutputResolution } from './model'
+import type { ModelD, OutputResolution } from './model'
+import { Output } from './output'
+import { refOf } from './ref-of'
 import { Kbd } from './ui'
-
-function mockLook(model: ModelD): MockLook {
-  const { look } = model
-
-  return {
-    boxColor: look.boxColor,
-    boxOpacity: look.boxOpacity,
-    arabicColor: look.arabicColor,
-    englishColor: look.englishColor,
-    metaColor: look.metaColor,
-    arabicFont: fontFamilies[look.font],
-  }
-}
-
-function Output({
-  model,
-  slide,
-  resolution,
-  onFit,
-  className,
-}: {
-  model: ModelD
-  slide: ModelD['slide']
-  resolution: OutputResolution
-  onFit: Parameters<typeof MockOutput>[0]['onFit']
-  className?: string
-}) {
-  return (
-    <MockOutput
-      slide={slide}
-      layout={model.layout}
-      background={model.background}
-      arabicPx={model.arabicPx}
-      englishPx={model.englishPx}
-      lineSpacing={model.look.spacing}
-      showArabic={model.showArabic}
-      showEnglish={model.showEnglish}
-      resolution={resolution}
-      look={mockLook(model)}
-      onFit={onFit}
-      className={className}
-    />
-  )
-}
-
-function ref(model: ModelD, at: ModelD['live']): string {
-  if (!at) return 'Nothing'
-
-  const sequence = model.lookup(at.sequenceId)
-  const label = sequence.slides[at.index]?.label
-  const name =
-    sequence.group === 'hadith' ? 'Al-Kafi' : sequence.title.replace(/^\d+\. /, '')
-
-  return `${name} · ${label}`
-}
 
 export function StatusRow({ model }: { model: ModelD }) {
   const single = model.monitors === 'single'
 
   return (
-    <div className="grid h-9 shrink-0 grid-cols-2 gap-2 text-sm">
+    <div className="grid h-10 shrink-0 grid-cols-2 gap-3 text-sm">
       <div className="flex min-w-0 items-center gap-2 rounded-compact border border-line bg-surface px-3">
         <span
           className={`size-2 shrink-0 rounded-full ${model.live && !model.blank ? 'bg-green' : 'bg-line'}`}
@@ -73,18 +17,27 @@ export function StatusRow({ model }: { model: ModelD }) {
         </span>
         <span
           className="min-w-0 flex-1 truncate font-semibold"
-          title={model.blank ? 'Blank' : ref(model, model.live)}
+          title={model.blank ? 'Blank' : refOf(model, model.live)}
         >
-          {model.blank ? 'Blank' : ref(model, model.live)}
+          {model.blank ? 'Blank' : refOf(model, model.live)}
         </span>
+        {model.liveMarks.length > 0 && !model.blank ? (
+          <span
+            className="shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green"
+            title="This slide's highlight colours are on the hall now"
+          >
+            ✓ highlight applied
+          </span>
+        ) : null}
         {model.returnTo ? (
           <button
             type="button"
             data-no-present
-            className="shrink-0 rounded-compact border border-line px-2 py-0.5 text-xs"
+            title="Go back to the verse you were on before the notice"
+            className="h-7 shrink-0 rounded-compact border border-line px-2 text-xs hover:bg-soft"
             onClick={model.returnToPrevious}
           >
-            ↩ {ref(model, model.returnTo).split(' · ')[1]}
+            ↩ {refOf(model, model.returnTo).split(' · ')[1]}
           </button>
         ) : null}
       </div>
@@ -97,7 +50,7 @@ export function StatusRow({ model }: { model: ModelD }) {
           {model.pending ? 'Selected · not on air' : 'Selected'}
         </span>
         <span className="min-w-0 flex-1 truncate font-semibold">
-          {ref(model, model.cursor)}
+          {refOf(model, model.cursor)}
         </span>
       </div>
     </div>
@@ -124,6 +77,7 @@ export function Stage({
         <Output
           model={model}
           slide={single ? model.outputSlide : model.slide}
+          marks={single ? model.liveMarks : model.selMarks}
           resolution={resolution}
           onFit={single ? model.setLiveFit : model.setSelFit}
         />
@@ -136,6 +90,7 @@ export function Stage({
           <Output
             model={model}
             slide={model.slide}
+            marks={model.selMarks}
             resolution={resolution}
             onFit={model.setSelFit}
           />
@@ -159,7 +114,7 @@ export function ActionRow({ model }: { model: ModelD }) {
       : 'On air'
 
   return (
-    <div className="flex h-14 shrink-0 items-stretch gap-2 max-xl:grid max-xl:h-auto max-xl:grid-cols-2">
+    <div className="flex h-14 shrink-0 items-stretch gap-3 max-xl:grid max-xl:h-auto max-xl:grid-cols-2 max-xl:gap-2">
       <button
         type="button"
         disabled={!model.previous}
@@ -262,10 +217,10 @@ export function WarningSlot({ model }: { model: ModelD }) {
             / {fit.englishPx}px.
             {selected && single ? ' Not on air yet.' : ''}
           </span>
-          <span className="ml-auto flex shrink-0 gap-2">
+          <span className="ml-auto flex shrink-0 gap-3">
             <button
               type="button"
-              className="rounded-compact border border-line bg-surface px-2.5 py-1 font-medium"
+              className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"
               onClick={() => {
                 model.setShowEnglish(false)
                 model.setShowArabic(true)
@@ -275,7 +230,7 @@ export function WarningSlot({ model }: { model: ModelD }) {
             </button>
             <button
               type="button"
-              className="rounded-compact border border-line bg-surface px-2.5 py-1 font-medium"
+              className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"
               onClick={() => {
                 model.setShowArabic(false)
                 model.setShowEnglish(true)
@@ -292,158 +247,6 @@ export function WarningSlot({ model }: { model: ModelD }) {
             : 'Big preview is the selection. Small one is monitor 2.'}
         </p>
       )}
-    </div>
-  )
-}
-
-export function SelectedCard({
-  model,
-  resolution,
-}: {
-  model: ModelD
-  resolution: OutputResolution
-}) {
-  const [editing, setEditing] = useState(false)
-  const [arabic, setArabic] = useState('')
-  const [english, setEnglish] = useState('')
-  const slide = model.slide
-  const edited = model.overrideFor(model.cursor) !== null
-
-  function startEdit() {
-    setArabic(slide?.arabic ?? '')
-    setEnglish(slide?.english ?? '')
-    setEditing(true)
-  }
-
-  return (
-    <div className="flex min-h-0 flex-1 gap-2">
-      <section
-        aria-label="Selected"
-        data-selected-card
-        className="flex min-h-0 min-w-0 flex-1 flex-col rounded-compact border border-line bg-surface p-2"
-      >
-        <div className="mb-1 flex shrink-0 items-center gap-2 text-sm">
-          <span className="min-w-0 flex-1 truncate font-semibold">
-            {ref(model, model.cursor)}
-            {edited ? (
-              <span className="ml-2 text-xs font-normal text-saffron">
-                edited for tonight, not the library text
-              </span>
-            ) : null}
-          </span>
-          {edited && !editing ? (
-            <button
-              type="button"
-              data-no-present
-              className="shrink-0 rounded-compact border border-line px-2 py-0.5 text-xs"
-              onClick={() => model.setOverride(model.cursor, null)}
-            >
-              Undo changes
-            </button>
-          ) : null}
-          {editing ? null : (
-            <>
-              <button
-                type="button"
-                data-no-present
-                disabled={!model.canPresent}
-                className="shrink-0 rounded-compact border border-line px-2 py-0.5 text-xs disabled:opacity-40"
-                onClick={() => model.addToQueue(model.cursor)}
-              >
-                + Add
-              </button>
-              <button
-                type="button"
-                data-no-present
-                className="shrink-0 rounded-compact border border-line px-2 py-0.5 text-xs"
-                onClick={startEdit}
-              >
-                Edit text
-              </button>
-            </>
-          )}
-        </div>
-        {editing ? (
-          <div className="flex min-h-0 flex-1 flex-col gap-1 text-sm" data-no-present>
-            <textarea
-              aria-label="Arabic text"
-              dir="rtl"
-              className="min-h-0 flex-1 rounded-compact border border-line bg-paper p-1 font-arabic"
-              value={arabic}
-              onChange={(event) => setArabic(event.target.value)}
-            />
-            <textarea
-              aria-label="English text"
-              className="min-h-0 flex-1 rounded-compact border border-line bg-paper p-1"
-              value={english}
-              onChange={(event) => setEnglish(event.target.value)}
-            />
-            <div className="flex shrink-0 justify-end gap-1">
-              <button
-                type="button"
-                className="rounded-compact border border-line px-2 py-0.5 text-xs"
-                onClick={() => setEditing(false)}
-              >
-                Cancel
-              </button>
-              {edited ? (
-                <button
-                  type="button"
-                  className="rounded-compact border border-line px-2 py-0.5 text-xs"
-                  onClick={() => {
-                    model.setOverride(model.cursor, null)
-                    setEditing(false)
-                  }}
-                >
-                  Undo changes
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="rounded-compact border border-line px-2 py-0.5 text-xs"
-                onClick={() => {
-                  model.setOverride(model.cursor, { arabic, english })
-                  setEditing(false)
-                }}
-              >
-                Save to preview
-              </button>
-              <button
-                type="button"
-                className="rounded-compact bg-green px-2 py-0.5 text-xs font-semibold text-surface"
-                onClick={() => {
-                  model.showEdited(model.cursor, { arabic, english })
-                  setEditing(false)
-                }}
-              >
-                Show on air
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {slide?.arabic ? (
-              <p dir="rtl" className="font-arabic text-lg leading-relaxed">
-                {slide.arabic}
-              </p>
-            ) : null}
-            <p className="whitespace-pre-line text-sm text-muted">{slide?.english}</p>
-          </div>
-        )}
-      </section>
-      {model.monitors === 'dual' ? (
-        <div
-          className="w-44 shrink-0 self-start overflow-hidden rounded-compact border border-line"
-          title="What monitor 2 shows"
-        >
-          <Output
-            model={model}
-            slide={model.outputSlide}
-            resolution={resolution}
-            onFit={model.setLiveFit}
-          />
-        </div>
-      ) : null}
     </div>
   )
 }

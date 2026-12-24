@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import type { Slide } from './content'
+import { MarkedText } from './d/marked-text'
+import type { Mark } from './d/marks'
 import type { FitResult, OutputResolution } from './use-console-model'
 
 export interface MockLook {
@@ -29,6 +31,7 @@ interface MockOutputProps {
   onFit?: ((fit: FitResult) => void) | undefined
   className?: string | undefined
   look?: MockLook | undefined
+  marks?: readonly Mark[] | undefined
 }
 
 export function MockOutput({
@@ -44,6 +47,7 @@ export function MockOutput({
   onFit,
   className,
   look,
+  marks,
 }: MockOutputProps) {
   const frameRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -187,7 +191,10 @@ export function MockOutput({
                     fontFamily: arabicFamily,
                   }}
                 >
-                  {slide.arabic}
+                  <MarkedText
+                    text={slide.arabic}
+                    marks={(marks ?? []).filter((mark) => mark.lang === 'arabic')}
+                  />
                 </p>
               ) : null}
               {showEnglish ? (
@@ -201,7 +208,10 @@ export function MockOutput({
                     whiteSpace: 'pre-line',
                   }}
                 >
-                  {slide.english}
+                  <MarkedText
+                    text={slide.english}
+                    marks={(marks ?? []).filter((mark) => mark.lang === 'english')}
+                  />
                 </p>
               ) : null}
             </div>

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
 import { BudgetPanel } from './budget-panel'
-import { ActionRow, SelectedCard, Stage, StatusRow, WarningSlot } from './centre'
+import { ActionRow, Stage, StatusRow, WarningSlot } from './centre'
 import { buildCorpus, type Corpus, type QuranData } from './corpus'
-import { DisplayPanel, type MoreMode } from './display-panel'
 import { InventoryView } from './inventory'
 import { LibraryD } from './library'
 import { useConsoleModelD, type MonitorMode, type OutputResolution } from './model'
-import { QueuePanel } from './queue-panel'
+import { RightColumn } from './right-column'
+import { SelectedCard } from './selected-card'
 import { Kbd, Modal } from './ui'
 
 let corpusPromise: Promise<Corpus> | null = null
@@ -28,7 +28,6 @@ export interface VariantDProps {
   resolution: OutputResolution
   theme: 'light' | 'dark'
   onTheme: (next: 'light' | 'dark') => void
-  more: MoreMode
   view: 'console' | 'inventory'
   budget: boolean
 }
@@ -59,7 +58,6 @@ function ConsoleD({
   resolution,
   theme,
   onTheme,
-  more,
   budget,
 }: VariantDProps & { corpus: Corpus }) {
   const model = useConsoleModelD(corpus, monitors)
@@ -67,7 +65,7 @@ function ConsoleD({
   return (
     <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
       <TopBar theme={theme} onTheme={onTheme} budget={budget} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(280px,330px)_minmax(0,1fr)_minmax(250px,290px)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(300px,350px)_minmax(0,1fr)_minmax(270px,310px)]">
         <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
           <LibraryD model={model} />
         </div>
@@ -87,13 +85,10 @@ function ConsoleD({
           data-column="right"
           className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto"
         >
-          <DisplayPanel model={model} more={more} />
-          <div className="flex min-h-48 flex-1 flex-col [&>section]:flex-1">
-            <QueuePanel model={model} />
-          </div>
+          <RightColumn model={model} />
         </aside>
       </div>
-      <p className="shrink-0 px-4 pb-1 text-xs text-muted">
+      <p className="flex h-9 shrink-0 flex-wrap items-center gap-x-1 px-4 pr-44 text-xs text-muted">
         <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
         <Kbd>Shift+Enter</Kbd> add · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab ·{' '}
         <Kbd>Alt+Q/W/E/R</Kbd> sizes
@@ -101,6 +96,18 @@ function ConsoleD({
     </div>
   )
 }
+
+const shortcuts: [string, string][] = [
+  ['← →', 'Previous and next, and put it on air'],
+  ['Enter', 'Present the selected item'],
+  ['B', 'Blank or unblank the hall'],
+  ['Shift+Enter', 'Add the selected item to the Queue'],
+  ['Alt+1 to 4', 'Quran, Hadith, Duas, Notices'],
+  ['Alt+Q / W', 'Arabic text bigger or smaller'],
+  ['Alt+E / R', 'English text bigger or smaller'],
+  ['Alt+↑ / ↓', 'Move the focused Queue row'],
+  ['Esc', 'Close More display options or Highlight'],
+]
 
 function TopBar({
   theme,
@@ -145,23 +152,41 @@ function TopBar({
         Help
       </button>
       {help ? (
-        <Modal title="Operator help" onClose={() => setHelp(false)}>
-          <div className="flex flex-col gap-2 text-sm">
+        <Modal title="Operator help" wide onClose={() => setHelp(false)}>
+          <div className="flex flex-col gap-4 text-sm">
             <p>
-              <strong>Live</strong> is always on screen: tabs, lists, Present, Blank,
-              Previous, Next, the Queue, size, layout, background, languages.
+              Selecting a row only <strong>previews</strong> it. Nothing changes in the
+              hall until you press Present, Enter, Next, Previous or Start.
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+              {shortcuts.map(([keys, what]) => (
+                <div key={keys} className="contents">
+                  <dt>
+                    <Kbd>{keys}</Kbd>
+                  </dt>
+                  <dd className="text-muted">{what}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>
+              <strong>Queue.</strong> Press + on any row (or Shift+Enter) to add it. Rows
+              that say <em>all 249</em> or <em>2:255–2:260</em> are one entry that steps
+              through its slides. Start puts the first entry on air. While it runs, the
+              arrows follow the Queue (the tag on Previous and Next says Queue). Stop
+              returns the arrows to the Library.
             </p>
             <p>
-              <strong>In context</strong> appears when it applies: Edit text on the
-              selected card, New set, size warnings.
+              <strong>↩ Line 4.</strong> After you present a notice, this button in the On
+              air bar puts the verse or line you were on back on air.
             </p>
             <p>
-              <strong>Setup</strong> is behind <em>More display options</em> and the
-              Notices <em>More</em>.
+              <strong>Blank</strong> hides the text but keeps your place. <em>Unblank</em>{' '}
+              and the arrows then say <em>unblanks</em>: pressing them shows the item
+              again.
             </p>
-            <p className="text-muted">
-              Selecting only previews. Present, Enter, Next, Previous or Start change the
-              hall.
+            <p>
+              <strong>Highlight</strong> colours words on the output for this slide only.
+              The library text never changes.
             </p>
           </div>
         </Modal>

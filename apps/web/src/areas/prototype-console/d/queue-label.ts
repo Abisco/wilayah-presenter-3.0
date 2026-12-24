@@ -1,17 +1,35 @@
 import type { Cursor } from './corpus'
-import type { ModelD } from './model'
+import type { ModelD, QueueEntry } from './model'
 
-export function entryLabel(model: ModelD, cursor: Cursor, whole?: boolean): string {
+export function entryLabel(model: ModelD, cursor: Cursor, end?: number): string {
   const sequence = model.lookup(cursor.sequenceId)
   const slide = sequence.slides[cursor.index]
   const name = sequence.title.replace(/^\d+\. /, '')
 
-  if (whole)
-    return `${sequence.group === 'hadith' ? 'Al-Kafi chapter' : name} · all ${sequence.slides.length}`
+  if (end !== undefined) {
+    const whole = cursor.index === 0 && end === sequence.slides.length - 1
+    const title = sequence.group === 'hadith' ? 'Al-Kafi chapter' : name
+
+    return whole
+      ? `${title} · all ${sequence.slides.length}`
+      : `${title} · ${slide?.label}–${sequence.slides[end]?.label}`
+  }
 
   if (sequence.group === 'surah') return `${slide?.label} · ${name}`
   if (sequence.group === 'hadith') return `${slide?.label} · Al-Kafi`
   if (sequence.group === 'notice') return `Notice · ${slide?.gist ?? ''}`
 
   return `${name} · ${slide?.label}`
+}
+
+export function entryIsLive(model: ModelD, entry: QueueEntry): boolean {
+  const live = model.live
+
+  return (
+    !model.blank &&
+    live !== null &&
+    live.sequenceId === entry.cursor.sequenceId &&
+    live.index >= entry.cursor.index &&
+    live.index <= (entry.end ?? entry.cursor.index)
+  )
 }

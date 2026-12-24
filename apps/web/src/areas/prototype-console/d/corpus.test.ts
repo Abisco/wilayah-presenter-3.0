@@ -4,7 +4,7 @@ import {
   buildCorpus,
   parseSetText,
   searchQuran,
-  searchSequences,
+  searchGrouped,
   type QuranData,
 } from './corpus'
 import type { RawCorpus } from './corpus-data.generated'
@@ -119,38 +119,36 @@ describe('searchQuran', () => {
   })
 })
 
-describe('searchSequences', () => {
+describe('searchGrouped', () => {
   const corpus = buildCorpus(quran, raw)
+  const many = [...corpus.duas, ...corpus.sets]
 
-  it('finds a dua line by its number and by a phrase', () => {
-    expect(searchSequences(corpus.duas, '2')[0]?.cursor).toEqual({
-      sequenceId: 'dua:ashura',
-      index: 1,
-    })
-    expect(searchSequences(corpus.duas, 'peace')[0]?.label).toBe('Line 2')
+  it('puts line N of the open dua first under its own header', () => {
+    const [first, second] = searchGrouped(many, 'dua:ashura', '2')
+
+    expect(first?.title).toBe('Line 2 of Ziyarat Ashura')
+    expect(first?.hits.map((hit) => hit.label)).toEqual(['Line 2'])
+    expect(second?.title).toBe('Other matches')
   })
 
-  it('returns nothing for an empty query', () => {
-    expect(searchSequences(corpus.duas, '  ')).toEqual([])
+  it('does not match a bare number as a substring of other line numbers', () => {
+    const [, others] = searchGrouped(many, 'dua:ashura', '1')
+
+    expect(others?.hits.every((hit) => hit.label !== 'Line 10')).toBe(true)
+  })
+
+  it('finds a phrase under one header and returns nothing for empty text', () => {
+    expect(searchGrouped(many, 'dua:ashura', 'peace')[0]?.hits[0]?.label).toBe('Line 2')
+    expect(searchGrouped(many, 'dua:ashura', '  ')).toEqual([])
   })
 })
 
 describe('parseSetText', () => {
-  it('pairs each line with its translation and repeats an empty chorus block', () => {
-    const slides = parseSetText(
-      '[Chorus]\nYa Hussain\nTranslation: O Hussain\n---\n[Verse 1]\nLine one\n---\n[Chorus]',
-    )
+  it('makes one slide per paragraph and keeps a translation on the next line', () => {
+    const slides = parseSetText('Ya Hussain\nO Hussain\n\nKarbala\n\n\nYa Hussain')
 
-    expect(slides.map((slide) => slide.label)).toEqual(['Chorus', 'Verse 1', 'Chorus'])
+    expect(slides.map((slide) => slide.label)).toEqual(['Slide 1', 'Slide 2', 'Slide 3'])
     expect(slides[0]?.english).toBe('Ya Hussain\nO Hussain')
-    expect(slides[2]?.english).toBe(slides[0]?.english)
-  })
-
-  it('numbers the slides of a multi-line block and ignores transliteration', () => {
-    const slides = parseSetText('[Verse]\nA\nTransliteration: a\nB')
-
-    expect(slides.map((slide) => slide.label)).toEqual(['Verse · 1', 'Verse · 2'])
-    expect(slides.map((slide) => slide.english)).toEqual(['A', 'B'])
   })
 
   it('returns no slides for empty text', () => {

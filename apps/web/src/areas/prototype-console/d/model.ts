@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { defaultLook, type Look } from './look'
+import { paintMarks, type Mark, type MarkRange } from './marks'
+
 import type { FitResult, OutputResolution } from '../use-console-model'
 import {
   noticeSequence,
@@ -16,44 +19,22 @@ export type { FitResult, OutputResolution }
 export type Layout = 'third' | 'full' | 'keyable' | 'alert'
 export type MonitorMode = 'single' | 'dual'
 
-export interface Look {
-  bgImage: string
-  preset: string
-  boxColor: string
-  arabicColor: string
-  englishColor: string
-  metaColor: string
-  boxOpacity: number
-  spacing: number
-  placement: 'auto' | 'english' | 'arabic' | 'both'
-  corner: 'none' | 'left' | 'right'
-  font: 'naskh' | 'kufi' | 'amiri'
-}
+export {
+  backgroundName,
+  backgroundSwatches,
+  defaultLook,
+  fontFamilies,
+  type Look,
+} from './look'
 
-export const defaultLook: Look = {
-  bgImage: 'auto',
-  preset: 'karbala-dark',
-  boxColor: '#000000',
-  arabicColor: '#ffffff',
-  englishColor: '#f7e19a',
-  metaColor: '#b8b8b8',
-  boxOpacity: 86,
-  spacing: 1.4,
-  placement: 'auto',
-  corner: 'none',
-  font: 'naskh',
-}
-
+// `end` makes the entry a span (a range of slides, or a whole item) that steps as one Queue entry.
 export interface QueueEntry {
   id: number
   cursor: Cursor
-  whole?: boolean | undefined
+  end?: number | undefined
 }
 
-interface TextOverride {
-  arabic: string
-  english: string
-}
+const noMarks: Mark[] = []
 
 const sameFit = (a: FitResult | null, b: FitResult) =>
   a !== null &&
@@ -90,30 +71,10 @@ function stepWithin(
     : null
 }
 
-const swatches = [
-  { label: 'Black', value: '#000000' },
-  { label: 'Chroma green', value: '#00b140' },
-  { label: 'Navy', value: '#0f2a43' },
-  { label: 'White', value: '#ffffff' },
-]
-
-export const backgroundSwatches = swatches
-
-export function backgroundName(value: string): string {
-  return swatches.find((swatch) => swatch.value === value)?.label ?? 'Custom'
-}
-
-export const fontFamilies: Record<Look['font'], string> = {
-  naskh: "'Noto Naskh Arabic','Scheherazade New','Geeza Pro',serif",
-  kufi: "'Noto Kufi Arabic','Geeza Pro',sans-serif",
-  amiri: "Amiri,'Geeza Pro',serif",
-}
-
 export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const [start] = useState(() => readStart(corpus))
   const [cursor, setCursor] = useState<Cursor>(start)
   const [live, setLive] = useState<Cursor | null>(start)
-  const [liveText, setLiveText] = useState<TextOverride | null>(null)
   const [savedExtra, setSavedExtra] = useState<string[]>([])
   const [blank, setBlank] = useState(false)
   const [layout, setLayout] = useState<Layout>('third')
@@ -128,7 +89,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const [queue, setQueue] = useState<QueueEntry[]>([])
   const [activeEntry, setActiveEntry] = useState<number | null>(null)
   const [extras, setExtras] = useState<Record<string, DSequence>>({})
-  const [overrides, setOverrides] = useState<Record<string, TextOverride>>({})
+  const [marks, setMarks] = useState<Record<string, Mark[]>>({})
   const [returnTo, setReturnTo] = useState<Cursor | null>(null)
   const [nextId, setNextId] = useState(1)
 
@@ -149,30 +110,15 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   )
 
   const slideAt = useCallback(
-    (at: Cursor | null): DSlide | null => {
-      const base = at ? (lookup(at.sequenceId).slides[at.index] ?? null) : null
-      const edit = at ? overrides[cursorKey(at)] : undefined
-      return base && edit ? { ...base, ...edit } : base
-    },
-    [lookup, overrides],
+    (at: Cursor | null): DSlide | null =>
+      at ? (lookup(at.sequenceId).slides[at.index] ?? null) : null,
+    [lookup],
   )
 
-  const liveSlide = useCallback(
-    (at: Cursor): DSlide | null => {
-      const base = lookup(at.sequenceId).slides[at.index] ?? null
-      return base && liveText ? { ...base, ...liveText } : base
-    },
-    [liveText, lookup],
-  )
-
-  const goLive = useCallback(
-    (target: Cursor, text?: TextOverride | null) => {
-      setLive(target)
-      setLiveText(text !== undefined ? text : (overrides[cursorKey(target)] ?? null))
-      setBlank(false)
-    },
-    [overrides],
-  )
+  const goLive = useCallback((target: Cursor) => {
+    setLive(target)
+    setBlank(false)
+  }, [])
 
   const sequence = lookup(cursor.sequenceId)
   const slide = useMemo(() => slideAt(cursor), [slideAt, cursor])
@@ -181,18 +127,19 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     (delta: number): Cursor | null => {
       const entry = activePos >= 0 ? queue[activePos] : null
 
-      if (!entry || (entry.whole && cursor.sequenceId !== entry.cursor.sequenceId)) {
-        return activePos >= 0
-          ? (queue[activePos + delta]?.cursor ?? null)
-          : stepWithin(cursor, delta, lookup)
+      if (!entry) {
+        return stepWithin(cursor, delta, lookup)
       }
 
-      if (entry.whole) {
-        const inside = stepWithin(cursor, delta, lookup)
+      const index = cursor.index + delta
 
-        if (inside) {
-          return inside
-        }
+      if (
+        entry.end !== undefined &&
+        cursor.sequenceId === entry.cursor.sequenceId &&
+        index >= entry.cursor.index &&
+        index <= entry.end
+      ) {
+        return { sequenceId: cursor.sequenceId, index }
       }
 
       const adjacent = queue[activePos + delta]
@@ -201,10 +148,8 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
         return null
       }
 
-      const last = lookup(adjacent.cursor.sequenceId).slides.length - 1
-
-      return adjacent.whole && delta < 0
-        ? { sequenceId: adjacent.cursor.sequenceId, index: last }
+      return delta < 0 && adjacent.end !== undefined
+        ? { sequenceId: adjacent.cursor.sequenceId, index: adjacent.end }
         : adjacent.cursor
     },
     [activePos, cursor, lookup, queue],
@@ -214,14 +159,12 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const previous = previousTarget ? slideAt(previousTarget) : null
   const next = nextTarget ? slideAt(nextTarget) : null
   const outputSlide = useMemo(
-    () => (blank || !live ? null : liveSlide(live)),
-    [blank, live, liveSlide],
+    () => (blank || !live ? null : slideAt(live)),
+    [blank, live, slideAt],
   )
-  const selectedEdit = overrides[cursorKey(cursor)] ?? null
-  const pending =
-    !live ||
-    !sameCursor(cursor, live) ||
-    JSON.stringify(selectedEdit) !== JSON.stringify(liveText)
+  const selMarks = marks[cursorKey(cursor)] ?? noMarks
+  const liveMarks = (live ? marks[cursorKey(live)] : undefined) ?? noMarks
+  const pending = !live || !sameCursor(cursor, live)
   const isSaved = useCallback(
     (target: Cursor | null) => {
       const entry = target ? lookup(target.sequenceId) : null
@@ -262,7 +205,11 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
 
       if (activePos >= 0) {
         const current = queue[activePos]!
-        const inside = current.whole && target.sequenceId === current.cursor.sequenceId
+        const inside =
+          current.end !== undefined &&
+          target.sequenceId === current.cursor.sequenceId &&
+          target.index >= current.cursor.index &&
+          target.index <= current.end
         const owner = inside ? current : queue[activePos + delta]
 
         if (owner) {
@@ -280,11 +227,11 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   )
 
   const addToQueue = useCallback(
-    (target: Cursor, whole?: boolean) => {
+    (target: Cursor, end?: number) => {
       if (isSaved(target)) {
         setQueue((entries) => [
           ...entries,
-          { id: Date.now() + Math.random(), cursor: target, whole },
+          { id: Date.now() + Math.random(), cursor: target, end },
         ])
       }
     },
@@ -307,6 +254,8 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       return copy
     })
   }, [])
+
+  const stopQueue = useCallback(() => setActiveEntry(null), [])
 
   const startQueue = useCallback(() => {
     const first = queue[0]
@@ -335,7 +284,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
 
       setReturnTo((current) => here ?? current)
       setCursor(target)
-      goLive(target, null)
+      goLive(target)
     },
     [goLive, live, lookup, registerNotice],
   )
@@ -343,7 +292,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const presentCursor = useCallback(
     (target: Cursor) => {
       go(target)
-      goLive(target, null)
+      goLive(target)
     },
     [go, goLive],
   )
@@ -372,32 +321,21 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     [nextId],
   )
 
-  const showEdited = useCallback(
-    (target: Cursor, edit: TextOverride) => {
-      setOverrides((current) => ({ ...current, [cursorKey(target)]: edit }))
-      goLive(target, edit)
-    },
-    [goLive],
-  )
-
   const saveSet = useCallback(
     (id: string) => setSavedExtra((current) => [...current, id]),
     [],
   )
 
-  const setOverride = useCallback((target: Cursor, edit: TextOverride | null) => {
-    setOverrides((current) => {
-      const copy = { ...current }
+  const paint = useCallback(
+    (target: Cursor, range: MarkRange | null, color: string | null) =>
+      setMarks((current) => {
+        const key = cursorKey(target)
+        const next = range ? paintMarks(current[key] ?? [], range, color) : []
 
-      if (edit) {
-        copy[cursorKey(target)] = edit
-      } else {
-        delete copy[cursorKey(target)]
-      }
-
-      return copy
-    })
-  }, [])
+        return { ...current, [key]: next }
+      }),
+    [],
+  )
 
   const setLook = useCallback(
     (patch: Partial<Look>) => setLookState((current) => ({ ...current, ...patch })),
@@ -420,9 +358,15 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       const target = event.target as HTMLElement | null
 
       if (
-        target?.closest('input, textarea, select, [contenteditable]') ||
+        target?.closest(
+          'input, textarea, select, [contenteditable], [data-wordpicker]',
+        ) ||
         document.querySelector('[aria-modal="true"]')
       ) {
+        return
+      }
+
+      if (event.key === ' ' && target?.closest('button, a, [role="button"]')) {
         return
       }
 
@@ -517,7 +461,6 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     addToQueue,
     removeFromQueue,
     moveInQueue,
-    showEdited,
     saveSet,
     isSaved,
     canPresent,
@@ -525,13 +468,16 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     nextTarget,
     following: activePos >= 0 ? ('queue' as const) : ('library' as const),
     startQueue,
+    stopQueue,
+    runningPos: activePos,
+    paint,
+    selMarks,
+    liveMarks,
     presentNotice,
     presentCursor,
     registerNotice,
     returnToPrevious,
     createSet,
-    setOverride,
-    overrideFor: (target: Cursor) => overrides[cursorKey(target)] ?? null,
     toggleBlank: () => setBlank((value) => !value),
     setLayout,
     setBackground,

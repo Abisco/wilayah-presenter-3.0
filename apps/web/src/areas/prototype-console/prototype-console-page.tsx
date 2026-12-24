@@ -31,7 +31,6 @@ const variantNames = {
 const monitorModes = ['single', 'dual'] as const
 const resolutions = ['1080', '720', '768'] as const
 const themes = ['light', 'dark'] as const
-const moreModes = ['dialog', 'inline'] as const
 const views = ['console', 'inventory'] as const
 const flags = ['0', '1'] as const
 const chromeStates = ['closed', 'open'] as const
@@ -47,7 +46,6 @@ export function PrototypeConsolePage() {
   const [monitors, setMonitors] = useUrlParam('monitors', 'single', monitorModes)
   const [res, setRes] = useUrlParam('res', '1080', resolutions)
   const [theme, setTheme] = useUrlParam('theme', 'light', themes)
-  const [more, setMore] = useUrlParam('more', 'dialog', moreModes)
   const [view, setView] = useUrlParam('view', 'console', views)
   const [budget, setBudget] = useUrlParam('budget', '0', flags)
   const [chrome, setChrome] = useUrlParam('chrome', 'closed', chromeStates)
@@ -94,7 +92,6 @@ export function PrototypeConsolePage() {
             resolution={resolution}
             theme={theme}
             onTheme={setTheme}
-            more={more}
             view={view}
             budget={budget === '1'}
           />
@@ -156,7 +153,6 @@ export function PrototypeConsolePage() {
           <Segment label="Theme" value={theme} options={themes} onChange={setTheme} />
           {variant === 'd' ? (
             <>
-              <Segment label="More" value={more} options={moreModes} onChange={setMore} />
               <Segment label="View" value={view} options={views} onChange={setView} />
               <Segment
                 label="Budget"

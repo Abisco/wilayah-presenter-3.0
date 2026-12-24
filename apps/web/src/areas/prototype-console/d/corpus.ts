@@ -59,6 +59,12 @@ export interface Hit {
   label: string
   sequenceTitle: string
   gist: string
+  arabic: string
+}
+
+export interface HitGroup {
+  title: string
+  hits: Hit[]
 }
 
 export const tabs: readonly { id: TabId; label: string; key: string }[] = [
@@ -230,6 +236,7 @@ export function searchQuran(corpus: Corpus, query: string, limit = 60): Hit[] {
             label: slide.label,
             sequenceTitle: surah.title,
             gist: slide.gist,
+            arabic: slide.arabic,
           },
         ]
       : []
@@ -247,6 +254,7 @@ export function searchQuran(corpus: Corpus, query: string, limit = 60): Hit[] {
         label: surah.title,
         sequenceTitle: surah.subtitle,
         gist: surah.slides[0]?.gist ?? '',
+        arabic: surah.slides[0]?.arabic ?? '',
       })
     }
   }
@@ -263,6 +271,7 @@ export function searchQuran(corpus: Corpus, query: string, limit = 60): Hit[] {
           label: slide.label,
           sequenceTitle: surah.title,
           gist: slide.gist,
+          arabic: slide.arabic,
         })
       }
     }
@@ -271,79 +280,80 @@ export function searchQuran(corpus: Corpus, query: string, limit = 60): Hit[] {
   return hits
 }
 
-export function searchSequences(
+function hitOf(sequence: DSequence, index: number): Hit {
+  const slide = sequence.slides[index]!
+
+  return {
+    cursor: { sequenceId: sequence.id, index },
+    label: slide.label,
+    sequenceTitle: sequence.title,
+    gist: slide.gist,
+    arabic: slide.arabic,
+  }
+}
+
+// A bare number means "line N of the dua that is open" first; other duas and text matches come under their own header.
+export function searchGrouped(
   sequences: readonly DSequence[],
+  activeId: string,
   query: string,
-  limit = 60,
-): Hit[] {
+  limit = 40,
+): HitGroup[] {
   const text = query.trim().toLowerCase()
-  const hits: Hit[] = []
 
   if (!text) {
-    return hits
+    return []
   }
 
+  const active = sequences.find((sequence) => sequence.id === activeId)
   const number = /^\d{1,4}$/.test(text) ? Number(text) : null
+  const exact: Hit[] = []
+  const others: Hit[] = []
+
+  if (number !== null && active && active.slides[number - 1]) {
+    exact.push(hitOf(active, number - 1))
+  }
+
+  const wordPattern = number !== null ? new RegExp(`\\b${number}\\b`) : null
 
   for (const sequence of sequences) {
     for (const [index, slide] of sequence.slides.entries()) {
-      const byNumber = number !== null && index + 1 === number
-      const byText =
-        slide.gist.toLowerCase().includes(text) ||
-        slide.label.toLowerCase().includes(text)
+      const isExact = exact.some(
+        (hit) => hit.cursor.sequenceId === sequence.id && hit.cursor.index === index,
+      )
+      const matches = wordPattern
+        ? index + 1 === number || wordPattern.test(slide.gist)
+        : slide.gist.toLowerCase().includes(text)
 
-      if ((byNumber || byText) && hits.length < limit) {
-        hits.push({
-          cursor: { sequenceId: sequence.id, index },
-          label: slide.label,
-          sequenceTitle: sequence.title,
-          gist: slide.gist,
-        })
+      if (matches && !isExact && others.length < limit) {
+        others.push(hitOf(sequence, index))
       }
     }
   }
 
-  return hits
+  if (number === null) {
+    return [{ title: `Matches for "${query.trim()}"`, hits: others }]
+  }
+
+  return [
+    ...(exact.length > 0 && active
+      ? [{ title: `Line ${number} of ${active.title}`, hits: exact }]
+      : []),
+    { title: 'Other matches', hits: others },
+  ]
 }
 
-// Parses the set editor's text: blocks split by `---`, a `[Label]` line, then lines with optional `Translation:` lines.
+// One slide per paragraph (blank line between). Lines inside a paragraph show as written, so a translation is just the next line.
 export function parseSetText(raw: string): { label: string; english: string }[] {
-  const seen = new Map<string, { original: string; translation: string }[]>()
-  const slides: { label: string; english: string }[] = []
-
-  for (const block of raw.split(/\n\s*---\s*\n?/)) {
-    const lines = block
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-    const labelIndex = lines.findIndex((line) => /^\[.+\]$/.test(line))
-    const label = labelIndex >= 0 ? lines[labelIndex]!.slice(1, -1) : 'Slide'
-    const pairs: { original: string; translation: string }[] = []
-
-    for (const line of lines.filter((_, index) => index !== labelIndex)) {
-      const last = pairs[pairs.length - 1]
-
-      if (line.startsWith('Translation:') && last) {
-        last.translation = line.slice('Translation:'.length).trim()
-      } else if (
-        !line.startsWith('Transliteration:') &&
-        !line.startsWith('Translation:')
-      ) {
-        pairs.push({ original: line, translation: '' })
-      }
-    }
-
-    const resolved = pairs.length > 0 ? pairs : (seen.get(label) ?? [])
-    seen.set(label, resolved)
-    resolved.forEach((pair, index) =>
-      slides.push({
-        label: resolved.length > 1 ? `${label} · ${index + 1}` : label,
-        english: pair.translation
-          ? `${pair.original}\n${pair.translation}`
-          : pair.original,
-      }),
+  return raw
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join('\n'),
     )
-  }
-
-  return slides
+    .filter(Boolean)
+    .map((english, index) => ({ label: `Slide ${index + 1}`, english }))
 }

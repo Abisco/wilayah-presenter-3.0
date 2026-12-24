@@ -60,7 +60,7 @@ const spacings = [
 ] as const
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-3">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
         {title}
       </h3>
@@ -84,32 +84,26 @@ function ColorField({
       <input
         type="color"
         value={value}
-        className="size-7 cursor-pointer rounded border border-line bg-transparent p-0"
+        className="size-8 cursor-pointer rounded border border-line bg-transparent p-0"
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
   )
 }
 
-export function MoreDisplayBody({
-  model,
-  columns,
-}: {
-  model: ModelD
-  columns?: boolean
-}) {
+export function MoreDisplayBody({ model }: { model: ModelD }) {
   const { look, setLook } = model
 
   return (
-    <div className={`grid gap-4 text-sm ${columns ? 'sm:grid-cols-2' : ''}`}>
+    <div className="flex flex-col gap-6 text-sm">
       <Section title="Visual style">
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-2">
           {presets.map((preset) => (
             <button
               key={preset.id}
               type="button"
               aria-pressed={look.preset === preset.id}
-              className={`rounded-compact border px-2 py-1 text-xs ${look.preset === preset.id ? 'border-ink bg-ink text-paper' : 'border-line'}`}
+              className={`h-8 rounded-compact border px-2.5 text-xs ${look.preset === preset.id ? 'border-ink bg-ink text-paper' : 'border-line'}`}
               onClick={() => setLook({ preset: preset.id, ...preset.patch })}
             >
               {preset.label}
@@ -124,13 +118,13 @@ export function MoreDisplayBody({
       </Section>
 
       <Section title="Background image">
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-2">
           {images.map((image) => (
             <button
               key={image}
               type="button"
               aria-pressed={look.bgImage === image}
-              className={`rounded-compact border px-2 py-1 text-xs ${look.bgImage === image ? 'border-ink bg-ink text-paper' : 'border-line'}`}
+              className={`h-8 rounded-compact border px-2.5 text-xs ${look.bgImage === image ? 'border-ink bg-ink text-paper' : 'border-line'}`}
               onClick={() => setLook({ bgImage: image })}
             >
               {image}
@@ -181,7 +175,7 @@ export function MoreDisplayBody({
       </Section>
 
       <Section title="Layout">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-1.5">
           <span className="text-muted">Other layouts</span>
           <Segmented
             label="Other layouts"
@@ -195,7 +189,7 @@ export function MoreDisplayBody({
             onChange={model.setLayout}
           />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-1.5">
           <span className="text-muted">Text placement</span>
           <Segmented
             label="Text placement"
@@ -209,7 +203,7 @@ export function MoreDisplayBody({
             onChange={(placement) => setLook({ placement })}
           />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-1.5">
           <span className="text-muted">Keep corner clear</span>
           <Segmented
             label="Keep corner clear"
@@ -222,7 +216,7 @@ export function MoreDisplayBody({
             onChange={(corner) => setLook({ corner })}
           />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-1.5">
           <span className="text-muted">Line spacing</span>
           <Segmented
             label="Line spacing"
@@ -231,10 +225,10 @@ export function MoreDisplayBody({
             onChange={(value) => setLook({ spacing: Number(value) })}
           />
         </div>
-        <label className="flex items-center justify-between gap-2">
+        <label className="flex flex-col gap-1.5">
           <span className="text-muted">Arabic font</span>
           <select
-            className="h-7 rounded-compact border border-line bg-surface px-1"
+            className="h-8 rounded-compact border border-line bg-surface px-2"
             value={look.font}
             onChange={(event) => setLook({ font: event.target.value as Look['font'] })}
           >
@@ -246,24 +240,17 @@ export function MoreDisplayBody({
       </Section>
 
       <Section title="Reset">
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-compact border border-line px-2 py-1 text-xs"
+            className="h-8 rounded-compact border border-line px-2.5 text-xs hover:bg-soft"
             onClick={() => setLook({ ...presets[0]!.patch, preset: presets[0]!.id })}
           >
             Reset colours
           </button>
           <button
             type="button"
-            className="rounded-compact border border-line px-2 py-1 text-xs"
-            onClick={() => model.setOverride(model.cursor, null)}
-          >
-            Clear styles
-          </button>
-          <button
-            type="button"
-            className="rounded-compact border border-line px-2 py-1 text-xs"
+            className="h-8 rounded-compact border border-line px-2.5 text-xs hover:bg-soft"
             onClick={model.resetLook}
           >
             Reset layer
