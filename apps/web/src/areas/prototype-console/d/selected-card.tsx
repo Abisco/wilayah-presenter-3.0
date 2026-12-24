@@ -186,86 +186,93 @@ function CardBody({ model }: { model: ModelD }) {
       data-selected-card
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-compact border border-line bg-surface p-3"
     >
-      <div className="flex shrink-0 items-center gap-3 text-sm">
-        <span className="min-w-0 flex-1 truncate font-semibold">
-          {refOf(model, model.cursor)}
-        </span>
-        <button
-          type="button"
-          data-no-present
-          disabled={!model.canPresent}
-          title="Add to queue"
-          aria-label={`Add ${slide?.label ?? 'selection'} to queue`}
-          className="grid size-8 shrink-0 place-items-center rounded-compact border border-line text-lg leading-none hover:bg-soft disabled:opacity-40"
-          onClick={() => model.addToQueue(model.cursor)}
-        >
-          +
-        </button>
-        <button
-          ref={opener}
-          type="button"
-          data-no-present
-          aria-expanded={open}
-          title="Colour words on the output. The library text is never changed."
-          className={`${action} ${open ? 'border-ink bg-ink text-paper hover:bg-ink' : ''}`}
-          onClick={() => toggle(!open)}
-        >
-          Highlight{marks.length > 0 ? ` · ${marks.length}` : ''}
-        </button>
-      </div>
-
       {open ? (
         <div
           data-no-present
-          className="flex shrink-0 flex-col gap-1.5 rounded-compact bg-soft px-3 py-2"
+          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm"
+          title="Drag over words, or use the arrow keys in the text, then press 1 to 4. 0 removes a colour."
         >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span
-              role="group"
-              aria-label="Highlight colour"
-              className="flex items-center gap-2"
-            >
-              {markPalette.map((colour, index) => (
-                <button
-                  key={colour.value}
-                  type="button"
-                  disabled={!range}
-                  title={`${colour.label} (key ${index + 1})`}
-                  aria-label={`Colour selection ${colour.label}`}
-                  className="size-7 rounded-full border border-line disabled:opacity-30"
-                  style={{ background: colour.value }}
-                  onClick={() => paint(colour.value)}
-                />
-              ))}
+          <span className="min-w-[9rem] flex-1 text-xs text-muted">
+            {range ? 'Pick a colour · ' : ''}This slide only ·{' '}
+            {onAir ? 'live now' : 'shows when presented'}
+          </span>
+          <span
+            role="group"
+            aria-label="Highlight colour"
+            className="flex shrink-0 items-center gap-1.5"
+          >
+            {markPalette.map((colour, index) => (
               <button
+                key={colour.value}
                 type="button"
                 disabled={!range}
-                title="Remove colour from the selection (key 0)"
-                aria-label="Remove colour from selection"
-                className="size-7 rounded-full border border-line bg-surface text-sm disabled:opacity-30"
-                onClick={() => paint(null)}
-              >
-                ✕
-              </button>
-            </span>
+                title={`${colour.label} (key ${index + 1})`}
+                aria-label={`Colour selection ${colour.label}`}
+                className="size-7 rounded-full border border-line disabled:opacity-30"
+                style={{ background: colour.value }}
+                onClick={() => paint(colour.value)}
+              />
+            ))}
             <button
               type="button"
-              disabled={marks.length === 0}
-              title="Remove every highlight from this slide"
-              className={`${action} ml-auto`}
-              onClick={() => model.paint(model.cursor, null, null)}
+              disabled={!range}
+              title="Remove colour from the selection (key 0)"
+              aria-label="Remove colour from selection"
+              className="size-7 rounded-full border border-line bg-surface text-sm disabled:opacity-30"
+              onClick={() => paint(null)}
             >
-              Clear highlights
+              ✕
             </button>
-          </div>
-          <p className="text-xs text-muted">
-            {range
-              ? 'Pick a colour for the selected words.'
-              : 'Drag over words, or ← → ↑ ↓ then 1 to 4.'}{' '}
-            This slide only · {onAir ? 'live now, it is on air' : 'shows when presented'}.
-          </p>
+          </span>
+          <button
+            type="button"
+            disabled={marks.length === 0}
+            title="Remove every highlight from this slide"
+            className={action}
+            onClick={() => model.paint(model.cursor, null, null)}
+          >
+            Clear highlights
+          </button>
+          <button
+            ref={opener}
+            type="button"
+            aria-expanded
+            title="Done (Esc)"
+            className={`${action} border-ink bg-ink text-paper hover:bg-ink`}
+            onClick={() => toggle(false)}
+          >
+            Done
+          </button>
         </div>
-      ) : null}
+      ) : (
+        <div className="flex shrink-0 items-center gap-3 text-sm">
+          <span className="min-w-0 flex-1 truncate font-semibold">
+            {refOf(model, model.cursor)}
+          </span>
+          <button
+            type="button"
+            data-no-present
+            disabled={!model.canPresent}
+            title="Add to queue"
+            aria-label={`Add ${slide?.label ?? 'selection'} to queue`}
+            className="grid size-8 shrink-0 place-items-center rounded-compact border border-line text-lg leading-none hover:bg-soft disabled:opacity-40"
+            onClick={() => model.addToQueue(model.cursor)}
+          >
+            +
+          </button>
+          <button
+            ref={opener}
+            type="button"
+            data-no-present
+            aria-expanded={false}
+            title="Colour words on the output. The library text is never changed."
+            className={action}
+            onClick={() => toggle(true)}
+          >
+            Highlight{marks.length > 0 ? ` · ${marks.length}` : ''}
+          </button>
+        </div>
+      )}
 
       <div
         ref={picker}

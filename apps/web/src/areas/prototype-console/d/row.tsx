@@ -11,7 +11,7 @@ export function Snippet({ text, query }: { text: string; query: string }) {
     return <>{text}</>
   }
 
-  const from = Math.max(0, at - 18)
+  const from = Math.max(0, at - 6)
 
   return (
     <>
@@ -29,6 +29,7 @@ export function Row({
   label,
   text,
   arabic,
+  narrowArabic,
   selected,
   keyboard,
   inRange,
@@ -43,6 +44,7 @@ export function Row({
   label: string
   text: ReactNode
   arabic?: string | undefined
+  narrowArabic?: boolean | undefined
   selected?: boolean | undefined
   keyboard?: boolean | undefined
   inRange?: boolean | undefined
@@ -84,7 +86,7 @@ export function Row({
           <span
             dir="rtl"
             lang="ar"
-            className="w-[36%] shrink-0 truncate font-arabic text-[15px] leading-none"
+            className={`${narrowArabic ? 'w-[24%]' : 'w-[36%]'} shrink-0 truncate font-arabic text-[15px] leading-none`}
           >
             {arabic}
           </span>

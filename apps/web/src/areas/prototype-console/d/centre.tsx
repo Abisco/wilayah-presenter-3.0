@@ -47,7 +47,13 @@ export function StatusRow({ model }: { model: ModelD }) {
         }`}
       >
         <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
-          {model.pending ? 'Selected · not on air' : 'Selected'}
+          {model.pending ? (
+            <>
+              <span className="max-[1360px]:hidden">Selected · </span>not on air
+            </>
+          ) : (
+            'Selected'
+          )}
         </span>
         <span className="min-w-0 flex-1 truncate font-semibold">
           {refOf(model, model.cursor)}
@@ -212,7 +218,7 @@ export function WarningSlot({ model }: { model: ModelD }) {
           className="flex h-full items-center gap-3 rounded-compact border border-red bg-red/10 px-3 text-sm"
         >
           <strong className="shrink-0 text-red">Too small to read</strong>
-          <span className="min-w-0 truncate text-muted">
+          <span className="line-clamp-2 min-w-0 text-xs leading-tight text-muted">
             {selected ? `${model.slide?.label}: ` : 'On air: '}shrinks to {fit.arabicPx}px
             / {fit.englishPx}px.
             {selected && single ? ' Not on air yet.' : ''}

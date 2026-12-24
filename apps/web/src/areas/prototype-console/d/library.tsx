@@ -26,7 +26,9 @@ interface Range {
 const rowLabel = (hit: Hit, tab: TabId) =>
   tab === 'quran'
     ? hit.label
-    : `${hit.sequenceTitle.replace(/^(Dua|Ziyarat) /, '')} ${hit.label.replace('Line ', '')}`
+    : tab === 'hadith'
+      ? hit.label.replace('Hadith ', '#')
+      : `${hit.sequenceTitle.replace(/^(Dua|Ziyarat) /, '')} ${hit.label.replace('Line ', '')}`
 
 export function LibraryD({ model }: { model: ModelD }) {
   const { corpus } = model
@@ -375,11 +377,12 @@ function SearchResults({
                     label={rowLabel(hit, tab)}
                     text={<Snippet text={hit.gist} query={query} />}
                     arabic={hit.arabic}
+                    narrowArabic
                     keyboard={counter === highlight}
                     selected={sameCursor(model.cursor, hit.cursor)}
                     onSelect={() => onChoose(hit.cursor)}
                     onAdd={() => model.addToQueue(hit.cursor)}
-                    wideLabel={tab !== 'quran'}
+                    wideLabel={tab === 'dua'}
                   />
                 )
               })}

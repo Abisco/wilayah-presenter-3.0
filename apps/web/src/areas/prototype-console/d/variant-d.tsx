@@ -65,7 +65,7 @@ function ConsoleD({
   return (
     <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
       <TopBar theme={theme} onTheme={onTheme} budget={budget} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(300px,350px)_minmax(0,1fr)_minmax(270px,310px)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[clamp(280px,25vw,350px)_minmax(0,1fr)_clamp(250px,22vw,310px)]">
         <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
           <LibraryD model={model} />
         </div>

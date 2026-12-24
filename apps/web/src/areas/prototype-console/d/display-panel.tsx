@@ -38,7 +38,11 @@ export function DisplayPanel({
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="min-w-0 truncate text-muted">
-              Background · {backgroundName(model.background)}
+              Background
+              <span className="max-[1360px]:hidden">
+                {' '}
+                · {backgroundName(model.background)}
+              </span>
             </span>
             <BackgroundSwatchesLite model={model} />
           </div>

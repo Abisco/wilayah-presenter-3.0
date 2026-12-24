@@ -15,7 +15,7 @@ open() { agent-browser --session $S set viewport "$2" "$3" >/dev/null; agent-bro
 measure() { echo "$1 $2 $(js 'JSON.stringify(Budget.measureBudget({root: document.getElementById("console-root") ?? document.body}))' | sed 's/\\"/"/g')"; }
 tab() { js "window.__t.click('nav[aria-label=Library] button','$1')" >/dev/null; sleep 0.5; }
 
-for size in "1440 900" "1280 720"; do
+for size in "1440 900" "1280 720" "1024 768"; do
   W=${size% *}; H=${size#* }
   open "http://127.0.0.1:$PORT/prototype/console?at=quran:2.0" $W $H
   measure "D quran-baqarah" "${W}x${H}"
@@ -25,11 +25,10 @@ for size in "1440 900" "1280 720"; do
   tab Notices; measure "D notices" "${W}x${H}"
   js "window.__t.click('button','▸ More')" >/dev/null; sleep 0.3; measure "D notices-more" "${W}x${H}"
   tab Quran
-  js "window.__t.click('[data-list-row] button','2:1')" >/dev/null
-  for i in 1 2 3 4; do agent-browser --session $S press Shift+Enter >/dev/null 2>&1; done; sleep 0.5
+  for n in 1 2 3 4; do js "window.__t.click('[data-column=library] [data-list-row] button','Add 2:$n')" >/dev/null; done; sleep 0.5
   measure "D quran-queue-4" "${W}x${H}"
-  open "http://127.0.0.1:$PORT/prototype/console?more=inline&at=quran:2.0" $W $H
-  js "window.__t.click('button','▸ More display')" >/dev/null; sleep 0.5; measure "D more-inline-open" "${W}x${H}"
+  js "window.__t.click('button','Highlight')" >/dev/null; sleep 0.4; measure "D highlight-open" "${W}x${H}"
+  js "window.__t.click('button','More display')" >/dev/null; sleep 0.5; measure "D more-open" "${W}x${H}"
   if [ -n "$MAIN_PORT" ]; then
     open "http://127.0.0.1:$MAIN_PORT/" $W $H
     echo "MAIN quran-fatihah ${W}x${H} $(js 'JSON.stringify(Budget.measureBudget({root:document.body,columns:{library:"section[aria-label=Library]",stage:"[aria-label=\"selected slide preview\"]",right:"[aria-label=\"queue and display\"]"},tabs:"nav[aria-label=\"Library content types\"] button",rows:"button[aria-label^=\"Show \"]",rowItems:"button[aria-label^=\"Show \"]"}))' | sed 's/\\"/"/g')"
