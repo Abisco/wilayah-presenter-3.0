@@ -99,13 +99,15 @@ export function QueuePanel({ model }: { model: ModelD }) {
                   data-no-present
                   data-entry={entry.id}
                   title={`${label}. Alt+Up or Alt+Down moves it, Delete removes it.`}
-                  className={`flex h-8 min-w-0 flex-1 items-center gap-2 rounded-compact px-2 text-left ${
+                  className={`flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${
                     active ? 'bg-ink text-paper' : 'bg-soft'
                   }`}
                   onClick={() => model.goQueue(entry)}
                   onKeyDown={(event) => onKeyDown(event, entry.id, position)}
                 >
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px]">
+                    {label}
+                  </span>
                   {entryIsLive(model, entry) ? (
                     <span
                       title="On air"

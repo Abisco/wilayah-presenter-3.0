@@ -261,11 +261,8 @@ function CardBody({ model }: { model: ModelD }) {
           <p className="text-xs text-muted">
             {range
               ? 'Pick a colour for the selected words.'
-              : 'Drag over words, or use the arrow keys here and then 1 to 4.'}{' '}
-            This slide only.{' '}
-            {onAir
-              ? 'It is on air, so changes show in the hall now.'
-              : 'Shows on air when you present it.'}
+              : 'Drag over words, or ← → ↑ ↓ then 1 to 4.'}{' '}
+            This slide only · {onAir ? 'live now, it is on air' : 'shows when presented'}.
           </p>
         </div>
       ) : null}
