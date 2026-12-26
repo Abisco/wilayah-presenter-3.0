@@ -19,13 +19,13 @@ add() { js "window.__t.click('button','Add $1')"; sleep 0.2; }
 fill() { agent-browser --session $S fill "$1" "$2" >/dev/null 2>&1; }
 
 fillq() { for n in 1 2 3 4; do js "window.__t.click('[data-column=library] [data-list-row] button','Add 2:25$((n+3))')"; done; sleep 0.3; }
-pickwords() { js "(()=>{const t=document.querySelector('[data-wordpicker] [data-lang=english] [data-off]').firstChild;const r=document.createRange();r.setStart(t,0);r.setEnd(t,Math.min(19,t.length));const s=getSelection();s.removeAllRanges();s.addRange(r);document.querySelector('[data-wordpicker]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))})()"; sleep 0.3; }
+pickwords() { js "(()=>{const t=document.querySelector('[data-card-text] [data-lang=$1] [data-off]').firstChild;const r=document.createRange();r.setStart(t,0);r.setEnd(t,Math.min($2,t.length));const s=getSelection();s.removeAllRanges();s.addRange(r);document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))})()"; sleep 0.4; }
 LIB='[data-column=library] [data-list-row] button'
 # 01 Quran with Al-Baqarah
 open "$BASE?at=quran:2.254" 1440 900
 shot d01-quran-baqarah-1440x900
-# 02 the + icon on every row: always visible, strong on hover and on the selected row
-agent-browser --session $S hover "[data-column=library] [data-list-row]:nth-child(14)" >/dev/null 2>&1
+# 02 hover on a row: the play button (Present now) appears next to the + (Add to queue)
+agent-browser --session $S hover "[data-column=library] [data-list-row]:nth-child(6)" >/dev/null 2>&1
 shot d02-add-from-row
 # 03 queue with four items (verse, whole dua, hadith chapter, notice)
 js "window.__t.click('[data-column=library] button','Add 2:255')"
@@ -59,21 +59,27 @@ open "$BASE?at=quran:2.254" 1440 900
 fillq
 js "window.__t.click('button','More display')"
 shot d10-more-options-queue-visible
-# 11 Highlight workspace before a selection, 12 after one, then coloured
-open "$BASE?at=quran:2.254" 1440 900
-fillq
-js "window.__t.click('button','Highlight')"
-shot d11-highlight-workspace-before-selection
-pickwords
-shot d12-highlight-workspace-selected
-js "window.__t.click('button','Gold')"
-shot d13-highlight-gold-applied
+# 11 word selection in the Selected card: the formatting popover opens just above the words (English)
+open "$BASE?at=quran:2.6" 1440 900
+pickwords english 14
+shot d11-popover-english-selection
+# 12 Arabic selection: Italic is disabled (not used for Arabic)
+pickwords arabic 12
+shot d12-popover-arabic-italic-disabled
+# 13 formatting applied: on the card and, because the slide is on air, in the mock output
+pickwords english 14
+js "window.__t.click('[data-format-popover] button','Gold')"; js "window.__t.click('[data-format-popover] button','B')"; js "window.__t.click('[data-format-popover] button','U')"
+pickwords arabic 12
+js "window.__t.click('[data-format-popover] button','Blue')"; js "window.__t.click('[data-format-popover] button','B')"
+js "document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))"
+shot d13-formatting-on-card-and-output
 # 14 the same at 1280x720
-open "$BASE?at=quran:2.254" 1280 720
-js "window.__t.click('button','Highlight')"
-shot d14-highlight-1280x720-before
-pickwords
-shot d15-highlight-1280x720-selected
+open "$BASE?at=quran:2.6" 1280 720
+pickwords english 14
+shot d14-popover-english-1280x720
+pickwords arabic 12
+js "window.__t.click('[data-format-popover] button','Red')"; js "window.__t.click('[data-format-popover] button','U')"
+shot d15-popover-arabic-formatted-1280x720
 # 16 queue mid-drag (keyboard lift: green grip, drop line), 17 undo after remove
 open "$BASE?at=quran:2.254" 1440 900
 fillq
@@ -95,10 +101,10 @@ shot d19-hadith-rows-1440x900
 open "$BASE?at=quran:2.254" 1280 720
 tab Hadith; row "Ch 1 · H3"
 shot d20-long-hadith-selected-card-1280x720
-# 21 too-long verse: Part 1 of N, no tiny text
+# 21 too-long verse: the existing warning with Full, Arabic only and English only
 open "$BASE?at=quran:2.281" 1280 720
 ab press Enter
-shot d21-too-long-part-1-of-2-1280x720
+shot d21-too-long-warning-1280x720
 # 22 inventory
 open "$BASE?view=inventory" 1440 900
 shot d22-inventory
