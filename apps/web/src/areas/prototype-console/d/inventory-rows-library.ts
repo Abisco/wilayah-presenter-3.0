@@ -113,9 +113,9 @@ export const libraryRows: InventoryRow[] = [
     'Verse, hadith and dua line rows',
     'Row per item, full text',
     'Live',
-    'One line: reference, English, and the first Arabic words on the right',
+    'Wraps to 2 lines (3 on tall screens): reference, English, first Arabic words. The selected or focused row shows 3 lines; the tooltip has the full text',
     'built',
-    'Round 2: Arabic added. Search results show the match highlighted.',
+    'Round 4. Search results show the match highlighted. Hadith rows are Ch 1 · H3 plus the English matn.',
   ),
   row(
     'Library',

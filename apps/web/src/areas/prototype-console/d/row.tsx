@@ -63,11 +63,11 @@ export function Row({
       : keyboard
         ? 'bg-soft'
         : 'hover:bg-soft'
-  // Two lines at rest (three on tall screens). The selected, focused or keyboard-highlighted row shows up to four lines, and the tooltip has the rest.
+  // Two lines at rest (three on tall screens). The selected, focused or keyboard-highlighted row shows up to three lines, and the tooltip has the rest.
   const clamp =
     selected || keyboard
-      ? 'line-clamp-4'
-      : 'line-clamp-2 [@media(min-height:820px)]:line-clamp-3 group-focus-within:line-clamp-4'
+      ? 'line-clamp-3'
+      : 'line-clamp-2 [@media(min-height:820px)]:line-clamp-3 group-focus-within:line-clamp-3'
 
   return (
     <li ref={rowRef} data-list-row className="group relative">
