@@ -51,6 +51,8 @@ export function PrototypeConsolePage() {
   const [chrome, setChrome] = useUrlParam('chrome', 'closed', chromeStates)
   const model = useConsoleModel(monitors)
   const resolution = resolutionSizes[res]
+  // Variant D keeps the pill in the header's empty left area so it can never sit on top of a control.
+  const chromePlace = variant === 'd' ? 'left-2 top-1.5 sm:left-44' : 'bottom-1 right-2'
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -108,7 +110,7 @@ export function PrototypeConsolePage() {
         <button
           type="button"
           data-proto-chrome
-          className="fixed bottom-1 right-2 z-50 rounded-compact bg-black px-2.5 py-1 text-[11px] text-white shadow-lg"
+          className={`fixed ${chromePlace} z-50 rounded-compact bg-black px-2.5 py-1 text-[11px] text-white shadow-lg`}
           onClick={() => setChrome('open')}
         >
           ⚙ Prototype {variant.toUpperCase()}
@@ -116,7 +118,7 @@ export function PrototypeConsolePage() {
       ) : (
         <div
           data-proto-chrome
-          className="fixed bottom-1 right-2 z-50 flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-compact bg-black px-3 py-1.5 text-[11px] text-white shadow-lg"
+          className={`fixed ${chromePlace} z-50 flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-compact bg-black px-3 py-1.5 text-[11px] text-white shadow-lg`}
         >
           <button
             type="button"

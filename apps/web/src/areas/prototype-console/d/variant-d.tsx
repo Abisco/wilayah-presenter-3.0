@@ -103,7 +103,7 @@ function ConsoleD({
           <RightColumn model={model} panel={panel} onOpen={open} onBack={back} />
         </aside>
       </div>
-      <p className="flex h-7 shrink-0 flex-wrap items-center gap-x-1 px-4 pr-44 text-xs text-muted">
+      <p className="flex h-7 shrink-0 flex-wrap items-center gap-x-1 px-4 text-xs text-muted">
         <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
         <Kbd>Shift+Enter</Kbd> add · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab ·{' '}
         <Kbd>Alt+Q/W/E/R</Kbd> sizes
@@ -188,11 +188,14 @@ function TopBar({
               that say <em>all 249</em> or <em>2:255–2:260</em> are one entry that steps
               through its slides. Start puts the first entry on air. While it runs, the
               arrows follow the Queue (the tag on Previous and Next says Queue). Stop
-              returns the arrows to the Library.
+              returns the arrows to the Library. To reorder, drag a row by its ⠿ grip, or
+              focus the grip, press Space to lift, Up or Down to move, Space to drop and
+              Escape to cancel. × removes an entry and offers Undo for a few seconds.
             </p>
             <p>
-              <strong>↩ Line 4.</strong> After you present a notice, this button in the On
-              air bar puts the verse or line you were on back on air.
+              <strong>↩ Back to 2:4.</strong> After you present a notice, this button in
+              the On air bar puts the verse or line you were on back on air. It does not
+              end a Queue run: Start and Next carry on from that place.
             </p>
             <p>
               <strong>Blank</strong> hides the text but keeps your place. <em>Unblank</em>{' '}
@@ -200,7 +203,10 @@ function TopBar({
               again.
             </p>
             <p>
-              <strong>Highlight</strong> colours words on the output for this slide only.
+              <strong>Highlight</strong> opens a roomy workspace in the right column (the
+              Queue stays visible). Select words by dragging or with the arrow keys, then
+              pick Gold, Green, Red or Blue (or keys 1 to 4; 0 clears). It colours words
+              for this slide only, live if the slide is on air. Done or Escape goes back.
               The library text never changes.
             </p>
           </div>
