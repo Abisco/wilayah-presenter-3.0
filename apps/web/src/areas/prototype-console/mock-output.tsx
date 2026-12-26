@@ -32,8 +32,6 @@ interface MockOutputProps {
   className?: string | undefined
   look?: MockLook | undefined
   marks?: readonly Mark[] | undefined
-  // When set, the fit stops shrinking here and marks the text as continuing instead of printing it tiny.
-  minPx?: { arabic: number; english: number } | undefined
 }
 
 export function MockOutput({
@@ -50,14 +48,11 @@ export function MockOutput({
   className,
   look,
   marks,
-  minPx,
 }: MockOutputProps) {
   const frameRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const arabicRef = useRef<HTMLParagraphElement>(null)
   const englishRef = useRef<HTMLParagraphElement>(null)
-  const badgeRef = useRef<HTMLDivElement>(null)
-  const fadeRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.4)
 
   useLayoutEffect(() => {
@@ -93,50 +88,22 @@ export function MockOutput({
     }
 
     apply()
-    box.style.justifyContent = 'center'
 
     for (
       let guard = 0;
       guard < 80 && box.scrollHeight > box.clientHeight + 1;
       guard += 1
     ) {
-      const nextA = a * 0.96
-      const nextE = e * 0.96
-
-      if (
-        minPx &&
-        ((showArabic && slide.arabic && nextA < minPx.arabic) ||
-          (showEnglish && nextE < minPx.english))
-      ) {
-        break
-      }
-
-      a = nextA
-      e = nextE
+      a *= 0.96
+      e *= 0.96
       apply()
     }
-
-    const overflowing = box.scrollHeight > box.clientHeight + 1
-    const pages =
-      minPx && overflowing ? Math.ceil(box.scrollHeight / box.clientHeight) : 1
-    const badge = badgeRef.current
-    const fade = fadeRef.current
-
-    if (badge) {
-      badge.style.display = pages > 1 ? 'block' : 'none'
-      badge.textContent = `Part 1 of about ${pages} · continues`
-    }
-
-    if (fade) fade.style.display = pages > 1 ? 'block' : 'none'
-    // Part 1 starts at the top of the box instead of being cropped equally at both ends.
-    if (pages > 1) box.style.justifyContent = 'flex-start'
 
     const used = [showArabic && slide.arabic ? a : Infinity, showEnglish ? e : Infinity]
     onFit?.({
       arabicPx: Math.round(a),
       englishPx: Math.round(e),
       belowFloor: Math.min(...used) < FIT_FLOOR_PX,
-      pages,
     })
   }, [
     slide,
@@ -148,7 +115,6 @@ export function MockOutput({
     showEnglish,
     resolution,
     onFit,
-    minPx,
   ])
 
   const bandHeight = Math.round(resolution.height * (layout === 'alert' ? 0.45 : 0.28))
@@ -249,33 +215,6 @@ export function MockOutput({
                 </p>
               ) : null}
             </div>
-            <div
-              ref={badgeRef}
-              style={{
-                display: 'none',
-                position: 'absolute',
-                top: 10,
-                right: 24,
-                padding: '4px 14px',
-                borderRadius: 6,
-                background: '#d93025',
-                color: '#fff',
-                fontSize: 22,
-                fontWeight: 700,
-              }}
-            />
-            <div
-              ref={fadeRef}
-              style={{
-                display: 'none',
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 36,
-                height: 60,
-                background: 'linear-gradient(transparent, rgba(0,0,0,0.9))',
-              }}
-            />
             <div
               style={{
                 display: 'flex',

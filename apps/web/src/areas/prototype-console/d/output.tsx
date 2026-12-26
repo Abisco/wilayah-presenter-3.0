@@ -42,10 +42,6 @@ export function Output({
       resolution={resolution}
       look={mockLook(model)}
       marks={marks}
-      minPx={{
-        arabic: (26 * resolution.height) / 1080,
-        english: (18 * resolution.height) / 1080,
-      }}
       onFit={onFit}
       className={className}
     />

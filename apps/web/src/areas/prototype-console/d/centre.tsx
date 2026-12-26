@@ -207,12 +207,10 @@ export function ActionRow({ model }: { model: ModelD }) {
 
 export function WarningSlot({ model }: { model: ModelD }) {
   const single = model.monitors === 'single'
-  const bad = (fit: ModelD['selFit']) =>
-    fit && (fit.belowFloor || (fit.pages ?? 1) > 1) ? fit : null
-  const selected = bad(model.selFit)
-  const onAir = !model.blank ? bad(model.liveFit) : null
+  const selected = model.selFit?.belowFloor ? model.selFit : null
+  const onAir = !model.blank && model.liveFit?.belowFloor ? model.liveFit : null
   const fit = selected ?? onAir
-  const long = (fit?.pages ?? 1) > 1
+  const notOnAir = selected && single && !sameCursor(model.cursor, model.live)
 
   return (
     <div className="h-8 shrink-0">
@@ -222,20 +220,14 @@ export function WarningSlot({ model }: { model: ModelD }) {
           className="flex h-full items-center gap-2 rounded-compact border border-red bg-red/10 px-2 text-xs"
         >
           <span className="line-clamp-2 min-w-0 flex-1 leading-tight">
-            <strong className="text-red">
-              {long ? 'Too long for one slide' : 'Too small to read'}
-            </strong>{' '}
+            <strong className="text-red">Too small to read</strong>{' '}
             <span className="text-muted">
-              {long
-                ? `(about ${fit.pages} parts). The output shows part 1.`
-                : `(${fit.arabicPx}px / ${fit.englishPx}px).`}
-              {selected && single && !sameCursor(model.cursor, model.live)
-                ? ' Not on air yet.'
-                : ''}
+              (shrinks to {fit.arabicPx}px / {fit.englishPx}px).
+              {notOnAir ? ' Not on air yet.' : ''}
             </span>
           </span>
           <span className="flex shrink-0 gap-2">
-            {long && model.layout !== 'full' ? (
+            {model.layout !== 'full' ? (
               <button
                 type="button"
                 title="Use the Full layout, which has more room"
