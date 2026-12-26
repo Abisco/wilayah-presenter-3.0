@@ -243,6 +243,14 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     setActiveEntry((current) => (current === id ? null : current))
   }, [])
 
+  const insertInQueue = useCallback((entry: QueueEntry, index: number) => {
+    setQueue((entries) => {
+      const copy = [...entries]
+      copy.splice(Math.min(index, copy.length), 0, entry)
+      return copy
+    })
+  }, [])
+
   const moveInQueue = useCallback((from: number, to: number) => {
     setQueue((entries) => {
       if (to < 0 || to >= entries.length || from === to) {
@@ -297,13 +305,14 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     [go, goLive],
   )
 
+  // Returning keeps the Queue run: only the cursor and the hall move back, activeEntry stays.
   const returnToPrevious = useCallback(() => {
     if (returnTo) {
-      go(returnTo)
+      setCursor(returnTo)
       goLive(returnTo)
       setReturnTo(null)
     }
-  }, [go, goLive, returnTo])
+  }, [goLive, returnTo])
 
   const createSet = useCallback(
     (title: string, text: string): DSequence | null => {
@@ -460,6 +469,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     step,
     addToQueue,
     removeFromQueue,
+    insertInQueue,
     moveInQueue,
     saveSet,
     isSaved,

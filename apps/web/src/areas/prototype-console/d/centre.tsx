@@ -33,11 +33,11 @@ export function StatusRow({ model }: { model: ModelD }) {
           <button
             type="button"
             data-no-present
-            title="Go back to the verse you were on before the notice"
+            title="Put the item you were on back on air. The Queue run keeps its place."
             className="h-7 shrink-0 rounded-compact border border-line px-2 text-xs hover:bg-soft"
             onClick={model.returnToPrevious}
           >
-            ↩ {refOf(model, model.returnTo).split(' · ')[1]}
+            ↩ Back to {refOf(model, model.returnTo).split(' · ')[1]}
           </button>
         ) : null}
       </div>
