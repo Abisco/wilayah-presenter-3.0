@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 3)
+# Console reset, phase A: realistic prototype (variant D, round 4)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -24,7 +24,30 @@ The `?more=` param is gone: there is now one form of More display options.
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
 
+## Round 4 (owner feedback on round 3)
+
+Defaults used for the round 3 questions the owner had not answered: (a) the "Part 1 of N" split is dropped, and a long text
+shows the existing warning ("Too small to read", with **Full**, **Arabic only**, **English only**; the real app has a 12px
+floor and no pagination); (b) the Selected card keeps its height and the stage is taller again (below); (c) hadith rows stay
+`Ch 1 · H3` plus the English matn, with no Arabic chain.
+
+| #   | Ask                                 | Status  | What is built                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Verse rows show the whole verse     | PARTIAL | Rows wrap: English and Arabic side by side, 2 lines at rest (3 lines when the window is 820px or taller). The selected, focused or keyboard-highlighted row shows up to 3 lines, and every row's tooltip has the full English and Arabic. **A typical verse does not fit in 2 or 3 lines of a 380px column while keeping 8 rows**, so long verses still end in an ellipsis; the tooltip and the selected row (plus the Selected card) give the rest. Fully visible rows: 9 at 1440x900, 1280x720 and 1024x768 for Quran, also with 2:255 (a long verse) selected. The library column is wider (`1fr` against `0.62fr` for the right column); the stage is not smaller.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2   | ▶ Present now on each row           | DONE    | ▶ sits next to `+`, 8px apart, both 28px. `aria-label="Present 2:10 now"`, tooltip "Present now". It is quiet until the row is hovered, focused or selected (always visible on the selected row), and always tabbable. On every Quran, hadith, dua and set row, in browse and in search results. It calls `model.presentAt`, which is the one Present path now (the Present button and Enter use the same guard: an unsaved set is refused, and the button is disabled with "Save the set first"). Presenting clears Blank like Present does. Clicking the row body only selects (checked: the hall did not change). Notices have no rows (their text box already has Present now), so none was added. Help and the inventory list it.                                                                                                                                                                                                                                                                                                                                    |
+| 3   | Formatting from a selection popover | DONE    | The Highlight workspace and the Highlight button are removed. Select words in the Selected card (mouse drag, or focus the text and use Shift+arrows) and a small bar opens just above the words (below if there is no room above; it follows scroll and resize, never covers the selection, is `position: fixed`, so nothing shifts). One row: **B U I**, **Gold Green Red Blue** swatches, **Clear**. Each has an aria-label, a tooltip and `aria-pressed`; buttons are 28px with 6px gaps. Ctrl/Cmd+B, U and I toggle on the selection, 1 to 4 colour it, 0 clears. Tab from the text reaches the bar and Esc closes it (focus returns to the text); clicking elsewhere dismisses it. Marks are display-only ranges by word index over the immutable library text and apply live if the slide is on air (checked in the mock output). **Italic is disabled for Arabic** with the tooltip "Not used for Arabic". The card header shows "Formatting: n marks · Clear all". The card is still 160px tall at 1280x720, with Arabic and English each scrolling on their own. |
+| 4   | Defaults for round 3 questions      | DONE    | See above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 5   | Control count                       | DONE    | See "Why 34 became 37" below. 34 now.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+Also changed to pay for the card height without shrinking the stage: the shortcut strip moved from the bottom into the top bar from 1280px wide (the columns get its 28px; below 1280px it stays at the bottom), the status row is 32px, the warning slot is 32px, and the stage width formula is `min(720px, 100vw - 38rem, (100dvh - 23.6rem) * 16/9)`.
+
+**Stage: 609x343 at 1280x720** (round 2: 630x354, round 3: 509x286). It is not quite back to 630: getting the card to 160px costs 21px of stage width. At 1440x900 it is 720x405 and at 1024x768 416x234. The rect is identical across every state measured at each size.
+
+Why 34 became 37 in round 3: the background control was merged and gained three built-in images, so the Display block went from 4 swatch buttons to 7 (+3). Round 4 removes the Highlight button on the card (-1) and turns the two px selects into read-only readouts between − and + (-2), which gives 34 again. Row play buttons are not counted (rows are excluded by the counting rule). With the formatting popover open the count is 42 (the popover's eight controls).
+
 ## Round 3 (owner decisions and walker findings)
+
+Superseded in round 4: the Highlight workspace (now a popover), the "Part 1 of N" split (dropped), the stage size, and "one line per row" (rows now wrap).
 
 Owner decisions:
 
@@ -92,89 +115,80 @@ baseline walkthrough fixes (arrow-follow tag that Present notice does not change
 per-tab search, named swatches, unsaved sets explained). Kept from C: the stage never moves, Selected versus On air,
 Present in the same place, `Alt+1..4`, `B`, arrows, `Enter`, `Alt+Q/W/E/R`, the fixed warning slot for #217.
 
-## Measured budget (agent-browser, `measure.sh`, run on the round 3 code)
+## Measured budget (agent-browser, `measure.sh`, round 4 code)
 
-Counting rule: "chrome controls" are visible buttons, inputs, selects and textareas that are not inside a library row
-or a queue row (each library row is two controls: the row and its `+`; each queue row is three: label, grip, ×). Single
-monitor, Al-Baqarah in the Quran tab unless stated. No column scrolled in any state at any size (column scrollHeight
-equals clientHeight everywhere).
+Counting rule: "chrome controls" are visible buttons, inputs, selects and textareas that are not inside a library row or a
+queue row (each library row is three controls now: the row, ▶ and `+`). Single monitor, Al-Baqarah selected at 2:1 unless
+stated. No column scrolled in any state at any size.
 
-| State                     | Chrome controls | Library rows visible 1440x900 / 1280x720 / 1024x768 |
-| ------------------------- | --------------- | --------------------------------------------------- |
-| Quran (Al-Baqarah)        | 37              | 20 / 15 / 16                                        |
-| Hadith                    | 36              | 9 of 9                                              |
-| Duas (Kumayl)             | 38              | 19 / 13 / 15                                        |
-| Notices                   | 38              | n/a                                                 |
-| Notices with More open    | 47              | n/a                                                 |
-| Quran with a queue of 4   | 37              | 20 / 15 / 16                                        |
-| Highlight workspace open  | 27              | 20 / 15 / 16                                        |
-| More display options open | 47              | 20 / 15 / 16                                        |
+| State                     | Chrome controls             | Rows fully visible 1440x900 / 1280x720 / 1024x768 |
+| ------------------------- | --------------------------- | ------------------------------------------------- |
+| Quran (Al-Baqarah)        | 34                          | 9 / 9 / 9                                         |
+| Quran, 2:255 selected     | 34                          | 9 / 9 / 9                                         |
+| Hadith                    | 33                          | 9 of 9                                            |
+| Duas (Kumayl)             | 35                          | 10 / 8 / 9                                        |
+| Duas (Ashura)             | 35                          | 10 / 8 / 8                                        |
+| Notices                   | 35                          | n/a                                               |
+| Notices with More open    | 44                          | 5 / 4 of 5 / 4 of 5 (saved notices)               |
+| Quran with a queue of 4   | 34                          | 9 / 9 / 9                                         |
+| Formatting popover open   | 42                          | 9 / 9 / 9                                         |
+| More display options open | 44 (46 with the Queue rows) | 9 / 9 / 9                                         |
 
-The counts are 3 to 4 higher than round 2 (34 for Quran). I did not trace which controls account for it. Against the
-round 2 proposed budget, Quran at rest (37 against 36) is over by one; the More-open total (47 against 60) is well inside it.
+Stage rectangle (x,y wxh), identical in every state above at each size:
 
-Stage rectangle, identical in every state listed above at each size:
+| Viewport | Stage rect     | Round 3 | Round 2 |
+| -------- | -------------- | ------- | ------- |
+| 1440x900 | 439,92 720x405 | 720x405 | 732x412 |
+| 1280x720 | 397,92 609x343 | 509x286 | 630x354 |
+| 1024x768 | 334,92 416x234 | 416x234 | 446x251 |
 
-| Viewport | Stage rect (x,y wxh) | Round 2 stage |
-| -------- | -------------------- | ------------- |
-| 1440x900 | 401,96 720x405       | 732x412       |
-| 1280x720 | 429,96 509x286       | 630x354       |
-| 1024x768 | 324,96 416x234       | 446x251       |
-
-**Cost of ask 5:** the stage is smaller at 1280x720 (509 instead of 630 wide). The stage width is now
-`min(720px, 100vw - 38rem, (100dvh - 27.1rem) * 16/9)`, so it gives height to the Selected card on short screens. The
-rect did not change with More open, Highlight open, Notices, a queue of four or the 2:282 warning.
-
-At 1280x720 the Selected card is 509x186 (and the library shows 15 rows). If the owner prefers a bigger stage, the
-cheap choice is a shorter card; the card minimum is the thing that is traded.
+The 2:255 row was checked separately with a long verse selected (it expands to 3 lines): still 9 rows at all three sizes
+(it was 7 when the selected row expanded to 4 lines, hence the 3-line limit).
 
 ## Feature inventory (`?view=inventory`)
 
-92 rows: 41 Live, 12 In context, 28 Setup, 11 Cut candidate; 64 built, 10 mock, 5 not built, 13 dropped. Round 3 rows changed or added: Highlight workspace, queue grip reorder, undo, the return chip, the merged background control (Visual style, Background image and Custom colour are now dropped). Each row has a decision
+93 rows: 41 Live, 13 In context, 28 Setup, 11 Cut candidate; 65 built, 10 mock, 5 not built, 13 dropped. Round 4 rows changed or added: Present now (play) on rows, wrapping rows, formatting popover (Bold, Underline, Italic and colours), the px select now dropped. Each row has a decision
 dropdown saved in the browser and **Copy decisions**. Controls that do not fit a tier or are not built: Follow room
 options, picture-in-picture (not found on shipped main), Notice language and layout, set type and details.
 
 ## What is NOT verified
 
-- No operator walkthrough was run by me (the parent runs it).
-- Queue drag: one real pointer drag was driven with agent-browser's drag command (two drops, correct order after the
-  fix). The mid-drag screenshot uses the keyboard lift state, because the browser tool cannot hold a native drag open.
-  Touch drag is not tried (HTML5 drag does not fire on touch in most browsers).
-- Highlight: mouse selection is a programmatic Range plus a mouseup event, not a real pointer drag. Keyboard
-  selection was exercised in round 2 and its code is unchanged.
-- Space on the grip is pressed with agent-browser (it worked here). Alt+Up/Down is only checked in round 2.
-- The ArrowRight-after-click finding could not be reproduced, so no fix was made.
-- The output is the mock. Highlight colours and the "Part 1 of N" badge are drawn on the mock output only; the real
-  renderer, real text fit and the dual-window output are untouched. Pagination is a proposal.
-- The pill at 390px wide covers the Output and Account buttons. Not a target size.
-- Only Chromium. Dark theme looked at, not audited. Only 9 hadith exist locally.
-- Warning text at 1280x720 is two lines of 12px in a 32px slot; seen in a screenshot only for 2:282.
-- The preview deploy is checked by status code, not driven. All measurements are from the local dev server.
+- No operator walkthrough by me (the parent runs it).
+- Word selection by dragging was done as a programmatic Range plus a `mouseup` event, not a real pointer drag. Keyboard
+  selection was done with Shift+ArrowRight sent as a synthetic event. Ctrl/Cmd+B, U and I were sent as synthetic events
+  (agent-browser drops modifiers). Tab, Esc and click-away were driven with real key presses and clicks. Touch is untried
+  (no selection popover on touch devices).
+- The popover flipping below the selection when there is no room above, and following a scrolled card, is implemented but
+  I did not exercise it in the browser (at 1280x720 there is always room above the card's text).
+- A very long verse in the library still ends in an ellipsis; only the tooltip and the Selected card show the end.
+- Only 1 real pointer drag on the Queue was done in round 3 and nothing changed there.
+- The first arrow key press right after a page load or a click appeared to do nothing under agent-browser's `press`
+  (a synthetic key event steps every time). I believe that is the tool, not the app, but I could not prove it.
+- The output is the mock; formatting is drawn on the mock only. Only Chromium. Dark theme looked at, not audited.
+- The preview deploy is checked by status code and a fetched page, not driven.
 
 ## Open decisions for the owner
 
-1. Highlight applies live when the slide is on air (chosen). The alternative is an explicit "Show" step.
-2. A range is one Queue entry (chosen). The alternative is adding each verse as its own row.
-3. Is "Part 1 of N" splitting wanted at all? The real app has no pagination. The alternative is the real app's tiny
-   text with the warning. This is a new feature, not parity.
-4. Stage size versus Selected card height at 1280x720 (509 wide stage now, 630 before).
-5. Hadith rows drop the Arabic. Quran and Dua rows keep it. Is that right?
-6. Whether the px size select can go, leaving − and +.
-7. Per-control cuts from the inventory, Follow room placement, Recitations folded into Duas.
+1. Verse rows: is "2 lines at rest, 3 on the selected row, full text in the tooltip" enough, or should rows be taller and
+   show fewer than 8 rows? (A taller row costs a visible row each time.)
+2. Stage 609 wide at 1280x720 (not 630) to keep the 160px card. Which matters more?
+3. Formatting applies live when the slide is on air (chosen); the alternative is an explicit Show step.
+4. A range is one Queue entry (chosen).
+5. The px select was replaced by a read-only readout (− / + and Alt+Q/W/E/R remain).
+6. Per-control cuts from the inventory, Follow room placement, Recitations folded into Duas.
 
 ## What still looks heavy (honest list)
 
-- The Highlight toolbar wraps to two rows at about 300px (Gold, Green, Red / Blue, Clear).
-- The Selected card at 1280x720 is 186px: fine for most verses, scrolling for long ones.
-- Display is about 15 controls before More. The Duas tab has a select, a + Dua button, New set and a hint row.
-- Rows are dense: reference, English, Arabic, `+` in about 320px; English gets about 20 characters on a Quran row.
+- Rows are dense: English gets about 20 characters per line on a Quran row, Arabic about 12.
+- The Selected card at 1280x720 is 160px: fine for most verses, scrolling for long ones.
+- Display is about 15 controls before More, 7 of them background swatches.
 - More display options has 40+ controls in a 300px column; it scrolls inside itself.
-- Notices tab is mostly empty space.
+- The shortcut hints sit in the top bar only from 1280px wide.
 
 ## Files
 
 `d/` (the prototype): `variant-d.tsx` (shell, top bar, help), `library.tsx` and `dua-picker.tsx`, `row.tsx`, `centre.tsx`
-(status, stage, actions, warning), `selected-card.tsx`, `highlight-workspace.tsx` (Highlight), `use-panel.ts`, `marks.ts` and `marked-text.tsx`, `output.tsx`,
+(status, stage, actions, warning), `selected-card.tsx`, `format-popover.tsx`, `use-word-selection.ts` (formatting), `use-panel.ts`, `marks.ts` and `marked-text.tsx`, `output.tsx`,
 `right-column.tsx`, `display-panel.tsx` (Display and More options), `more-display.tsx`, `queue-panel.tsx`,
 `notices-tab.tsx`, `set-editor.tsx`, `model.ts` and `look.ts`, `corpus.ts` (+ tests), `inventory*`, `budget*`.
 `build-fixtures.ts` regenerates the corpus chunk. `measure.sh <port>` prints the budget JSON for every state at 1440x900,
