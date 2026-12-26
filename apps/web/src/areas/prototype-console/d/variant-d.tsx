@@ -8,6 +8,7 @@ import { LibraryD } from './library'
 import { useConsoleModelD, type MonitorMode, type OutputResolution } from './model'
 import { RightColumn } from './right-column'
 import { SelectedCard } from './selected-card'
+import { usePanel } from './use-panel'
 import { Kbd, Modal } from './ui'
 
 let corpusPromise: Promise<Corpus> | null = null
@@ -61,6 +62,7 @@ function ConsoleD({
   budget,
 }: VariantDProps & { corpus: Corpus }) {
   const model = useConsoleModelD(corpus, monitors)
+  const { panel, open, back } = usePanel()
 
   return (
     <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
@@ -78,14 +80,19 @@ function ConsoleD({
           <ActionRow model={model} />
           <WarningSlot model={model} />
           <div className="flex h-44 min-h-0 flex-col lg:h-auto lg:flex-1">
-            <SelectedCard model={model} resolution={resolution} />
+            <SelectedCard
+              model={model}
+              resolution={resolution}
+              highlighting={panel === 'highlight'}
+              onHighlight={() => open('highlight')}
+            />
           </div>
         </main>
         <aside
           data-column="right"
           className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto"
         >
-          <RightColumn model={model} />
+          <RightColumn model={model} panel={panel} onOpen={open} onBack={back} />
         </aside>
       </div>
       <p className="flex h-9 shrink-0 flex-wrap items-center gap-x-1 px-4 pr-44 text-xs text-muted">

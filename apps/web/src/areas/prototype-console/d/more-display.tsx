@@ -45,13 +45,6 @@ const presets: { id: string; label: string; patch: Partial<Look> }[] = [
     },
   },
 ]
-const images = [
-  'Automatic',
-  'Use style background',
-  'Minaret dusk',
-  'Green dome',
-  'Calligraphy',
-]
 const spacings = [
   { value: '1.2', label: 'Small' },
   { value: '1.4', label: 'Normal' },
@@ -96,49 +89,20 @@ export function MoreDisplayBody({ model }: { model: ModelD }) {
 
   return (
     <div className="flex flex-col gap-6 text-sm">
-      <Section title="Visual style">
-        <div className="flex flex-wrap gap-2">
+      <Section title="Box and text colours">
+        <div role="group" aria-label="Colour presets" className="flex flex-wrap gap-2">
           {presets.map((preset) => (
             <button
               key={preset.id}
               type="button"
               aria-pressed={look.preset === preset.id}
-              className={`h-8 rounded-compact border px-2.5 text-xs ${look.preset === preset.id ? 'border-ink bg-ink text-paper' : 'border-line'}`}
+              className={`h-8 rounded-compact border px-2.5 text-xs ${look.preset === preset.id ? 'border-ink bg-ink text-paper' : 'border-line hover:bg-soft'}`}
               onClick={() => setLook({ preset: preset.id, ...preset.patch })}
             >
               {preset.label}
             </button>
           ))}
         </div>
-        <input
-          aria-label="Search visual styles"
-          placeholder="Search visual styles"
-          className="h-8 rounded-compact border border-line bg-paper px-2"
-        />
-      </Section>
-
-      <Section title="Background image">
-        <div className="flex flex-wrap gap-2">
-          {images.map((image) => (
-            <button
-              key={image}
-              type="button"
-              aria-pressed={look.bgImage === image}
-              className={`h-8 rounded-compact border px-2.5 text-xs ${look.bgImage === image ? 'border-ink bg-ink text-paper' : 'border-line'}`}
-              onClick={() => setLook({ bgImage: image })}
-            >
-              {image}
-            </button>
-          ))}
-        </div>
-        <ColorField
-          label="Custom background colour"
-          value={model.background}
-          onChange={model.setBackground}
-        />
-      </Section>
-
-      <Section title="Box and text colours">
         <ColorField
           label="Box"
           value={look.boxColor}

@@ -1,5 +1,4 @@
 export interface Look {
-  bgImage: string
   preset: string
   boxColor: string
   arabicColor: string
@@ -13,7 +12,6 @@ export interface Look {
 }
 
 export const defaultLook: Look = {
-  bgImage: 'auto',
   preset: 'karbala-dark',
   boxColor: '#000000',
   arabicColor: '#ffffff',
@@ -26,17 +24,30 @@ export const defaultLook: Look = {
   font: 'naskh',
 }
 
+// The one fixed set of backgrounds that ships with the app: solid colours, then built-in images.
 const swatches = [
   { label: 'Black', value: '#000000' },
   { label: 'Chroma green', value: '#00b140' },
   { label: 'Navy', value: '#0f2a43' },
   { label: 'White', value: '#ffffff' },
+  {
+    label: 'Minaret dusk',
+    value: 'linear-gradient(180deg,#0b1d3a 0%,#6d4a77 60%,#e08a4a 100%)',
+  },
+  {
+    label: 'Green dome',
+    value: 'radial-gradient(circle at 50% 130%,#2c9a63 0%,#0a3322 60%,#031a10 100%)',
+  },
+  {
+    label: 'Calligraphy',
+    value: 'repeating-linear-gradient(45deg,#2b2417 0 14px,#3b3120 14px 28px)',
+  },
 ]
 
 export const backgroundSwatches = swatches
 
 export function backgroundName(value: string): string {
-  return swatches.find((swatch) => swatch.value === value)?.label ?? 'Custom'
+  return swatches.find((swatch) => swatch.value === value)?.label ?? 'Black'
 }
 
 export const fontFamilies: Record<Look['font'], string> = {

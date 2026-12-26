@@ -79,7 +79,11 @@ export function LayoutPair({ model }: { model: ModelD }) {
 
 export function BackgroundSwatchesLite({ model }: { model: ModelD }) {
   return (
-    <div role="group" aria-label="Background" className="flex items-center gap-2">
+    <div
+      role="group"
+      aria-label="Background"
+      className="flex flex-wrap items-center gap-1.5"
+    >
       {backgroundSwatches.map((swatch) => (
         <button
           key={swatch.value}

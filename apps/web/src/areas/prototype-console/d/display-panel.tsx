@@ -1,19 +1,9 @@
-import type { Ref } from 'react'
-
 import { BackgroundSwatchesLite, LayoutPair, SizeStepper } from './display-bits'
 import { MoreDisplayBody } from './more-display'
 import { backgroundName, type ModelD } from './model'
 import { Panel } from './ui'
 
-export function DisplayPanel({
-  model,
-  onMore,
-  openerRef,
-}: {
-  model: ModelD
-  onMore: () => void
-  openerRef: Ref<HTMLButtonElement>
-}) {
+export function DisplayPanel({ model, onMore }: { model: ModelD; onMore: () => void }) {
   return (
     <Panel title="Display" className="shrink-0">
       <div className="flex flex-col gap-4">
@@ -36,13 +26,9 @@ export function DisplayPanel({
             <span className="text-muted">Layout</span>
             <LayoutPair model={model} />
           </div>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-2">
             <span className="min-w-0 truncate text-muted">
-              Background
-              <span className="max-[1360px]:hidden">
-                {' '}
-                · {backgroundName(model.background)}
-              </span>
+              Background · {backgroundName(model.background)}
             </span>
             <BackgroundSwatchesLite model={model} />
           </div>
@@ -73,7 +59,6 @@ export function DisplayPanel({
           </div>
         </div>
         <button
-          ref={openerRef}
           type="button"
           className="h-9 rounded-compact border border-line text-sm text-muted hover:bg-soft hover:text-ink"
           onClick={onMore}

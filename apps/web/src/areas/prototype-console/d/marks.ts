@@ -18,10 +18,10 @@ export interface Segment {
 }
 
 export const markPalette = [
-  { label: 'Red', value: '#ff6b6b' },
+  { label: 'Gold', value: '#fbbf24' },
   { label: 'Green', value: '#4ade80' },
+  { label: 'Red', value: '#ff6b6b' },
   { label: 'Blue', value: '#60a5fa' },
-  { label: 'Orange', value: '#fb923c' },
 ] as const
 
 // Marks are ranges over the immutable library text. Painting replaces whatever the range covered; a null colour erases.
