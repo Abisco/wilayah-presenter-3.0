@@ -55,7 +55,7 @@ export function VariantD(props: VariantDProps) {
 
 // The stage width follows the window height as well as the width, so the Selected card always keeps its minimum height.
 const stageStyle = {
-  '--stage-w': 'min(720px, calc(100vw - 38rem), calc((100dvh - 26.1rem) * 1.7778))',
+  '--stage-w': 'min(720px, calc(100vw - 38rem), calc((100dvh - 27.1rem) * 1.7778))',
 } as CSSProperties
 
 function ConsoleD({

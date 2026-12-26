@@ -1,3 +1,4 @@
+import { sameCursor } from './corpus'
 import type { ModelD, OutputResolution } from './model'
 import { Output } from './output'
 import { refOf } from './ref-of'
@@ -214,51 +215,55 @@ export function WarningSlot({ model }: { model: ModelD }) {
   const long = (fit?.pages ?? 1) > 1
 
   return (
-    <div className="h-10 shrink-0">
+    <div className="h-8 shrink-0">
       {fit ? (
         <div
           role="alert"
-          className="flex h-full items-center gap-3 rounded-compact border border-red bg-red/10 px-3 text-xs"
+          className="flex h-full items-center gap-2 rounded-compact border border-red bg-red/10 px-2 text-xs"
         >
-          <strong className="shrink-0 text-sm text-red">
-            {long ? 'Too long for one slide' : 'Too small to read'}
-          </strong>
-          <span className="line-clamp-2 min-w-0 leading-tight text-muted">
-            {selected ? `${model.slide?.label}: ` : 'On air: '}
-            {long
-              ? `needs about ${fit.pages} parts at a readable size. The output shows part 1.`
-              : `shrinks to ${fit.arabicPx}px / ${fit.englishPx}px.`}
-            {selected && single ? ' Not on air yet.' : ''}
+          <span className="line-clamp-2 min-w-0 flex-1 leading-tight">
+            <strong className="text-red">
+              {long ? 'Too long for one slide' : 'Too small to read'}
+            </strong>{' '}
+            <span className="text-muted">
+              {long
+                ? `(about ${fit.pages} parts). The output shows part 1.`
+                : `(${fit.arabicPx}px / ${fit.englishPx}px).`}
+              {selected && single && !sameCursor(model.cursor, model.live)
+                ? ' Not on air yet.'
+                : ''}
+            </span>
           </span>
-          <span className="ml-auto flex shrink-0 gap-3">
+          <span className="flex shrink-0 gap-2">
             {long && model.layout !== 'full' ? (
               <button
                 type="button"
-                className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"
+                title="Use the Full layout, which has more room"
+                className="h-7 rounded-compact border border-line bg-surface px-2 font-medium hover:bg-soft"
                 onClick={() => model.setLayout('full')}
               >
-                Full layout
+                Full
               </button>
             ) : null}
             <button
               type="button"
-              className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"
+              className="h-7 rounded-compact border border-line bg-surface px-2 font-medium hover:bg-soft"
               onClick={() => {
                 model.setShowEnglish(false)
                 model.setShowArabic(true)
               }}
             >
-              Only Arabic
+              Arabic only
             </button>
             <button
               type="button"
-              className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"
+              className="h-7 rounded-compact border border-line bg-surface px-2 font-medium hover:bg-soft"
               onClick={() => {
                 model.setShowArabic(false)
                 model.setShowEnglish(true)
               }}
             >
-              Only English
+              English only
             </button>
           </span>
         </div>

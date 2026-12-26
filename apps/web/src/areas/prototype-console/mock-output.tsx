@@ -93,6 +93,7 @@ export function MockOutput({
     }
 
     apply()
+    box.style.justifyContent = 'center'
 
     for (
       let guard = 0;
@@ -127,6 +128,8 @@ export function MockOutput({
     }
 
     if (fade) fade.style.display = pages > 1 ? 'block' : 'none'
+    // Part 1 starts at the top of the box instead of being cropped equally at both ends.
+    if (pages > 1) box.style.justifyContent = 'flex-start'
 
     const used = [showArabic && slide.arabic ? a : Infinity, showEnglish ? e : Infinity]
     onFit?.({

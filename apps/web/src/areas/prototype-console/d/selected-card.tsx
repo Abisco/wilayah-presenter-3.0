@@ -87,7 +87,9 @@ function CardBody({
   highlighting: boolean
   onHighlight: () => void
 }) {
-  const { ref, more } = useMoreBelow()
+  const { ref: arabicRef, more: arabicMore } = useMoreBelow()
+  const { ref: englishRef, more: englishMore } = useMoreBelow()
+  const more = arabicMore || englishMore
   const slide = model.slide
   const marks = model.selMarks
 
@@ -125,27 +127,31 @@ function CardBody({
           Highlight{marks.length > 0 ? ` · ${marks.length}` : ''}
         </button>
       </div>
-      <div
-        ref={ref}
-        className="min-h-0 flex-1 overflow-y-auto rounded-compact"
-        style={scrollFade}
-      >
-        <div>
-          {slide?.arabic ? (
-            <p dir="rtl" className="font-arabic text-lg leading-loose">
-              <MarkedText
-                text={slide.arabic}
-                marks={marks.filter((mark) => mark.lang === 'arabic')}
-              />
-            </p>
-          ) : null}
-          <p className="whitespace-pre-line text-sm leading-relaxed text-muted">
+      {slide?.arabic ? (
+        <div
+          ref={arabicRef}
+          className="max-h-[58%] min-h-[4.5rem] shrink-0 overflow-y-auto rounded-compact"
+          style={scrollFade}
+        >
+          <p dir="rtl" className="font-arabic text-lg leading-[1.8]">
             <MarkedText
-              text={slide?.english ?? ''}
-              marks={marks.filter((mark) => mark.lang === 'english')}
+              text={slide.arabic}
+              marks={marks.filter((mark) => mark.lang === 'arabic')}
             />
           </p>
         </div>
+      ) : null}
+      <div
+        ref={englishRef}
+        className="min-h-[3rem] flex-1 overflow-y-auto rounded-compact"
+        style={scrollFade}
+      >
+        <p className="whitespace-pre-line text-sm leading-relaxed text-muted">
+          <MarkedText
+            text={slide?.english ?? ''}
+            marks={marks.filter((mark) => mark.lang === 'english')}
+          />
+        </p>
       </div>
       {more ? (
         <span

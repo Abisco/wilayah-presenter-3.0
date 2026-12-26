@@ -275,7 +275,7 @@ export function LibraryD({ model }: { model: ModelD }) {
                       }
                       wideLabel={browsed.group === 'set' || browsed.group === 'hadith'}
                       text={slide.gist}
-                      arabic={slide.arabic}
+                      arabic={browsed.group === 'hadith' ? undefined : slide.arabic}
                       muted={slide.instruction}
                       selected={isSelected}
                       inRange={
@@ -380,7 +380,7 @@ function SearchResults({
                     key={`${hit.cursor.sequenceId}:${hit.cursor.index}`}
                     label={rowLabel(hit, tab)}
                     text={<Snippet text={hit.gist} query={query} />}
-                    arabic={hit.arabic}
+                    arabic={tab === 'hadith' ? undefined : hit.arabic}
                     narrowArabic
                     keyboard={counter === highlight}
                     selected={sameCursor(model.cursor, hit.cursor)}

@@ -246,7 +246,6 @@ export function HighlightWorkspace({
             />
           </p>
         </div>
-
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-3 py-2">
