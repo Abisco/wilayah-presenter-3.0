@@ -27,7 +27,8 @@ for size in "1440 900" "1280 720" "1024 768"; do
   tab Quran
   for n in 1 2 3 4; do js "window.__t.click('[data-column=library] [data-list-row] button','Add 2:$n')" >/dev/null; done; sleep 0.5
   measure "D quran-queue-4" "${W}x${H}"
-  js "window.__t.click('button','Highlight')" >/dev/null; sleep 0.4; measure "D highlight-open" "${W}x${H}"
+  js "window.__t.click('button','Highlight')" >/dev/null; sleep 0.5; measure "D highlight-open" "${W}x${H}"
+  js "window.__t.click('button','Done')" >/dev/null; sleep 0.4
   js "window.__t.click('button','More display')" >/dev/null; sleep 0.5; measure "D more-open" "${W}x${H}"
   if [ -n "$MAIN_PORT" ]; then
     open "http://127.0.0.1:$MAIN_PORT/" $W $H

@@ -218,33 +218,37 @@ export function HighlightWorkspace({
           tabIndex={0}
           role="group"
           aria-label="Slide text. Arrow keys pick words, 1 to 4 colour them, 0 clears"
-          className="min-h-0 flex-1 cursor-text overflow-y-auto rounded-compact border border-line bg-paper p-3 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+          className="flex min-h-0 flex-1 cursor-text flex-col gap-2 overflow-hidden rounded-compact border border-line bg-paper p-3 outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
           onMouseUp={onMouseUp}
           onKeyDown={onKeyDown}
         >
           {slide?.arabic ? (
+            <div className="max-h-[60%] min-h-[6rem] shrink-0 overflow-y-auto">
+              <p
+                data-lang="arabic"
+                dir="rtl"
+                className="font-arabic text-2xl leading-[1.9]"
+              >
+                <MarkedText
+                  text={slide.arabic}
+                  marks={marks.filter((mark) => mark.lang === 'arabic')}
+                  selection={selection?.lang === 'arabic' ? range : null}
+                />
+              </p>
+            </div>
+          ) : null}
+          <div className="min-h-[4.5rem] flex-1 overflow-y-auto border-t border-line pt-2">
             <p
-              data-lang="arabic"
-              dir="rtl"
-              className="mb-3 font-arabic text-2xl leading-[1.9]"
+              data-lang="english"
+              className="whitespace-pre-line text-base leading-relaxed"
             >
               <MarkedText
-                text={slide.arabic}
-                marks={marks.filter((mark) => mark.lang === 'arabic')}
-                selection={selection?.lang === 'arabic' ? range : null}
+                text={slide?.english ?? ''}
+                marks={marks.filter((mark) => mark.lang === 'english')}
+                selection={selection?.lang === 'english' ? range : null}
               />
             </p>
-          ) : null}
-          <p
-            data-lang="english"
-            className="whitespace-pre-line text-base leading-relaxed"
-          >
-            <MarkedText
-              text={slide?.english ?? ''}
-              marks={marks.filter((mark) => mark.lang === 'english')}
-              selection={selection?.lang === 'english' ? range : null}
-            />
-          </p>
+          </div>
         </div>
       </div>
 
