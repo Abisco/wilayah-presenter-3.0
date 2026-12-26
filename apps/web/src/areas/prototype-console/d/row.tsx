@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode, Ref } from 'react'
 
-import { AddButton } from './ui'
+import { RowActions } from './ui'
 
 // Shows the match inside a long line, with the matched words highlighted.
 export function Snippet({ text, query }: { text: string; query: string }) {
@@ -11,12 +11,9 @@ export function Snippet({ text, query }: { text: string; query: string }) {
     return <>{text}</>
   }
 
-  const from = Math.max(0, at - 6)
-
   return (
     <>
-      {from > 0 ? '…' : ''}
-      {text.slice(from, at)}
+      {text.slice(0, at)}
       <mark className="rounded-sm bg-saffron/50 text-inherit">
         {text.slice(at, at + needle.length)}
       </mark>
@@ -28,8 +25,8 @@ export function Snippet({ text, query }: { text: string; query: string }) {
 export function Row({
   label,
   text,
+  full,
   arabic,
-  narrowArabic,
   selected,
   keyboard,
   inRange,
@@ -39,12 +36,14 @@ export function Row({
   rowRef,
   onSelect,
   onAdd,
+  onPresent,
   addDisabled,
 }: {
   label: string
   text: ReactNode
+  // The whole text, for the tooltip and for the selected row, which expands instead of clamping.
+  full?: string | undefined
   arabic?: string | undefined
-  narrowArabic?: boolean | undefined
   selected?: boolean | undefined
   keyboard?: boolean | undefined
   inRange?: boolean | undefined
@@ -54,6 +53,7 @@ export function Row({
   rowRef?: Ref<HTMLLIElement> | undefined
   onSelect: (event: MouseEvent) => void
   onAdd: () => void
+  onPresent?: (() => void) | undefined
   addDisabled?: boolean | undefined
 }) {
   const tone = selected
@@ -63,30 +63,38 @@ export function Row({
       : keyboard
         ? 'bg-soft'
         : 'hover:bg-soft'
+  // Two lines at rest (three on tall screens). The selected or keyboard-highlighted row shows everything.
+  const clamp =
+    selected || keyboard
+      ? ''
+      : 'line-clamp-2 [@media(min-height:820px)]:line-clamp-3 group-focus-within:line-clamp-none'
 
   return (
     <li ref={rowRef} data-list-row className="group relative">
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
-        className={`flex h-8 w-full items-center gap-2 rounded-compact pl-2 pr-9 text-left ${tone} ${
+        title={[full, arabic].filter(Boolean).join('\n')}
+        className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-1.5 pl-2 pr-[4.75rem] text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
         onClick={onSelect}
       >
         <span
-          className={`${wideLabel ? 'w-[4.5rem]' : 'w-11'} shrink-0 truncate text-xs tabular-nums opacity-70`}
+          className={`${wideLabel ? 'w-[4.5rem]' : 'w-11'} mt-px shrink-0 truncate text-xs tabular-nums opacity-70`}
         >
           {label}
         </span>
-        <span className={`min-w-0 flex-1 truncate ${muted ? 'italic opacity-70' : ''}`}>
+        <span
+          className={`min-w-0 flex-1 break-words text-[13px] leading-snug ${clamp} ${muted ? 'italic opacity-70' : ''}`}
+        >
           {text}
         </span>
         {arabic ? (
           <span
             dir="rtl"
             lang="ar"
-            className={`${narrowArabic ? 'w-16' : 'w-[6.25rem]'} shrink-0 truncate font-arabic text-[15px] leading-none`}
+            className={`w-[5.5rem] shrink-0 break-words font-arabic text-[15px] leading-[1.55] ${clamp}`}
           >
             {arabic}
           </span>
@@ -94,14 +102,16 @@ export function Row({
         {onAir ? (
           <span
             title="On air"
-            className="size-2 shrink-0 rounded-full bg-green ring-2 ring-surface"
+            className="mt-1.5 size-2 shrink-0 rounded-full bg-green ring-2 ring-surface"
           />
         ) : null}
       </button>
-      <AddButton
+      <RowActions
         label={label}
         strong={selected || keyboard}
-        disabled={addDisabled}
+        addDisabled={addDisabled}
+        presentDisabled={addDisabled}
+        onPresent={onPresent}
         onAdd={onAdd}
       />
     </li>

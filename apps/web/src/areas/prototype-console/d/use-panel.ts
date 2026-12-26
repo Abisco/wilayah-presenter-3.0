@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type RightPanel = 'display' | 'more' | 'highlight'
+export type RightPanel = 'display' | 'more'
 
 // One panel is open in the right column at a time. Esc or Back returns to Display and gives focus back to the opener.
 export function usePanel() {

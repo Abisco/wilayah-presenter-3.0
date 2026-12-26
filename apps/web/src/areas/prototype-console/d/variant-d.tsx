@@ -55,7 +55,7 @@ export function VariantD(props: VariantDProps) {
 
 // The stage width follows the window height as well as the width, so the Selected card always keeps its minimum height.
 const stageStyle = {
-  '--stage-w': 'min(720px, calc(100vw - 38rem), calc((100dvh - 27.1rem) * 1.7778))',
+  '--stage-w': 'min(720px, calc(100vw - 38rem), calc((100dvh - 24.4rem) * 1.7778))',
 } as CSSProperties
 
 function ConsoleD({
@@ -73,7 +73,7 @@ function ConsoleD({
     <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
       <TopBar theme={theme} onTheme={onTheme} budget={budget} />
       <div
-        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(300px,1.15fr)_var(--stage-w)_minmax(260px,0.9fr)]"
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.62fr)]"
         style={stageStyle}
       >
         <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
@@ -88,12 +88,7 @@ function ConsoleD({
           <ActionRow model={model} />
           <WarningSlot model={model} />
           <div className="flex h-44 min-h-0 flex-col lg:h-auto lg:min-h-40 lg:flex-1">
-            <SelectedCard
-              model={model}
-              resolution={resolution}
-              highlighting={panel === 'highlight'}
-              onHighlight={() => open('highlight')}
-            />
+            <SelectedCard model={model} resolution={resolution} />
           </div>
         </main>
         <aside

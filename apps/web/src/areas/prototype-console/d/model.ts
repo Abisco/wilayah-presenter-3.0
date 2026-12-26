@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { defaultLook, type Look } from './look'
-import { paintMarks, type Mark, type MarkRange } from './marks'
+import { applyFormat, type Mark, type MarkPatch, type MarkRange } from './marks'
 
 import type { FitResult, OutputResolution } from '../use-console-model'
 import {
@@ -189,6 +189,17 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     setActiveEntry(entry.id)
   }, [])
 
+  // The one present path: the Present button, Enter and a row's play button all end here, with the same guard.
+  const presentAt = useCallback(
+    (target: Cursor) => {
+      if (isSaved(target)) {
+        setCursor(target)
+        setActiveEntry(null)
+        goLive(target)
+      }
+    },
+    [goLive, isSaved],
+  )
   const present = useCallback(() => {
     if (isSaved(cursor)) {
       goLive(cursor)
@@ -335,11 +346,12 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     [],
   )
 
-  const paint = useCallback(
-    (target: Cursor, range: MarkRange | null, color: string | null) =>
+  // Display-only formatting over a word range. A null range clears every mark on the slide.
+  const format = useCallback(
+    (target: Cursor, range: MarkRange | null, patch: MarkPatch) =>
       setMarks((current) => {
         const key = cursorKey(target)
-        const next = range ? paintMarks(current[key] ?? [], range, color) : []
+        const next = range ? applyFormat(current[key] ?? [], range, patch) : []
 
         return { ...current, [key]: next }
       }),
@@ -367,9 +379,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       const target = event.target as HTMLElement | null
 
       if (
-        target?.closest(
-          'input, textarea, select, [contenteditable], [data-wordpicker]',
-        ) ||
+        target?.closest('input, textarea, select, [contenteditable]') ||
         document.querySelector('[aria-modal="true"]')
       ) {
         return
@@ -480,7 +490,8 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     startQueue,
     stopQueue,
     runningPos: activePos,
-    paint,
+    format,
+    presentAt,
     selMarks,
     liveMarks,
     presentNotice,

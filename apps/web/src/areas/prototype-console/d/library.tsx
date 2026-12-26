@@ -275,6 +275,7 @@ export function LibraryD({ model }: { model: ModelD }) {
                       }
                       wideLabel={browsed.group === 'set' || browsed.group === 'hadith'}
                       text={slide.gist}
+                      full={slide.english}
                       arabic={browsed.group === 'hadith' ? undefined : slide.arabic}
                       muted={slide.instruction}
                       selected={isSelected}
@@ -287,6 +288,7 @@ export function LibraryD({ model }: { model: ModelD }) {
                       rowRef={isSelected ? selected : undefined}
                       onSelect={(event) => clickRow(index, event.shiftKey)}
                       onAdd={() => model.addToQueue(here)}
+                      onPresent={() => model.presentAt(here)}
                       addDisabled={!model.isSaved(here)}
                     />
                   )
@@ -381,11 +383,13 @@ function SearchResults({
                     label={rowLabel(hit, tab)}
                     text={<Snippet text={hit.gist} query={query} />}
                     arabic={tab === 'hadith' ? undefined : hit.arabic}
-                    narrowArabic
+                    full={hit.gist}
                     keyboard={counter === highlight}
                     selected={sameCursor(model.cursor, hit.cursor)}
                     onSelect={() => onChoose(hit.cursor)}
                     onAdd={() => model.addToQueue(hit.cursor)}
+                    onPresent={() => model.presentAt(hit.cursor)}
+                    addDisabled={!model.isSaved(hit.cursor)}
                     wideLabel={tab !== 'quran'}
                   />
                 )

@@ -82,33 +82,66 @@ export function Modal({
   )
 }
 
-export function AddButton({
+const rowButton =
+  'grid size-7 shrink-0 place-items-center rounded-compact border leading-none disabled:opacity-30'
+
+// Row actions: Present now (play) and Add to queue (+), 8px apart. Play is quiet until the row is hovered, focused
+// or selected; both stay tabbable.
+export function RowActions({
   label,
-  onAdd,
   strong,
-  disabled,
+  presentDisabled,
+  addDisabled,
+  onPresent,
+  onAdd,
 }: {
   label: string
-  onAdd: () => void
   strong?: boolean | undefined
-  disabled?: boolean | undefined
+  presentDisabled?: boolean | undefined
+  addDisabled?: boolean | undefined
+  onPresent?: (() => void) | undefined
+  onAdd: () => void
 }) {
+  const tone = strong
+    ? 'border-ink bg-surface text-ink'
+    : 'border-muted/60 bg-surface text-muted'
+  const hover =
+    'hover:border-ink hover:bg-ink hover:text-paper focus-visible:border-ink focus-visible:bg-ink focus-visible:text-paper'
+
   return (
-    <button
-      type="button"
-      data-no-present
-      aria-label={`Add ${label} to queue`}
-      title="Add to queue"
-      disabled={disabled}
-      className={`absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-compact border text-lg leading-none hover:border-ink hover:bg-ink hover:text-paper focus-visible:border-ink focus-visible:bg-ink focus-visible:text-paper disabled:opacity-30 ${
-        strong
-          ? 'border-ink bg-surface text-ink'
-          : 'border-muted/60 bg-surface text-muted'
-      }`}
-      onClick={onAdd}
-    >
-      +
-    </button>
+    <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-2">
+      {onPresent ? (
+        <button
+          type="button"
+          data-no-present
+          data-present-now
+          aria-label={`Present ${label} now`}
+          title={presentDisabled ? 'Save the set first' : 'Present now'}
+          disabled={presentDisabled}
+          className={`${rowButton} ${tone} ${hover} ${
+            strong
+              ? ''
+              : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
+          }`}
+          onClick={onPresent}
+        >
+          <svg aria-hidden viewBox="0 0 12 12" className="size-3 fill-current">
+            <path d="M2.5 1.2v9.6a.5.5 0 0 0 .76.43l8-4.8a.5.5 0 0 0 0-.86l-8-4.8a.5.5 0 0 0-.76.43Z" />
+          </svg>
+        </button>
+      ) : null}
+      <button
+        type="button"
+        data-no-present
+        aria-label={`Add ${label} to queue`}
+        title="Add to queue"
+        disabled={addDisabled}
+        className={`${rowButton} ${tone} ${hover} text-lg`}
+        onClick={onAdd}
+      >
+        +
+      </button>
+    </div>
   )
 }
 

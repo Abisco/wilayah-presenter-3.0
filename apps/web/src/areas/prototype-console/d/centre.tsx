@@ -8,7 +8,7 @@ export function StatusRow({ model }: { model: ModelD }) {
   const single = model.monitors === 'single'
 
   return (
-    <div className="grid h-9 shrink-0 grid-cols-2 gap-3 text-sm">
+    <div className="grid h-8 shrink-0 grid-cols-2 gap-3 text-sm">
       <div className="flex min-w-0 items-center gap-2 rounded-compact border border-line bg-surface px-3">
         <span
           className={`size-2 shrink-0 rounded-full ${model.live && !model.blank ? 'bg-green' : 'bg-line'}`}
@@ -25,7 +25,7 @@ export function StatusRow({ model }: { model: ModelD }) {
         {model.liveMarks.length > 0 && !model.blank ? (
           <span
             className="shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green"
-            title="This slide's highlight colours are on the hall now"
+            title="This slide's formatting is on the hall now"
           >
             ✓ marked
           </span>

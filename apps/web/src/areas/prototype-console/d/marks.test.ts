@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { paintMarks, snapToWords, splitSegments, type Mark } from './marks'
+import { applyFormat, snapToWords, splitSegments, styleOver, type Mark } from './marks'
 
 const english = (start: number, end: number, color: string): Mark => ({
   lang: 'english',
@@ -9,37 +9,49 @@ const english = (start: number, end: number, color: string): Mark => ({
   color,
 })
 
-describe('paintMarks', () => {
-  it('adds a mark without changing the text it covers', () => {
-    expect(paintMarks([], { lang: 'english', start: 2, end: 5 }, '#f00')).toEqual([
-      english(2, 5, '#f00'),
-    ])
+describe('applyFormat', () => {
+  const range = { lang: 'english' as const, start: 2, end: 5 }
+
+  it('adds a colour without changing the text it covers', () => {
+    expect(applyFormat([], range, { color: '#f00' })).toEqual([english(2, 5, '#f00')])
   })
 
-  it('splits an older mark that the new range cuts through', () => {
-    const next = paintMarks(
-      [english(0, 10, '#f00')],
-      { lang: 'english', start: 4, end: 6 },
-      '#0f0',
-    )
+  it('keeps an older colour when bold is added over it, and splits at the edges', () => {
+    const next = applyFormat([english(0, 10, '#f00')], range, { bold: true })
 
     expect(next).toEqual([
-      english(0, 4, '#f00'),
-      english(4, 6, '#0f0'),
-      english(6, 10, '#f00'),
+      english(0, 2, '#f00'),
+      { ...english(2, 5, '#f00'), bold: true },
+      english(5, 10, '#f00'),
     ])
   })
 
-  it('erases with a null colour and leaves the other language alone', () => {
-    const arabic: Mark = { lang: 'arabic', start: 0, end: 3, color: '#00f' }
+  it('removes only the style it names and drops marks that end up empty', () => {
+    const start: Mark[] = [{ ...english(2, 5, '#f00'), underline: true }]
 
-    expect(
-      paintMarks(
-        [english(0, 10, '#f00'), arabic],
-        { lang: 'english', start: 0, end: 10 },
-        null,
-      ),
-    ).toEqual([arabic])
+    expect(applyFormat(start, range, { color: null })).toEqual([
+      { lang: 'english', start: 2, end: 5, underline: true },
+    ])
+    expect(applyFormat(start, range, { color: null, underline: false })).toEqual([])
+  })
+
+  it('merges neighbours that become identical and leaves the other language alone', () => {
+    const arabic: Mark = { lang: 'arabic', start: 0, end: 3, color: '#00f' }
+    const next = applyFormat([english(0, 2, '#f00'), arabic], range, { color: '#f00' })
+
+    expect(next).toEqual([arabic, english(0, 5, '#f00')])
+  })
+})
+
+describe('styleOver', () => {
+  it('reports a style only when every word in the range has it', () => {
+    const marks: Mark[] = [{ ...english(0, 4, '#f00'), bold: true }]
+
+    expect(styleOver(marks, { lang: 'english', start: 0, end: 4 })).toMatchObject({
+      bold: true,
+      color: '#f00',
+    })
+    expect(styleOver(marks, { lang: 'english', start: 0, end: 8 }).bold).toBe(false)
   })
 })
 

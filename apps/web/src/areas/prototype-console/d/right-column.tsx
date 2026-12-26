@@ -1,10 +1,9 @@
 import { DisplayPanel, MoreOptionsPanel } from './display-panel'
-import { HighlightWorkspace } from './highlight-workspace'
 import type { ModelD } from './model'
 import { QueuePanel } from './queue-panel'
 import type { RightPanel } from './use-panel'
 
-// The Queue stays visible. More display options and Highlight replace only the Display part.
+// The Queue stays visible. More display options replaces only the Display part.
 export function RightColumn({
   model,
   panel,
@@ -22,14 +21,8 @@ export function RightColumn({
     <>
       {panel === 'display' ? (
         <DisplayPanel model={model} onMore={() => onOpen('more')} />
-      ) : panel === 'more' ? (
-        <MoreOptionsPanel model={model} onBack={onBack} />
       ) : (
-        <HighlightWorkspace
-          key={`${model.cursor.sequenceId}#${model.cursor.index}`}
-          model={model}
-          onBack={onBack}
-        />
+        <MoreOptionsPanel model={model} onBack={onBack} />
       )}
       <div
         className={
