@@ -69,13 +69,13 @@ export function Row({
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
-        className={`flex h-8 w-full items-center gap-2 rounded-compact pl-2 pr-10 text-left ${tone} ${
+        className={`flex h-8 w-full items-center gap-2 rounded-compact pl-2 pr-9 text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
         onClick={onSelect}
       >
         <span
-          className={`${wideLabel ? 'w-20' : 'w-11'} shrink-0 truncate text-xs tabular-nums opacity-70`}
+          className={`${wideLabel ? 'w-[4.5rem]' : 'w-11'} shrink-0 truncate text-xs tabular-nums opacity-70`}
         >
           {label}
         </span>
@@ -86,7 +86,7 @@ export function Row({
           <span
             dir="rtl"
             lang="ar"
-            className={`${narrowArabic ? 'w-[24%]' : 'w-[36%]'} shrink-0 truncate font-arabic text-[15px] leading-none`}
+            className={`${narrowArabic ? 'w-16' : 'w-[6.25rem]'} shrink-0 truncate font-arabic text-[15px] leading-none`}
           >
             {arabic}
           </span>

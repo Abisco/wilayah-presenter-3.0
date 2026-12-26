@@ -7,7 +7,7 @@ export function StatusRow({ model }: { model: ModelD }) {
   const single = model.monitors === 'single'
 
   return (
-    <div className="grid h-10 shrink-0 grid-cols-2 gap-3 text-sm">
+    <div className="grid h-9 shrink-0 grid-cols-2 gap-3 text-sm">
       <div className="flex min-w-0 items-center gap-2 rounded-compact border border-line bg-surface px-3">
         <span
           className={`size-2 shrink-0 rounded-full ${model.live && !model.blank ? 'bg-green' : 'bg-line'}`}
@@ -206,24 +206,40 @@ export function ActionRow({ model }: { model: ModelD }) {
 
 export function WarningSlot({ model }: { model: ModelD }) {
   const single = model.monitors === 'single'
-  const selected = model.selFit?.belowFloor ? model.selFit : null
-  const onAir = !model.blank && model.liveFit?.belowFloor ? model.liveFit : null
+  const bad = (fit: ModelD['selFit']) =>
+    fit && (fit.belowFloor || (fit.pages ?? 1) > 1) ? fit : null
+  const selected = bad(model.selFit)
+  const onAir = !model.blank ? bad(model.liveFit) : null
   const fit = selected ?? onAir
+  const long = (fit?.pages ?? 1) > 1
 
   return (
-    <div className="h-11 shrink-0">
+    <div className="h-10 shrink-0">
       {fit ? (
         <div
           role="alert"
-          className="flex h-full items-center gap-3 rounded-compact border border-red bg-red/10 px-3 text-sm"
+          className="flex h-full items-center gap-3 rounded-compact border border-red bg-red/10 px-3 text-xs"
         >
-          <strong className="shrink-0 text-red">Too small to read</strong>
-          <span className="line-clamp-2 min-w-0 text-xs leading-tight text-muted">
-            {selected ? `${model.slide?.label}: ` : 'On air: '}shrinks to {fit.arabicPx}px
-            / {fit.englishPx}px.
+          <strong className="shrink-0 text-sm text-red">
+            {long ? 'Too long for one slide' : 'Too small to read'}
+          </strong>
+          <span className="line-clamp-2 min-w-0 leading-tight text-muted">
+            {selected ? `${model.slide?.label}: ` : 'On air: '}
+            {long
+              ? `needs about ${fit.pages} parts at a readable size. The output shows part 1.`
+              : `shrinks to ${fit.arabicPx}px / ${fit.englishPx}px.`}
             {selected && single ? ' Not on air yet.' : ''}
           </span>
           <span className="ml-auto flex shrink-0 gap-3">
+            {long && model.layout !== 'full' ? (
+              <button
+                type="button"
+                className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"
+                onClick={() => model.setLayout('full')}
+              >
+                Full layout
+              </button>
+            ) : null}
             <button
               type="button"
               className="h-8 rounded-compact border border-line bg-surface px-3 font-medium hover:bg-soft"

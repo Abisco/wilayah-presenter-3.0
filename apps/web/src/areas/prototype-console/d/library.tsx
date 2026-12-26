@@ -27,7 +27,7 @@ const rowLabel = (hit: Hit, tab: TabId) =>
   tab === 'quran'
     ? hit.label
     : tab === 'hadith'
-      ? hit.label.replace('Hadith ', '#')
+      ? `Ch 1 · H${hit.cursor.index + 1}`
       : `${hit.sequenceTitle.replace(/^(Dua|Ziyarat) /, '')} ${hit.label.replace('Line ', '')}`
 
 export function LibraryD({ model }: { model: ModelD }) {
@@ -268,8 +268,12 @@ export function LibraryD({ model }: { model: ModelD }) {
                   return (
                     <Row
                       key={`${browsed.id}:${index}`}
-                      label={slide.label.replace('Hadith ', '#').replace('Line ', '')}
-                      wideLabel={browsed.group === 'set'}
+                      label={
+                        browsed.group === 'hadith'
+                          ? `Ch 1 · H${index + 1}`
+                          : slide.label.replace('Line ', '')
+                      }
+                      wideLabel={browsed.group === 'set' || browsed.group === 'hadith'}
                       text={slide.gist}
                       arabic={slide.arabic}
                       muted={slide.instruction}
@@ -382,7 +386,7 @@ function SearchResults({
                     selected={sameCursor(model.cursor, hit.cursor)}
                     onSelect={() => onChoose(hit.cursor)}
                     onAdd={() => model.addToQueue(hit.cursor)}
-                    wideLabel={tab === 'dua'}
+                    wideLabel={tab !== 'quran'}
                   />
                 )
               })}

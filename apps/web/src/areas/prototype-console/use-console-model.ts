@@ -24,6 +24,7 @@ export interface FitResult {
   arabicPx: number
   englishPx: number
   belowFloor: boolean
+  pages?: number | undefined
 }
 
 export interface PlaylistEntry {

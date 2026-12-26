@@ -100,8 +100,10 @@ export function AddButton({
       aria-label={`Add ${label} to queue`}
       title="Add to queue"
       disabled={disabled}
-      className={`absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-compact border border-line bg-surface text-lg leading-none text-ink hover:bg-soft hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-25 ${
-        strong ? 'opacity-100' : 'opacity-45'
+      className={`absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-compact border text-lg leading-none hover:border-ink hover:bg-ink hover:text-paper focus-visible:border-ink focus-visible:bg-ink focus-visible:text-paper disabled:opacity-30 ${
+        strong
+          ? 'border-ink bg-surface text-ink'
+          : 'border-muted/60 bg-surface text-muted'
       }`}
       onClick={onAdd}
     >

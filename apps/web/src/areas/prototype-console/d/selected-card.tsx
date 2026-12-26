@@ -53,7 +53,7 @@ export function SelectedCard({
   onHighlight: () => void
 }) {
   return (
-    <div className="flex min-h-44 min-w-0 flex-1 gap-3 lg:min-h-0">
+    <div className="flex min-h-0 min-w-0 flex-1 gap-3">
       <CardBody
         key={`${model.cursor.sequenceId}#${model.cursor.index}`}
         model={model}

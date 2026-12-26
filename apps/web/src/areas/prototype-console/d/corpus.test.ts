@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildCorpus,
+  hadithMatn,
   parseSetText,
   searchQuran,
   searchGrouped,
@@ -140,6 +141,19 @@ describe('searchGrouped', () => {
   it('finds a phrase under one header and returns nothing for empty text', () => {
     expect(searchGrouped(many, 'dua:ashura', 'peace')[0]?.hits[0]?.label).toBe('Line 2')
     expect(searchGrouped(many, 'dua:ashura', '  ')).toEqual([])
+  })
+})
+
+describe('hadithMatn', () => {
+  it('drops the narrator chain and the leading number', () => {
+    expect(
+      hadithMatn(
+        '2. A has narrated from B who has said the following. “Seeking knowledge is obligatory.”',
+      ),
+    ).toBe('Seeking knowledge is obligatory.”')
+    expect(hadithMatn('1. Seeking knowledge is obligatory')).toBe(
+      'Seeking knowledge is obligatory',
+    )
   })
 })
 

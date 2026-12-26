@@ -88,6 +88,18 @@ export function toArabicDigits(value: number): string {
   return String(value).replace(/\d/g, (digit) => arabicDigits[Number(digit)] ?? digit)
 }
 
+// The words of the hadith itself, after the chain of narrators ("... who has said the following. “...").
+export function hadithMatn(english: string): string {
+  const text = english.replace(/^\d+\.\s*/, '')
+  const at = text.search(/the following\.\s*/)
+
+  if (at < 0) {
+    return text
+  }
+
+  return text.slice(at).replace(/^the following\.\s*[“"]?/, '')
+}
+
 export function noticeSequence(id: string, text: string): DSequence {
   return {
     id,
@@ -167,7 +179,7 @@ export function buildCorpus(quran: QuranData, raw: RawCorpus): Corpus {
     subtitle: `Volume 1, Book 2, Chapter 1, ${raw.hadiths.length} hadith`,
     slides: raw.hadiths.map((item) => ({
       label: `Hadith ${item.n}`,
-      gist: item.english.replace(/^\d+\.\s*/, ''),
+      gist: hadithMatn(item.english),
       arabic: item.arabic,
       english: item.english,
       footerLeft: 'Al-Kafi, Book of Knowledge',
@@ -321,12 +333,16 @@ export function searchGrouped(
       const isExact = exact.some(
         (hit) => hit.cursor.sequenceId === sequence.id && hit.cursor.index === index,
       )
-      const matches = wordPattern
-        ? index + 1 === number || wordPattern.test(slide.gist)
+      const inGist = wordPattern
+        ? wordPattern.test(slide.gist)
         : slide.gist.toLowerCase().includes(text)
+      const inFull = !wordPattern && slide.english.toLowerCase().includes(text)
+      const matches = (wordPattern ? index + 1 === number : false) || inGist || inFull
 
       if (matches && !isExact && others.length < limit) {
-        others.push(hitOf(sequence, index))
+        const hit = hitOf(sequence, index)
+
+        others.push(inGist || !inFull ? hit : { ...hit, gist: slide.english })
       }
     }
   }

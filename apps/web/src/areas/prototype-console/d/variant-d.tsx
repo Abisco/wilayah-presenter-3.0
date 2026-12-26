@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 
 import { BudgetPanel } from './budget-panel'
 import { ActionRow, Stage, StatusRow, WarningSlot } from './centre'
@@ -53,6 +53,11 @@ export function VariantD(props: VariantDProps) {
   )
 }
 
+// The stage width follows the window height as well as the width, so the Selected card always keeps its minimum height.
+const stageStyle = {
+  '--stage-w': 'min(720px, calc(100vw - 38rem), calc((100dvh - 26.1rem) * 1.7778))',
+} as CSSProperties
+
 function ConsoleD({
   corpus,
   monitors,
@@ -67,7 +72,10 @@ function ConsoleD({
   return (
     <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
       <TopBar theme={theme} onTheme={onTheme} budget={budget} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[clamp(280px,25vw,350px)_minmax(0,1fr)_clamp(250px,22vw,310px)]">
+      <div
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(300px,1.15fr)_var(--stage-w)_minmax(260px,0.9fr)]"
+        style={stageStyle}
+      >
         <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
           <LibraryD model={model} />
         </div>
@@ -79,7 +87,7 @@ function ConsoleD({
           <Stage model={model} resolution={resolution} />
           <ActionRow model={model} />
           <WarningSlot model={model} />
-          <div className="flex h-44 min-h-0 flex-col lg:h-auto lg:flex-1">
+          <div className="flex h-44 min-h-0 flex-col lg:h-auto lg:min-h-40 lg:flex-1">
             <SelectedCard
               model={model}
               resolution={resolution}
@@ -95,7 +103,7 @@ function ConsoleD({
           <RightColumn model={model} panel={panel} onOpen={open} onBack={back} />
         </aside>
       </div>
-      <p className="flex h-9 shrink-0 flex-wrap items-center gap-x-1 px-4 pr-44 text-xs text-muted">
+      <p className="flex h-7 shrink-0 flex-wrap items-center gap-x-1 px-4 pr-44 text-xs text-muted">
         <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
         <Kbd>Shift+Enter</Kbd> add · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab ·{' '}
         <Kbd>Alt+Q/W/E/R</Kbd> sizes
