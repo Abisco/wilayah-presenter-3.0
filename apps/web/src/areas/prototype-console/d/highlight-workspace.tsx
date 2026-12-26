@@ -11,7 +11,7 @@ interface Selection {
 }
 
 const button =
-  'h-8 shrink-0 rounded-compact border border-line bg-surface px-3 text-xs font-medium hover:bg-soft disabled:opacity-40'
+  'h-8 shrink-0 rounded-compact border border-line bg-surface px-3 text-xs font-medium hover:bg-soft disabled:opacity-50'
 
 // The roomy Highlight workspace: the verse in large text, named colours, nothing else.
 export function HighlightWorkspace({
@@ -149,15 +149,21 @@ export function HighlightWorkspace({
         <button
           type="button"
           title="Back to Display (Esc)"
-          className="h-8 rounded-compact border border-line px-3 text-sm font-medium hover:bg-soft"
+          className="h-8 shrink-0 whitespace-nowrap rounded-compact border border-line px-3 text-sm font-medium hover:bg-soft"
           onClick={onBack}
         >
           ← Back
         </button>
-        <h2 className="min-w-0 truncate text-sm font-semibold">Highlight words</h2>
+        <h2 className="min-w-0 truncate text-sm font-semibold">Highlight</h2>
+        <span
+          className={`ml-auto shrink-0 rounded-compact px-2 py-1 text-xs font-medium ${onAir ? 'bg-green/15 text-green' : 'bg-soft text-muted'}`}
+          title="Highlights belong to this slide only. The library text is never changed."
+        >
+          {onAir ? 'On air · live' : 'Not on air'}
+        </span>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
         <p className="min-h-5 shrink-0 text-sm" aria-live="polite">
           {range ? (
             <>
@@ -220,7 +226,7 @@ export function HighlightWorkspace({
             <p
               data-lang="arabic"
               dir="rtl"
-              className="mb-4 font-arabic text-[28px] leading-[2.1]"
+              className="mb-3 font-arabic text-2xl leading-[1.9]"
             >
               <MarkedText
                 text={slide.arabic}
@@ -241,13 +247,6 @@ export function HighlightWorkspace({
           </p>
         </div>
 
-        <p className="shrink-0 text-xs text-muted">
-          This slide only.{' '}
-          {onAir
-            ? 'It is on air, so changes show in the hall now.'
-            : 'Shows on air when you present it.'}{' '}
-          The library text is never changed.
-        </p>
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-3 py-2">

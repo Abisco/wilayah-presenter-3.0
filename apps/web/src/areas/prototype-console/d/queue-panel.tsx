@@ -179,7 +179,10 @@ export function QueuePanel({ model }: { model: ModelD }) {
               setInsertAt(count)
             }
           }}
-          onDrop={endDrag}
+          onDrop={(event) => {
+            event.preventDefault()
+            endDrag()
+          }}
         >
           {model.queue.map((entry, position) => {
             const active = model.activeEntry === entry.id
@@ -201,6 +204,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                   onDragOver={(event) => onDragOver(event, position)}
                   onDrop={(event) => {
                     event.preventDefault()
+                    event.stopPropagation()
                     endDrag()
                   }}
                   onDragEnd={() => {

@@ -26,7 +26,7 @@ export function StatusRow({ model }: { model: ModelD }) {
             className="shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green"
             title="This slide's highlight colours are on the hall now"
           >
-            ✓ highlight applied
+            ✓ marked
           </span>
         ) : null}
         {model.returnTo ? (
