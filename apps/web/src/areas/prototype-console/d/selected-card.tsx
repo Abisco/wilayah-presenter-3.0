@@ -143,7 +143,7 @@ function CardBody({ model }: { model: ModelD }) {
     <section
       aria-label="Selected"
       data-selected-card
-      className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-compact border border-line bg-surface p-3"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 rounded-compact border border-line bg-surface p-2.5"
     >
       <div className="flex shrink-0 items-center gap-2 text-sm">
         <span className="min-w-0 flex-1 truncate font-semibold">
@@ -190,10 +190,10 @@ function CardBody({ model }: { model: ModelD }) {
         {slide?.arabic ? (
           <div
             ref={arabicRef}
-            className="max-h-[58%] min-h-[4.5rem] shrink-0 overflow-y-auto rounded-compact"
+            className="max-h-[max(4rem,45%)] min-h-[3rem] shrink-0 overflow-y-auto rounded-compact"
             style={scrollFade}
           >
-            <p dir="rtl" data-lang="arabic" className="font-arabic text-lg leading-[1.8]">
+            <p dir="rtl" data-lang="arabic" className="font-arabic text-lg leading-[1.7]">
               <MarkedText
                 text={slide.arabic}
                 marks={marks.filter((mark) => mark.lang === 'arabic')}
@@ -209,7 +209,7 @@ function CardBody({ model }: { model: ModelD }) {
         >
           <p
             data-lang="english"
-            className="whitespace-pre-line text-sm leading-relaxed text-muted"
+            className="whitespace-pre-line text-[13px] leading-[1.45] text-muted"
           >
             <MarkedText
               text={slide?.english ?? ''}

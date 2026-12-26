@@ -55,7 +55,8 @@ export function VariantD(props: VariantDProps) {
 
 // The stage width follows the window height as well as the width, so the Selected card always keeps its minimum height.
 const stageStyle = {
-  '--stage-w': 'min(720px, calc(100vw - 38rem), calc((100dvh - 24.4rem) * 1.7778))',
+  '--stage-w':
+    'min(720px, calc(100vw - 38rem), calc((100dvh - var(--stage-trim)) * 1.7778))',
 } as CSSProperties
 
 function ConsoleD({
@@ -73,7 +74,7 @@ function ConsoleD({
     <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
       <TopBar theme={theme} onTheme={onTheme} budget={budget} />
       <div
-        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.62fr)]"
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 [--stage-trim:25.35rem] xl:[--stage-trim:23.6rem] lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.62fr)]"
         style={stageStyle}
       >
         <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
@@ -98,12 +99,25 @@ function ConsoleD({
           <RightColumn model={model} panel={panel} onOpen={open} onBack={back} />
         </aside>
       </div>
-      <p className="flex h-7 shrink-0 flex-wrap items-center gap-x-1 px-4 text-xs text-muted">
+      <p className="flex h-7 xl:hidden shrink-0 flex-wrap items-center gap-x-1 px-4 text-xs text-muted">
         <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
         <Kbd>Shift+Enter</Kbd> add · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab ·{' '}
         <Kbd>Alt+Q/W/E/R</Kbd> sizes
       </p>
     </div>
+  )
+}
+
+function Shortcuts() {
+  return (
+    <>
+      <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
+      <Kbd>Shift+Enter</Kbd> add
+      <span className="hidden 2xl:inline">
+        {' '}
+        · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab · <Kbd>Alt+Q/W/E/R</Kbd> sizes
+      </span>
+    </>
   )
 }
 
@@ -116,7 +130,9 @@ const shortcuts: [string, string][] = [
   ['Alt+Q / W', 'Arabic text bigger or smaller'],
   ['Alt+E / R', 'English text bigger or smaller'],
   ['Alt+↑ / ↓', 'Move the focused Queue row'],
-  ['Esc', 'Close More display options or Highlight'],
+  ['Ctrl or Cmd + B / U / I', 'Bold, underline, italic on the selected words'],
+  ['1 to 4, 0', 'Colour the selected words, or clear them'],
+  ['Esc', 'Close More display options, or the formatting bar'],
 ]
 
 function TopBar({
@@ -134,9 +150,14 @@ function TopBar({
 
   return (
     <header className="flex h-10 shrink-0 items-center justify-end gap-1 border-b border-line px-3">
-      <span className="mr-auto whitespace-nowrap text-sm font-semibold text-muted max-sm:hidden">
+      <span className="whitespace-nowrap text-sm font-semibold text-muted max-sm:hidden xl:min-w-[18.5rem]">
         Wilayah Presenter
       </span>
+      {/* From 1280px wide the shortcut strip lives here, so the columns get its 28px back. */}
+      <p className="mr-auto hidden items-center gap-x-1 whitespace-nowrap text-xs text-muted xl:flex">
+        {budget ? null : <Shortcuts />}
+      </p>
+      <span className="mr-auto xl:hidden" />
       {budget ? <BudgetPanel /> : null}
       <button type="button" className={quiet} title="Open the live output window">
         Output
@@ -193,16 +214,23 @@ function TopBar({
               end a Queue run: Start and Next carry on from that place.
             </p>
             <p>
+              <strong>▶ on a row</strong> puts that verse on the hall now, like selecting
+              it and pressing Present. Clicking the row itself only selects it and the
+              hall does not change. The selected row shows its whole text.
+            </p>
+            <p>
               <strong>Blank</strong> hides the text but keeps your place. <em>Unblank</em>{' '}
               and the arrows then say <em>unblanks</em>: pressing them shows the item
               again.
             </p>
             <p>
-              <strong>Highlight</strong> opens a roomy workspace in the right column (the
-              Queue stays visible). Select words by dragging or with the arrow keys, then
-              pick Gold, Green, Red or Blue (or keys 1 to 4; 0 clears). It colours words
-              for this slide only, live if the slide is on air. Done or Escape goes back.
-              The library text never changes.
+              <strong>Formatting.</strong> In the Selected card, drag over words (or focus
+              the text and use Shift plus the arrow keys). A small bar opens just above
+              the words: Bold, Underline, Italic (English only) and Gold, Green, Red or
+              Blue, plus Clear. Ctrl or Cmd+B, U and I work too, and Tab reaches the bar.
+              It is display-only: it shows on the hall (live if the slide is on air) and
+              the library text never changes. "Formatting: n marks · Clear all" resets the
+              slide.
             </p>
           </div>
         </Modal>

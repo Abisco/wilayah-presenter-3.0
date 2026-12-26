@@ -1,5 +1,4 @@
 import { backgroundSwatches, type ModelD } from './model'
-import { sizeSteps } from '../use-console-model'
 
 export function SizeStepper({
   label,
@@ -23,18 +22,12 @@ export function SizeStepper({
       >
         −
       </button>
-      <select
+      <output
         aria-label={`${label} size`}
-        className="h-8 rounded-compact border border-line bg-surface px-1.5"
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
+        className="grid h-8 w-14 place-items-center rounded-compact border border-line bg-paper text-sm tabular-nums"
       >
-        {sizeSteps.map((step) => (
-          <option key={step} value={step}>
-            {step}px
-          </option>
-        ))}
-      </select>
+        {value}px
+      </output>
       <button
         type="button"
         aria-label={`${label} larger`}

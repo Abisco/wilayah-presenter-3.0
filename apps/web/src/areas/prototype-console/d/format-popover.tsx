@@ -36,6 +36,17 @@ export function FormatPopover({
   const [position, setPosition] = useState<Position>({ left: 0, top: 0, hidden: true })
 
   useLayoutEffect(() => {
+    // Only commits a new position when it really moved, so measuring after every render cannot loop.
+    function move(next: Position) {
+      setPosition((current) =>
+        current.left === next.left &&
+        current.top === next.top &&
+        current.hidden === next.hidden
+          ? current
+          : next,
+      )
+    }
+
     function place() {
       const element = bar.current
       const spans = [
@@ -43,7 +54,7 @@ export function FormatPopover({
       ]
 
       if (!element || spans.length === 0) {
-        setPosition((current) => ({ ...current, hidden: true }))
+        move({ left: 0, top: 0, hidden: true })
         return
       }
 
@@ -66,7 +77,7 @@ export function FormatPopover({
         Math.min(window.innerWidth - width - 8, (box.left + box.right) / 2 - width / 2),
       )
 
-      setPosition({
+      move({
         left,
         top,
         hidden: Boolean(view && (box.bottom < view.top || box.top > view.bottom)),
