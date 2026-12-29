@@ -1,5 +1,8 @@
 # Design System Rules
 
+This file covers how to build UI. For what the operator console should feel like
+and where design effort goes, see [design-brief.md](design-brief.md).
+
 ## Decision
 
 Use Tailwind as the default styling language for the app.
