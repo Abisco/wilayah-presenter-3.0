@@ -124,13 +124,29 @@ function Bubble({
   const box = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const cue = useRef<HTMLParagraphElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const thumb = useRef<HTMLDivElement>(null)
 
+  // The cue, and a thin always-visible scroll thumb (overlay scrollbars on a Mac hide the native one until you scroll).
   function updateCue() {
     const text = body.current
+    const bar = track.current
+    const knob = thumb.current
 
-    if (text && cue.current) {
-      cue.current.hidden = text.scrollHeight - text.scrollTop - text.clientHeight <= 2
-    }
+    if (!text || !cue.current || !bar || !knob) return
+
+    const overflows = text.scrollHeight > text.clientHeight + 2
+
+    cue.current.hidden = text.scrollHeight - text.scrollTop - text.clientHeight <= 2
+    bar.hidden = !overflows
+    bar.style.top = `${text.offsetTop + 4}px`
+    bar.style.height = `${Math.max(0, text.clientHeight - 8)}px`
+
+    const room = text.clientHeight - 8
+    const size = Math.max(24, (text.clientHeight / text.scrollHeight) * room)
+
+    knob.style.height = `${size}px`
+    knob.style.top = `${(text.scrollTop / (text.scrollHeight - text.clientHeight || 1)) * (room - size)}px`
   }
 
   // After every render, and before paint: measure the card at its natural height (capped by CSS at 42% of the
@@ -181,7 +197,7 @@ function Bubble({
         ref={body}
         data-preview-body
         onScroll={updateCue}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted/60 [&::-webkit-scrollbar-track]:bg-soft [&::-webkit-scrollbar]:w-2"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {content.arabic ? (
           <p
@@ -198,6 +214,14 @@ function Bubble({
         {content.more ? (
           <p className="mt-1.5 text-xs text-muted">{content.more}</p>
         ) : null}
+      </div>
+      <div
+        ref={track}
+        hidden
+        aria-hidden
+        className="pointer-events-none absolute right-1 w-1.5 rounded-full bg-line"
+      >
+        <div ref={thumb} className="absolute inset-x-0 rounded-full bg-muted" />
       </div>
       <p
         ref={cue}
