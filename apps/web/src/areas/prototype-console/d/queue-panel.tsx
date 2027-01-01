@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 
 
 import type { ModelD, QueueEntry } from './model'
 import { entryIsLive, entryLabel } from './queue-label'
-import { Panel } from './ui'
+import { Panel, softSelected } from './ui'
 
 interface Lifted {
   id: number
@@ -130,23 +130,45 @@ export function QueuePanel({ model }: { model: ModelD }) {
     />
   )
 
+  const undo = removed ? (
+    <li
+      role="status"
+      className="my-0.5 flex h-9 items-center gap-2 rounded-compact border border-dashed border-muted/60 bg-soft px-2 text-xs"
+    >
+      <span className="min-w-0 flex-1 truncate">Removed {removed.label}</span>
+      <button
+        type="button"
+        data-no-present
+        className="h-7 shrink-0 rounded-compact border border-ink px-3 font-semibold hover:bg-surface"
+        onClick={() => {
+          model.insertInQueue(removed.entry, removed.index)
+          setRemoved(null)
+        }}
+      >
+        Undo
+      </button>
+    </li>
+  ) : null
+  const undoAt = removed ? Math.min(removed.index, count) : -1
+
   return (
     <Panel
       title={empty ? 'Queue' : `Queue · ${count}`}
       className="min-h-0 flex-1"
       actions={
         running ? (
-          <span className="flex items-center gap-2">
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
             <span
               aria-live="polite"
-              className="rounded-compact border border-green px-2 py-1 text-xs font-semibold text-green"
+              aria-label={`Running ${model.runningPos + 1} of ${count}`}
+              className="rounded-compact border border-green px-1.5 py-1 text-xs font-semibold tabular-nums text-green"
             >
-              Running {model.runningPos + 1} of {count}
+              Running {model.runningPos + 1}/{count}
             </span>
             <button
               type="button"
               title="Stop following the Queue. The arrows follow the Library again."
-              className="h-8 rounded-compact border border-line px-3 text-xs font-medium hover:bg-soft"
+              className="h-8 rounded-compact border border-line px-2.5 text-xs font-medium hover:bg-soft"
               onClick={model.stopQueue}
             >
               Stop
@@ -168,7 +190,10 @@ export function QueuePanel({ model }: { model: ModelD }) {
         {announcement}
       </p>
       {empty ? (
-        <p className="text-xs text-muted">Empty. Press + on any row, or Shift+Enter.</p>
+        <>
+          <p className="text-xs text-muted">Empty. Press + on any row, or Shift+Enter.</p>
+          {undo ? <ol>{undo}</ol> : null}
+        </>
       ) : (
         <ol
           data-list
@@ -191,6 +216,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
 
             return (
               <li key={entry.id} className="contents">
+                {undoAt === position ? undo : null}
                 {showLine && indicatorAt === position ? line : null}
                 <div
                   data-list-row
@@ -237,7 +263,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                     data-entry={entry.id}
                     title={`${label}. Alt+Up or Alt+Down moves it, Delete removes it.`}
                     className={`flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${
-                      active ? 'bg-ink text-paper' : 'bg-soft'
+                      active ? softSelected : 'bg-soft'
                     }`}
                     onClick={() => model.goQueue(entry)}
                     onKeyDown={(event) => {
@@ -281,28 +307,10 @@ export function QueuePanel({ model }: { model: ModelD }) {
               </li>
             )
           })}
+          {undoAt === count ? undo : null}
           {showLine && indicatorAt === count ? line : null}
         </ol>
       )}
-      {removed ? (
-        <p
-          role="status"
-          className="mt-2 flex shrink-0 items-center gap-3 rounded-compact bg-ink px-3 py-2 text-xs text-paper"
-        >
-          <span className="min-w-0 flex-1 truncate">Removed {removed.label}</span>
-          <button
-            type="button"
-            data-no-present
-            className="h-7 shrink-0 rounded-compact border border-paper/40 px-3 font-semibold hover:bg-paper/10"
-            onClick={() => {
-              model.insertInQueue(removed.entry, removed.index)
-              setRemoved(null)
-            }}
-          >
-            Undo
-          </button>
-        </p>
-      ) : null}
     </Panel>
   )
 }

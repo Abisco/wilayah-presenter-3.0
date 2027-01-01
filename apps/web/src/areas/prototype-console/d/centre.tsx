@@ -2,7 +2,7 @@ import { sameCursor } from './corpus'
 import type { ModelD, OutputResolution } from './model'
 import { Output } from './output'
 import { refOf } from './ref-of'
-import { Kbd } from './ui'
+import { Kbd, softSelected } from './ui'
 
 export function StatusRow({ model }: { model: ModelD }) {
   const single = model.monitors === 'single'
@@ -186,7 +186,7 @@ export function ActionRow({ model }: { model: ModelD }) {
         type="button"
         disabled={!model.next}
         title={`Steps ${tag === 'Queue' ? 'the Queue' : 'the Library'} on and goes live now`}
-        className="min-w-0 flex-1 rounded-compact bg-ink px-3 text-left text-paper disabled:opacity-40 max-xl:order-2 max-xl:h-12"
+        className={`min-w-0 flex-1 rounded-compact px-3 text-left disabled:opacity-40 ${softSelected} max-xl:order-2 max-xl:h-12`}
         onClick={() => model.step(1)}
       >
         <span className="flex items-baseline justify-between gap-1 text-sm font-medium">

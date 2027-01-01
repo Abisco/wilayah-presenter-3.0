@@ -89,14 +89,12 @@ export function MoreOptionsPanel({
           type="button"
           autoFocus
           title="Back to Display (Esc)"
-          className="h-8 rounded-compact border border-line px-3 text-sm font-medium hover:bg-soft"
+          className="h-8 shrink-0 whitespace-nowrap rounded-compact border border-line px-3 text-sm font-medium leading-none hover:bg-soft"
           onClick={onBack}
         >
           ← Back
         </button>
-        <h2 className="min-w-0 truncate text-sm font-semibold">
-          Display <span className="text-muted">›</span> More options
-        </h2>
+        <h2 className="min-w-0 truncate text-sm font-semibold">More display options</h2>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <MoreDisplayBody model={model} />

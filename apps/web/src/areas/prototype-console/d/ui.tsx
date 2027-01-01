@@ -17,8 +17,10 @@ export function Panel({
     <section
       className={`flex flex-col rounded-panel border border-line bg-surface p-3 ${className}`}
     >
-      <div className="mb-3 flex h-8 shrink-0 items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="mb-3 flex h-8 shrink-0 items-center justify-between gap-2">
+        <h2 className="min-w-0 truncate whitespace-nowrap text-sm font-semibold">
+          {title}
+        </h2>
         {actions}
       </div>
       {children}
@@ -67,7 +69,9 @@ export function Modal({
         }`}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="min-w-0 truncate whitespace-nowrap text-sm font-semibold">
+            {title}
+          </h2>
           <button
             type="button"
             className="rounded-compact px-2 py-1 text-sm text-muted hover:bg-soft"
@@ -81,6 +85,11 @@ export function Modal({
     </div>
   )
 }
+
+// Selected, not on air: a soft sage tint, a 4px green accent bar and a 1px green edge, with normal dark text. On-air is a separate
+// solid green dot. Light theme: text 14.3:1 on the tint, bar and edge 8.1:1 and 3.7:1 against the panel. Works in dark too.
+export const softSelected =
+  'bg-green/15 text-ink shadow-[inset_4px_0_0_var(--color-green)] ring-1 ring-inset ring-green/70'
 
 const rowButton =
   'grid size-7 shrink-0 place-items-center rounded-compact border leading-none disabled:opacity-30'
