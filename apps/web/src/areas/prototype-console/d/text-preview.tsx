@@ -15,14 +15,8 @@ import {
   PreviewContext,
   previewId,
   type OpenPreview,
+  type PreviewStore,
 } from './text-preview-store'
-
-// Arabic and English sizes in px. The preview starts at the first and steps down only while the text does not fit.
-const tiers = [
-  { arabic: 28, english: 15 },
-  { arabic: 22, english: 14 },
-  { arabic: 18, english: 13 },
-] as const
 
 const chipTone = {
   air: 'bg-green text-surface',
@@ -48,23 +42,52 @@ export function TextPreviewProvider({
   const store = useMemo(() => createPreviewStore(), [])
 
   useEffect(() => {
-    const close = () => store.close()
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') store.close()
+    const inCard = (target: EventTarget | null) =>
+      target instanceof Node &&
+      Boolean(document.querySelector('[data-text-preview]')?.contains(target))
+    // Everything except the card's own scrolling and clicking closes it.
+    const close = (event: Event) => {
+      if (!inCard(event.target)) store.close()
     }
+    const typing = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      Boolean(target.closest('input, textarea, select, [contenteditable]'))
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        store.close()
+      } else if (
+        (event.key === 'PageDown' || event.key === 'PageUp') &&
+        !typing(event.target)
+      ) {
+        const body = document.querySelector<HTMLElement>('[data-preview-body]')
+
+        // While a preview is open the page keys scroll it, not the list underneath.
+        if (body) {
+          event.preventDefault()
+          body.scrollBy({
+            top: (event.key === 'PageDown' ? 1 : -1) * body.clientHeight * 0.9,
+          })
+        }
+      }
+    }
+    const suppress = () => store.suppress(true)
+    const allow = () => store.suppress(false)
 
     window.addEventListener('scroll', close, true)
     window.addEventListener('wheel', close, { passive: true })
     window.addEventListener('pointerdown', close, true)
     window.addEventListener('keydown', onKey, true)
-    window.addEventListener('dragstart', () => store.suppress(true), true)
-    window.addEventListener('dragend', () => store.suppress(false), true)
-    window.addEventListener('drop', () => store.suppress(false), true)
+    window.addEventListener('dragstart', suppress, true)
+    window.addEventListener('dragend', allow, true)
+    window.addEventListener('drop', allow, true)
     return () => {
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('wheel', close)
       window.removeEventListener('pointerdown', close, true)
       window.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('dragstart', suppress, true)
+      window.removeEventListener('dragend', allow, true)
+      window.removeEventListener('drop', allow, true)
     }
   }, [store])
 
@@ -85,40 +108,47 @@ function PreviewLayer({
 }) {
   const open = useSyncExternalStore(store.subscribe, store.get)
 
-  return open ? <Bubble key={open.key} model={model} open={open} /> : null
+  return open ? <Bubble key={open.key} model={model} open={open} store={store} /> : null
 }
 
-function Bubble({ model, open }: { model: ModelD; open: OpenPreview }) {
+function Bubble({
+  model,
+  open,
+  store,
+}: {
+  model: ModelD
+  open: OpenPreview
+  store: PreviewStore
+}) {
   const content = previewContent(model, open.source)
   const box = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
-  const arabic = useRef<HTMLParagraphElement>(null)
-  const english = useRef<HTMLParagraphElement>(null)
-  const note = useRef<HTMLParagraphElement>(null)
+  const cue = useRef<HTMLParagraphElement>(null)
 
-  // After every render, and before paint: step the text size down until it fits (or show the "full text" line), then
-  // place the box beside the anchor, clear of the stage and the On air strip. It writes to the DOM directly, so it
-  // never re-renders and the position cannot lag a frame behind the content.
-  useLayoutEffect(() => {
-    const element = box.current
+  function updateCue() {
     const text = body.current
 
-    if (!element || !text) return
+    if (text && cue.current) {
+      cue.current.hidden = text.scrollHeight - text.scrollTop - text.clientHeight <= 2
+    }
+  }
+
+  // After every render, and before paint: measure the card at its natural height (capped by CSS at 42% of the
+  // window), let `placePreview` choose where it goes and how tall it may be, clear of the stage, the On air strip and
+  // the transport cards. It writes to the DOM directly, so it never re-renders and the position cannot lag a frame.
+  useLayoutEffect(() => {
+    const element = box.current
+
+    if (!element) return
 
     element.style.visibility = 'hidden'
-    if (note.current) note.current.hidden = true
-
-    const fits = tiers.some((tier) => {
-      if (arabic.current) arabic.current.style.fontSize = `${tier.arabic}px`
-      if (english.current) english.current.style.fontSize = `${tier.english}px`
-
-      return text.scrollHeight <= text.clientHeight + 1
-    })
-
-    if (!fits && note.current) note.current.hidden = false
+    element.style.maxHeight = ''
 
     const avoid = [...document.querySelectorAll<HTMLElement>('[data-preview-avoid]')].map(
-      (node) => toBox(node.getBoundingClientRect()),
+      (node) => ({
+        ...toBox(node.getBoundingClientRect()),
+        weight: Number(node.dataset.previewAvoid) || 1,
+      }),
     )
     const spot = placePreview(
       toBox(open.element.getBoundingClientRect()),
@@ -127,9 +157,11 @@ function Bubble({ model, open }: { model: ModelD; open: OpenPreview }) {
       avoid,
     )
 
+    element.style.maxHeight = `${spot.height}px`
     element.style.left = `${spot.left}px`
     element.style.top = `${spot.top}px`
     element.style.visibility = 'visible'
+    updateCue()
   })
 
   if (!content) return null
@@ -140,55 +172,59 @@ function Bubble({ model, open }: { model: ModelD; open: OpenPreview }) {
       id={previewId}
       role="tooltip"
       data-text-preview
-      className="pointer-events-none fixed left-0 top-0 z-50 flex max-h-[70vh] w-[min(460px,calc(100vw-16px))] flex-col overflow-hidden rounded-panel border border-green/70 bg-surface text-ink shadow-xl"
+      onPointerEnter={store.hold}
+      onPointerLeave={store.release}
+      className="fixed left-0 top-0 z-50 flex max-h-[42vh] w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-panel border border-green/70 bg-surface text-ink shadow-xl"
     >
       <Header content={content} />
-      <div ref={body} className="min-h-0 flex-1 overflow-hidden px-3.5 py-3">
+      <div
+        ref={body}
+        data-preview-body
+        onScroll={updateCue}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted/60 [&::-webkit-scrollbar-track]:bg-soft [&::-webkit-scrollbar]:w-2"
+      >
         {content.arabic ? (
           <p
-            ref={arabic}
             dir="rtl"
             lang="ar"
-            className="mb-2 break-words font-arabic leading-[1.7]"
+            className="mb-1.5 break-words font-arabic text-[20px] leading-[1.7]"
           >
             {content.arabic}
           </p>
         ) : null}
-        <p ref={english} className="whitespace-pre-line break-words leading-[1.45]">
+        <p className="whitespace-pre-line break-words text-[13px] leading-[1.45]">
           {content.english}
         </p>
+        {content.more ? (
+          <p className="mt-1.5 text-xs text-muted">{content.more}</p>
+        ) : null}
       </div>
       <p
-        ref={note}
+        ref={cue}
         hidden
-        className="shrink-0 border-t border-line bg-soft px-3.5 py-1.5 text-xs font-medium"
+        className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface via-surface/90 to-transparent px-2.5 pb-1 pt-5 text-right text-[11px] font-medium text-muted"
       >
-        Continues. Full text in the Selected card.
+        Scroll for more ↓
       </p>
-      {content.more ? (
-        <p className="shrink-0 border-t border-line px-3.5 py-1.5 text-xs text-muted">
-          {content.more}
-        </p>
-      ) : null}
     </div>
   )
 }
 
 function Header({ content }: { content: PreviewContent }) {
   return (
-    <div className="shrink-0 border-b border-green/40 bg-green/15 px-3.5 py-2">
+    <div className="shrink-0 border-b border-green/40 bg-green/15 px-2.5 py-1.5">
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-sm font-semibold">{content.reference}</p>
+        <p className="min-w-0 flex-1 text-xs font-semibold">{content.reference}</p>
         {content.chips.map((chip) => (
           <span
             key={chip.text}
-            className={`shrink-0 rounded-compact px-1.5 py-0.5 text-[11px] font-semibold ${chipTone[chip.tone]}`}
+            className={`shrink-0 rounded-compact px-1.5 py-px text-[11px] font-semibold ${chipTone[chip.tone]}`}
           >
             {chip.text}
           </span>
         ))}
       </div>
-      {content.title ? <p className="text-xs text-muted">{content.title}</p> : null}
+      {content.title ? <p className="text-[11px] text-muted">{content.title}</p> : null}
     </div>
   )
 }

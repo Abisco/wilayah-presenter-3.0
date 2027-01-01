@@ -3,7 +3,7 @@ import type { ModelD, OutputResolution } from './model'
 import { Output } from './output'
 import { refOf } from './ref-of'
 import { useTextPreview } from './text-preview-store'
-import { Kbd, softSelected } from './ui'
+import { Kbd } from './ui'
 
 export function StatusRow({ model }: { model: ModelD }) {
   const bind = useTextPreview()
@@ -130,7 +130,10 @@ export function ActionRow({ model }: { model: ModelD }) {
       : 'On air'
 
   return (
-    <div className="flex h-14 shrink-0 items-stretch gap-3 max-xl:grid max-xl:h-auto max-xl:grid-cols-2 max-xl:gap-2">
+    <div
+      data-preview-avoid
+      className="flex h-14 shrink-0 items-stretch gap-3 max-xl:grid max-xl:h-auto max-xl:grid-cols-2 max-xl:gap-2"
+    >
       <button
         type="button"
         disabled={!model.previous}
@@ -199,7 +202,7 @@ export function ActionRow({ model }: { model: ModelD }) {
         {...(model.nextTarget
           ? bind('transport:next', { cursor: model.nextTarget })
           : {})}
-        className={`min-w-0 flex-1 rounded-compact px-3 text-left disabled:opacity-40 ${softSelected} max-xl:order-2 max-xl:h-12`}
+        className="min-w-0 flex-1 rounded-compact border border-line bg-surface px-3 text-left disabled:opacity-40 max-xl:order-2 max-xl:h-12"
         onClick={() => model.step(1)}
       >
         <span className="flex items-baseline justify-between gap-1 text-sm font-medium">

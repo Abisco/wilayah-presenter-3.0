@@ -16,6 +16,8 @@ export interface OpenPreview {
 
 export const previewId = 'text-preview'
 export const hoverDelayMs = 350
+// How long the card stays open while the pointer crosses the gap between the row and the card, in either direction.
+export const graceMs = 150
 
 export interface PreviewProps {
   onPointerEnter: (event: PointerEvent<HTMLElement>) => void
@@ -29,6 +31,7 @@ export interface PreviewProps {
 export function createPreviewStore() {
   let current: OpenPreview | null = null
   let timer: number | undefined
+  let leaveTimer: number | undefined
   let suppressed = false
   const listeners = new Set<() => void>()
 
@@ -38,6 +41,7 @@ export function createPreviewStore() {
 
   function close() {
     window.clearTimeout(timer)
+    window.clearTimeout(leaveTimer)
 
     if (current) {
       current.element.removeAttribute('aria-describedby')
@@ -55,6 +59,16 @@ export function createPreviewStore() {
     emit()
   }
 
+  // The pointer left the row or the card: close unless it reaches the other one within the grace period.
+  function release() {
+    window.clearTimeout(leaveTimer)
+    leaveTimer = window.setTimeout(close, graceMs)
+  }
+
+  function hold() {
+    window.clearTimeout(leaveTimer)
+  }
+
   function bind(key: string, source: PreviewSource): PreviewProps {
     return {
       onPointerEnter(event) {
@@ -62,13 +76,18 @@ export function createPreviewStore() {
 
         const element = event.currentTarget
 
+        if (current?.key === key) {
+          hold()
+          return
+        }
+
         window.clearTimeout(timer)
         timer = window.setTimeout(() => open(key, source, element), hoverDelayMs)
       },
       onPointerLeave() {
         window.clearTimeout(timer)
 
-        if (current?.key === key) close()
+        if (current?.key === key) release()
       },
       onFocus(event) {
         if (event.currentTarget.matches(':focus-visible')) {
@@ -87,6 +106,8 @@ export function createPreviewStore() {
   return {
     bind,
     close,
+    hold,
+    release,
     suppress: (value: boolean) => {
       suppressed = value
 

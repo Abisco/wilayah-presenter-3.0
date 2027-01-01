@@ -122,9 +122,9 @@ export const libraryRows: InventoryRow[] = [
     'Hover or focus preview of a verse',
     'Not in shipped',
     'In context',
-    'Shared note beside the row: reference, chips (On air, Selected, In queue), full Arabic then English. After about 350ms of hover, at once on keyboard focus. Also on Queue entries, Previous, Next and the On air and Selected bars. Esc, scroll, click or drag closes it',
+    'Compact card (Arabic 20px, English 13px) in the lower middle, never over the stage or the transport cards where it can be avoided. Opens after about 350ms of hover, at once on keyboard focus; stays open while the pointer is on the row or the card, so long text scrolls with the wheel or PageUp and PageDown. Esc, page scroll, a click or a drag closes it. Also on Queue entries, Previous, Next and the On air and Selected bars',
     'built',
-    'Round 5. One shared component; no transliteration because the data has none. Very long text steps down in size, then says "Full text in the Selected card".',
+    'Round 5, made compact and scrollable in round 6. One shared component; role tooltip. No transliteration because the data has none. Nothing is cut: the whole text scrolls.',
   ),
   row(
     'Library',

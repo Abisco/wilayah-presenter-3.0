@@ -234,10 +234,13 @@ function TopBar({
             </p>
             <p>
               <strong>Hover or focus a verse to see all of it.</strong> On a library row,
-              a Queue entry, Previous, Next or the On air and Selected bars, a small note
+              a Queue entry, Previous, Next or the On air and Selected bars, a small card
               opens after a moment with the full Arabic and English, the reference and
-              whether it is on air, selected or in the Queue. It never takes the mouse or
-              changes anything. Esc, scrolling or a click closes it.
+              whether it is on air, selected or in the Queue. Long text scrolls inside it:
+              move the pointer onto the card and use the wheel, or press PageUp and
+              PageDown while it is open. It stays open while the pointer is on the row or
+              the card, and closes when you leave both, press Esc, scroll the page or
+              click. Clicking the card does nothing.
             </p>
             <p>
               <strong>Formatting.</strong> In the Selected card, drag over words (or focus
