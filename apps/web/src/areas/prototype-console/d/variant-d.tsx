@@ -225,7 +225,8 @@ function TopBar({
             <p>
               <strong>▶ on a row</strong> puts that verse on the hall now, like selecting
               it and pressing Present. Clicking the row itself only selects it and the
-              hall does not change. The selected row shows its whole text.
+              hall does not change. Every row is one line of Arabic and one of English,
+              cut with an ellipsis; hover or focus it to read all of it.
             </p>
             <p>
               <strong>Blank</strong> hides the text but keeps your place. <em>Unblank</em>{' '}

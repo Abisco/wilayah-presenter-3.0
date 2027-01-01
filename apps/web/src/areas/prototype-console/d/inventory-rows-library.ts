@@ -113,9 +113,9 @@ export const libraryRows: InventoryRow[] = [
     'Verse, hadith and dua line rows',
     'Row per item, full text',
     'Live',
-    'Arabic on top (right to left), English below, each up to 2 lines, 3 on the selected, focused or keyboard row. Reference on the left, + and ▶ on the right. Selected is a soft sage tint with a green bar on the left',
+    'Fixed 44px rows: one line of Arabic (right to left, the verse start stays visible) over one line of English, each ending in an ellipsis. Reference on the left, + and ▶ on the right. Selected is a soft sage tint with a green bar; the row never changes height. Hadith rows have no left column: "Ch 1 · H3" is the first line, the English matn the second',
     'built',
-    'Round 5 (stacked; round 4 had them side by side). Search results show the match highlighted. Hadith rows are Ch 1 · H3 plus the English matn, no Arabic. On windows under 820px tall the Arabic is 1 line at rest so 8 rows fit.',
+    'Round 7 (round 5 had 2 to 3 lines each and the height changed on selection). The hover card and the Selected card show the full text. Search results show the match highlighted.',
   ),
   row(
     'Library',

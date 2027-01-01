@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 6)
+# Console reset, phase A: realistic prototype (variant D, round 7)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,42 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 7 (owner feedback on round 6)
+
+"Now that the hover card shows the full text, make the library rows fixed-height: one line of Arabic and one of English."
+Supersedes the round 5 stacked rows with 2 or 3 lines, and the 1-vs-2 Arabic lines window-height rule (removed).
+
+| Ask               | Status | What is built                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fixed-height rows | DONE   | Every library row is exactly 44px (`h-11`) at every window size and in every state (selected, focused, keyboard highlight, on air, in a range). One line of Arabic (`dir="rtl"`, 14px, line-height 1.5) over one line of English (13px). Both `truncate`: the ellipsis is at the end of the line, which for Arabic is its **left** end, so the start of the verse stays on screen. The clamps and the `group-focus-within` expansion are gone. Reference on the left (44px column), `+` and ▶ on the right, 28px with an 8px gap, vertically centred in the 44px row (hit targets unchanged). The on-air dot sits beside them. Applies to Quran, Duas, sets and search results. |
+| Hadith rows       | DONE   | No left column: the first line is "Ch 1 · H3" (12px, muted), the second is the English matn. I chose this over a chapter title because all nine hadith share one chapter, and it gives the matn a 316px column instead of 264px.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Sets and notices  | DONE   | English-only rows (set slides, instruction lines, saved notices) are one centred line in the same 44px row.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+**Rows fully visible** (same measure.sh, same counting rule; the row height no longer depends on the text):
+
+| State                  | 1440x900 | 1280x720 | 1024x768 |
+| ---------------------- | -------- | -------- | -------- |
+| Quran                  | 15       | 11       | 12       |
+| Quran, 2:255 selected  | 15       | 11       | 12       |
+| Hadith                 | 9 of 9   | 9 of 9   | 9 of 9   |
+| Duas (Kumayl, Ashura)  | 14       | 10       | 11       |
+| Notices with More open | 5 of 5   | 4 of 5   | 5 of 5   |
+
+(Round 6: Quran 9/9/9, Duas 11/8/8. The owner's hoped range of 12 to 16 is met at 1440x900 and 1024x768 and is 11 on Quran and 10
+on Duas at 1280x720, where the list is 509px tall; the Duas list has a picker and a New set line above it.) Unchanged: **chrome controls** (Quran 34, Hadith 33,
+Duas 35, Notices 35, formatting bar open 42, More open 44 of 46), **stage rect** in every state (446,92 720x405 / 397,92 609x343 /
+334,92 416x234), and **no column scrolls** in any state at any size (only the list inside the library does).
+
+What I checked by eye on the screenshots (d01, d24, d19, d44 to d46, d32 to d39): the soft tint and green bar fill the whole
+44px row; the on-air dot, ▶ and `+` sit side by side on the selected row without overlap; the keyboard-highlight ring (d46) fits
+inside the row; diacritics on the 14px Arabic are not clipped (zoomed 3x on Duas d44); the hover card opens from a tight row and
+lands in the same band as before (d32 to d39).
+
+**Cramped, honestly:** the text column is 264px at 1440 and 215px at 1280 (measured) (after the 44px reference and the 76px reserved for
+the buttons), so English shows roughly 35 characters at 1440 and 28 at 1280 before the ellipsis (counted on the screenshots). Most verses are cut; reading them is the hover card's job now. I did not shrink the text to compensate (Arabic stays 14px).
+If more visible text matters, the options are: hide the reference column on Quran (the verse number is in the tooltip card), or show
+the `+`/▶ only on hover and focus (frees 76px, but `+` is no longer always visible).
 
 ## Round 6 (owner feedback on the round 5 hover preview)
 
@@ -214,7 +250,7 @@ baseline walkthrough fixes (arrow-follow tag that Present notice does not change
 per-tab search, named swatches, unsaved sets explained). Kept from C: the stage never moves, Selected versus On air,
 Present in the same place, `Alt+1..4`, `B`, arrows, `Enter`, `Alt+Q/W/E/R`, the fixed warning slot for #217.
 
-## Measured budget (agent-browser, `measure.sh`, round 5 code)
+## Measured budget (agent-browser, `measure.sh`, round 7 code)
 
 Counting rule (unchanged): "chrome controls" are visible buttons, inputs, selects and textareas that are not inside a library row or a
 queue row (each library row is three controls: the row, ▶ and `+`). Single monitor, Al-Baqarah at 2:1 unless stated. No column scrolled in any
@@ -228,16 +264,12 @@ state at any size.
 | Duas (Kumayl)             | 35                                                                    | 11 / 8 / 8                                        |
 | Duas (Ashura)             | 35                                                                    | 11 / 8 / 8                                        |
 | Notices                   | 35                                                                    | n/a                                               |
-| Notices with More open    | 44                                                                    | 5 of 5 at all three sizes                         |
+| Notices with More open    | 44                                                                    | 5 / 4 of 5 / 5 of 5                               |
 | Quran with a queue of 4   | 34                                                                    | 9 / 9 / 9                                         |
 | Formatting bar open       | 42 (same as round 4)                                                  | 9 / 9 / 9                                         |
 | More display options open | 44 at 1440, 39 at 1280, 42 at 1024 (46 in all, the rest scroll below) | 9 / 9 / 9                                         |
 
-The 2:255 worst case is a separate check (selected row 118px at 1440x900 and 95px at 1280x720 and 1024x768): 8 rows fully
-visible with the selected row scrolled to the top of the list, **7 when it sits mid-list and a partial row lands at the
-edge**. Round 4 had 9 there. The 8-row floor at 1280x720 holds for every unselected list and for the worst case when it is
-at the top. Chrome controls stay at 34 on Quran (the same 34 as round 4: the formatting bar has the same 8 controls, just in the
-header row).
+Rows are a fixed 44px since round 7, so selecting 2:255 no longer changes the count. The 1280x720 row count for Duas is 10 and for Quran 11.
 
 Stage rectangle (x,y wxh). The size is identical in every state at each size and equals round 4. **The x at 1440x900 moved
 from 439 to 446** because the library column grew 7px (row 5 above).
@@ -257,6 +289,12 @@ dropdown saved in the browser and **Copy decisions**. Controls that do not fit a
 options, picture-in-picture (not found on shipped main), Notice language and layout, set type and details.
 
 ## What is NOT verified
+
+Round 7:
+
+- At 1280x720 English shows about 28 characters a row; I read that from screenshots, I did not test reading it on a hall display or with an operator.
+- A search row's Arabic match is often cut (the match highlight is English only and only shows when it is in the visible part of the line).
+- The fixed height was checked in the browser for Quran, Hadith, Duas and search rows; set slides and saved notices were seen (d09, d05) but not measured row by row.
 
 Round 6:
 
@@ -324,4 +362,4 @@ Earlier rounds:
 `right-column.tsx`, `display-panel.tsx` (Display and More options), `more-display.tsx`, `queue-panel.tsx`,
 `notices-tab.tsx`, `set-editor.tsx`, `model.ts` and `look.ts`, `corpus.ts` (+ tests), `inventory*`, `budget*`.
 `build-fixtures.ts` regenerates the corpus chunk. `measure.sh <port>` prints the budget JSON for every state at 1440x900,
-1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d43; d50 is the round 4 black selected row, copied from `25560d3`, and d60 is the hover clip, both kept by hand).
+1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d46; d50 is the round 4 black selected row, copied from `25560d3`, and d60 is the hover clip, both kept by hand).

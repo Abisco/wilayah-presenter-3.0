@@ -177,3 +177,12 @@ js "(()=>{const b=[...document.querySelectorAll('main button')].find(b=>(b.inner
 shot d42-card-next-plain
 agent-browser --session $S hover "header" >/dev/null 2>&1; sleep 0.6
 shot d43-next-card-plain-no-hover
+# 44 to 46 round 7: fixed-height rows in Duas, in search results, and the keyboard highlight in a search
+open "$BASE?at=dua:kumayl.0" 1440 900
+tab Duas
+shot d44-duas-rows-one-line-1440x900
+open "$BASE?at=quran:2.254" 1440 900
+fill "input[type=search]" "mercy"
+shot d45-search-results-one-line-rows
+ab press ArrowDown; ab press ArrowDown
+shot d46-search-keyboard-highlight
