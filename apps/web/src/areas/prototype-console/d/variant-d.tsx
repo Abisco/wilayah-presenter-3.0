@@ -8,6 +8,7 @@ import { LibraryD } from './library'
 import { useConsoleModelD, type MonitorMode, type OutputResolution } from './model'
 import { RightColumn } from './right-column'
 import { SelectedCard } from './selected-card'
+import { TextPreviewProvider } from './text-preview'
 import { usePanel } from './use-panel'
 import { Kbd, Modal } from './ui'
 
@@ -71,40 +72,45 @@ function ConsoleD({
   const { panel, open, back } = usePanel()
 
   return (
-    <div id="console-root" className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh">
-      <TopBar theme={theme} onTheme={onTheme} budget={budget} />
+    <TextPreviewProvider model={model}>
       <div
-        className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 [--stage-trim:25.35rem] xl:[--stage-trim:23.6rem] lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.62fr)]"
-        style={stageStyle}
+        id="console-root"
+        className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh"
       >
-        <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
-          <LibraryD model={model} />
-        </div>
-        <main
-          data-column="stage"
-          className="flex min-h-0 min-w-0 flex-col gap-2 lg:overflow-hidden"
+        <TopBar theme={theme} onTheme={onTheme} budget={budget} />
+        <div
+          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 [--stage-trim:25.35rem] xl:[--stage-trim:23.6rem] lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.62fr)] min-[1440px]:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.5fr)]"
+          style={stageStyle}
         >
-          <StatusRow model={model} />
-          <Stage model={model} resolution={resolution} />
-          <ActionRow model={model} />
-          <WarningSlot model={model} />
-          <div className="flex h-44 min-h-0 flex-col lg:h-auto lg:min-h-40 lg:flex-1">
-            <SelectedCard model={model} resolution={resolution} />
+          <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
+            <LibraryD model={model} />
           </div>
-        </main>
-        <aside
-          data-column="right"
-          className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto"
-        >
-          <RightColumn model={model} panel={panel} onOpen={open} onBack={back} />
-        </aside>
+          <main
+            data-column="stage"
+            className="flex min-h-0 min-w-0 flex-col gap-2 lg:overflow-hidden"
+          >
+            <StatusRow model={model} />
+            <Stage model={model} resolution={resolution} />
+            <ActionRow model={model} />
+            <WarningSlot model={model} />
+            <div className="flex h-44 min-h-0 flex-col lg:h-auto lg:min-h-40 lg:flex-1">
+              <SelectedCard model={model} resolution={resolution} />
+            </div>
+          </main>
+          <aside
+            data-column="right"
+            className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto"
+          >
+            <RightColumn model={model} panel={panel} onOpen={open} onBack={back} />
+          </aside>
+        </div>
+        <p className="flex h-7 xl:hidden shrink-0 flex-wrap items-center gap-x-1 px-4 text-xs text-muted">
+          <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
+          <Kbd>Shift+Enter</Kbd> add · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab ·{' '}
+          <Kbd>Alt+Q/W/E/R</Kbd> sizes
+        </p>
       </div>
-      <p className="flex h-7 xl:hidden shrink-0 flex-wrap items-center gap-x-1 px-4 text-xs text-muted">
-        <Kbd>←</Kbd> <Kbd>→</Kbd> step · <Kbd>Enter</Kbd> present · <Kbd>B</Kbd> blank ·{' '}
-        <Kbd>Shift+Enter</Kbd> add · <Kbd>Alt+1</Kbd>–<Kbd>4</Kbd> tab ·{' '}
-        <Kbd>Alt+Q/W/E/R</Kbd> sizes
-      </p>
-    </div>
+    </TextPreviewProvider>
   )
 }
 
@@ -224,9 +230,16 @@ function TopBar({
               again.
             </p>
             <p>
+              <strong>Hover or focus a verse to see all of it.</strong> On a library row,
+              a Queue entry, Previous, Next or the On air and Selected bars, a small note
+              opens after a moment with the full Arabic and English, the reference and
+              whether it is on air, selected or in the Queue. It never takes the mouse or
+              changes anything. Esc, scrolling or a click closes it.
+            </p>
+            <p>
               <strong>Formatting.</strong> In the Selected card, drag over words (or focus
-              the text and use Shift plus the arrow keys). A small bar opens just above
-              the words: Bold, Underline, Italic (English only) and Gold, Green, Red or
+              the text and use Shift plus the arrow keys). A small bar opens in the card's
+              header row: Bold, Underline, Italic (English only) and Gold, Green, Red or
               Blue, plus Clear. Ctrl or Cmd+B, U and I work too, and Tab reaches the bar.
               It is display-only: it shows on the hall (live if the slide is on air) and
               the library text never changes. "Formatting: n marks · Clear all" resets the

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 
 
 import type { ModelD, QueueEntry } from './model'
 import { entryIsLive, entryLabel } from './queue-label'
+import { useTextPreview } from './text-preview-store'
 import { Panel, softSelected } from './ui'
 
 interface Lifted {
@@ -20,6 +21,7 @@ const finalPosition = (from: number, insertAt: number) =>
   insertAt > from ? insertAt - 1 : insertAt
 
 export function QueuePanel({ model }: { model: ModelD }) {
+  const bind = useTextPreview()
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [insertAt, setInsertAt] = useState<number | null>(null)
   const [lifted, setLifted] = useState<Lifted | null>(null)
@@ -261,7 +263,10 @@ export function QueuePanel({ model }: { model: ModelD }) {
                     type="button"
                     data-no-present
                     data-entry={entry.id}
-                    title={`${label}. Alt+Up or Alt+Down moves it, Delete removes it.`}
+                    {...bind(`queue:${entry.id}`, {
+                      cursor: entry.cursor,
+                      end: entry.end,
+                    })}
                     className={`flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${
                       active ? softSelected : 'bg-soft'
                     }`}

@@ -2,13 +2,15 @@ import { sameCursor } from './corpus'
 import type { ModelD, OutputResolution } from './model'
 import { Output } from './output'
 import { refOf } from './ref-of'
+import { useTextPreview } from './text-preview-store'
 import { Kbd, softSelected } from './ui'
 
 export function StatusRow({ model }: { model: ModelD }) {
+  const bind = useTextPreview()
   const single = model.monitors === 'single'
 
   return (
-    <div className="grid h-8 shrink-0 grid-cols-2 gap-3 text-sm">
+    <div data-preview-avoid className="grid h-8 shrink-0 grid-cols-2 gap-3 text-sm">
       <div className="flex min-w-0 items-center gap-2 rounded-compact border border-line bg-surface px-3">
         <span
           className={`size-2 shrink-0 rounded-full ${model.live && !model.blank ? 'bg-green' : 'bg-line'}`}
@@ -18,7 +20,9 @@ export function StatusRow({ model }: { model: ModelD }) {
         </span>
         <span
           className="min-w-0 flex-1 truncate font-semibold"
-          title={model.blank ? 'Blank' : refOf(model, model.live)}
+          {...(model.live && !model.blank
+            ? bind('strip:live', { cursor: model.live })
+            : { title: 'Blank' })}
         >
           {model.blank ? 'Blank' : refOf(model, model.live)}
         </span>
@@ -56,7 +60,10 @@ export function StatusRow({ model }: { model: ModelD }) {
             'Selected'
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate font-semibold">
+        <span
+          className="min-w-0 flex-1 truncate font-semibold"
+          {...bind('strip:selected', { cursor: model.cursor })}
+        >
           {refOf(model, model.cursor)}
         </span>
       </div>
@@ -77,6 +84,7 @@ export function Stage({
     <>
       <div
         data-stage
+        data-preview-avoid
         className={`shrink-0 overflow-hidden rounded-compact ${
           single ? 'outline-2 outline-dashed outline-saffron' : 'border border-line'
         }`}
@@ -108,6 +116,7 @@ export function Stage({
 }
 
 export function ActionRow({ model }: { model: ModelD }) {
+  const bind = useTextPreview()
   const tag = model.following === 'queue' ? 'Queue' : 'Library'
   const liveRef = model.live
     ? (model.lookup(model.live.sequenceId).slides[model.live.index]?.label ?? '')
@@ -125,7 +134,9 @@ export function ActionRow({ model }: { model: ModelD }) {
       <button
         type="button"
         disabled={!model.previous}
-        title={`Steps ${tag === 'Queue' ? 'the Queue' : 'the Library'} back and goes live now`}
+        {...(model.previousTarget
+          ? bind('transport:previous', { cursor: model.previousTarget })
+          : {})}
         className="min-w-0 flex-1 rounded-compact border border-line bg-surface px-3 text-left disabled:opacity-40 max-xl:order-1 max-xl:h-12"
         onClick={() => model.step(-1)}
       >
@@ -185,7 +196,9 @@ export function ActionRow({ model }: { model: ModelD }) {
       <button
         type="button"
         disabled={!model.next}
-        title={`Steps ${tag === 'Queue' ? 'the Queue' : 'the Library'} on and goes live now`}
+        {...(model.nextTarget
+          ? bind('transport:next', { cursor: model.nextTarget })
+          : {})}
         className={`min-w-0 flex-1 rounded-compact px-3 text-left disabled:opacity-40 ${softSelected} max-xl:order-2 max-xl:h-12`}
         onClick={() => model.step(1)}
       >

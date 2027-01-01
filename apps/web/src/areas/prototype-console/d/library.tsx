@@ -277,6 +277,7 @@ export function LibraryD({ model }: { model: ModelD }) {
                       text={slide.gist}
                       full={slide.english}
                       arabic={browsed.group === 'hadith' ? undefined : slide.arabic}
+                      source={{ cursor: here }}
                       muted={slide.instruction}
                       selected={isSelected}
                       inRange={
@@ -384,6 +385,7 @@ function SearchResults({
                     text={<Snippet text={hit.gist} query={query} />}
                     arabic={tab === 'hadith' ? undefined : hit.arabic}
                     full={hit.gist}
+                    source={{ cursor: hit.cursor }}
                     keyboard={counter === highlight}
                     selected={sameCursor(model.cursor, hit.cursor)}
                     onSelect={() => onChoose(hit.cursor)}

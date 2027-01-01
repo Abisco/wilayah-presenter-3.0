@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode, Ref } from 'react'
 
+import { useTextPreview, type PreviewSource } from './text-preview-store'
 import { RowActions, softSelected } from './ui'
 
 // Shows the match inside a long line, with the matched words highlighted.
@@ -27,6 +28,7 @@ export function Row({
   text,
   full,
   arabic,
+  source,
   selected,
   keyboard,
   inRange,
@@ -44,6 +46,8 @@ export function Row({
   // The whole text, for the tooltip and for the selected row, which expands instead of clamping.
   full?: string | undefined
   arabic?: string | undefined
+  // Where the row's text comes from; the hover preview reads the whole item from it.
+  source?: PreviewSource | undefined
   selected?: boolean | undefined
   keyboard?: boolean | undefined
   inRange?: boolean | undefined
@@ -56,6 +60,7 @@ export function Row({
   onPresent?: (() => void) | undefined
   addDisabled?: boolean | undefined
 }) {
+  const bind = useTextPreview()
   const tone = selected
     ? softSelected
     : inRange
@@ -78,7 +83,9 @@ export function Row({
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
-        title={[full, arabic].filter(Boolean).join('\n')}
+        {...(source
+          ? bind(`row:${source.cursor.sequenceId}:${source.cursor.index}`, source)
+          : { title: [full, arabic].filter(Boolean).join('\n') })}
         className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-1 pl-3 pr-[4.75rem] text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
