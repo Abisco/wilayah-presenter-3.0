@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 7)
+# Console reset, phase A: realistic prototype (variant D, round 8)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,21 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 8 (owner feedback on round 7)
+
+"Keep a thin divider between each row in the left library list." DONE.
+
+- A 1px hairline (`border-line` at 70%, the existing line token, so it follows the light and dark themes) is the bottom border of the
+  row's `li`. The `li` is `h-11` (border-box), so the row is still exactly 44px **with** the divider (the button inside is
+  43px). It applies everywhere `Row` is used: Quran, Hadith, Duas, sets, search results and saved notices.
+- The divider is transparent under the selected row and keyboard-highlighted row, and under the row directly above them
+  (`data-active` on the row, and `:has(+ [data-active=true])` on its neighbour), so the soft tint, the green bar and the
+  keyboard ring are not crossed by a line. Hover keeps the divider (the hover tint sits inside the row). Close-up: `d47`.
+- Re-measured with `measure.sh`, **unchanged from round 7**: rows fully visible at 1440x900 / 1280x720 / 1024x768 are Quran
+  15 / 11 / 12, Hadith 9 of 9, Duas 14 / 10 / 11. Stage rect, the control count (Quran 34) and "no column scrolls" are
+  also unchanged. Not verified: the divider in the dark theme was looked at in `d26`, not contrast-measured.
+- Nothing else changed.
 
 ## Round 7 (owner feedback on round 6)
 
@@ -362,4 +377,4 @@ Earlier rounds:
 `right-column.tsx`, `display-panel.tsx` (Display and More options), `more-display.tsx`, `queue-panel.tsx`,
 `notices-tab.tsx`, `set-editor.tsx`, `model.ts` and `look.ts`, `corpus.ts` (+ tests), `inventory*`, `budget*`.
 `build-fixtures.ts` regenerates the corpus chunk. `measure.sh <port>` prints the budget JSON for every state at 1440x900,
-1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d46; d50 is the round 4 black selected row, copied from `25560d3`, and d60 is the hover clip, both kept by hand).
+1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d47; d50 is the round 4 black selected row, copied from `25560d3`, and d60 is the hover clip, both kept by hand).
