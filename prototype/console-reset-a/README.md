@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 4)
+# Console reset, phase A: realistic prototype (variant D, round 5)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,71 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 5 (owner feedback on round 4)
+
+Supersedes these round 4 items: rows side by side (now stacked), the popover "just above the words" (now in the card header
+row), the black selected row (now a soft tint), the Queue "Running 1 of 4" chip (now "Running 1/4"), the Undo toast at the
+column bottom (now inline at the removed row).
+
+| #   | Ask                                   | Status  | What is built                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --- | ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Stacked library rows                  | PARTIAL | Arabic on top (right to left, right aligned), English below (left aligned), both at the full width of the text column (`row.tsx`). The reference stays on the left: a line above it would cost a line per row and a row per screen, the left label costs 44px. `+` and ▶ stay on the right, 28px, 8px apart. Arabic and English are each up to 2 lines at rest and 3 on the selected, focused or keyboard row; the tooltip is replaced by the hover preview below. Hadith rows have no Arabic (Ch 1 · H3 plus the matn). **PARTIAL because of the 8-row floor: on windows under 820px tall the Arabic is 1 line at rest and the selected row shows 2 Arabic lines, not 3.** At 900px tall it is the full 2 and 3. |
+| 2   | Formatting bar never covers text      | DONE    | The bar is no longer positioned over the text. It lives in the Selected card's header row, which is now a fixed 36px (was about 28px): the reference on the left, the bar (B U I, four colours, Clear) in place of the "Formatting: n marks · Clear all" summary while words are selected, and `+` on the right. Nothing shifts when it opens, it is inside the card width, and it cannot cover the selected words or other text. Tab, Esc, the aria-labels and Italic disabled for Arabic are unchanged. The card lost about 8px of text height.                                                                                                                                                                 |
+| 3   | More display options header           | DONE    | "← Back" is one line (`whitespace-nowrap`, `h-8`, `leading-none`) and the title is "More display options" on one line (no truncation at 1280 and 1440; measured `scrollWidth` = `clientWidth` = 132px).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 4   | Queue header on one line, inline Undo | DONE    | "Queue · 4", then "Running 1/4" (aria-label says "Running 1 of 4"), then Stop or Start, on one line at 1440 and 1280 (the column is 250px). The Undo is a dashed row ("Removed … Undo") in the list at the index the entry had, or at the end if it was last; with an empty queue it appears under the "Empty" note.                                                                                                                                                                                                                                                                                                                                                                                              |
+| 5   | Wider library column at 1440px and up | PARTIAL | From 1440px the right column is `minmax(250px, 0.5fr)` (was `0.62fr`). The library is **422px at 1440** (was 415), 555 at 1600 (was 514), 768 at 1920 (was 711). **At exactly 1440 the gain is only 7px**: the stage is 720px (unchanged) and the right column cannot go under 250px without breaking the one-line Queue header. The stage size is identical at every viewport; its x moved 7px right at 1440 (439 to 446) because the library grew.                                                                                                                                                                                                                                                              |
+| 6   | Soft selected style                   | DONE    | See the colours below. Selected row, active Queue entry and the Next card share one class (`softSelected` in `ui.tsx`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 7   | Hover preview of the full text        | DONE    | One shared provider (`text-preview.tsx`, store in `text-preview-store.ts`, pure placement in `text-preview-place.ts`, content in `text-preview-content.ts`). Used on library rows (browse and search), Queue entries, Previous, Next and the On air and Selected bars. Details below.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+### Selected colours (light theme, measured with the WCAG formula)
+
+Selected = `bg-green/15 text-ink` with a 4px inset green bar on the left and a 1px green edge (`ring-green/70`):
+tint `#dee4df` (green `#215846` at 15% over surface `#fffdfa`), text ink `#101418`, bar and edge green `#215846`.
+
+| Pair                                | Ratio  | Need |
+| ----------------------------------- | ------ | ---- |
+| Text (ink) on the tint              | 14.3:1 | 4.5  |
+| 70% label text on the tint          | 6.1:1  | 4.5  |
+| Green bar against the white surface | 8.1:1  | 3    |
+| Tint against the white surface      | 1.27:1 | 3    |
+
+**The fill alone does not reach 3:1 against the background (1.27:1); the bar and the edge do (8.1:1).** The row is the
+tint plus the bar plus the edge, which is what meets the row-against-background request. Dark theme: tint `#2a362d`, text
+11.0:1, bar 7.7:1. On air is a separate solid green dot (row, Queue entry), so "selected" and "on air" differ. The Next
+card uses the same tint and bar; it is not a selection, so that one is a judgement call (open decision 7). Before/after:
+`d39` (round 4, black) against `d01` (round 5).
+
+### Hover preview
+
+Opens after 350ms of mouse hover, or at once on keyboard focus (focus-visible only). Shows the reference, a second line
+(surah, or "From <dua>, Line n of m"), chips (On air, Selected, In queue #n), the full Arabic (28px, right to left) and
+the full English (15px). It steps the text down to 22/14 and then 18/13px, and if it still does not fit it ends with
+"Continues. Full text in the Selected card." (no silent cut; checked with 2:282 at 1280x720). Closes on mouse leave, blur, Esc,
+scroll, wheel, any pointer press, drag start. Only one at a time. `pointer-events: none`, `position: fixed`, `role="tooltip"`,
+`aria-describedby` set on the open anchor. It replaces the native `title` on text items; `+`, ▶ and other icon buttons keep
+their plain tooltips. Queue range entries show the first slide and "+ n more slides in this entry". Hadith show the English
+matn only (the Arabic we hold is the whole chain, not the matn). There is **no transliteration: the data has none**.
+
+Placement (`placePreview`, unit tested): candidates beside the hovered item (right, left, below, above), clamped into the
+viewport, none may cover the item; it then picks the one that covers least of the stage and the On air strip (weight 1) and
+of the library column (weight 2). Measured landings (row 2:255, 2:258, 2:282), preview box x,y wxh and the part of the
+stage it covers:
+
+| Viewport | Row   | Preview box     | Stage covered | On air strip | Library |
+| -------- | ----- | --------------- | ------------- | ------------ | ------- |
+| 1440x900 | 2:255 | 433,323 460x569 | 27%           | 0%           | 0%      |
+| 1440x900 | 2:258 | 433,367 460x525 | 20%           | 0%           | 0%      |
+| 1440x900 | 2:282 | 433,262 460x630 | 36%           | 0%           | 0%      |
+| 1280x720 | 2:255 | 384,255 460x457 | 38%           | 0%           | 0%      |
+| 1280x720 | 2:258 | 384,333 460x379 | 22%           | 0%           | 0%      |
+| 1280x720 | 2:282 | 384,208 460x504 | 49%           | 0%           | 0%      |
+
+It lands to the right of the library column, clear of the On air strip and of the library, but **it does overlap the
+stage preview for tall verses (20% to 49%)**: the area under the stage is too short for a 2:255-sized note, so it covers
+the lower part of the stage and the Selected card. Screenshots: d32, d37, d38. From the Queue column (d34) and the Next
+card (d35) it opens to the left, over part of the stage. No layout shift: the stage, status strip, Selected card, library
+list, right column and document height were compared before and while a preview was open at both sizes, identical.
 
 ## Round 4 (owner feedback on round 3)
 
@@ -115,43 +180,64 @@ baseline walkthrough fixes (arrow-follow tag that Present notice does not change
 per-tab search, named swatches, unsaved sets explained). Kept from C: the stage never moves, Selected versus On air,
 Present in the same place, `Alt+1..4`, `B`, arrows, `Enter`, `Alt+Q/W/E/R`, the fixed warning slot for #217.
 
-## Measured budget (agent-browser, `measure.sh`, round 4 code)
+## Measured budget (agent-browser, `measure.sh`, round 5 code)
 
-Counting rule: "chrome controls" are visible buttons, inputs, selects and textareas that are not inside a library row or a
-queue row (each library row is three controls now: the row, ▶ and `+`). Single monitor, Al-Baqarah selected at 2:1 unless
-stated. No column scrolled in any state at any size.
+Counting rule (unchanged): "chrome controls" are visible buttons, inputs, selects and textareas that are not inside a library row or a
+queue row (each library row is three controls: the row, ▶ and `+`). Single monitor, Al-Baqarah at 2:1 unless stated. No column scrolled in any
+state at any size.
 
-| State                     | Chrome controls             | Rows fully visible 1440x900 / 1280x720 / 1024x768 |
-| ------------------------- | --------------------------- | ------------------------------------------------- |
-| Quran (Al-Baqarah)        | 34                          | 9 / 9 / 9                                         |
-| Quran, 2:255 selected     | 34                          | 9 / 9 / 9                                         |
-| Hadith                    | 33                          | 9 of 9                                            |
-| Duas (Kumayl)             | 35                          | 10 / 8 / 9                                        |
-| Duas (Ashura)             | 35                          | 10 / 8 / 8                                        |
-| Notices                   | 35                          | n/a                                               |
-| Notices with More open    | 44                          | 5 / 4 of 5 / 4 of 5 (saved notices)               |
-| Quran with a queue of 4   | 34                          | 9 / 9 / 9                                         |
-| Formatting popover open   | 42                          | 9 / 9 / 9                                         |
-| More display options open | 44 (46 with the Queue rows) | 9 / 9 / 9                                         |
+| State                     | Chrome controls                                                       | Rows fully visible 1440x900 / 1280x720 / 1024x768 |
+| ------------------------- | --------------------------------------------------------------------- | ------------------------------------------------- |
+| Quran (Al-Baqarah, 2:1)   | 34                                                                    | 9 / 9 / 9                                         |
+| Quran, 2:255 selected     | 34                                                                    | 8 / 8 / 8 (worst case, selected row at the top)   |
+| Hadith                    | 33                                                                    | 9 of 9                                            |
+| Duas (Kumayl)             | 35                                                                    | 11 / 8 / 8                                        |
+| Duas (Ashura)             | 35                                                                    | 11 / 8 / 8                                        |
+| Notices                   | 35                                                                    | n/a                                               |
+| Notices with More open    | 44                                                                    | 5 of 5 at all three sizes                         |
+| Quran with a queue of 4   | 34                                                                    | 9 / 9 / 9                                         |
+| Formatting bar open       | 42 (same as round 4)                                                  | 9 / 9 / 9                                         |
+| More display options open | 44 at 1440, 39 at 1280, 42 at 1024 (46 in all, the rest scroll below) | 9 / 9 / 9                                         |
 
-Stage rectangle (x,y wxh), identical in every state above at each size:
+The 2:255 worst case is a separate check (selected row 118px at 1440x900 and 95px at 1280x720 and 1024x768): 8 rows fully
+visible with the selected row scrolled to the top of the list, **7 when it sits mid-list and a partial row lands at the
+edge**. Round 4 had 9 there. The 8-row floor at 1280x720 holds for every unselected list and for the worst case when it is
+at the top. Chrome controls stay at 34 on Quran (the same 34 as round 4: the formatting bar has the same 8 controls, just in the
+header row).
 
-| Viewport | Stage rect     | Round 3 | Round 2 |
-| -------- | -------------- | ------- | ------- |
-| 1440x900 | 439,92 720x405 | 720x405 | 732x412 |
-| 1280x720 | 397,92 609x343 | 509x286 | 630x354 |
-| 1024x768 | 334,92 416x234 | 416x234 | 446x251 |
+Stage rectangle (x,y wxh). The size is identical in every state at each size and equals round 4. **The x at 1440x900 moved
+from 439 to 446** because the library column grew 7px (row 5 above).
 
-The 2:255 row was checked separately with a long verse selected (it expands to 3 lines): still 9 rows at all three sizes
-(it was 7 when the selected row expanded to 4 lines, hence the 3-line limit).
+| Viewport | Stage rect     | Round 4        |
+| -------- | -------------- | -------------- |
+| 1440x900 | 446,92 720x405 | 439,92 720x405 |
+| 1280x720 | 397,92 609x343 | 397,92 609x343 |
+| 1024x768 | 334,92 416x234 | 334,92 416x234 |
+
+Library column widths (grid track): 1440: 422 (was 415), 1600: 555 (was 514), 1920: 768 (was 711); 1280: 373 and 1024: 310 (unchanged, the change starts at 1440).
 
 ## Feature inventory (`?view=inventory`)
 
-93 rows: 41 Live, 13 In context, 28 Setup, 11 Cut candidate; 65 built, 10 mock, 5 not built, 13 dropped. Round 4 rows changed or added: Present now (play) on rows, wrapping rows, formatting popover (Bold, Underline, Italic and colours), the px select now dropped. Each row has a decision
+94 rows: 41 Live, 14 In context, 28 Setup, 11 Cut candidate; 66 built, 10 mock, 5 not built, 13 dropped. Round 5 rows changed or added: stacked rows and the soft selection, the hover preview (one new row), the formatting bar now in the card header, Undo inline. Each row has a decision
 dropdown saved in the browser and **Copy decisions**. Controls that do not fit a tier or are not built: Follow room
 options, picture-in-picture (not found on shipped main), Notice language and layout, set type and details.
 
 ## What is NOT verified
+
+Round 5:
+
+- **Hover timing and placement were driven with agent-browser's `hover` (a real mouse move) and Esc as a synthetic event;** the 350ms
+  delay was seen (nothing at 150ms, open at about 1s) but not timed precisely. Keyboard-focus opening (`:focus-visible`) is implemented
+  and was not exercised with a real Tab in the browser. The search rows' keyboard highlight (arrow keys in the search box) does not open a
+  preview because focus stays in the input.
+- Scroll, wheel, drag-start and click closing are wired as window listeners and were not each tested in the browser; Esc was.
+- The preview on a dragged Queue entry is suppressed after `dragstart`; a real drag was not done (same as round 3).
+- Dark theme for the soft selection and the preview: contrast is computed (11.0:1 text, 7.7:1 bar), looked at in round 4's dark shot only, not re-captured.
+- The 8-row worst case depends on scroll alignment (8 at the top, 7 mid-list).
+- No screen reader was used; `role="tooltip"` and `aria-describedby` are set and checked in the DOM only.
+- The popover placement is not verified on a phone width or with a browser zoom other than 100%.
+
+Earlier rounds:
 
 - No operator walkthrough by me (the parent runs it).
 - Word selection by dragging was done as a programmatic Range plus a `mouseup` event, not a real pointer drag. Keyboard
@@ -177,9 +263,14 @@ options, picture-in-picture (not found on shipped main), Notice language and lay
 5. The px select was replaced by a read-only readout (− / + and Alt+Q/W/E/R remain).
 6. Per-control cuts from the inventory, Follow room placement, Recitations folded into Duas.
 
+7. Round 5: the Next card wears the same soft tint and bar as a selected row. It is not a selection; say if it should look plainer.
+8. Round 5: the library gets only 7px at exactly 1440 wide. More needs a smaller right column (the Queue header needs 250px) or a smaller stage.
+9. Round 5: on short windows (under 820px) the Arabic shows 1 line at rest to keep 8 rows. Say if 2 lines matter more than the 8-row floor.
+10. Round 5: the preview covers part of the stage for tall verses. Alternatives: shorter (cap the height and use the "Full text" line sooner) or anchor it to the Selected card area only.
+
 ## What still looks heavy (honest list)
 
-- Rows are dense: English gets about 20 characters per line on a Quran row, Arabic about 12.
+- Rows are still dense: the text column is about 270px after the reference (44px) and the + and ▶ reserve (76px), so a long verse still ends in an ellipsis; only the hover preview and the Selected card show it all.
 - The Selected card at 1280x720 is 160px: fine for most verses, scrolling for long ones.
 - Display is about 15 controls before More, 7 of them background swatches.
 - More display options has 40+ controls in a 300px column; it scrolls inside itself.
@@ -188,8 +279,8 @@ options, picture-in-picture (not found on shipped main), Notice language and lay
 ## Files
 
 `d/` (the prototype): `variant-d.tsx` (shell, top bar, help), `library.tsx` and `dua-picker.tsx`, `row.tsx`, `centre.tsx`
-(status, stage, actions, warning), `selected-card.tsx`, `format-popover.tsx`, `use-word-selection.ts` (formatting), `use-panel.ts`, `marks.ts` and `marked-text.tsx`, `output.tsx`,
+(status, stage, actions, warning), `selected-card.tsx`, `format-popover.tsx` (the header-row bar), `text-preview*.ts(x)` (hover preview), `use-word-selection.ts` (formatting), `use-panel.ts`, `marks.ts` and `marked-text.tsx`, `output.tsx`,
 `right-column.tsx`, `display-panel.tsx` (Display and More options), `more-display.tsx`, `queue-panel.tsx`,
 `notices-tab.tsx`, `set-editor.tsx`, `model.ts` and `look.ts`, `corpus.ts` (+ tests), `inventory*`, `budget*`.
 `build-fixtures.ts` regenerates the corpus chunk. `measure.sh <port>` prints the budget JSON for every state at 1440x900,
-1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d31).
+1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d38; d39 is the round 4 black selected row, copied from `25560d3` for the before/after).

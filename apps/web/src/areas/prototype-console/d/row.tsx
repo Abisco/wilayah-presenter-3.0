@@ -86,7 +86,7 @@ export function Row({
         {...(source
           ? bind(`row:${source.cursor.sequenceId}:${source.cursor.index}`, source)
           : { title: [full, arabic].filter(Boolean).join('\n') })}
-        className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-1 [@media(max-height:819px)]:py-0.5 pl-3 pr-[4.75rem] text-left ${tone} ${
+        className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-[3px] pl-3 [@media(max-height:819px)]:py-0.5 pr-[4.75rem] text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
         onClick={onSelect}
