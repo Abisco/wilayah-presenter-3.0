@@ -20,7 +20,7 @@ import {
 
 const chipTone = {
   air: 'bg-green text-surface',
-  selected: 'bg-green/15 text-ink ring-1 ring-inset ring-green/70',
+  selected: 'bg-slate/15 text-ink ring-1 ring-inset ring-slate/70',
   queue: 'border border-line bg-soft text-ink',
 } as const
 
@@ -190,7 +190,7 @@ function Bubble({
       data-text-preview
       onPointerEnter={store.hold}
       onPointerLeave={store.release}
-      className="fixed left-0 top-0 z-50 flex max-h-[42vh] w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-panel border border-green/70 bg-surface text-ink shadow-xl"
+      className="fixed left-0 top-0 z-50 flex max-h-[42vh] w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-panel border border-slate/70 bg-surface text-ink shadow-xl"
     >
       <Header content={content} />
       <div
@@ -236,7 +236,7 @@ function Bubble({
 
 function Header({ content }: { content: PreviewContent }) {
   return (
-    <div className="shrink-0 border-b border-green/40 bg-green/15 px-2.5 py-1.5">
+    <div className="shrink-0 border-b border-slate/40 bg-slate/15 px-2.5 py-1.5">
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 text-xs font-semibold">{content.reference}</p>
         {content.chips.map((chip) => (

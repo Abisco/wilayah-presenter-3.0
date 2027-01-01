@@ -286,7 +286,7 @@ export const consoleRows: InventoryRow[] = [
     'Five highlight colours',
     'Prepared text group',
     'In context',
-    'Selection popover: Gold, Green, Red, Blue and Clear',
+    'Formatting bar: Orange, Green, Purple, Blue and Clear',
     'built',
   ),
   row(

@@ -128,7 +128,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
     <li
       role="presentation"
       aria-hidden
-      className="relative h-0 before:absolute before:inset-x-0 before:-top-[1px] before:h-0.5 before:rounded before:bg-green"
+      className="relative h-0 before:absolute before:inset-x-0 before:-top-[1px] before:h-0.5 before:rounded before:bg-slate"
     />
   )
 
@@ -249,7 +249,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                     title="Drag to reorder, or press Space to lift it and use Up and Down"
                     className={`grid size-7 shrink-0 cursor-grab place-items-center rounded-compact border text-base leading-none hover:bg-soft active:cursor-grabbing ${
                       isLifted
-                        ? 'border-green bg-green/15 text-ink'
+                        ? 'border-slate bg-slate/15 text-ink'
                         : 'border-line text-muted'
                     }`}
                     onKeyDown={(event) => onGripKey(event, entry, position)}

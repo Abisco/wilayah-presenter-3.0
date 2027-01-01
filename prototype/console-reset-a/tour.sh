@@ -68,7 +68,7 @@ pickwords arabic 12
 shot d12-popover-arabic-italic-disabled
 # 13 formatting applied: on the card and, because the slide is on air, in the mock output
 pickwords english 14
-js "window.__t.click('[data-format-popover] button','Gold')"; js "window.__t.click('[data-format-popover] button','B')"; js "window.__t.click('[data-format-popover] button','U')"
+js "window.__t.click('[data-format-popover] button','Orange')"; js "window.__t.click('[data-format-popover] button','B')"; js "window.__t.click('[data-format-popover] button','U')"
 pickwords arabic 12
 js "window.__t.click('[data-format-popover] button','Blue')"; js "window.__t.click('[data-format-popover] button','B')"
 js "document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))"
@@ -78,7 +78,7 @@ open "$BASE?at=quran:2.6" 1280 720
 pickwords english 14
 shot d14-popover-english-1280x720
 pickwords arabic 12
-js "window.__t.click('[data-format-popover] button','Red')"; js "window.__t.click('[data-format-popover] button','U')"
+js "window.__t.click('[data-format-popover] button','Purple')"; js "window.__t.click('[data-format-popover] button','U')"
 shot d15-popover-arabic-formatted-1280x720
 # 16 queue mid-drag (keyboard lift: green grip, drop line), 17 undo after remove
 open "$BASE?at=quran:2.254" 1440 900

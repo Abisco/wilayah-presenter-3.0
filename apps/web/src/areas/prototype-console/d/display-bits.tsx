@@ -86,7 +86,7 @@ export function BackgroundSwatchesLite({ model }: { model: ModelD }) {
           aria-pressed={model.background === swatch.value}
           className={`size-7 rounded-full border ${
             model.background === swatch.value
-              ? 'ring-2 ring-green ring-offset-1'
+              ? 'ring-2 ring-slate ring-offset-1'
               : 'border-line'
           }`}
           style={{ background: swatch.value }}

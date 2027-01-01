@@ -86,10 +86,11 @@ export function Modal({
   )
 }
 
-// Selected, not on air: a soft sage tint, a 4px green accent bar and a 1px green edge, with normal dark text. On-air is a separate
-// solid green dot. Light theme: text 14.3:1 on the tint, bar and edge 8.1:1 and 3.7:1 against the panel. Works in dark too.
+// Selected (and not on air): a soft blue-grey tint, a 4px bar and a 1px edge, with normal dark text. Green is kept for
+// on air alone (the dot, the On air strip). Light theme: text 14.8:1 on the tint, 70% labels 6.2:1, bar 5.6:1 and edge
+// against the panel; the dark theme uses a lighter slate (text 11.0:1, bar 7.7:1).
 export const softSelected =
-  'bg-green/15 text-ink shadow-[inset_4px_0_0_var(--color-green)] ring-1 ring-inset ring-green/70'
+  'bg-slate/15 text-ink shadow-[inset_4px_0_0_var(--color-slate)] ring-1 ring-inset ring-slate/70'
 
 const rowButton =
   'grid size-7 shrink-0 place-items-center rounded-compact border leading-none disabled:opacity-30'

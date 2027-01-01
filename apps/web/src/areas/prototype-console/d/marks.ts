@@ -22,10 +22,10 @@ export interface Segment extends MarkStyle {
 }
 
 export const markPalette = [
-  { label: 'Gold', value: '#fbbf24' },
-  { label: 'Green', value: '#4ade80' },
-  { label: 'Red', value: '#ff6b6b' },
-  { label: 'Blue', value: '#60a5fa' },
+  { label: 'Orange', value: '#cc5500' },
+  { label: 'Green', value: '#00855f' },
+  { label: 'Purple', value: '#a8409b' },
+  { label: 'Blue', value: '#0072b2' },
 ] as const
 
 export type StyleKey = 'bold' | 'underline' | 'italic'
