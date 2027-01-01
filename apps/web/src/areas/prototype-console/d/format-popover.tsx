@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 
 import { markPalette, type MarkLang, type StyleKey } from './marks'
 
@@ -7,14 +7,8 @@ const tool =
 const idle = 'border-line bg-surface hover:bg-soft'
 const pressed = 'border-ink bg-ink text-paper'
 
-interface Position {
-  left: number
-  top: number
-  hidden: boolean
-}
-
-// A small anchored bar just above (or, when there is no room, below) the selected words. It is position: fixed, so
-// showing it never moves anything, and it follows scrolling and resizing.
+// The formatting controls, in the Selected card's header row. The row is always 36px tall and the bar takes the place
+// of the "Formatting" summary, so it never covers the text and never moves it.
 export function FormatPopover({
   lang,
   active,
@@ -32,67 +26,6 @@ export function FormatPopover({
   onClear: () => void
   onClose: () => void
 }) {
-  const bar = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<Position>({ left: 0, top: 0, hidden: true })
-
-  useLayoutEffect(() => {
-    // Only commits a new position when it really moved, so measuring after every render cannot loop.
-    function move(next: Position) {
-      setPosition((current) =>
-        current.left === next.left &&
-        current.top === next.top &&
-        current.hidden === next.hidden
-          ? current
-          : next,
-      )
-    }
-
-    function place() {
-      const element = bar.current
-      const spans = [
-        ...document.querySelectorAll<HTMLElement>('[data-card-text] [data-selected]'),
-      ]
-
-      if (!element || spans.length === 0) {
-        move({ left: 0, top: 0, hidden: true })
-        return
-      }
-
-      const rects = spans.flatMap((span) => [...span.getClientRects()])
-      const box = {
-        left: Math.min(...rects.map((rect) => rect.left)),
-        right: Math.max(...rects.map((rect) => rect.right)),
-        top: Math.min(...rects.map((rect) => rect.top)),
-        bottom: Math.max(...rects.map((rect) => rect.bottom)),
-      }
-      const view = document.querySelector('[data-card-text]')?.getBoundingClientRect()
-      const width = element.offsetWidth
-      const height = element.offsetHeight
-      const gap = 8
-      const above = box.top - height - gap
-      const below = box.bottom + gap
-      const top = above >= 8 ? above : below
-      const left = Math.max(
-        8,
-        Math.min(window.innerWidth - width - 8, (box.left + box.right) / 2 - width / 2),
-      )
-
-      move({
-        left,
-        top,
-        hidden: Boolean(view && (box.bottom < view.top || box.top > view.bottom)),
-      })
-    }
-
-    place()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    return () => {
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-    }
-  })
-
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -103,17 +36,11 @@ export function FormatPopover({
 
   return (
     <div
-      ref={bar}
       role="toolbar"
       aria-label="Format the selected words"
       data-no-present
       data-format-popover
-      className="fixed z-30 flex items-center gap-1.5 rounded-compact border border-line bg-surface p-1.5 shadow-lg"
-      style={{
-        left: position.left,
-        top: position.top,
-        visibility: position.hidden ? 'hidden' : 'visible',
-      }}
+      className="flex shrink-0 items-center gap-1 rounded-compact bg-soft px-1 py-0.5"
       onKeyDown={onKeyDown}
     >
       {(

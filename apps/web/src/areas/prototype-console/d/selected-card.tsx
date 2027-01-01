@@ -145,11 +145,24 @@ function CardBody({ model }: { model: ModelD }) {
       data-selected-card
       className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 rounded-compact border border-line bg-surface p-2.5"
     >
-      <div className="flex shrink-0 items-center gap-2 text-sm">
-        <span className="min-w-0 flex-1 truncate font-semibold">
+      <div className="flex h-9 shrink-0 items-center gap-2 text-sm">
+        <span className="min-w-12 flex-1 truncate font-semibold">
           {refOf(model, model.cursor)}
         </span>
-        {marks.length > 0 ? (
+        {selection && range ? (
+          <FormatPopover
+            lang={range.lang}
+            active={current}
+            colour={current.color}
+            onToggle={toggle}
+            onColour={setColour}
+            onClear={clearStyles}
+            onClose={() => {
+              clear()
+              picker.current?.focus()
+            }}
+          />
+        ) : marks.length > 0 ? (
           <span className="flex shrink-0 items-center gap-1 text-xs text-muted">
             Formatting: {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
             <button
@@ -181,7 +194,7 @@ function CardBody({ model }: { model: ModelD }) {
         data-wordpicker=""
         tabIndex={0}
         role="group"
-        aria-label="Slide text. Drag to select words, or use Shift plus the arrow keys. A formatting bar then opens above the words."
+        aria-label="Slide text. Drag to select words, or use Shift plus the arrow keys. A formatting bar then opens in the card header."
         className="flex min-h-0 flex-1 cursor-text flex-col gap-1 rounded-compact outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
         onMouseDown={() => clear()}
         onMouseUp={fromMouse}
@@ -219,20 +232,6 @@ function CardBody({ model }: { model: ModelD }) {
           </p>
         </div>
       </div>
-      {selection && range ? (
-        <FormatPopover
-          lang={range.lang}
-          active={current}
-          colour={current.color}
-          onToggle={toggle}
-          onColour={setColour}
-          onClear={clearStyles}
-          onClose={() => {
-            clear()
-            picker.current?.focus()
-          }}
-        />
-      ) : null}
       {more ? (
         <span
           aria-hidden
