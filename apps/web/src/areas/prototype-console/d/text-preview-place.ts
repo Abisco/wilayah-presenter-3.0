@@ -5,8 +5,7 @@ export interface Box {
   height: number
 }
 
-// Something to keep clear of. A heavier weight makes covering it cost more (the library column, where the reader is
-// working, weighs more than the stage).
+// A zone to keep clear of; a heavier weight costs more to cover.
 export interface Avoid extends Box {
   weight?: number
 }
@@ -36,12 +35,8 @@ export interface Placed {
   height: number
 }
 
-// Picks where, and how tall, the preview is. `size.height` is the tallest it may be (its content, capped). Every
-// candidate sits beside the hovered item (right, left, below or above), is clamped into the viewport, and is thrown away
-// if it would cover the item. The card is tried at that height and at shorter ones down to `minHeight`; a candidate
-// costs what it covers of the areas to keep clear (weighted) plus a small price for every pixel of height given up, so a
-// shorter card that covers nothing beats a taller one that covers the stage, and the tallest one wins when nothing is
-// covered. The earlier candidate wins a tie.
+// Picks where, and how tall, the card is: beside the hovered item, never over it, trying shorter heights down to
+// `minHeight`. A candidate costs what it covers of the weighted zones plus a small price per pixel of height lost.
 export function placePreview(
   anchor: Box,
   size: Size,

@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 5)
+# Console reset, phase A: realistic prototype (variant D, round 6)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,41 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 6 (owner feedback on the round 5 hover preview)
+
+"The hover card can be scrollable and have the text be much smaller." Supersedes the round 5 "Hover preview" section
+below (its text sizes, the size stepping, the "Full text in the Selected card" line and `pointer-events: none`), and the
+round 5 tint on the Next card.
+
+| #   | Ask                            | Status | What is built                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Compact, scrollable hover card | DONE   | One size: Arabic 20px (line-height 1.7), English 13px (1.45), reference 12px, chips and second line 11px, padding 10px, 400px wide. Height is capped at 42% of the window (378px at 900, 302px at 720) and then at the room in the placement band (below). The header (reference and chips) is outside the scroll area, so it stays at the top. The body scrolls (`overflow-y: auto`, `overscroll-contain`). The native scrollbar is hidden, because on a Mac it is an overlay that only shows while scrolling; the card draws its own thin always-visible track and thumb, plus a "Scroll for more ↓" cue on a bottom fade while there is more below. The size stepping and the "Continues. Full text in the Selected card." line are removed: nothing is cut. Checked: 2:255, 2:282 and all nine hadith scroll to their last line (only H4 needs to at 1280x720). |
+| 1   | Hover bridge                   | DONE   | The card is now `pointer-events: auto`. It stays open while the pointer is over the row or the card, with a 150ms grace when moving between them (`hold` and `release` in `text-preview-store.ts`); leaving both closes it. Wheel and trackpad scroll work inside it (real `mouse wheel` in agent-browser); touch is untried. Page scroll, wheel, a pointer press or a drag start anywhere **outside** the card closes it; inside it they do not. Clicking the card does nothing: it is not in the row's React tree, so no click reaches a row. It never overlaps its own row (`placePreview` rejects that).                                                                                                                                                                                                                                                        |
+| 1   | Keyboard and ARIA              | DONE   | Opens on `:focus-visible`, Esc closes. While it is open PageUp and PageDown scroll it by 90% of its height and do not scroll the list (ignored while typing in an input); Help says so. **I kept `role="tooltip"` with `aria-describedby` on the source row**: the card is informational, is not in the tab order and has no controls, so it is not interactive content in the ARIA sense; scrolling is a pointer convenience and PageUp or PageDown from the row is the keyboard way. A `dialog` would ask for focus handling we do not want.                                                                                                                                                                                                                                                                                                                      |
+| 1   | Placement                      | DONE   | The card prefers the band **under the transport row** (over the Selected card region) and never the stage, the On air strip, the transport cards (Previous, Blank, On air, Next) or the library column. `placePreview` now also chooses the height: it tries the natural (capped) height, then shorter ones down to 150px, and scores each candidate by what it covers (stage, strip and transport weight 1, library 2) plus a small price per pixel of height given up. So it shrinks to fit the band rather than cover the stage. From the right column it opens leftwards, and from the Next card it opens below it. It flips and clamps to the viewport and makes no layout change.                                                                                                                                                                             |
+| 2   | Next card plain                | DONE   | A bordered card like Previous (`border border-line bg-surface`). The soft tint is only for the selected row and the active Queue entry.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 3   | Tests, Help, inventory         | DONE   | `text-preview-place.test.ts` is rewritten for the height logic (shrinks to the band, keeps full height when there is room, Queue entry opens leftwards, Next opens below, tiny viewport, viewport bounds). Help and the inventory row describe the scrollable card and PageUp and PageDown.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+**What the card covers (measured, real hover, stage covered is 0% in all four):**
+
+| Viewport | Row   | Card box x,y wxh | Stage | Transport cards | On air strip | Library | Selected card |
+| -------- | ----- | ---------------- | ----- | --------------- | ------------ | ------- | ------------- |
+| 1440x900 | 2:255 | 433,564 400x328  | 0%    | 0%              | 0%           | 0%      | 54%           |
+| 1440x900 | 2:282 | 433,564 400x328  | 0%    | 0%              | 0%           | 0%      | 54%           |
+| 1280x720 | 2:255 | 384,500 400x212  | 0%    | 0%              | 0%           | 0%      | 64%           |
+| 1280x720 | 2:282 | 384,500 400x212  | 0%    | 0%              | 0%           | 0%      | 64%           |
+
+It covers the Selected card, as asked for (the lower middle). At 1280x720 the band under the transport row is only about 212px
+tall, so the card is shorter than the 302px cap and scrolls more. Coverage is the same for 2:255 and 2:282 because the content
+is taller than the band either way. Unchanged from round 5 (re-measured, same counting rule): **chrome controls 34 on Quran**
+(33 Hadith, 35 Duas, 42 with the formatting bar open, 44 with More open), **rows visible 9 / 9 / 9 on Quran**, Duas 11 / 8 / 8, and the
+**stage rect** 446,92 720x405, 397,92 609x343, 334,92 416x234 in every state. The card makes no layout change (it is
+`position: fixed`); the Selected card's text stays readable under it only by moving the pointer away.
+
+Screenshots: d32 to d35 (2:255 and 2:282 at 1440x900, top and end), d36 to d39 (the same at 1280x720), d40 hadith row, d41 Queue
+entry, d42 Next card hover, d43 the plain Next card. Clip: `d60-hover-card-clip-1280x720.mp4` (hover 2:255, move onto the
+card, wheel to the end, move away, it closes). Before/after of the selected style is d50 against d01.
 
 ## Round 5 (owner feedback on round 4)
 
@@ -54,11 +89,10 @@ tint `#dee4df` (green `#215846` at 15% over surface `#fffdfa`), text ink `#10141
 
 **The fill alone does not reach 3:1 against the background (1.27:1); the bar and the edge do (8.1:1).** The row is the
 tint plus the bar plus the edge, which is what meets the row-against-background request. Dark theme: tint `#2a362d`, text
-11.0:1, bar 7.7:1. On air is a separate solid green dot (row, Queue entry), so "selected" and "on air" differ. The Next
-card uses the same tint and bar; it is not a selection, so that one is a judgement call (open decision 7). Before/after:
-`d39` (round 4, black) against `d01` (round 5).
+11.0:1, bar 7.7:1. On air is a separate solid green dot (row, Queue entry), so "selected" and "on air" differ. (Round 5 also put it on the Next card; round 6 removed that.) Before/after:
+`d50` (round 4, black) against `d01` (round 5).
 
-### Hover preview
+### Hover preview (round 5; see Round 6 above for what replaced its sizes, size stepping and truncation line)
 
 Opens after 350ms of mouse hover, or at once on keyboard focus (focus-visible only). Shows the reference, a second line
 (surah, or "From <dua>, Line n of m"), chips (On air, Selected, In queue #n), the full Arabic (28px, right to left) and
@@ -224,6 +258,14 @@ options, picture-in-picture (not found on shipped main), Notice language and lay
 
 ## What is NOT verified
 
+Round 6:
+
+- The wheel scrolling was done with agent-browser's `mouse wheel` at the pointer; a real trackpad (momentum, overlay scrollbar) and touch were not tried.
+- The 150ms grace was seen to keep the card open when moving onto it and to close it after leaving (checked at about 0.5s), not timed.
+- PageUp and PageDown were checked with synthetic key events (PageDown moved the card 146px and not the list, PageUp returned it; Esc closed it), not a real keyboard, and the keyboard-focus open was not driven with a real Tab. A fast diagonal move from a row to the card across the 8px gap relies on the grace period.
+- The card covers 54% to 64% of the Selected card by design; at 1280x720 it is 212px tall, so long verses need several scrolls.
+- The clip is from Chromium headless with the cursor drawn by the tool.
+
 Round 5:
 
 - **Hover timing and placement were driven with agent-browser's `hover` (a real mouse move) and Esc as a synthetic event;** the 350ms
@@ -263,10 +305,9 @@ Earlier rounds:
 5. The px select was replaced by a read-only readout (− / + and Alt+Q/W/E/R remain).
 6. Per-control cuts from the inventory, Follow room placement, Recitations folded into Duas.
 
-7. Round 5: the Next card wears the same soft tint and bar as a selected row. It is not a selection; say if it should look plainer.
-8. Round 5: the library gets only 7px at exactly 1440 wide. More needs a smaller right column (the Queue header needs 250px) or a smaller stage.
-9. Round 5: on short windows (under 820px) the Arabic shows 1 line at rest to keep 8 rows. Say if 2 lines matter more than the 8-row floor.
-10. Round 5: the preview covers part of the stage for tall verses. Alternatives: shorter (cap the height and use the "Full text" line sooner) or anchor it to the Selected card area only.
+7. Round 5: the library gets only 7px at exactly 1440 wide. More needs a smaller right column (the Queue header needs 250px) or a smaller stage.
+8. Round 5: on short windows (under 820px) the Arabic shows 1 line at rest to keep 8 rows. Say if 2 lines matter more than the 8-row floor.
+9. Round 6: the card covers the Selected card (54% to 64%) so the operator cannot read the selection while it is open. If that matters, move it over the library instead of the lower middle.
 
 ## What still looks heavy (honest list)
 
@@ -283,4 +324,4 @@ Earlier rounds:
 `right-column.tsx`, `display-panel.tsx` (Display and More options), `more-display.tsx`, `queue-panel.tsx`,
 `notices-tab.tsx`, `set-editor.tsx`, `model.ts` and `look.ts`, `corpus.ts` (+ tests), `inventory*`, `budget*`.
 `build-fixtures.ts` regenerates the corpus chunk. `measure.sh <port>` prints the budget JSON for every state at 1440x900,
-1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d38; d39 is the round 4 black selected row, copied from `25560d3` for the before/after).
+1280x720 and 1024x768. `tour.sh <port> <out-dir>` takes the d-series tour (d01 to d43; d50 is the round 4 black selected row, copied from `25560d3`, and d60 is the hover clip, both kept by hand).
