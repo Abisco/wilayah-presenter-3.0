@@ -273,7 +273,8 @@ export function LibraryD({ model }: { model: ModelD }) {
                           ? `Ch 1 · H${index + 1}`
                           : slide.label.replace('Line ', '')
                       }
-                      wideLabel={browsed.group === 'set' || browsed.group === 'hadith'}
+                      wideLabel={browsed.group === 'set'}
+                      stacked={browsed.group === 'hadith'}
                       text={slide.gist}
                       full={slide.english}
                       arabic={browsed.group === 'hadith' ? undefined : slide.arabic}
@@ -392,7 +393,8 @@ function SearchResults({
                     onAdd={() => model.addToQueue(hit.cursor)}
                     onPresent={() => model.presentAt(hit.cursor)}
                     addDisabled={!model.isSaved(hit.cursor)}
-                    wideLabel={tab !== 'quran'}
+                    wideLabel={tab !== 'quran' && tab !== 'hadith'}
+                    stacked={tab === 'hadith'}
                   />
                 )
               })}

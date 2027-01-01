@@ -35,6 +35,7 @@ export function Row({
   onAir,
   muted,
   wideLabel,
+  stacked,
   rowRef,
   onSelect,
   onAdd,
@@ -54,6 +55,8 @@ export function Row({
   onAir?: boolean | undefined
   muted?: boolean | undefined
   wideLabel?: boolean | undefined
+  // Hadith: the reference is the first text line instead of a column on the left.
+  stacked?: boolean | undefined
   rowRef?: Ref<HTMLLIElement> | undefined
   onSelect: (event: MouseEvent) => void
   onAdd: () => void
@@ -68,16 +71,9 @@ export function Row({
       : keyboard
         ? 'bg-soft'
         : 'hover:bg-soft'
-  // Arabic sits on top, English below, both at the full width of the text column. At rest: Arabic 2 lines (1 on
-  // windows under 820px tall, and the selected row shows 2 there, so 8 rows still fit) and English 2. The selected, focused or keyboard row shows 3 of each.
-  const more = selected || keyboard
-  const arabicClamp = more
-    ? 'line-clamp-3 [@media(max-height:819px)]:line-clamp-2'
-    : 'line-clamp-2 [@media(max-height:819px)]:line-clamp-1 group-focus-within:line-clamp-3'
-  const englishClamp = more
-    ? 'line-clamp-3'
-    : 'line-clamp-2 group-focus-within:line-clamp-3'
-
+  // Every row is exactly 44px: one line of Arabic and one of English, cut with an ellipsis (an Arabic line ends on its
+  // left, so the start of the verse stays visible). The hover card and the Selected card show the rest. A hadith row
+  // has no Arabic, so its first line is the reference ("Ch 1 · H3") and its label column is dropped.
   return (
     <li ref={rowRef} data-list-row className="group relative">
       <button
@@ -86,28 +82,35 @@ export function Row({
         {...(source
           ? bind(`row:${source.cursor.sequenceId}:${source.cursor.index}`, source)
           : { title: [full, arabic].filter(Boolean).join('\n') })}
-        className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-[3px] pl-3 [@media(max-height:819px)]:py-0.5 pr-[4.75rem] text-left ${tone} ${
+        className={`flex h-11 w-full items-center gap-2 rounded-compact pl-3 pr-[4.75rem] text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
         onClick={onSelect}
       >
-        <span
-          className={`${wideLabel ? 'w-14' : 'w-11'} mt-0.5 shrink-0 truncate text-xs tabular-nums opacity-70`}
-        >
-          {label}
-        </span>
+        {stacked ? null : (
+          <span
+            className={`${wideLabel ? 'w-14' : 'w-11'} shrink-0 truncate text-xs tabular-nums opacity-70`}
+          >
+            {label}
+          </span>
+        )}
         <span className="flex min-w-0 flex-1 flex-col">
+          {stacked ? (
+            <span className="truncate text-xs tabular-nums leading-[1.35] opacity-70">
+              {label}
+            </span>
+          ) : null}
           {arabic ? (
             <span
               dir="rtl"
               lang="ar"
-              className={`break-words text-right font-arabic text-sm leading-[1.45] ${arabicClamp}`}
+              className="truncate text-right font-arabic text-sm leading-[1.5]"
             >
               {arabic}
             </span>
           ) : null}
           <span
-            className={`break-words text-left text-[13px] leading-[1.3] ${englishClamp} ${muted ? 'italic opacity-70' : ''}`}
+            className={`truncate text-left text-[13px] leading-[1.35] ${muted ? 'italic opacity-70' : ''}`}
           >
             {text}
           </span>
@@ -115,7 +118,7 @@ export function Row({
         {onAir ? (
           <span
             title="On air"
-            className="mt-1.5 size-2.5 shrink-0 rounded-full bg-green ring-2 ring-surface"
+            className="size-2.5 shrink-0 rounded-full bg-green ring-2 ring-surface"
           />
         ) : null}
       </button>
