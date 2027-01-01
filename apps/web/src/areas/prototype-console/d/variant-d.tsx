@@ -79,10 +79,13 @@ function ConsoleD({
       >
         <TopBar theme={theme} onTheme={onTheme} budget={budget} />
         <div
-          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 [--stage-trim:25.35rem] xl:[--stage-trim:23.6rem] lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.62fr)] min-[1440px]:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,0.5fr)]"
+          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 p-3 [--stage-trim:25.35rem] xl:[--stage-trim:23.6rem] [--right-fr:0.62fr] min-[1440px]:[--right-fr:0.5fr] lg:grid-cols-[minmax(300px,1fr)_var(--stage-w)_minmax(250px,var(--right-fr))]"
           style={stageStyle}
         >
-          <div className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1">
+          <div
+            data-preview-avoid="2"
+            className="flex h-[30rem] min-h-0 flex-col lg:h-auto [&>section]:flex-1"
+          >
             <LibraryD model={model} />
           </div>
           <main

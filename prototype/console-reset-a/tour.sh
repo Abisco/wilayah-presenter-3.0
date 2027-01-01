@@ -140,3 +140,27 @@ open "$BASE?at=quran:2.254" 1440 900
 js "window.__t.click('header button','Help')"
 shot d31-help
 ab press Escape
+# 32 to 38 round 5: the hover preview. hoverrow tags the row whose text starts with $1 and hovers it.
+hoverrow() { js "(()=>{document.querySelectorAll('[data-h]').forEach(e=>e.removeAttribute('data-h'));const b=[...document.querySelectorAll('$2')].find(b=>(b.innerText||'').trim().startsWith('$1'));b.scrollIntoView({block:'center'});b.setAttribute('data-h','1')})()"; sleep 0.3; agent-browser --session $S hover "[data-h]" >/dev/null 2>&1; sleep 1; }
+open "$BASE?at=quran:2.254" 1440 900
+hoverrow 2:258 "$LIB"
+shot d32-preview-library-row-quran-1440x900
+tab Hadith
+hoverrow "Ch 1 · H3" "$LIB"
+shot d33-preview-hadith-row
+tab Quran
+fillq
+hoverrow "2:255 · Al-Baqarah" "[data-column=right] [data-entry]"
+shot d34-preview-queue-item
+js "window.__t.click('button','Start')"; sleep 0.3
+js "(()=>{const b=[...document.querySelectorAll('main button')].find(b=>(b.innerText||'').includes('→'));b.setAttribute('data-h','1')})()"; agent-browser --session $S hover "[data-h]" >/dev/null 2>&1; sleep 1
+shot d35-preview-next-card
+open "$BASE?at=quran:2.281" 1280 720
+hoverrow 2:282 "$LIB"
+shot d36-preview-long-verse-fallback-1280x720
+open "$BASE?at=quran:2.254" 1280 720
+hoverrow 2:255 "$LIB"
+shot d37-preview-2255-1280x720
+open "$BASE?at=quran:2.254" 1440 900
+hoverrow 2:255 "$LIB"
+shot d38-preview-2255-1440x900

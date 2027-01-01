@@ -42,9 +42,9 @@ export const consoleRows: InventoryRow[] = [
     'Format words (replaces Edit text)',
     'Prepared text, Display column',
     'In context',
-    'Selected card: select words, a small popover opens above them (B, U, I, Gold, Green, Red, Blue, Clear). Ctrl/Cmd+B, U, I; Tab reaches the bar; Esc closes it',
+    'Selected card: select words, a formatting bar opens in the card header row, never over the text (B, U, I, Gold, Green, Red, Blue, Clear). Ctrl/Cmd+B, U, I; Tab reaches the bar; Esc closes it',
     'built',
-    'Round 4. Replaces the round 3 Highlight workspace. Display-only marks by word index; library text is never edited. Live if the slide is on air. Italic is disabled for Arabic.',
+    'Round 4, moved to the header row in round 5. Replaces the round 3 Highlight workspace. Display-only marks by word index; library text is never edited. Live if the slide is on air. Italic is disabled for Arabic.',
   ),
   row(
     'Queue',
@@ -77,9 +77,9 @@ export const consoleRows: InventoryRow[] = [
     'Undo after remove',
     'Not in shipped',
     'Live',
-    'Inline "Removed … Undo" for 5 seconds, restores the original position',
+    'Inline "Removed … Undo" for 5 seconds, in the list where the row was, restores the original position',
     'built',
-    'Round 3.',
+    'Round 3; round 5 moved it from the column bottom to the removed row.',
   ),
   row(
     'Queue',

@@ -5,6 +5,12 @@ export interface Box {
   height: number
 }
 
+// Something to keep clear of. A heavier weight makes covering it cost more (the library column, where the reader is
+// working, weighs more than the stage).
+export interface Avoid extends Box {
+  weight?: number
+}
+
 export interface Size {
   width: number
   height: number
@@ -30,7 +36,7 @@ export function placePreview(
   anchor: Box,
   size: Size,
   view: Size,
-  avoid: readonly Box[] = [],
+  avoid: readonly Avoid[] = [],
   margin = 8,
   gap = 8,
 ): { left: number; top: number } {
@@ -56,7 +62,11 @@ export function placePreview(
 
   pool.forEach((spot, order) => {
     const cost =
-      avoid.reduce((sum, box) => sum + overlapArea(boxOf(spot), box), 0) + order * 0.01
+      avoid.reduce(
+        (sum, box) => sum + overlapArea(boxOf(spot), box) * (box.weight ?? 1),
+        0,
+      ) +
+      order * 0.01
 
     if (cost < bestCost) {
       best = spot

@@ -54,4 +54,14 @@ describe('placePreview', () => {
     expect(Number.isFinite(spot.left)).toBe(true)
     expect(Number.isFinite(spot.top)).toBe(true)
   })
+
+  it('keeps off a heavier zone even when that covers more of the stage', () => {
+    const small = { width: 460, height: 379 }
+    const narrow: Box = { left: 21, top: 414, width: 355, height: 60 }
+    const library = { left: 12, top: 52, width: 373, height: 656, weight: 2 }
+    const box = { left: 397, top: 92, width: 609, height: 343 }
+    const spot = placePreview(narrow, small, { width: 1280, height: 720 }, [box, library])
+
+    expect(overlapArea({ ...spot, ...small }, library)).toBeLessThan(5000)
+  })
 })

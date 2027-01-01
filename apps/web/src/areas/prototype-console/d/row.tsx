@@ -69,10 +69,10 @@ export function Row({
         ? 'bg-soft'
         : 'hover:bg-soft'
   // Arabic sits on top, English below, both at the full width of the text column. At rest: Arabic 2 lines (1 on
-  // windows under 820px tall, so 8 rows still fit) and English 2. The selected, focused or keyboard row shows 3 of each.
+  // windows under 820px tall, and the selected row shows 2 there, so 8 rows still fit) and English 2. The selected, focused or keyboard row shows 3 of each.
   const more = selected || keyboard
   const arabicClamp = more
-    ? 'line-clamp-3'
+    ? 'line-clamp-3 [@media(max-height:819px)]:line-clamp-2'
     : 'line-clamp-2 [@media(max-height:819px)]:line-clamp-1 group-focus-within:line-clamp-3'
   const englishClamp = more
     ? 'line-clamp-3'
@@ -86,7 +86,7 @@ export function Row({
         {...(source
           ? bind(`row:${source.cursor.sequenceId}:${source.cursor.index}`, source)
           : { title: [full, arabic].filter(Boolean).join('\n') })}
-        className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-1 pl-3 pr-[4.75rem] text-left ${tone} ${
+        className={`flex min-h-10 w-full items-start gap-2 rounded-compact py-1 [@media(max-height:819px)]:py-0.5 pl-3 pr-[4.75rem] text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
         onClick={onSelect}
@@ -96,18 +96,18 @@ export function Row({
         >
           {label}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col">
           {arabic ? (
             <span
               dir="rtl"
               lang="ar"
-              className={`block break-words text-right font-arabic text-sm leading-[1.5] ${arabicClamp}`}
+              className={`break-words text-right font-arabic text-sm leading-[1.45] ${arabicClamp}`}
             >
               {arabic}
             </span>
           ) : null}
           <span
-            className={`block break-words text-left text-[13px] leading-[1.35] ${englishClamp} ${muted ? 'italic opacity-70' : ''}`}
+            className={`break-words text-left text-[13px] leading-[1.3] ${englishClamp} ${muted ? 'italic opacity-70' : ''}`}
           >
             {text}
           </span>
