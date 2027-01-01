@@ -186,3 +186,5 @@ fill "input[type=search]" "mercy"
 shot d45-search-results-one-line-rows
 ab press ArrowDown; ab press ArrowDown
 shot d46-search-keyboard-highlight
+# 47 round 8: close-up of the selected row and its neighbours (dividers hidden next to the selection), 3x from d01
+ffmpeg -loglevel error -y -i "$OUT/d01-quran-baqarah-1440x900.png" -vf "crop=420:240:18:390,scale=1260:720:flags=lanczos" "$OUT/d47-selected-row-closeup-dividers.png"

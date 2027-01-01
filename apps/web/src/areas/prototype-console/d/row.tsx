@@ -71,18 +71,23 @@ export function Row({
       : keyboard
         ? 'bg-soft'
         : 'hover:bg-soft'
-  // Every row is exactly 44px: one line of Arabic and one of English, cut with an ellipsis (an Arabic line ends on its
-  // left, so the start of the verse stays visible). The hover card and the Selected card show the rest. A hadith row
-  // has no Arabic, so its first line is the reference ("Ch 1 · H3") and its label column is dropped.
+  // Every row is exactly 44px, its 1px divider included (the li's bottom border, hidden next to the selected row):
+  // one line of Arabic and one of English, cut with an ellipsis (an Arabic line ends on its left, so the start of
+  // the verse stays visible). A hadith row has no Arabic, so its first line is the reference ("Ch 1 · H3").
   return (
-    <li ref={rowRef} data-list-row className="group relative">
+    <li
+      ref={rowRef}
+      data-list-row
+      data-active={selected || keyboard ? 'true' : undefined}
+      className="group relative h-11 border-b border-line/70 data-[active=true]:border-transparent [&:has(+[data-active=true])]:border-transparent"
+    >
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
         {...(source
           ? bind(`row:${source.cursor.sequenceId}:${source.cursor.index}`, source)
           : { title: [full, arabic].filter(Boolean).join('\n') })}
-        className={`flex h-11 w-full items-center gap-2 rounded-compact pl-3 pr-[4.75rem] text-left ${tone} ${
+        className={`flex h-full w-full items-center gap-2 rounded-compact pl-3 pr-[4.75rem] text-left ${tone} ${
           keyboard ? 'ring-2 ring-inset ring-ink/50' : ''
         }`}
         onClick={onSelect}
