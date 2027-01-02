@@ -339,7 +339,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                           end: entry.end,
                           name: label,
                         })}
-                        className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact py-0.5 pl-2 pr-8 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
+                        className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact py-0.5 pl-2 pr-7 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
                         onClick={() => model.selectEntry(entry)}
                         onKeyDown={(event) => {
                           if (event.altKey && event.key === 'ArrowUp' && position > 0) {
@@ -365,12 +365,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                           }
                         }}
                       >
-                        {onAir ? (
-                          <span
-                            title="On air"
-                            className="size-2 shrink-0 rounded-full bg-green"
-                          />
-                        ) : null}
+                        {onAir ? <span className="sr-only">On air. </span> : null}
                         <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] [@media(max-height:800px)]:line-clamp-1">
                           {label}
                         </span>
@@ -380,7 +375,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                         data-no-present
                         aria-label={`Go here: put ${label} on air and move the run to it`}
                         title="Go here: put this entry on air and move the run to it (Enter on a selected entry does the same)"
-                        className={`absolute right-1 top-1/2 size-6 -translate-y-1/2 place-items-center rounded-compact border border-ink bg-surface text-[11px] leading-none group-focus-within/entry:grid group-hover/entry:grid ${selected ? 'grid' : 'hidden'}`}
+                        className={`absolute right-0.5 top-1/2 size-6 -translate-y-1/2 place-items-center rounded-compact border border-ink bg-surface text-[11px] leading-none group-focus-within/entry:grid group-hover/entry:grid ${selected ? 'grid' : 'hidden'}`}
                         onClick={() => model.presentEntry(entry)}
                       >
                         ▶
