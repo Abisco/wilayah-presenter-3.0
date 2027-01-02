@@ -42,6 +42,8 @@ export function LibraryD({ model }: { model: ModelD }) {
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
   const [range, setRange] = useState<Range | null>(null)
+  // Set by the first Enter in the search box; a second Enter on the same, unchanged text presents.
+  const [entered, setEntered] = useState<Cursor | null>(null)
   const selected = useRef<HTMLLIElement>(null)
 
   const [followed, setFollowed] = useState(model.sequence.id)
@@ -83,7 +85,8 @@ export function LibraryD({ model }: { model: ModelD }) {
     return []
   }, [corpus, duaId, model.sets, query, tab])
   const flat = groups.flatMap((group) => group.hits)
-  const searching = query.trim().length > 0 && tab !== 'notice'
+  const armed = query.trim().length > 0 ? entered : null
+  const searching = query.trim().length > 0 && tab !== 'notice' && !armed
   const browsed: DSequence =
     tab === 'quran'
       ? model.lookup(surahId)
@@ -156,33 +159,58 @@ export function LibraryD({ model }: { model: ModelD }) {
         <NoticesTab model={model} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-          <input
-            type="search"
-            aria-label={placeholder}
-            placeholder={placeholder}
-            className="h-8 shrink-0 rounded-compact border border-line bg-paper px-2 text-sm"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setHighlight(0)
-            }}
-            onKeyDown={(event) => {
-              const hit = flat[highlight]
+          <div className="relative shrink-0">
+            <input
+              type="search"
+              aria-label={placeholder}
+              placeholder={placeholder}
+              className="h-8 w-full rounded-compact border border-line bg-paper px-2 text-sm"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setEntered(null)
+                setHighlight(0)
+              }}
+              onKeyDown={(event) => {
+                const hit = flat[highlight]
 
-              if (event.key === 'Escape') setQuery('')
-              else if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setHighlight((value) => Math.min(flat.length - 1, value + 1))
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setHighlight((value) => Math.max(0, value - 1))
-              } else if (event.key === 'Enter' && hit) {
-                event.preventDefault()
-                if (event.shiftKey) model.addToQueue(hit.cursor)
-                else choose(hit.cursor)
-              }
-            }}
-          />
+                if (event.key === 'Escape') {
+                  setQuery('')
+                  setEntered(null)
+                } else if (event.key === 'ArrowDown') {
+                  event.preventDefault()
+                  setHighlight((value) => Math.min(flat.length - 1, value + 1))
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  setHighlight((value) => Math.max(0, value - 1))
+                } else if (event.key === 'Enter' && hit) {
+                  event.preventDefault()
+
+                  if (event.shiftKey) {
+                    model.addToQueue(hit.cursor)
+                  } else if (
+                    armed &&
+                    sameCursor(armed, hit.cursor) &&
+                    sameCursor(model.cursor, hit.cursor)
+                  ) {
+                    model.present()
+                  } else {
+                    model.go(hit.cursor)
+                    setRange(null)
+                    setEntered(hit.cursor)
+                  }
+                }
+              }}
+            />
+            {armed ? (
+              <span
+                aria-live="polite"
+                className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 rounded-compact bg-saffron/25 px-1.5 text-[11px] font-medium"
+              >
+                Selected. Enter again presents
+              </span>
+            ) : null}
+          </div>
 
           {searching ? (
             <SearchResults
