@@ -155,9 +155,14 @@ function TopBar({
       </p>
       <span className="mr-auto xl:hidden" />
       {budget ? <BudgetPanel /> : null}
-      <button type="button" className={quiet} title="Open the live output window">
+      <a
+        href="/prototype/output"
+        target="wilayah-prototype-output"
+        className={quiet}
+        title="Open the hall in its own window (the second monitor)"
+      >
         Output
-      </button>
+      </a>
       <button type="button" className={quiet} title="Account (not wired)">
         Account
       </button>

@@ -4,6 +4,7 @@ import { defaultLook, type Look } from './look'
 import type { Mark, MarkPatch, MarkRange } from './marks'
 import { inEntry, placeIn, stepTarget } from './queue-nav'
 import { useConsoleKeys } from './use-console-keys'
+import { readSaved, usePersist } from './persist'
 import { useMarks } from './use-marks'
 
 import type { FitResult, OutputResolution } from '../use-console-model'
@@ -64,27 +65,41 @@ function readStart(corpus: Corpus): Cursor {
 
 export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const [start] = useState(() => readStart(corpus))
-  const [cursor, setCursor] = useState<Cursor>(start)
-  const [live, setLive] = useState<Cursor | null>(start)
-  const [savedExtra, setSavedExtra] = useState<string[]>([])
-  const [blank, setBlank] = useState(false)
-  const [layout, setLayout] = useState<Layout>('third')
-  const [background, setBackground] = useState('#000000')
-  const [arabicPx, setArabicPx] = useState(46)
-  const [englishPx, setEnglishPx] = useState(30)
-  const [showArabic, setShowArabic] = useState(true)
-  const [showEnglish, setShowEnglish] = useState(true)
-  const [look, setLookState] = useState<Look>(defaultLook)
+  // After a refresh the console comes back as it was, hall included (see persist.ts).
+  const [saved] = useState(() =>
+    readSaved((id, extra) => corpus.byId.has(id) || id in extra),
+  )
+  const [cursor, setCursor] = useState<Cursor>(saved?.cursor ?? start)
+  const [live, setLive] = useState<Cursor | null>(saved ? saved.live : start)
+  const [savedExtra, setSavedExtra] = useState<string[]>(saved?.savedExtra ?? [])
+  const [blank, setBlank] = useState(saved?.blank ?? false)
+  const [layout, setLayout] = useState<Layout>(saved?.layout ?? 'third')
+  const [background, setBackground] = useState(saved?.background ?? '#000000')
+  const [arabicPx, setArabicPx] = useState(saved?.arabicPx ?? 46)
+  const [englishPx, setEnglishPx] = useState(saved?.englishPx ?? 30)
+  const [showArabic, setShowArabic] = useState(saved?.showArabic ?? true)
+  const [showEnglish, setShowEnglish] = useState(saved?.showEnglish ?? true)
+  const [look, setLookState] = useState<Look>(saved?.look ?? defaultLook)
   const [selFit, setSelFitState] = useState<FitResult | null>(null)
   const [liveFit, setLiveFitState] = useState<FitResult | null>(null)
-  const [queue, setQueue] = useState<QueueEntry[]>([])
-  const [activeEntry, setActiveEntry] = useState<number | null>(null)
+  const [queue, setQueue] = useState<QueueEntry[]>(saved?.queue ?? [])
+  const [activeEntry, setActiveEntry] = useState<number | null>(
+    saved?.activeEntry ?? null,
+  )
   // The Queue entry the operator is looking at. Only ever moved by selecting or by an explicit run action.
-  const [selectedEntry, setSelectedEntry] = useState<number | null>(null)
-  const [extras, setExtras] = useState<Record<string, DSequence>>({})
-  const { marks, format: formatKey, undo: undoMarks, undoKey } = useMarks()
-  const [returnTo, setReturnTo] = useState<Cursor | null>(null)
-  const [nextId, setNextId] = useState(1)
+  const [selectedEntry, setSelectedEntry] = useState<number | null>(
+    saved?.selectedEntry ?? null,
+  )
+  const [extras, setExtras] = useState<Record<string, DSequence>>(saved?.extras ?? {})
+  const {
+    marks,
+    history,
+    format: formatKey,
+    undo: undoMarks,
+    undoKey,
+  } = useMarks(saved ? { marks: saved.marks, history: saved.history } : undefined)
+  const [returnTo, setReturnTo] = useState<Cursor | null>(saved?.returnTo ?? null)
+  const [nextId, setNextId] = useState(saved?.nextId ?? 1)
 
   const setSelFit = useCallback(
     (fit: FitResult) =>
@@ -416,6 +431,41 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     const set = language === 'arabic' ? setArabicPx : setEnglishPx
     set((value) => Math.min(120, Math.max(20, value + delta)))
   }, [])
+
+  usePersist(
+    {
+      cursor,
+      live,
+      blank,
+      layout,
+      background,
+      arabicPx,
+      englishPx,
+      showArabic,
+      showEnglish,
+      look,
+      queue,
+      activeEntry,
+      selectedEntry,
+      returnTo,
+      extras,
+      savedExtra,
+      marks,
+      history,
+      nextId,
+    },
+    {
+      slide: outputSlide,
+      marks: liveMarks,
+      layout,
+      background,
+      arabicPx,
+      englishPx,
+      showArabic,
+      showEnglish,
+      look,
+    },
+  )
 
   useConsoleKeys({
     cursor,

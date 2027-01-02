@@ -10,14 +10,14 @@ interface Change {
   before: Mark[]
 }
 
-interface State {
+export interface State {
   marks: Record<string, Mark[]>
   history: Change[]
 }
 
 // Display-only marks per slide, with a history so the last change (on a live slide too) can be undone.
-export function useMarks() {
-  const [state, setState] = useState<State>({ marks: {}, history: [] })
+export function useMarks(initial?: State) {
+  const [state, setState] = useState<State>(initial ?? { marks: {}, history: [] })
 
   // A null range clears every mark on the slide.
   const format = useCallback(
@@ -57,6 +57,7 @@ export function useMarks() {
     marks: state.marks,
     format,
     undo,
+    history: state.history,
     undoKey: state.history[state.history.length - 1]?.key ?? null,
   }
 }

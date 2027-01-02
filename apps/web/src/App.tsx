@@ -9,6 +9,7 @@ import {
 } from './areas/analytics'
 import { hasCloudAuthCallbackDetails } from './areas/auth/services/auth-callback-url'
 import { PresenterApp } from './areas/presenter/presenter-app'
+import { PrototypeOutputPage } from './areas/prototype-console/output-page'
 import { PresenterOutput } from './areas/presenter/presenter-output'
 import type { BackgroundAssetCatalogState } from './areas/presenter/hooks'
 import { getAppRoute } from './lib/route'
@@ -171,6 +172,11 @@ function App() {
   // This branch never merges to main.
   if (window.location.pathname.replace(/\/+$/, '') === '/prototype/console') {
     return renderDeferredRoute(<PrototypeConsolePage />)
+  }
+
+  // PROTOTYPE: the second monitor of the console prototype. A plain import, so there is no lazy-load gap.
+  if (window.location.pathname.replace(/\/+$/, '') === '/prototype/output') {
+    return <PrototypeOutputPage />
   }
 
   if (route === 'output') {
