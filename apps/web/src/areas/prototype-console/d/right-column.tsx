@@ -27,7 +27,7 @@ export function RightColumn({
       <div
         className={
           compact
-            ? 'flex h-36 shrink-0 flex-col [&>section]:flex-1'
+            ? 'flex h-56 shrink-0 flex-col [&>section]:flex-1'
             : 'flex min-h-48 flex-1 flex-col [&>section]:flex-1'
         }
       >
