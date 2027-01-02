@@ -32,6 +32,7 @@ for size in "1440 900" "1280 720" "1024 768"; do
   js "(()=>{const t=document.querySelector('[data-card-text] [data-lang=english] [data-off]').firstChild;const r=document.createRange();r.setStart(t,0);r.setEnd(t,Math.min(12,t.length));const s=getSelection();s.removeAllRanges();s.addRange(r);document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))})()" >/dev/null; sleep 0.5; measure "D format-popover-open" "${W}x${H}"
   js "document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))" >/dev/null; sleep 0.2
   js "window.__t.click('button','More display')" >/dev/null; sleep 0.5; measure "D more-open" "${W}x${H}"
+  echo "QUEUE-MORE ${W}x${H} $(agent-browser --session $S eval --stdin < prototype/console-reset-a/queue-more.js 2>&1)"
   if [ -n "$MAIN_PORT" ]; then
     open "http://127.0.0.1:$MAIN_PORT/" $W $H
     echo "MAIN quran-fatihah ${W}x${H} $(js 'JSON.stringify(Budget.measureBudget({root:document.body,columns:{library:"section[aria-label=Library]",stage:"[aria-label=\"selected slide preview\"]",right:"[aria-label=\"queue and display\"]"},tabs:"nav[aria-label=\"Library content types\"] button",rows:"button[aria-label^=\"Show \"]",rowItems:"button[aria-label^=\"Show \"]"}))' | sed 's/\\"/"/g')"

@@ -284,3 +284,21 @@ shot d70-display-changed-note
 open "$BASE?at=quran:2.254" 1280 720
 row 2:258
 shot d71-selected-banner-1280x720
+# 76 the strips at 1024x768 with a marked verse: the name stays, the tags shrink
+open "$BASE?at=dua:kumayl.11" 1024 768
+tab Duas; sleep 0.4
+pickrange english 0 10; js "window.__t.click('[data-format-popover] button','Orange')"; sleep 0.4
+shot d76-strips-marked-1024x768
+# 77 queue entries stay on one line (whole surah, whole dua, hadith chapter, hadith, notice)
+open "$BASE?at=quran:1.0" 1440 900
+js "window.__t.click('button','+ Surah')"
+tab Duas; js "window.__t.pick('select[aria-label=\"Dua, ziyarat or set\"]','dua:kumayl')"; sleep 0.4; js "window.__t.click('button','+ Dua')"
+tab Hadith; js "window.__t.click('button','+ Chapter')"
+tab Notices; fill "textarea[aria-label='Notice text']" "Maghrib in 10 minutes, please gather near the entrance"; js "window.__t.click('button','Add to Queue')"
+tab Quran
+shot d77-queue-entries-one-line
+# 78 More display options open: the Queue keeps three entries plus Start
+open "$BASE?at=quran:1.0" 1280 720
+for n in 1 2 3 4 5 6; do js "window.__t.click('[data-column=library] button','Add 1:$n')"; done
+js "window.__t.click('button','More display')"; sleep 0.5
+shot d78-more-open-queue-1280x720

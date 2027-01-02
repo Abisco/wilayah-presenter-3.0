@@ -4,6 +4,7 @@ import { starterNotices } from './corpus'
 import type { ModelD } from './model'
 import { Row } from './row'
 import { Segmented } from './ui'
+import { useSessionState } from './use-session-state'
 
 type NoticeKind = 'text' | 'alert' | 'note' | 'timer'
 
@@ -19,10 +20,10 @@ const kinds = [
 ] as const
 
 export function NoticesTab({ model }: { model: ModelD }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useSessionState('notice-text', '')
   const [more, setMore] = useState(false)
-  const [kind, setKind] = useState<NoticeKind>('text')
-  const [minutes, setMinutes] = useState(10)
+  const [kind, setKind] = useSessionState<NoticeKind>('notice-kind', 'text')
+  const [minutes, setMinutes] = useSessionState('notice-minutes', 10)
   const body =
     kind === 'timer' ? `${text.trim() || 'Starting in'} ${minutes}:00` : text.trim()
 

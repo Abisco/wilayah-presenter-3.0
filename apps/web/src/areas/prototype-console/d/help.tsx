@@ -65,8 +65,8 @@ export function HelpContent() {
         <p>
           + on a row, or Shift+Enter, adds it. <strong>+ Surah</strong>,{' '}
           <strong>+ Chapter</strong> and <strong>+ Dua</strong> (<strong>+ Set</strong>{' '}
-          for a set) add the whole thing as one entry, named like “Al-Baqarah (whole
-          surah, 286 verses)” and stepped through slide by slide.
+          for a set) add the whole thing as one entry, shown as “Al-Baqarah · all 286”
+          (hover it for the full name) and stepped through slide by slide.
         </p>
         <p>
           <strong>Clicking an entry only looks at it</strong>; the run and the hall do not
@@ -111,6 +111,15 @@ export function HelpContent() {
           whether Arabic and English show. <strong>More display options</strong> adds
           colours, Keyable (chroma green), Alert, text placement, spacing and font. These
           apply to the hall at once.
+        </p>
+      </Topic>
+      <Topic title="Output window">
+        <p>
+          <strong>Output</strong> in the header opens the hall alone in its own window,
+          black, with no controls: drag it to the second monitor and make it full screen.
+          It follows this console at once, and a reloaded or newly opened window shows
+          what is on air straight away. Reloading the console keeps the session (what is
+          on air, the Queue and its place, marks, display settings, notices).
         </p>
       </Topic>
       <Topic title="Formatting">

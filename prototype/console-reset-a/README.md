@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 10)
+# Console reset, phase A: realistic prototype (variant D, round 11)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,72 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 11 (dust-up before Phase B: strips, queue names, refresh, second monitor)
+
+Tour shots `d76` to `d78`, plus four Phase B composites `d72` to `d75` (console left, Output window right; made by hand from the run below, not by `tour.sh`). No change to rows, dividers, the hover card or the stage. Measured with `measure.sh` (unchanged):
+
+| Viewport | Quran rows | Hadith rows | Duas rows | Stage rect     | Chrome controls (Quran / Hadith / Duas / Notices+More) |
+| -------- | ---------- | ----------- | --------- | -------------- | ------------------------------------------------------ |
+| 1440x900 | 15 of 286  | 9 of 9      | 14 of 249 | 446,92 720x405 | 34 / 33 / 35 / 44                                      |
+| 1280x720 | 11         | 9           | 10        | 397,92 609x343 | 34 / 33 / 35 / 44                                      |
+| 1024x768 | 12         | 9           | 11        | 334,92 416x234 | 34 / 33 / 35 / 44                                      |
+
+More display options open: 44 chrome controls of 46 at 1440x900 (39 of 46 at the two smaller sizes, as before).
+
+1. **Strips (`centre.tsx`).** The name wins. Below 1440px the "marked" tag is a check icon (`aria-label="marked"`, title says what it means) and the Back chip loses "Back to"; below 1100px the On air word is visually hidden (the green dot stays) and the Back chip is the arrow only (aria-label still names the target); names are 12px there. Checked with "Dua Kumayl · Line 12" and an orange mark: at 1024x768 the On air name and the Selected name (with its label) show in full, at 1280x720 and 1440x900 too (`d76`). The long "Al-Baqarah · 2:255" is shorter than that name. Not checked: the Back chip together with a mark at 1024x768 (I could not get the chip up in that script; the layout rule is the same `truncate` on the name, but it was not seen).
+2. **Queue entries are one line.** `queue-label.ts` has a short form (`Al-Fatihah · all 7`, `Dua Kumayl · all 249`, `Al-Kafi chapter · 9`, `Hadith 2 · Seeking knowledge is obl…`, `Notice · Maghrib in 10 minutes…`) used for the row, with `truncate` in place of the two-line clamp. The full form (`Al-Fatihah (whole surah, 7 verses)`, the whole hadith gist) goes into the hover card (`name`). Shown in `d77`. The aria labels of the Go here and × buttons still use the short form.
+3. **Queue with More display options open.** The Queue keeps `h-56` (224px, was 144px) and the More body scrolls inside its panel. Measured with `QUEUE-MORE` lines in `measure.sh` (`queue-more.js`): queue 224px, Start visible at all three sizes; fully visible entries of 4: 3 at 1440x900 and 4 at 1280x720 and 1024x768. While a run is active (status line adds about 28px) the screenshot at 1280x720 shows 3 entries plus Stop.
+4. **Refresh restores the session.** `d/persist.ts`. sessionStorage `wp-proto-d-state` holds cursor, live, blank, layout, background, sizes, Arabic/English toggles, look, Queue, run position (`activeEntry`), selected entry, return-to, created sets and notices, marks and their Undo history. The Notices draft text, type and minutes are in `use-session-state.ts`. An explicit `?at=` is a fresh start (the tour and `measure.sh` rely on it). Restore marks nothing special. Verified by reloading mid-run (below) and reloading a typed notice draft.
+5. **Second monitor.** The header **Output** link opens `/prototype/output` in a window named `wilayah-prototype-output` (reusing it if open). `output-page.tsx` shows only the mock hall, black page, 16:9 frame fitted to the window, no chrome. It reads the last hall state from localStorage `wp-proto-d-output` in the `useState` initializer (before first paint) and follows a BroadcastChannel with a `storage` event as a fallback. There are no web fonts in the prototype (system fonts), so there is no font flash; the page refits once `document.fonts.ready` resolves. `Help` has an Output window topic.
+6. **Notice flow** ran as step d below.
+
+Tests: `d/persist.test.ts` (restore, fresh start with `?at=`, unknown sequence, damaged storage, output state).
+
+### Phase B run (scripted evening)
+
+Method: agent-browser, one session with two tabs. Tab 1 is the console at 1440x900, tab 2 is `/prototype/output` at 1280x720 (`tab keep live` so the background tab keeps receiving). Keys are real key presses (`press`), clicks are real pointer clicks (an element is tagged, then `click`); the only non-pointer actions are setting the Dua select and the Surah select, and the text selection for marks (a Range, then `mouseup`). After each step the console strips and Queue line were read from the DOM and the Output window text, font sizes, colours and a screenshot were compared. The Output text is the slide text as the mock hall renders it.
+
+| Step | Keys / clicks                                                                                                             | Console result                                                                                     | Output window result                                                   | Pass |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---- |
+| a1   | click search, type `2:255`, Enter                                                                                         | Selected: Al-Baqarah 2:255, "not on air", On air still 1:1                                         | still 1:1                                                              | pass |
+| a2   | Enter                                                                                                                     | On air 2:255                                                                                       | 2:255 (Ayat al-Kursi, footer Al-Baqarah)                               | pass |
+| b1   | click Previous `← 2:255`, click Next `2:256 →`                                                                            | On air 2:255, then 2:256                                                                           | 2:255, then 2:256                                                      | pass |
+| b2   | ArrowRight                                                                                                                | On air 2:257                                                                                       | 2:257                                                                  | pass |
+| c1   | Duas tab, row 1 play button                                                                                               | On air Dua Kumayl · Line 1                                                                         | Line 1, footer "Line 1 of 249" (`d72`)                                 | pass |
+| c2   | Hadith tab, row 2 play button                                                                                             | On air Al-Kafi · Hadith 2                                                                          | Hadith 2, footer Al-Kafi, Book of Knowledge                            | pass |
+| d1   | Quran search `2:255`, Enter twice                                                                                         | On air 2:255                                                                                       | 2:255                                                                  | pass |
+| d2   | Notices tab, type "Maghrib in 10 minutes", click Present now                                                              | On air "Maghrib in 10 minutes · Notice", chip "Back to 2:255"                                      | the notice text only, "Announcement" (`d73`)                           | pass |
+| d3   | click Back to                                                                                                             | On air 2:255, chip gone                                                                            | 2:255                                                                  | pass |
+| e1   | press `b`                                                                                                                 | On air Blank                                                                                       | empty black page (screenshot all black)                                | pass |
+| e2   | press `b`                                                                                                                 | 2:255 back on air                                                                                  | 2:255                                                                  | pass |
+| e3   | press `b`, press ArrowRight                                                                                               | Blank, then On air 2:256 (arrow unblanks and steps)                                                | empty, then 2:256                                                      | pass |
+| e4   | press `b`, Duas tab, row 3 play button                                                                                    | Blank, then On air Kumayl line 3                                                                   | empty, then line 3 text                                                | pass |
+| f1   | build Queue: Quran tab `+ Surah` (Al-Fatihah), Duas row 1 `+`, Hadith row 2 `+`, Notices type + Add to Queue; click Start | `Queue · 4`, `Running 1/4 · verse 1 of 7`, On air 1:1                                              | 1:1                                                                    | pass |
+| f2   | ArrowRight, ArrowRight                                                                                                    | `verse 3 of 7`, On air 1:3                                                                         | 1:3                                                                    | pass |
+| f3   | Duas tab, row 8 play button mid-run                                                                                       | On air Kumayl line 8, Queue header `Resume 1/4`, chip "Back to 1:3"                                | Kumayl line 8                                                          | pass |
+| f4   | click Resume                                                                                                              | `Running 1/4 · verse 3 of 7`, On air 1:3                                                           | 1:3 (run place kept, not entry 1)                                      | pass |
+| f5   | press Shift+ArrowRight (skip entry)                                                                                       | `Running 2/4`, On air Kumayl line 1                                                                | Kumayl line 1                                                          | pass |
+| g1   | click Arabic larger twice, English smaller once                                                                           | 50px and 28px                                                                                      | Arabic 50px, English 28px (computed) (`d74` set)                       | pass |
+| g2   | click Full, click the green swatch                                                                                        | Full, "Chroma green"                                                                               | full-bleed green page (rgb 0,177,64), text centred (`d74`)             | pass |
+| g3   | click Lower third, click black                                                                                            | Lower third, Black                                                                                 | lower third on black                                                   | pass |
+| g4   | select words 0-8 and 12-16 of the English line, click Orange highlight, then Green highlight                              | On air strip shows "✓ marked"                                                                      | "O Allah," orange (204,85,0), "ask You" green (0,133,95) (`d75`)       | pass |
+| g5   | click Undo                                                                                                                | one mark left                                                                                      | only the orange mark left                                              | pass |
+| h1   | step ArrowRight (Hadith 2, entry 3), reload the console tab                                                               | same: `Running 3/4`, Hadith 2 on air, 50px and 28px, Queue entries and order, the green On air bar | unchanged, no DOM mutation during the reload                           | pass |
+| h2   | ArrowLeft after the reload                                                                                                | On air Kumayl line 1, still "✓ marked" (orange mark kept), `Running 2/4`                           | line 1 with the orange mark                                            | pass |
+| h3   | reload the Output tab                                                                                                     | n/a                                                                                                | text present at the first read after load (159 characters), same slide | pass |
+| h4   | press `b`, reload console, reload Output, press `b`                                                                       | Blank kept after reload, then unblank                                                              | empty after its reload, then the slide                                 | pass |
+| h5   | open a third tab on `/prototype/output` while live                                                                        | n/a                                                                                                | first read already shows the slide                                     | pass |
+| i    | typed "Draft: dinner after Isha" in Notices, reload console                                                               | draft text restored                                                                                | n/a                                                                    | pass |
+
+**Mismatches found: none between console and Output window.** Things that went wrong in the run itself, none in the app:
+
+- My first "Next" click matched a library row that also contained "2:256", which (correctly) only selected it. I redid step b with the real Next button.
+- There is no Gold highlight: the palette is Orange, Green, Purple, Blue, so g4 used Orange and Green.
+- "Arabic +4 and English -2" is two clicks of 2px and one click of 2px.
+- The frame fit (Output window 1280x720, 16:9) gives the same text proportion as the console stage: Arabic line 41.5% of the frame width in the stage (266 of 640) and 41.6% in the Output window (532 of 1280).
+
+Not verified: a real second monitor and dragging the window across monitors; OBS cropping the Output window; full screen on a real display; Safari and Firefox (BroadcastChannel and `storage` fallback were only exercised in Chromium); whether the window opens at a usable size from the link on a real desktop (the link only names the window); two separate browsers or profiles (separate agent-browser sessions do not share storage, so state sharing needs one browser profile, as it would in reality); fonts (the prototype has no web fonts, so the "no font flash" rule is met by construction, not by a slow-font test); a visual check of the empty first paint of a reload (read as text right after load, not filmed); the Back chip together with a mark at 1024x768.
 
 ## Round 10 (second operator walkthrough of round 9)
 
@@ -424,12 +490,14 @@ options, picture-in-picture (not found on shipped main), Notice language and lay
 
 ## What is NOT verified
 
+Round 11: see the list at the end of the Round 11 section.
+
 Round 10:
 
 - The real app was not inspected for the same key-listener problem (see the investigation above). That part is a hypothesis.
 - Mouse-drag of a Queue row and the lifted badge with a mouse, still not driven.
 - The dark theme with green and blue-grey together (`d68` is light only).
-- More display options open during a run: the Queue is only 144px tall there, so the status line leaves about one entry and a "+N more" cue.
+- More display options open during a run: fixed in round 11 (224px Queue, three entries while running).
 - A screen reader. The on-air Queue entry says "On air." through a visually hidden prefix, the dot was removed from Queue entries to keep names on one line.
 
 Round 9:
