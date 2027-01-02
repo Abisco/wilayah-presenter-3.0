@@ -5,7 +5,13 @@ const snippet = (text = '') =>
   text.length > 24 ? `${text.slice(0, 24).trimEnd()}…` : text
 
 // Names what an entry holds, so a whole surah or a range reads as one entry, not as a single verse.
-export function entryLabel(model: ModelD, cursor: Cursor, end?: number): string {
+// The short form keeps a queue row on one line; the full form goes in the hover card and aria labels.
+export function entryLabel(
+  model: ModelD,
+  cursor: Cursor,
+  end?: number,
+  full = false,
+): string {
   const sequence = model.lookup(cursor.sequenceId)
   const slide = sequence.slides[cursor.index]
   const name = sequence.title.replace(/^\d+\. /, '')
@@ -14,19 +20,26 @@ export function entryLabel(model: ModelD, cursor: Cursor, end?: number): string 
     const count = end - cursor.index + 1
     const whole = cursor.index === 0 && end === sequence.slides.length - 1
 
-    if (!whole) {
-      return `${name} · ${slide?.label}–${sequence.slides[end]?.label} (${count} slides)`
-    }
+    const range = `${slide?.label}–${sequence.slides[end]?.label}`
 
-    if (sequence.group === 'surah') return `${name} (whole surah, ${count} verses)`
-    if (sequence.group === 'hadith') return `Al-Kafi chapter (${count} hadith)`
+    if (!whole)
+      return full ? `${name} · ${range} (${count} slides)` : `${name} · ${range}`
 
-    return `${name} (whole ${sequence.group === 'set' ? 'set' : 'dua'}, ${count} slides)`
+    if (sequence.group === 'surah')
+      return full ? `${name} (whole surah, ${count} verses)` : `${name} · all ${count}`
+    if (sequence.group === 'hadith')
+      return full ? `Al-Kafi chapter (${count} hadith)` : `Al-Kafi chapter · ${count}`
+
+    const kind = sequence.group === 'set' ? 'set' : 'dua'
+
+    return full ? `${name} (whole ${kind}, ${count} slides)` : `${name} · all ${count}`
   }
 
   if (sequence.group === 'surah') return `${slide?.label} · ${name}`
   if (sequence.group === 'hadith')
-    return `Al-Kafi Ch 1 · ${slide?.label} · ${snippet(slide?.gist)}`
+    return full
+      ? `Al-Kafi Ch 1 · ${slide?.label} · ${slide?.gist ?? ''}`
+      : `${slide?.label} · ${snippet(slide?.gist)}`
   if (sequence.group === 'notice') return `Notice · ${slide?.gist ?? ''}`
 
   return `${name} · ${slide?.label}`

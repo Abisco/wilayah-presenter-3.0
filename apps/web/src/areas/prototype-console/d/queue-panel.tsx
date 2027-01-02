@@ -337,9 +337,9 @@ export function QueuePanel({ model }: { model: ModelD }) {
                         {...bind(`queue:${entry.id}`, {
                           cursor: entry.cursor,
                           end: entry.end,
-                          name: label,
+                          name: entryLabel(model, entry.cursor, entry.end, true),
                         })}
-                        className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact py-0.5 pl-2 pr-7 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
+                        className={`flex min-h-8 min-w-0 flex-1 items-center [@media(max-height:800px)]:min-h-7 gap-2 rounded-compact py-0.5 pl-2 pr-7 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
                         onClick={() => model.selectEntry(entry)}
                         onKeyDown={(event) => {
                           if (event.altKey && event.key === 'ArrowUp' && position > 0) {
@@ -366,7 +366,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                         }}
                       >
                         {onAir ? <span className="sr-only">On air. </span> : null}
-                        <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] [@media(max-height:800px)]:line-clamp-1">
+                        <span className="min-w-0 flex-1 truncate text-[13px]">
                           {label}
                         </span>
                       </button>
