@@ -234,3 +234,53 @@ ffmpeg -loglevel error -y -i /tmp/r9/before/d01.png -i "$OUT/d01-quran-baqarah-1
 ffmpeg -loglevel error -y -i /tmp/r9/before/d26.png -i "$OUT/d26-dark-theme.png" -filter_complex "[0:v]crop=420:300:18:370[a];[1:v]crop=420:300:18:370[b];[a][b]hstack,scale=1680:600:flags=lanczos" "$OUT/d59-selected-before-after-dark.png"
 # 61 close-up of the stage with the four mark colours (2x)
 ffmpeg -loglevel error -y -i "$OUT/d48-four-mark-colours-on-hall.png" -vf "crop=720:405:446:92,scale=1440:810:flags=lanczos" "$OUT/d61-mark-colours-stage-closeup.png"
+# 62 to 72 round 10
+clickreal() { js "document.querySelectorAll('$1')[$2].setAttribute('data-t','x')"; agent-browser --session $S click "[data-t=x]" >/dev/null 2>&1; js "document.querySelectorAll('[data-t]').forEach(e=>e.removeAttribute('data-t'))"; sleep 0.4; }
+# 62 a Queue entry is clicked mid-run: only a preview, the header still says Running 1/4 and entry 1 stays on air
+open "$BASE?at=quran:2.254" 1440 900
+fillq
+js "window.__t.click('button','Start')"; sleep 0.4
+clickreal "[data-entry]" 3
+shot d62-queue-click-previews-only
+# 63 Go here on that entry (its play button): the run moves and the hall follows
+clickreal "[data-column=right] button[aria-label^=\"Go here\"]" 3
+shot d63-go-here-moves-the-run
+# 64 the formatting bar has its own Undo (1024x768, where the bar used to crowd the header)
+open "$BASE?at=dua:kumayl.11" 1024 768
+tab Duas
+pickrange english 0 10; js "window.__t.click('[data-format-popover] button','Orange')"
+pickrange english 20 30; js "window.__t.click('[data-format-popover] button','Purple')"
+pickrange english 40 50; js "window.__t.click('[data-format-popover] button','Blue')"
+pickrange english 5 12
+shot d64-format-bar-with-undo-1024x768
+js "document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))"
+shot d65-card-header-full-reference-marks-row-1024x768
+# 66 Queue mid-run with a whole surah: status line, skip buttons and the place inside the entry
+open "$BASE?at=quran:2.254" 1440 900
+js "window.__t.click('[data-column=library] [data-list-row] button','Add 2:255')"
+tab Quran
+js "window.__t.pick('select[aria-label=Surah]','quran:1')"; sleep 0.3
+js "window.__t.click('button','+ Surah')"
+js "window.__t.click('button','Start')"; sleep 0.3
+ab press Shift+ArrowRight; sleep 0.4; ab press ArrowRight; ab press ArrowRight; sleep 0.4
+shot d66-queue-skip-buttons-verse-3-of-7
+# 67 green bar = on air, blue-grey = selected: on air 2:255, 2:258 selected; then the same row both
+open "$BASE?at=quran:2.254" 1440 900
+row 2:258
+shot d67-onair-row-green-selected-row-blue-grey
+row 2:255
+shot d68-row-both-onair-and-selected
+# 69 Enter in the search box: first Enter selects, the hint says a second presents
+open "$BASE?at=quran:2.254" 1440 900
+agent-browser --session $S click "input[type=search]" >/dev/null 2>&1; agent-browser --session $S type "input[type=search]" "2:262" >/dev/null 2>&1; ab press Enter; sleep 0.4
+shot d69-search-enter-selects-hint
+# 70 Display changed note after a colour change in More display options
+open "$BASE?at=quran:2.254" 1440 900
+js "window.__t.click('button','More display')"; sleep 0.3
+js "window.__t.click('button','High contrast')"; sleep 0.2
+js "window.__t.click('button','← Back')"; sleep 0.3
+shot d70-display-changed-note
+# 71 the Selected banner keeps its word at 1280x720
+open "$BASE?at=quran:2.254" 1280 720
+row 2:258
+shot d71-selected-banner-1280x720

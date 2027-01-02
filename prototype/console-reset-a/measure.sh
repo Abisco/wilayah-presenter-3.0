@@ -27,6 +27,8 @@ for size in "1440 900" "1280 720" "1024 768"; do
   tab Quran
   for n in 1 2 3 4; do js "window.__t.click('[data-column=library] [data-list-row] button','Add 2:$n')" >/dev/null; done; sleep 0.5
   measure "D quran-queue-4" "${W}x${H}"
+  js "window.__t.click('button','Start')" >/dev/null; sleep 0.5; measure "D run-active-queue-4" "${W}x${H}"
+  js "window.__t.click('button','Stop')" >/dev/null; sleep 0.3
   js "(()=>{const t=document.querySelector('[data-card-text] [data-lang=english] [data-off]').firstChild;const r=document.createRange();r.setStart(t,0);r.setEnd(t,Math.min(12,t.length));const s=getSelection();s.removeAllRanges();s.addRange(r);document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))})()" >/dev/null; sleep 0.5; measure "D format-popover-open" "${W}x${H}"
   js "document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))" >/dev/null; sleep 0.2
   js "window.__t.click('button','More display')" >/dev/null; sleep 0.5; measure "D more-open" "${W}x${H}"

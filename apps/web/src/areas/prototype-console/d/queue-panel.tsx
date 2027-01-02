@@ -339,7 +339,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                           end: entry.end,
                           name: label,
                         })}
-                        className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
+                        className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact py-0.5 pl-2 pr-8 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
                         onClick={() => model.selectEntry(entry)}
                         onKeyDown={(event) => {
                           if (event.altKey && event.key === 'ArrowUp' && position > 0) {
