@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { BudgetPanel } from './budget-panel'
 import { ActionRow, Stage, StatusRow, WarningSlot } from './centre'
 import { buildCorpus, type Corpus, type QuranData } from './corpus'
+import { HelpContent } from './help'
 import { InventoryView } from './inventory'
 import { LibraryD } from './library'
 import { useConsoleModelD, type MonitorMode, type OutputResolution } from './model'
@@ -130,20 +131,6 @@ function Shortcuts() {
   )
 }
 
-const shortcuts: [string, string][] = [
-  ['← →', 'Previous and next, and put it on air'],
-  ['Enter', 'Present the selected item'],
-  ['B', 'Blank or unblank the hall'],
-  ['Shift+Enter', 'Add the selected item to the Queue'],
-  ['Alt+1 to 4', 'Quran, Hadith, Duas, Notices'],
-  ['Alt+Q / W', 'Arabic text bigger or smaller'],
-  ['Alt+E / R', 'English text bigger or smaller'],
-  ['Alt+↑ / ↓', 'Move the focused Queue row'],
-  ['Ctrl or Cmd + B / U / I', 'Bold, underline, italic on the selected words'],
-  ['1 to 4, 0', 'Colour the selected words, or clear them'],
-  ['Esc', 'Close More display options, or the formatting bar'],
-]
-
 function TopBar({
   theme,
   onTheme,
@@ -193,66 +180,7 @@ function TopBar({
       </button>
       {help ? (
         <Modal title="Operator help" wide onClose={() => setHelp(false)}>
-          <div className="flex flex-col gap-4 text-sm">
-            <p>
-              Selecting a row only <strong>previews</strong> it. Nothing changes in the
-              hall until you press Present, Enter, Next, Previous or Start.
-            </p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-              {shortcuts.map(([keys, what]) => (
-                <div key={keys} className="contents">
-                  <dt>
-                    <Kbd>{keys}</Kbd>
-                  </dt>
-                  <dd className="text-muted">{what}</dd>
-                </div>
-              ))}
-            </dl>
-            <p>
-              <strong>Queue.</strong> Press + on any row (or Shift+Enter) to add it. Rows
-              that say <em>all 249</em> or <em>2:255–2:260</em> are one entry that steps
-              through its slides. Start puts the first entry on air. While it runs, the
-              arrows follow the Queue (the tag on Previous and Next says Queue). Stop
-              returns the arrows to the Library. To reorder, drag a row by its ⠿ grip, or
-              focus the grip, press Space to lift, Up or Down to move, Space to drop and
-              Escape to cancel. × removes an entry and offers Undo for a few seconds.
-            </p>
-            <p>
-              <strong>↩ Back to 2:4.</strong> After you present a notice, this button in
-              the On air bar puts the verse or line you were on back on air. It does not
-              end a Queue run: Start and Next carry on from that place.
-            </p>
-            <p>
-              <strong>▶ on a row</strong> puts that verse on the hall now, like selecting
-              it and pressing Present. Clicking the row itself only selects it and the
-              hall does not change. Every row is one line of Arabic and one of English,
-              cut with an ellipsis; hover or focus it to read all of it.
-            </p>
-            <p>
-              <strong>Blank</strong> hides the text but keeps your place. <em>Unblank</em>{' '}
-              and the arrows then say <em>unblanks</em>: pressing them shows the item
-              again.
-            </p>
-            <p>
-              <strong>Hover or focus a verse to see all of it.</strong> On a library row,
-              a Queue entry, Previous, Next or the On air and Selected bars, a small card
-              opens after a moment with the full Arabic and English, the reference and
-              whether it is on air, selected or in the Queue. Long text scrolls inside it:
-              move the pointer onto the card and use the wheel, or press PageUp and
-              PageDown while it is open. It stays open while the pointer is on the row or
-              the card, and closes when you leave both, press Esc, scroll the page or
-              click. Clicking the card does nothing.
-            </p>
-            <p>
-              <strong>Formatting.</strong> In the Selected card, drag over words (or focus
-              the text and use Shift plus the arrow keys). A small bar opens in the card's
-              header row: Bold, Underline, Italic (English only) and Gold, Green, Red or
-              Blue, plus Clear. Ctrl or Cmd+B, U and I work too, and Tab reaches the bar.
-              It is display-only: it shows on the hall (live if the slide is on air) and
-              the library text never changes. "Formatting: n marks · Clear all" resets the
-              slide.
-            </p>
-          </div>
+          <HelpContent />
         </Modal>
       ) : null}
     </header>

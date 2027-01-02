@@ -42,7 +42,7 @@ export const consoleRows: InventoryRow[] = [
     'Format words (replaces Edit text)',
     'Prepared text, Display column',
     'In context',
-    'Selected card: select words, a formatting bar opens in the card header row, never over the text (B, U, I, Gold, Green, Red, Blue, Clear). Ctrl/Cmd+B, U, I; Tab reaches the bar; Esc closes it',
+    'Selected card: select words, a formatting bar opens in the card header row, never over the text (B, U, I, Orange, Green, Purple, Blue, Clear). Ctrl/Cmd+B, U, I, Z (undo, plus an Undo button); Tab reaches the bar; Esc closes it',
     'built',
     'Round 4, moved to the header row in round 5. Replaces the round 3 Highlight workspace. Display-only marks by word index; library text is never edited. Live if the slide is on air. Italic is disabled for Arabic.',
   ),

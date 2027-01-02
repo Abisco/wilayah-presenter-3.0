@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 
 import type { ModelD, QueueEntry } from './model'
 import { entryIsLive, entryLabel } from './queue-label'
 import { useTextPreview } from './text-preview-store'
+import { useScrollCue } from './use-scroll-cue'
 import { Panel, softSelected } from './ui'
 
 interface Lifted {
@@ -31,6 +32,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
   const count = model.queue.length
   const empty = count === 0
   const running = model.runningPos >= 0
+  const { list, cue } = useScrollCue(model.queue)
   const paused = model.pausedPos >= 0
 
   useEffect(() => {
@@ -222,133 +224,149 @@ export function QueuePanel({ model }: { model: ModelD }) {
           {undo ? <ol>{undo}</ol> : null}
         </>
       ) : (
-        <ol
-          data-list
-          className={`min-h-0 flex-1 overflow-y-auto text-sm ${lifted || dragFrom !== null ? 'pt-2' : ''}`}
-          onDragOver={(event) => {
-            if (event.target === event.currentTarget) {
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <ol
+            ref={list}
+            data-list
+            className={`min-h-0 flex-1 overflow-y-auto text-sm ${lifted || dragFrom !== null ? 'pt-2' : ''}`}
+            onDragOver={(event) => {
+              if (event.target === event.currentTarget) {
+                event.preventDefault()
+                setInsertAt(count)
+              }
+            }}
+            onDrop={(event) => {
               event.preventDefault()
-              setInsertAt(count)
-            }
-          }}
-          onDrop={(event) => {
-            event.preventDefault()
-            endDrag()
-          }}
-        >
-          {model.queue.map((entry, position) => {
-            const active = model.activeEntry === entry.id
-            const label = entryLabel(model, entry.cursor, entry.end)
-            const isLifted = lifted?.id === entry.id
-            const moving = isLifted || dragFrom === position
-            const movingTo = isLifted
-              ? lifted.to
-              : finalPosition(position, insertAt ?? position)
+              endDrag()
+            }}
+          >
+            {model.queue.map((entry, position) => {
+              const active = model.activeEntry === entry.id
+              const label = entryLabel(model, entry.cursor, entry.end)
+              const isLifted = lifted?.id === entry.id
+              const moving = isLifted || dragFrom === position
+              const movingTo = isLifted
+                ? lifted.to
+                : finalPosition(position, insertAt ?? position)
 
-            return (
-              <li key={entry.id} className="contents">
-                {undoAt === position ? undo : null}
-                {showLine && indicatorAt === position ? line : null}
-                <div
-                  data-list-row
-                  draggable
-                  className={`relative flex items-center gap-2 py-1 ${moving ? 'z-10 rounded-compact bg-surface opacity-95 outline outline-2 -outline-offset-1 outline-slate shadow-lg' : ''}`}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = 'move'
-                    event.dataTransfer.setData('text/plain', String(entry.id))
-                    setDragFrom(position)
-                  }}
-                  onDragOver={(event) => onDragOver(event, position)}
-                  onDrop={(event) => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    endDrag()
-                  }}
-                  onDragEnd={() => {
-                    setDragFrom(null)
-                    setInsertAt(null)
-                  }}
-                >
-                  {moving ? (
-                    <span className="pointer-events-none absolute -top-2 right-9 z-20 rounded-compact bg-slate px-1.5 text-[10px] font-semibold leading-4 text-surface">
-                      Lifted: position {movingTo + 1} of {count}
-                    </span>
-                  ) : null}
-                  <button
-                    type="button"
-                    data-no-present
-                    data-grip={entry.id}
-                    aria-pressed={isLifted}
-                    aria-label={`Reorder ${label}. Position ${position + 1} of ${count}. Press Space to lift it, then Up or Down, then Space to drop.`}
-                    title="Drag to reorder, or press Space to lift it and use Up and Down"
-                    className={`grid size-7 shrink-0 cursor-grab place-items-center rounded-compact border text-base leading-none hover:bg-soft active:cursor-grabbing ${
-                      isLifted
-                        ? 'border-slate bg-slate/15 text-ink'
-                        : 'border-line text-muted'
-                    }`}
-                    onKeyDown={(event) => onGripKey(event, entry, position)}
-                    onBlur={() =>
-                      setLifted((current) => (current?.id === entry.id ? null : current))
-                    }
-                  >
-                    ⠿
-                  </button>
-                  <button
-                    type="button"
-                    data-no-present
-                    data-entry={entry.id}
-                    {...bind(`queue:${entry.id}`, {
-                      cursor: entry.cursor,
-                      end: entry.end,
-                    })}
-                    className={`flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${
-                      active ? softSelected : 'bg-soft'
-                    }`}
-                    onClick={() => model.goQueue(entry)}
-                    onKeyDown={(event) => {
-                      if (event.altKey && event.key === 'ArrowUp' && position > 0) {
-                        event.preventDefault()
-                        reorder(entry.id, position, position - 1)
-                      } else if (
-                        event.altKey &&
-                        event.key === 'ArrowDown' &&
-                        position < count - 1
-                      ) {
-                        event.preventDefault()
-                        reorder(entry.id, position, position + 1)
-                      } else if (event.key === 'Delete' || event.key === 'Backspace') {
-                        event.preventDefault()
-                        remove(entry, position)
-                      }
+              return (
+                <li key={entry.id} className="contents">
+                  {undoAt === position ? undo : null}
+                  {showLine && indicatorAt === position ? line : null}
+                  <div
+                    data-list-row
+                    draggable
+                    className={`relative flex items-center gap-2 py-1 [@media(max-height:800px)]:py-0.5 ${moving ? 'z-10 rounded-compact bg-surface opacity-95 outline outline-2 -outline-offset-1 outline-slate shadow-lg' : ''}`}
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'move'
+                      event.dataTransfer.setData('text/plain', String(entry.id))
+                      setDragFrom(position)
+                    }}
+                    onDragOver={(event) => onDragOver(event, position)}
+                    onDrop={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      endDrag()
+                    }}
+                    onDragEnd={() => {
+                      setDragFrom(null)
+                      setInsertAt(null)
                     }}
                   >
-                    <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px]">
-                      {label}
-                    </span>
-                    {entryIsLive(model, entry) ? (
-                      <span
-                        title="On air"
-                        className="size-2 shrink-0 rounded-full bg-green"
-                      />
+                    {moving ? (
+                      <span className="pointer-events-none absolute -top-2 right-9 z-20 rounded-compact bg-slate px-1.5 text-[10px] font-semibold leading-4 text-surface">
+                        Lifted: position {movingTo + 1} of {count}
+                      </span>
                     ) : null}
-                  </button>
-                  <button
-                    type="button"
-                    data-no-present
-                    title="Remove from queue"
-                    aria-label={`Remove ${label}`}
-                    className="grid size-7 shrink-0 place-items-center rounded-compact border border-line text-base leading-none hover:bg-soft"
-                    onClick={() => remove(entry, position)}
-                  >
-                    ×
-                  </button>
-                </div>
-              </li>
-            )
-          })}
-          {undoAt === count ? undo : null}
-          {showLine && indicatorAt === count ? line : null}
-        </ol>
+                    <button
+                      type="button"
+                      data-no-present
+                      data-grip={entry.id}
+                      aria-pressed={isLifted}
+                      aria-label={`Reorder ${label}. Position ${position + 1} of ${count}. Press Space to lift it, then Up or Down, then Space to drop.`}
+                      title="Drag to reorder, or press Space to lift it and use Up and Down"
+                      className={`grid size-7 shrink-0 cursor-grab [@media(max-height:800px)]:size-6 place-items-center rounded-compact border text-base leading-none hover:bg-soft active:cursor-grabbing ${
+                        isLifted
+                          ? 'border-slate bg-slate/15 text-ink'
+                          : 'border-line text-muted'
+                      }`}
+                      onKeyDown={(event) => onGripKey(event, entry, position)}
+                      onBlur={() =>
+                        setLifted((current) =>
+                          current?.id === entry.id ? null : current,
+                        )
+                      }
+                    >
+                      ⠿
+                    </button>
+                    <button
+                      type="button"
+                      data-no-present
+                      data-entry={entry.id}
+                      {...bind(`queue:${entry.id}`, {
+                        cursor: entry.cursor,
+                        end: entry.end,
+                      })}
+                      className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${
+                        active ? softSelected : 'bg-soft'
+                      }`}
+                      onClick={() => model.goQueue(entry)}
+                      onKeyDown={(event) => {
+                        if (event.altKey && event.key === 'ArrowUp' && position > 0) {
+                          event.preventDefault()
+                          reorder(entry.id, position, position - 1)
+                        } else if (
+                          event.altKey &&
+                          event.key === 'ArrowDown' &&
+                          position < count - 1
+                        ) {
+                          event.preventDefault()
+                          reorder(entry.id, position, position + 1)
+                        } else if (event.key === 'Delete' || event.key === 'Backspace') {
+                          event.preventDefault()
+                          remove(entry, position)
+                        }
+                      }}
+                    >
+                      <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] [@media(max-height:800px)]:line-clamp-1">
+                        {label}
+                      </span>
+                      {entryIsLive(model, entry) ? (
+                        <span
+                          title="On air"
+                          className="size-2 shrink-0 rounded-full bg-green"
+                        />
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      data-no-present
+                      title="Remove from queue"
+                      aria-label={`Remove ${label}`}
+                      className="grid size-7 shrink-0 place-items-center rounded-compact border border-line text-base leading-none hover:bg-soft [@media(max-height:800px)]:size-6"
+                      onClick={() => remove(entry, position)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+            {undoAt === count ? undo : null}
+            {showLine && indicatorAt === count ? line : null}
+          </ol>
+          <div
+            ref={cue}
+            hidden
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-9 items-end justify-center bg-gradient-to-t from-surface via-surface/80 to-transparent pb-0.5"
+          >
+            <span
+              data-cue-text
+              className="rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted shadow-sm"
+            />
+          </div>
+        </div>
       )}
     </Panel>
   )
