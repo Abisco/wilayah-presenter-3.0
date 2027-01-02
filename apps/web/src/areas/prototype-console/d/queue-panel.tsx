@@ -31,6 +31,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
   const count = model.queue.length
   const empty = count === 0
   const running = model.runningPos >= 0
+  const paused = model.pausedPos >= 0
 
   useEffect(() => {
     if (refocus.current !== null) {
@@ -158,18 +159,30 @@ export function QueuePanel({ model }: { model: ModelD }) {
       title={empty ? 'Queue' : `Queue · ${count}`}
       className="min-h-0 flex-1"
       actions={
-        running ? (
+        running || paused ? (
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-            <span
-              aria-live="polite"
-              aria-label={`Running ${model.runningPos + 1} of ${count}`}
-              className="rounded-compact border border-green px-1.5 py-1 text-xs font-semibold tabular-nums text-green"
-            >
-              Running {model.runningPos + 1}/{count}
-            </span>
+            {running ? (
+              <span
+                aria-live="polite"
+                aria-label={`Running ${model.runningPos + 1} of ${count}`}
+                className="rounded-compact border border-green px-1.5 py-1 text-xs font-semibold tabular-nums text-green"
+              >
+                Running {model.runningPos + 1}/{count}
+              </span>
+            ) : (
+              <button
+                type="button"
+                aria-label={`Resume run at ${model.pausedPos + 1} of ${count}`}
+                title={`Resume run at ${model.pausedPos + 1}/${count}. Something else is on air; this carries on where the run was.`}
+                className="h-8 rounded-compact bg-ink px-2.5 text-xs font-semibold tabular-nums text-paper"
+                onClick={model.startQueue}
+              >
+                Resume {model.pausedPos + 1}/{count}
+              </button>
+            )}
             <button
               type="button"
-              title="Stop following the Queue. The arrows follow the Library again."
+              title="End the run. Next and Previous follow the Library again."
               className="h-8 rounded-compact border border-line px-2.5 text-xs font-medium hover:bg-soft"
               onClick={model.stopQueue}
             >

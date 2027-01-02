@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { defaultLook, type Look } from './look'
-import { applyFormat, type Mark, type MarkPatch, type MarkRange } from './marks'
+import type { Mark, MarkPatch, MarkRange } from './marks'
+import { inEntry, stepTarget } from './queue-nav'
+import { useMarks } from './use-marks'
 
 import type { FitResult, OutputResolution } from '../use-console-model'
 import {
@@ -59,18 +61,6 @@ function readStart(corpus: Corpus): Cursor {
   return { sequenceId: 'quran:1', index: 0 }
 }
 
-function stepWithin(
-  at: Cursor,
-  delta: number,
-  lookup: (id: string) => DSequence,
-): Cursor | null {
-  const index = at.index + delta
-
-  return index >= 0 && index < lookup(at.sequenceId).slides.length
-    ? { sequenceId: at.sequenceId, index }
-    : null
-}
-
 export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const [start] = useState(() => readStart(corpus))
   const [cursor, setCursor] = useState<Cursor>(start)
@@ -89,7 +79,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const [queue, setQueue] = useState<QueueEntry[]>([])
   const [activeEntry, setActiveEntry] = useState<number | null>(null)
   const [extras, setExtras] = useState<Record<string, DSequence>>({})
-  const [marks, setMarks] = useState<Record<string, Mark[]>>({})
+  const { marks, format: formatKey, undo: undoMarks, undoKey } = useMarks()
   const [returnTo, setReturnTo] = useState<Cursor | null>(null)
   const [nextId, setNextId] = useState(1)
 
@@ -123,36 +113,20 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const sequence = lookup(cursor.sequenceId)
   const slide = useMemo(() => slideAt(cursor), [slideAt, cursor])
   const activePos = queue.findIndex((entry) => entry.id === activeEntry)
+  // Previous and Next always step from what is on air. A Queue run only steers them while the hall is inside the
+  // run's entry; once something else went on air (a notice, a row's play button) the run is paused.
+  const activeObject = activePos >= 0 ? queue[activePos] : undefined
+  const following = inEntry(live, activeObject)
+  const paused = activePos >= 0 && !following
   const targetOf = useCallback(
-    (delta: number): Cursor | null => {
-      const entry = activePos >= 0 ? queue[activePos] : null
-
-      if (!entry) {
-        return stepWithin(cursor, delta, lookup)
-      }
-
-      const index = cursor.index + delta
-
-      if (
-        entry.end !== undefined &&
-        cursor.sequenceId === entry.cursor.sequenceId &&
-        index >= entry.cursor.index &&
-        index <= entry.end
-      ) {
-        return { sequenceId: cursor.sequenceId, index }
-      }
-
-      const adjacent = queue[activePos + delta]
-
-      if (!adjacent) {
-        return null
-      }
-
-      return delta < 0 && adjacent.end !== undefined
-        ? { sequenceId: adjacent.cursor.sequenceId, index: adjacent.end }
-        : adjacent.cursor
-    },
-    [activePos, cursor, lookup, queue],
+    (delta: number): Cursor | null =>
+      stepTarget(
+        live ?? cursor,
+        delta,
+        following ? { queue, pos: activePos } : null,
+        lookup,
+      ),
+    [activePos, cursor, following, live, lookup, queue],
   )
   const previousTarget = targetOf(-1)
   const nextTarget = targetOf(1)
@@ -179,32 +153,41 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   )
   const canPresent = isSaved(cursor)
 
-  const go = useCallback((target: Cursor) => {
-    setCursor(target)
-    setActiveEntry(null)
-  }, [])
+  // Selecting never touches the hall or the run.
+  const go = useCallback((target: Cursor) => setCursor(target), [])
 
   const goQueue = useCallback((entry: QueueEntry, at?: Cursor) => {
     setCursor(at ?? entry.cursor)
     setActiveEntry(entry.id)
   }, [])
 
+  // Anything that puts a slide on air from outside the run pauses it, and remembers where it was, like a notice does.
+  const putLive = useCallback(
+    (target: Cursor) => {
+      if (following && live && !inEntry(target, activeObject)) {
+        setReturnTo(live)
+      }
+
+      goLive(target)
+    },
+    [activeObject, following, goLive, live],
+  )
+
   // The one present path: the Present button, Enter and a row's play button all end here, with the same guard.
   const presentAt = useCallback(
     (target: Cursor) => {
       if (isSaved(target)) {
         setCursor(target)
-        setActiveEntry(null)
-        goLive(target)
+        putLive(target)
       }
     },
-    [goLive, isSaved],
+    [isSaved, putLive],
   )
   const present = useCallback(() => {
     if (isSaved(cursor)) {
-      goLive(cursor)
+      putLive(cursor)
     }
-  }, [cursor, goLive, isSaved])
+  }, [cursor, isSaved, putLive])
 
   const step = useCallback(
     (delta: number) => {
@@ -214,27 +197,34 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
         return
       }
 
-      if (activePos >= 0) {
-        const current = queue[activePos]!
-        const inside =
-          current.end !== undefined &&
-          target.sequenceId === current.cursor.sequenceId &&
-          target.index >= current.cursor.index &&
-          target.index <= current.end
-        const owner = inside ? current : queue[activePos + delta]
+      const owner = following
+        ? inEntry(target, activeObject)
+          ? activeObject
+          : queue[activePos + delta]
+        : undefined
 
-        if (owner) {
-          goQueue(owner, target)
-        }
+      if (owner) {
+        goQueue(owner, target)
       } else {
-        go(target)
+        setCursor(target)
       }
 
       if (live && isSaved(target)) {
         goLive(target)
       }
     },
-    [activePos, go, goLive, goQueue, isSaved, live, nextTarget, previousTarget, queue],
+    [
+      activeObject,
+      activePos,
+      following,
+      goLive,
+      goQueue,
+      isSaved,
+      live,
+      nextTarget,
+      previousTarget,
+      queue,
+    ],
   )
 
   const addToQueue = useCallback(
@@ -276,14 +266,18 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
 
   const stopQueue = useCallback(() => setActiveEntry(null), [])
 
+  // Start begins at the first entry; with a paused run it carries on at the entry it was on, never entry 1.
   const startQueue = useCallback(() => {
-    const first = queue[0]
+    const entry = activeObject ?? queue[0]
 
-    if (first) {
-      goQueue(first)
-      goLive(first.cursor)
+    if (entry) {
+      const target = returnTo && inEntry(returnTo, entry) ? returnTo : entry.cursor
+
+      goQueue(entry, target)
+      goLive(target)
+      setReturnTo(null)
     }
-  }, [goLive, goQueue, queue])
+  }, [activeObject, goLive, goQueue, queue, returnTo])
 
   const registerNotice = useCallback(
     (text: string): Cursor => {
@@ -311,9 +305,9 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const presentCursor = useCallback(
     (target: Cursor) => {
       go(target)
-      goLive(target)
+      putLive(target)
     },
-    [go, goLive],
+    [go, putLive],
   )
 
   // Returning keeps the Queue run: only the cursor and the hall move back, activeEntry stays.
@@ -346,16 +340,10 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     [],
   )
 
-  // Display-only formatting over a word range. A null range clears every mark on the slide.
   const format = useCallback(
     (target: Cursor, range: MarkRange | null, patch: MarkPatch) =>
-      setMarks((current) => {
-        const key = cursorKey(target)
-        const next = range ? applyFormat(current[key] ?? [], range, patch) : []
-
-        return { ...current, [key]: next }
-      }),
-    [],
+      formatKey(cursorKey(target), range, patch),
+    [formatKey],
   )
 
   const setLook = useCallback(
@@ -407,6 +395,11 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       }
 
       if (event.metaKey || event.ctrlKey) {
+        if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
+          event.preventDefault()
+          undoMarks()
+        }
+
         return
       }
 
@@ -428,7 +421,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [addToQueue, bump, cursor, present, step])
+  }, [addToQueue, bump, cursor, present, step, undoMarks])
 
   const sets = useMemo(
     () => [
@@ -486,10 +479,13 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     canPresent,
     previousTarget,
     nextTarget,
-    following: activePos >= 0 ? ('queue' as const) : ('library' as const),
+    following: following ? ('queue' as const) : ('library' as const),
+    undoMarks,
+    undoKey,
     startQueue,
     stopQueue,
-    runningPos: activePos,
+    runningPos: following ? activePos : -1,
+    pausedPos: paused ? activePos : -1,
     format,
     presentAt,
     selMarks,
