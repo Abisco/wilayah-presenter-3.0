@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { defaultLook, type Look } from './look'
 import type { Mark, MarkPatch, MarkRange } from './marks'
-import { inEntry, stepTarget } from './queue-nav'
+import { inEntry, placeIn, stepTarget } from './queue-nav'
 import { useMarks } from './use-marks'
 
 import type { FitResult, OutputResolution } from '../use-console-model'
@@ -78,6 +78,8 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const [liveFit, setLiveFitState] = useState<FitResult | null>(null)
   const [queue, setQueue] = useState<QueueEntry[]>([])
   const [activeEntry, setActiveEntry] = useState<number | null>(null)
+  // The Queue entry the operator is looking at. Only ever moved by selecting or by an explicit run action.
+  const [selectedEntry, setSelectedEntry] = useState<number | null>(null)
   const [extras, setExtras] = useState<Record<string, DSequence>>({})
   const { marks, format: formatKey, undo: undoMarks, undoKey } = useMarks()
   const [returnTo, setReturnTo] = useState<Cursor | null>(null)
@@ -154,11 +156,21 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const canPresent = isSaved(cursor)
 
   // Selecting never touches the hall or the run.
-  const go = useCallback((target: Cursor) => setCursor(target), [])
+  const go = useCallback((target: Cursor) => {
+    setCursor(target)
+    setSelectedEntry(null)
+  }, [])
 
+  const selectEntry = useCallback((entry: QueueEntry) => {
+    setCursor(entry.cursor)
+    setSelectedEntry(entry.id)
+  }, [])
+
+  // Moves the run to an entry: the only way the run's place changes besides Start and Next.
   const goQueue = useCallback((entry: QueueEntry, at?: Cursor) => {
     setCursor(at ?? entry.cursor)
     setActiveEntry(entry.id)
+    setSelectedEntry(entry.id)
   }, [])
 
   // Anything that puts a slide on air from outside the run pauses it, and remembers where it was, like a notice does.
@@ -177,17 +189,28 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
   const presentAt = useCallback(
     (target: Cursor) => {
       if (isSaved(target)) {
-        setCursor(target)
+        go(target)
         putLive(target)
       }
     },
-    [isSaved, putLive],
+    [go, isSaved, putLive],
   )
+  // Present on a selected Queue entry is an explicit "go here": the run moves to that entry.
   const present = useCallback(() => {
-    if (isSaved(cursor)) {
+    const picked = queue.find((entry) => entry.id === selectedEntry)
+
+    if (!isSaved(cursor)) {
+      return
+    }
+
+    if (picked && inEntry(cursor, picked)) {
+      goQueue(picked, cursor)
+      goLive(cursor)
+      setReturnTo(null)
+    } else {
       putLive(cursor)
     }
-  }, [cursor, isSaved, putLive])
+  }, [cursor, goLive, goQueue, isSaved, putLive, queue, selectedEntry])
 
   const step = useCallback(
     (delta: number) => {
@@ -206,7 +229,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       if (owner) {
         goQueue(owner, target)
       } else {
-        setCursor(target)
+        go(target)
       }
 
       if (live && isSaved(target)) {
@@ -217,6 +240,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       activeObject,
       activePos,
       following,
+      go,
       goLive,
       goQueue,
       isSaved,
@@ -225,6 +249,36 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       previousTarget,
       queue,
     ],
+  )
+
+  // Skip to the next or previous Queue entry while a run is active (running or paused). Goes on air like Next does.
+  const skipEntry = useCallback(
+    (delta: number) => {
+      const entry = activePos >= 0 ? queue[activePos + delta] : undefined
+
+      if (entry) {
+        goQueue(entry)
+
+        if (live && isSaved(entry.cursor)) {
+          goLive(entry.cursor)
+          setReturnTo(null)
+        }
+      }
+    },
+    [activePos, goLive, goQueue, isSaved, live, queue],
+  )
+
+  // "Go here" on a Queue entry: the run moves to it and it goes on air.
+  const presentEntry = useCallback(
+    (entry: QueueEntry) => {
+      goQueue(entry)
+
+      if (isSaved(entry.cursor)) {
+        goLive(entry.cursor)
+        setReturnTo(null)
+      }
+    },
+    [goLive, goQueue, isSaved],
   )
 
   const addToQueue = useCallback(
@@ -406,6 +460,14 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
       if (event.key === 'Enter' && event.shiftKey) {
         event.preventDefault()
         addToQueue(cursor)
+      } else if (
+        event.shiftKey &&
+        (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+      ) {
+        if (!target?.closest('[data-card-text]')) {
+          event.preventDefault()
+          skipEntry(event.key === 'ArrowRight' ? 1 : -1)
+        }
       } else if (event.key === 'ArrowRight' || event.key === ' ') {
         event.preventDefault()
         step(1)
@@ -421,7 +483,7 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [addToQueue, bump, cursor, present, step, undoMarks])
+  }, [addToQueue, bump, cursor, present, skipEntry, step, undoMarks])
 
   const sets = useMemo(
     () => [
@@ -461,6 +523,11 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     liveFit,
     queue,
     activeEntry,
+    selectedEntry,
+    selectEntry,
+    presentEntry,
+    skipEntry,
+    runPlace: following && activeObject ? placeIn(live, activeObject, lookup) : null,
     returnTo,
     sets,
     notices,

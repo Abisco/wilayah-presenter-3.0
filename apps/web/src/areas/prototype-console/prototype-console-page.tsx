@@ -65,7 +65,9 @@ export function PrototypeConsolePage() {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
 
+      // Variant D uses Shift+Left and Right to skip Queue entries, so it switches variants from the pill only.
       if (
+        variant === 'd' ||
         target?.closest('input, textarea, select, [contenteditable]') ||
         !event.shiftKey
       ) {

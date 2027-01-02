@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Cursor, DSequence } from './corpus'
 import type { QueueEntry } from './model'
-import { inEntry, stepTarget } from './queue-nav'
+import { inEntry, placeIn, stepTarget } from './queue-nav'
 
 const lookup = (id: string) =>
   ({ id, slides: new Array(5).fill({}) }) as unknown as DSequence
@@ -42,5 +42,15 @@ describe('stepTarget', () => {
   it('goes back to the last slide of a range and stops at the ends', () => {
     expect(stepTarget(at('c', 4), -1, { queue, pos: 2 }, lookup)).toEqual(at('b', 2))
     expect(stepTarget(at('c', 4), 1, { queue, pos: 2 }, lookup)).toBeNull()
+  })
+})
+
+describe('placeIn', () => {
+  it('says where the hall is inside a range, and nothing for a single slide', () => {
+    const range = entry(1, at('a', 1), 4)
+
+    expect(placeIn(at('a', 3), range, lookup)).toEqual({ n: 3, of: 4, noun: 'slide' })
+    expect(placeIn(at('b', 3), range, lookup)).toBeNull()
+    expect(placeIn(at('a', 1), entry(2, at('a', 1)), lookup)).toBeNull()
   })
 })

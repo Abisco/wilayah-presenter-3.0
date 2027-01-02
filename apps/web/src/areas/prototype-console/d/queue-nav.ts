@@ -60,3 +60,22 @@ export function stepTarget(
     ? { sequenceId: adjacent.cursor.sequenceId, index: adjacent.end }
     : adjacent.cursor
 }
+
+// Where the hall is inside a multi-slide entry ("verse 3 of 7"). Null for an entry of one slide.
+export function placeIn(
+  at: Cursor | null,
+  entry: QueueEntry,
+  lookup: (id: string) => DSequence,
+): { n: number; of: number; noun: string } | null {
+  if (!at || entry.end === undefined || !inEntry(at, entry)) {
+    return null
+  }
+
+  const group = lookup(entry.cursor.sequenceId).group
+
+  return {
+    n: at.index - entry.cursor.index + 1,
+    of: entry.end - entry.cursor.index + 1,
+    noun: group === 'surah' ? 'verse' : group === 'hadith' ? 'hadith' : 'slide',
+  }
+}

@@ -4,7 +4,8 @@ import type { ModelD, QueueEntry } from './model'
 import { entryIsLive, entryLabel } from './queue-label'
 import { useTextPreview } from './text-preview-store'
 import { useScrollCue } from './use-scroll-cue'
-import { Panel, softSelected } from './ui'
+import { rowTone } from './row-tone'
+import { Panel } from './ui'
 
 interface Lifted {
   id: number
@@ -175,15 +176,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
       actions={
         running || paused ? (
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-            {running ? (
-              <span
-                aria-live="polite"
-                aria-label={`Running ${model.runningPos + 1} of ${count}`}
-                className="rounded-compact border border-green px-1.5 py-1 text-xs font-semibold tabular-nums text-green"
-              >
-                Running {model.runningPos + 1}/{count}
-              </span>
-            ) : (
+            {paused ? (
               <button
                 type="button"
                 aria-label={`Resume run at ${model.pausedPos + 1} of ${count}`}
@@ -193,7 +186,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
               >
                 Resume {model.pausedPos + 1}/{count}
               </button>
-            )}
+            ) : null}
             <button
               type="button"
               title="End the run. Next and Previous follow the Library again."
@@ -215,6 +208,41 @@ export function QueuePanel({ model }: { model: ModelD }) {
         )
       }
     >
+      {running || paused ? (
+        <div className="mb-2 flex h-7 shrink-0 items-center gap-1 text-xs">
+          <p
+            aria-live="polite"
+            className={`min-w-0 flex-1 truncate font-semibold tabular-nums ${running ? 'text-green' : 'text-muted'}`}
+          >
+            {running
+              ? `Running ${model.runningPos + 1}/${count}${model.runPlace ? ` · ${model.runPlace.noun} ${model.runPlace.n} of ${model.runPlace.of}` : ''}`
+              : `Paused at ${model.pausedPos + 1}/${count}`}
+          </p>
+          {(
+            [
+              [-1, '⏮', 'Back to the previous entry', 'Shift+Left'],
+              [1, '⏭', 'Skip to the next entry', 'Shift+Right'],
+            ] as const
+          ).map(([delta, glyph, what, key]) => {
+            const at = running ? model.runningPos : model.pausedPos
+
+            return (
+              <button
+                key={delta}
+                type="button"
+                data-no-present
+                aria-label={what}
+                title={`${what} (${key})`}
+                disabled={at + delta < 0 || at + delta >= count}
+                className="grid size-7 shrink-0 place-items-center rounded-compact border border-line text-sm leading-none hover:bg-soft disabled:opacity-40"
+                onClick={() => model.skipEntry(delta)}
+              >
+                {glyph}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
       <p className="sr-only" aria-live="assertive">
         {announcement}
       </p>
@@ -241,7 +269,8 @@ export function QueuePanel({ model }: { model: ModelD }) {
             }}
           >
             {model.queue.map((entry, position) => {
-              const active = model.activeEntry === entry.id
+              const selected = model.selectedEntry === entry.id
+              const onAir = entryIsLive(model, entry)
               const label = entryLabel(model, entry.cursor, entry.end)
               const isLifted = lifted?.id === entry.id
               const moving = isLifted || dragFrom === position
@@ -299,45 +328,63 @@ export function QueuePanel({ model }: { model: ModelD }) {
                     >
                       ⠿
                     </button>
-                    <button
-                      type="button"
-                      data-no-present
-                      data-entry={entry.id}
-                      {...bind(`queue:${entry.id}`, {
-                        cursor: entry.cursor,
-                        end: entry.end,
-                      })}
-                      className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${
-                        active ? softSelected : 'bg-soft'
-                      }`}
-                      onClick={() => model.goQueue(entry)}
-                      onKeyDown={(event) => {
-                        if (event.altKey && event.key === 'ArrowUp' && position > 0) {
-                          event.preventDefault()
-                          reorder(entry.id, position, position - 1)
-                        } else if (
-                          event.altKey &&
-                          event.key === 'ArrowDown' &&
-                          position < count - 1
-                        ) {
-                          event.preventDefault()
-                          reorder(entry.id, position, position + 1)
-                        } else if (event.key === 'Delete' || event.key === 'Backspace') {
-                          event.preventDefault()
-                          remove(entry, position)
-                        }
-                      }}
-                    >
-                      <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] [@media(max-height:800px)]:line-clamp-1">
-                        {label}
-                      </span>
-                      {entryIsLive(model, entry) ? (
-                        <span
-                          title="On air"
-                          className="size-2 shrink-0 rounded-full bg-green"
-                        />
-                      ) : null}
-                    </button>
+                    <div className="group/entry relative flex min-w-0 flex-1">
+                      <button
+                        type="button"
+                        data-no-present
+                        data-entry={entry.id}
+                        aria-current={selected ? 'true' : undefined}
+                        {...bind(`queue:${entry.id}`, {
+                          cursor: entry.cursor,
+                          end: entry.end,
+                        })}
+                        className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
+                        onClick={() => model.selectEntry(entry)}
+                        onKeyDown={(event) => {
+                          if (event.altKey && event.key === 'ArrowUp' && position > 0) {
+                            event.preventDefault()
+                            reorder(entry.id, position, position - 1)
+                          } else if (
+                            event.altKey &&
+                            event.key === 'ArrowDown' &&
+                            position < count - 1
+                          ) {
+                            event.preventDefault()
+                            reorder(entry.id, position, position + 1)
+                          } else if (event.key === 'Enter' && selected) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            model.presentEntry(entry)
+                          } else if (
+                            event.key === 'Delete' ||
+                            event.key === 'Backspace'
+                          ) {
+                            event.preventDefault()
+                            remove(entry, position)
+                          }
+                        }}
+                      >
+                        {onAir ? (
+                          <span
+                            title="On air"
+                            className="size-2 shrink-0 rounded-full bg-green"
+                          />
+                        ) : null}
+                        <span className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] [@media(max-height:800px)]:line-clamp-1">
+                          {label}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        data-no-present
+                        aria-label={`Go here: put ${label} on air and move the run to it`}
+                        title="Go here: put this entry on air and move the run to it (Enter on a selected entry does the same)"
+                        className={`absolute right-1 top-1/2 size-6 -translate-y-1/2 place-items-center rounded-compact border border-ink bg-surface text-[11px] leading-none group-focus-within/entry:grid group-hover/entry:grid ${selected ? 'grid' : 'hidden'}`}
+                        onClick={() => model.presentEntry(entry)}
+                      >
+                        ▶
+                      </button>
+                    </div>
                     <button
                       type="button"
                       data-no-present

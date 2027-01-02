@@ -1,7 +1,8 @@
 import type { MouseEvent, ReactNode, Ref } from 'react'
 
 import { useTextPreview, type PreviewSource } from './text-preview-store'
-import { RowActions, softSelected } from './ui'
+import { rowTone } from './row-tone'
+import { RowActions } from './ui'
 
 // Shows the match inside a long line, with the matched words highlighted.
 export function Snippet({ text, query }: { text: string; query: string }) {
@@ -64,13 +65,11 @@ export function Row({
   addDisabled?: boolean | undefined
 }) {
   const bind = useTextPreview()
-  const tone = selected
-    ? softSelected
-    : inRange
-      ? 'bg-saffron/20'
-      : keyboard
-        ? 'bg-soft'
-        : 'hover:bg-soft'
+  const tone = rowTone(
+    Boolean(selected),
+    Boolean(onAir),
+    inRange ? 'bg-saffron/20' : keyboard ? 'bg-soft' : 'hover:bg-soft',
+  )
   // Every row is exactly 44px, its 1px divider included (the li's bottom border, hidden next to the selected row):
   // one line of Arabic and one of English, cut with an ellipsis (an Arabic line ends on its left, so the start of
   // the verse stays visible). A hadith row has no Arabic, so its first line is the reference ("Ch 1 · H3").
