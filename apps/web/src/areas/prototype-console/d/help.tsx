@@ -4,12 +4,19 @@ import { Kbd } from './ui'
 
 const keys: [string, string][] = [
   ['← →', 'Previous and next, from what is on air'],
-  ['Enter', 'Present the selected item'],
+  [
+    'Enter',
+    'Present the selected item. In a search box, Enter selects the result and Enter again presents it',
+  ],
   ['B', 'Blank or unblank the hall'],
   ['Shift+Enter', 'Add the selected item to the Queue'],
   ['Alt+1 to 4', 'Quran, Hadith, Duas, Notices'],
-  ['Alt+Q / W', 'Arabic text bigger or smaller'],
-  ['Alt+E / R', 'English text bigger or smaller'],
+  ['Alt+Q / Alt+W', 'Arabic text bigger (Q) or smaller (W)'],
+  ['Alt+E / Alt+R', 'English text bigger (E) or smaller (R)'],
+  [
+    'Shift+← / →',
+    'While a run is active: back to the previous Queue entry, or skip to the next',
+  ],
   ['Alt+↑ / ↓', 'Move the focused Queue row or its grip'],
   ['Ctrl or Cmd + B / U / I', 'Bold, underline, italic on the selected words'],
   ['1 Orange, 2 Green, 3 Purple, 4 Blue, 0 Clear', 'Colour the selected words'],
@@ -62,16 +69,24 @@ export function HelpContent() {
           surah, 286 verses)” and stepped through slide by slide.
         </p>
         <p>
-          Start puts the first entry on air. While it runs, Next and Previous follow the
-          Queue (the tag says Queue). Stop returns them to the Library. Reorder by
-          dragging ⠿, or focus the row or ⠿ and press Alt+↑ or Alt+↓. Or press Space to
+          <strong>Clicking an entry only looks at it</strong>; the run and the hall do not
+          change. Its ▶ (on hover, focus and the selected entry), or Enter on the selected
+          entry, puts it on air and moves the run there. Blue-grey is what you have
+          selected; green (the bar and dot) is what is on air.
+        </p>
+        <p>
+          Start puts the first entry on air. While it runs the header says{' '}
+          <strong>Running 2/4 · verse 3 of 7</strong>, and Next and Previous follow the
+          Queue (the tag says Queue). <strong>⏮ ⏭</strong> (or Shift+← and Shift+→) jump
+          to the previous or next entry. Stop returns the arrows to the Library. Reorder
+          by dragging ⠿, or focus the row or ⠿ and press Alt+↑ or Alt+↓, or press Space to
           lift, ↑ or ↓ to move, Space to drop, Esc to cancel. × removes, with Undo.
         </p>
         <p>
-          Putting something else on air during a run (▶ on a row, or a notice) pauses it.
-          The header then says <strong>Resume 3/4</strong> and puts the hall back where
-          the run was, never at entry 1. The On air bar's <strong>↩ Back to</strong> puts
-          back the slide you left.
+          Putting something else on air during a run (▶ on a library row, or a notice)
+          pauses it. The header then says <strong>Resume 3/4</strong> and puts the hall
+          back where the run was, never at entry 1. The On air bar's{' '}
+          <strong>↩ Back to</strong> puts back the slide you left.
         </p>
       </Topic>
       <Topic title="Next, Previous and Blank">

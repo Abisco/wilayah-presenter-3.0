@@ -1,9 +1,12 @@
 import { BackgroundSwatchesLite, LayoutPair, SizeStepper } from './display-bits'
 import { MoreDisplayBody } from './more-display'
 import { backgroundName, type ModelD } from './model'
+import { defaultLook } from './look'
 import { Panel } from './ui'
 
 export function DisplayPanel({ model, onMore }: { model: ModelD; onMore: () => void }) {
+  const changed = JSON.stringify(model.look) !== JSON.stringify(defaultLook)
+
   return (
     <Panel title="Display" className="shrink-0">
       <div className="flex flex-col gap-4">
@@ -65,6 +68,15 @@ export function DisplayPanel({ model, onMore }: { model: ModelD; onMore: () => v
         >
           More display options ▸
         </button>
+        {changed ? (
+          <p className="-mt-2 text-xs text-muted">
+            <span
+              aria-hidden
+              className="mr-1 inline-block size-2 rounded-full bg-saffron"
+            />
+            Display changed in More options (it has Reset).
+          </p>
+        ) : null}
       </div>
     </Panel>
   )

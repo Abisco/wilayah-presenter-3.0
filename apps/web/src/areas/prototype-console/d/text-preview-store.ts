@@ -6,6 +6,8 @@ export interface PreviewSource {
   cursor: Cursor
   // A Queue entry can hold a range; the preview shows its first slide and says how many more there are.
   end?: number | undefined
+  // A Queue entry's own name, shown as the card's reference so a cut-off name can be read in full.
+  name?: string | undefined
 }
 
 export interface OpenPreview {

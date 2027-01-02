@@ -48,7 +48,7 @@ export function previewContent(
 
   if (sequence.group === 'hadith') {
     return {
-      reference: `Ch 1 · H${slide.label.replace('Hadith ', '')} · Al-Kafi`,
+      reference: source.name ?? `Ch 1 · H${slide.label.replace('Hadith ', '')} · Al-Kafi`,
       title: sequence.title,
       arabic: '',
       english: slide.gist,
@@ -60,7 +60,9 @@ export function previewContent(
   const dua = sequence.group === 'dua' || sequence.group === 'set'
 
   return {
-    reference: sequence.group === 'notice' ? 'Notice' : `${name} · ${slide.label}`,
+    reference:
+      source.name ??
+      (sequence.group === 'notice' ? 'Notice' : `${name} · ${slide.label}`),
     title: dua ? `From ${name}, ${slide.footerRight}` : sequence.subtitle,
     arabic: slide.arabic,
     english: sequence.group === 'surah' ? slide.gist : slide.english,

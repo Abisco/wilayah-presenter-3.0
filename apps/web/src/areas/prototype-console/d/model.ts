@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { defaultLook, type Look } from './look'
 import type { Mark, MarkPatch, MarkRange } from './marks'
 import { inEntry, placeIn, stepTarget } from './queue-nav'
+import { useConsoleKeys } from './use-console-keys'
 import { useMarks } from './use-marks'
 
 import type { FitResult, OutputResolution } from '../use-console-model'
@@ -416,74 +417,16 @@ export function useConsoleModelD(corpus: Corpus, monitors: MonitorMode) {
     set((value) => Math.min(120, Math.max(20, value + delta)))
   }, [])
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null
-
-      if (
-        target?.closest('input, textarea, select, [contenteditable]') ||
-        document.querySelector('[aria-modal="true"]')
-      ) {
-        return
-      }
-
-      if (event.key === ' ' && target?.closest('button, a, [role="button"]')) {
-        return
-      }
-
-      if (event.altKey) {
-        const bumps: Record<string, ['arabic' | 'english', number]> = {
-          KeyQ: ['arabic', 2],
-          KeyW: ['arabic', -2],
-          KeyE: ['english', 2],
-          KeyR: ['english', -2],
-        }
-        const hit = bumps[event.code]
-
-        if (hit) {
-          event.preventDefault()
-          bump(hit[0], hit[1])
-        }
-
-        return
-      }
-
-      if (event.metaKey || event.ctrlKey) {
-        if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
-          event.preventDefault()
-          undoMarks()
-        }
-
-        return
-      }
-
-      if (event.key === 'Enter' && event.shiftKey) {
-        event.preventDefault()
-        addToQueue(cursor)
-      } else if (
-        event.shiftKey &&
-        (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
-      ) {
-        if (!target?.closest('[data-card-text]')) {
-          event.preventDefault()
-          skipEntry(event.key === 'ArrowRight' ? 1 : -1)
-        }
-      } else if (event.key === 'ArrowRight' || event.key === ' ') {
-        event.preventDefault()
-        step(1)
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        step(-1)
-      } else if (event.key === 'Enter' && !target?.closest('[data-no-present]')) {
-        present()
-      } else if (event.key.toLowerCase() === 'b' && !event.shiftKey) {
-        setBlank((value) => !value)
-      }
-    }
-
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [addToQueue, bump, cursor, present, skipEntry, step, undoMarks])
+  useConsoleKeys({
+    cursor,
+    present,
+    step,
+    skipEntry,
+    addToQueue,
+    bump,
+    undoMarks,
+    toggleBlank: () => setBlank((value) => !value),
+  })
 
   const sets = useMemo(
     () => [

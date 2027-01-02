@@ -49,7 +49,8 @@ export function PrototypeConsolePage() {
   const [view, setView] = useUrlParam('view', 'console', views)
   const [budget, setBudget] = useUrlParam('budget', '0', flags)
   const [chrome, setChrome] = useUrlParam('chrome', 'closed', chromeStates)
-  const model = useConsoleModel(monitors)
+  // Variant D has its own model and key handler. A second live handler for the same keys made D's drop real key presses.
+  const model = useConsoleModel(monitors, variant !== 'd')
   const resolution = resolutionSizes[res]
   // Variant D keeps the pill in the header's empty left area so it can never sit on top of a control.
   const chromePlace = variant === 'd' ? 'left-2 top-1.5 sm:left-44' : 'bottom-1 right-2'

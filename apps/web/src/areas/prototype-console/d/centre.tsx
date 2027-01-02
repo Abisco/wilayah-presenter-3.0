@@ -51,14 +51,14 @@ export function StatusRow({ model }: { model: ModelD }) {
           model.pending ? 'border-saffron bg-saffron/10' : 'border-line bg-surface'
         }`}
       >
-        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
+        <span
+          title={model.pending ? 'Selected, not on air yet' : undefined}
+          className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted"
+        >
+          Selected
           {model.pending ? (
-            <>
-              <span className="max-[1360px]:hidden">Selected · </span>not on air
-            </>
-          ) : (
-            'Selected'
-          )}
+            <span className="max-[1360px]:hidden"> · not on air</span>
+          ) : null}
         </span>
         <span
           className="min-w-0 flex-1 truncate font-semibold"

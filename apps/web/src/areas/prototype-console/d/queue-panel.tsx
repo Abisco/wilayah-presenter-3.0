@@ -337,6 +337,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                         {...bind(`queue:${entry.id}`, {
                           cursor: entry.cursor,
                           end: entry.end,
+                          name: label,
                         })}
                         className={`flex min-h-8 min-w-0 flex-1 [@media(max-height:800px)]:min-h-7 items-center gap-2 rounded-compact px-2 py-0.5 text-left leading-tight ${rowTone(selected, onAir, 'bg-soft')}`}
                         onClick={() => model.selectEntry(entry)}

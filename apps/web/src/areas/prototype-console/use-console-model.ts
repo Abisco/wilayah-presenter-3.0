@@ -52,7 +52,7 @@ function readStartCursor(): Cursor {
   return { sequenceId: 'quran:1', index: 0 }
 }
 
-export function useConsoleModel(monitors: MonitorMode) {
+export function useConsoleModel(monitors: MonitorMode, keys = true) {
   const [startCursor] = useState(readStartCursor)
   const [cursor, setCursor] = useState<Cursor>(startCursor)
   const [live, setLive] = useState<Cursor | null>(startCursor)
@@ -136,6 +136,10 @@ export function useConsoleModel(monitors: MonitorMode) {
   }, [])
 
   useEffect(() => {
+    if (!keys) {
+      return
+    }
+
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
 
@@ -179,7 +183,7 @@ export function useConsoleModel(monitors: MonitorMode) {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [bumpSize, present, step, toggleBlank])
+  }, [bumpSize, keys, present, step, toggleBlank])
 
   return useMemo(
     () => ({
@@ -220,9 +224,33 @@ export function useConsoleModel(monitors: MonitorMode) {
       setFit,
     }),
     [
-      monitors, cursor, live, blank, sequence, slide, previous, next, outputSlide, pending, layout,
-      background, arabicPx, englishPx, lineSpacing, showArabic, showEnglish, fit, playlist,
-      go, step, present, toggleBlank, bumpSize, selectType, addToPlaylist, removeFromPlaylist,
+      monitors,
+      cursor,
+      live,
+      blank,
+      sequence,
+      slide,
+      previous,
+      next,
+      outputSlide,
+      pending,
+      layout,
+      background,
+      arabicPx,
+      englishPx,
+      lineSpacing,
+      showArabic,
+      showEnglish,
+      fit,
+      playlist,
+      go,
+      step,
+      present,
+      toggleBlank,
+      bumpSize,
+      selectType,
+      addToPlaylist,
+      removeFromPlaylist,
     ],
   )
 }
