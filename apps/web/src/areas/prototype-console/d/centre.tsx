@@ -11,15 +11,15 @@ export function StatusRow({ model }: { model: ModelD }) {
 
   return (
     <div data-preview-avoid className="grid h-8 shrink-0 grid-cols-2 gap-3 text-sm">
-      <div className="flex min-w-0 items-center gap-2 rounded-compact border border-line bg-surface px-3">
+      <div className="flex min-w-0 items-center gap-2 rounded-compact border border-line bg-surface px-3 max-[1100px]:gap-1.5 max-[1100px]:px-1.5">
         <span
           className={`size-2 shrink-0 rounded-full ${model.live && !model.blank ? 'bg-green' : 'bg-line'}`}
         />
-        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted max-[1100px]:sr-only">
           {single ? 'On air' : 'Monitor 2'}
         </span>
         <span
-          className="min-w-0 truncate font-semibold"
+          className="min-w-0 flex-1 truncate font-semibold max-[1100px]:text-[12px]"
           {...(model.live && !model.blank
             ? bind('strip:live', { cursor: model.live })
             : { title: 'Blank' })}
@@ -28,10 +28,11 @@ export function StatusRow({ model }: { model: ModelD }) {
         </span>
         {model.liveMarks.length > 0 && !model.blank ? (
           <span
-            className="ml-auto shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green"
-            title="This slide's formatting is on the hall now"
+            aria-label="marked"
+            className="shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green max-[1439px]:px-1"
+            title="Marked: this slide's formatting is on the hall now"
           >
-            ✓ marked
+            ✓<span className="max-[1439px]:sr-only"> marked</span>
           </span>
         ) : null}
         {model.returnTo ? (
@@ -39,21 +40,26 @@ export function StatusRow({ model }: { model: ModelD }) {
             type="button"
             data-no-present
             title="Put the item you were on back on air. The Queue run keeps its place."
-            className="ml-auto h-7 shrink-0 whitespace-nowrap rounded-compact border border-line px-1.5 text-xs hover:bg-soft"
+            aria-label={`Back to ${refOf(model, model.returnTo)}`}
+            className="h-7 shrink-0 whitespace-nowrap rounded-compact border border-line px-1.5 text-xs hover:bg-soft max-[1439px]:px-1"
             onClick={model.returnToPrevious}
           >
-            ↩ Back to {refOf(model, model.returnTo).split(' · ')[1]}
+            ↩<span className="max-[1439px]:sr-only"> Back to</span>
+            <span className="max-[1100px]:sr-only">
+              {' '}
+              {refOf(model, model.returnTo).split(' · ')[1]}
+            </span>
           </button>
         ) : null}
       </div>
       <div
-        className={`flex min-w-0 items-center gap-2 rounded-compact border px-3 ${
+        className={`flex min-w-0 items-center gap-2 rounded-compact border px-3 max-[1100px]:gap-1.5 max-[1100px]:px-1.5 ${
           model.pending ? 'border-saffron bg-saffron/10' : 'border-line bg-surface'
         }`}
       >
         <span
           title={model.pending ? 'Selected, not on air yet' : undefined}
-          className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted"
+          className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted max-[1100px]:text-[10px]"
         >
           Selected
           {model.pending ? (
@@ -61,7 +67,7 @@ export function StatusRow({ model }: { model: ModelD }) {
           ) : null}
         </span>
         <span
-          className="min-w-0 flex-1 truncate font-semibold"
+          className="min-w-0 flex-1 truncate font-semibold max-[1100px]:text-[12px]"
           {...bind('strip:selected', { cursor: model.cursor })}
         >
           {refOf(model, model.cursor)}
