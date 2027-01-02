@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 9)
+# Console reset, phase A: realistic prototype (variant D, round 10)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,64 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 10 (second operator walkthrough of round 9)
+
+Tour shots `d62` to `d71`; `d31` (Help) and the Queue shots were retaken.
+
+**High**
+
+1. **Clicking a Queue entry only previews it.** New `selectedEntry` state (blue-grey highlight) is separate from the run (`activeEntry`,
+   the header) and from the hall (green bar and dot). Resume n/m now appears only after ▶ on a library row, a notice or another
+   interruption while a run is active. Moving the run to an entry is explicit: the entry's own ▶ "Go here" (on hover, focus and the selected
+   entry), Enter on the selected entry, or Enter/Present while an entry is selected. `d62`, `d63`.
+2. **Undo is inside the formatting bar** (after Clear, only when there is something to undo), as well as Ctrl/Cmd+Z and the header
+   Undo. On narrow cards the bar moves to its own row under the reference and its buttons shrink to 24px below 1100px wide. `d64`.
+
+**Medium**
+
+3. **Enter in the search box:** the first Enter selects the result and keeps the text, with the hint "Selected. Enter again presents". A second
+   Enter on the same, unchanged text presents it. Typing, Esc or another selection resets it. Shift+Enter still adds to the Queue. `d69`.
+4. **Skip entries:** while a run is active (running or paused) a status line under the Queue header reads "Running 2/2 · verse 3 of 7" and has
+   ⏮ ⏭ buttons (tooltips and aria-labels; Shift+Left and Shift+Right). They go on air like Next. The line costs 28px of Queue height while a run
+   is active. The prototype's Shift+Arrow variant switcher is switched off on D (use the pill). `d66`.
+5. **Green means on air on the row too:** a library row or Queue entry that is on air has a green 4px bar (plus the dot in the library). Selected is the
+   blue-grey tint, bar and edge. When both, the tint and edge stay blue-grey and the bar turns green. `d67`, `d68`.
+
+**Also**
+
+6. **Selected card header:** the reference is never truncated. "Formatting: 4 marks" became "4 marks", the + is pinned top right, and
+   the marks summary or the bar drops to a second row when it does not fit. `d65`.
+7. **Low:** Help says Alt+Q bigger and Alt+W smaller (and E/R). The ▶ hover, focus and selected wording was already in Help. Swatches
+   already have a name tooltip and an aria-label ("Background Black" and so on): I verified, and changed nothing. The Selected banner keeps the word at 1280x720
+   (only " · not on air" is hidden, with a tooltip and the saffron tint). A small "Display changed in More options (it has Reset)" note
+   shows in the Display card when the look differs from the default (`d70`). A Queue entry's name is the reference line of its hover card,
+   so a cut-off name can be read in full.
+8. **B and Enter flake: a real bug, and not only in the prototype.** See below.
+
+**The B and Enter investigation (issue #252 may be the same bug)**
+
+- Reproduced with real key presses (`agent-browser press`), not synthetic events: after a load, `press b`, `Enter`, `ArrowRight` and `ArrowLeft` sometimes did
+  nothing, while `x` always reached the handler. A synthetic `dispatchEvent` of the same keys always worked. `document.title` stamped at the first line of the
+  handler showed it was not called at all.
+- Cause: the handler was a `window` keydown listener added in an effect whose dependency list changes with every state change (`cursor`, `step`, `present`...).
+  Another listener for the same keys (the older A to C model is mounted on this page too) updates state first. React flushes that update between the two
+  listeners of a real event (the call stack is empty, so microtasks run), the effect cleans up and re-adds D's listener, and the DOM skips a listener
+  that was removed before its turn. A synthetic `dispatchEvent` is one big JS call, so no microtask runs between listeners and the bug never shows. That is also why
+  it is intermittent: the re-added listener moves to the end of the list, so the order flips after each press.
+- Fix (`use-console-keys.ts`): the listener is added once and calls through a ref to the newest handler. With that alone, 3 `b` presses gave Blank, not blank, Blank, and Enter presented, even
+  with the second model's keys still on. The A to C model's keys are also switched off while D is shown.
+- For #252: **I have not looked at the real app.** If its keyboard handler is a `window` listener re-subscribed from an effect (or there are two listeners), the same mechanism
+  can drop a real press while passing any test that uses `dispatchEvent` or `userEvent`. Worth checking for a listener that is in the deps of a `useEffect`, or two listeners
+  handling the same key, and testing with real key presses.
+
+**Measured (`measure.sh`), unchanged:** Quran rows 15 / 11 / 12, Hadith 9 / 9 / 9, Duas 14 / 10 / 11, notices-more 5 of 5 / 4 of 5 / 5 of 5. Stage rect 446,92 720x405 /
+397,92 609x343 / 334,92 416x234. No column scrolls. Chrome controls: Quran 34, Hadith 33, Duas 35, Notices 35, formatting bar open 42 (43 once there is something
+to undo), More open 44 of 46. New state **run active: 36** (Stop replaces Start, plus ⏮ and ⏭), at all three sizes; paused adds Resume (37). Both extra controls exist only while a run is active.
+
+**Verified in the browser:** real presses throughout for keys (`agent-browser press`): Shift+ArrowLeft and Shift+ArrowRight moved the run between entries (and stopped at the ends),
+Enter on a selected Queue entry moved the run and the hall, `b` three times toggled Blank, not blank, Blank, Enter presented and unblanked, and Enter twice in the search box selected then presented.
+Clicks were real clicks (`agent-browser click`) where focus mattered.
 
 ## Round 9 (owner decisions and operator-walker findings on round 8)
 
@@ -365,6 +423,14 @@ dropdown saved in the browser and **Copy decisions**. Controls that do not fit a
 options, picture-in-picture (not found on shipped main), Notice language and layout, set type and details.
 
 ## What is NOT verified
+
+Round 10:
+
+- The real app was not inspected for the same key-listener problem (see the investigation above). That part is a hypothesis.
+- Mouse-drag of a Queue row and the lifted badge with a mouse, still not driven.
+- The dark theme with green and blue-grey together (`d68` is light only).
+- More display options open during a run: the Queue is only 144px tall there, so the status line leaves about one entry and a "+N more" cue.
+- A screen reader. The on-air Queue entry says "On air." through a visually hidden prefix, the dot was removed from Queue entries to keep names on one line.
 
 Round 9:
 
