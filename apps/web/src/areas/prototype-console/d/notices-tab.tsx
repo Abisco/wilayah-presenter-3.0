@@ -9,7 +9,11 @@ type NoticeKind = 'text' | 'alert' | 'note' | 'timer'
 
 const kinds = [
   { value: 'text', label: 'Text' },
-  { value: 'alert', label: 'Alert' },
+  {
+    value: 'alert',
+    label: 'Alert',
+    title: 'Shown with the Alert layout: a taller box with a red border',
+  },
   { value: 'note', label: 'Note' },
   { value: 'timer', label: 'Timer' },
 ] as const

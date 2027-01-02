@@ -64,7 +64,19 @@ export function QueuePanel({ model }: { model: ModelD }) {
     const say = (to: number, verb: string) =>
       setAnnouncement(`${verb} ${label}. Position ${to + 1} of ${count}.`)
 
-    if (!lifted && (event.key === ' ' || event.key === 'Enter')) {
+    if (
+      !lifted &&
+      event.altKey &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      const to = position + (event.key === 'ArrowUp' ? -1 : 1)
+
+      event.preventDefault()
+
+      if (to >= 0 && to < count) {
+        reorder(entry.id, position, to)
+      }
+    } else if (!lifted && (event.key === ' ' || event.key === 'Enter')) {
       event.preventDefault()
       setLifted({ id: entry.id, from: position, to: position })
       setAnnouncement(
@@ -212,7 +224,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
       ) : (
         <ol
           data-list
-          className="min-h-0 flex-1 overflow-y-auto text-sm"
+          className={`min-h-0 flex-1 overflow-y-auto text-sm ${lifted || dragFrom !== null ? 'pt-2' : ''}`}
           onDragOver={(event) => {
             if (event.target === event.currentTarget) {
               event.preventDefault()
@@ -228,6 +240,10 @@ export function QueuePanel({ model }: { model: ModelD }) {
             const active = model.activeEntry === entry.id
             const label = entryLabel(model, entry.cursor, entry.end)
             const isLifted = lifted?.id === entry.id
+            const moving = isLifted || dragFrom === position
+            const movingTo = isLifted
+              ? lifted.to
+              : finalPosition(position, insertAt ?? position)
 
             return (
               <li key={entry.id} className="contents">
@@ -236,7 +252,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
                 <div
                   data-list-row
                   draggable
-                  className={`flex items-center gap-2 py-1 ${isLifted || dragFrom === position ? 'opacity-50' : ''}`}
+                  className={`relative flex items-center gap-2 py-1 ${moving ? 'z-10 rounded-compact bg-surface opacity-95 outline outline-2 -outline-offset-1 outline-slate shadow-lg' : ''}`}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = 'move'
                     event.dataTransfer.setData('text/plain', String(entry.id))
@@ -253,6 +269,11 @@ export function QueuePanel({ model }: { model: ModelD }) {
                     setInsertAt(null)
                   }}
                 >
+                  {moving ? (
+                    <span className="pointer-events-none absolute -top-2 right-9 z-20 rounded-compact bg-slate px-1.5 text-[10px] font-semibold leading-4 text-surface">
+                      Lifted: position {movingTo + 1} of {count}
+                    </span>
+                  ) : null}
                   <button
                     type="button"
                     data-no-present

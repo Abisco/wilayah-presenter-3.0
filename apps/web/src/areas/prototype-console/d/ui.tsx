@@ -187,7 +187,7 @@ export function Segmented<T extends string>({
   label,
 }: {
   value: T
-  options: readonly { value: T; label: string }[]
+  options: readonly { value: T; label: string; title?: string | undefined }[]
   onChange: (next: T) => void
   label: string
 }) {
@@ -202,6 +202,7 @@ export function Segmented<T extends string>({
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
+          title={option.title}
           className={`min-h-7 rounded px-2.5 py-1 ${option.value === value ? 'bg-ink text-paper' : 'text-muted'}`}
           onClick={() => onChange(option.value)}
         >

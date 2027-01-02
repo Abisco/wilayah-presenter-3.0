@@ -1,6 +1,9 @@
 import type { Cursor } from './corpus'
 import type { ModelD, QueueEntry } from './model'
 
+const snippet = (text = '') =>
+  text.length > 24 ? `${text.slice(0, 24).trimEnd()}…` : text
+
 // Names what an entry holds, so a whole surah or a range reads as one entry, not as a single verse.
 export function entryLabel(model: ModelD, cursor: Cursor, end?: number): string {
   const sequence = model.lookup(cursor.sequenceId)
@@ -22,7 +25,8 @@ export function entryLabel(model: ModelD, cursor: Cursor, end?: number): string 
   }
 
   if (sequence.group === 'surah') return `${slide?.label} · ${name}`
-  if (sequence.group === 'hadith') return `${slide?.label} · Al-Kafi`
+  if (sequence.group === 'hadith')
+    return `Al-Kafi Ch 1 · ${slide?.label} · ${snippet(slide?.gist)}`
   if (sequence.group === 'notice') return `Notice · ${slide?.gist ?? ''}`
 
   return `${name} · ${slide?.label}`

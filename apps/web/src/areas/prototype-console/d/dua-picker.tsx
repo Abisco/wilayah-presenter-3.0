@@ -43,7 +43,7 @@ export function DuaPicker({
           </optgroup>
         </select>
         <ScopeAdd
-          label="Dua"
+          label={current.group === 'set' ? 'Set' : 'Dua'}
           disabled={unsaved}
           title={`Add the whole ${current.group === 'set' ? 'set' : 'dua'} (${current.slides.length} slides) as one Queue entry`}
           onClick={() => model.addToQueue(start, current.slides.length - 1)}

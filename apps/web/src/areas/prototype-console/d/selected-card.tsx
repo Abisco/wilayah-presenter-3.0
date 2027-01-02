@@ -162,18 +162,33 @@ function CardBody({ model }: { model: ModelD }) {
               picker.current?.focus()
             }}
           />
-        ) : marks.length > 0 ? (
+        ) : marks.length > 0 || model.undoKey ? (
           <span className="flex shrink-0 items-center gap-1 text-xs text-muted">
-            Formatting: {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
-            <button
-              type="button"
-              data-no-present
-              title="Remove all formatting from this slide. The library text is never changed."
-              className="h-7 rounded-compact border border-line bg-surface px-2 font-medium text-ink hover:bg-soft"
-              onClick={() => model.format(model.cursor, null, {})}
-            >
-              Clear all
-            </button>
+            {marks.length > 0 ? (
+              <>
+                Formatting: {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
+                <button
+                  type="button"
+                  data-no-present
+                  title="Remove all formatting from this slide. The library text is never changed."
+                  className="h-7 rounded-compact border border-line bg-surface px-2 font-medium text-ink hover:bg-soft"
+                  onClick={() => model.format(model.cursor, null, {})}
+                >
+                  Clear all
+                </button>
+              </>
+            ) : null}
+            {model.undoKey ? (
+              <button
+                type="button"
+                data-no-present
+                title="Undo the last formatting change, even if that slide is on air (Ctrl or Cmd+Z)"
+                className="h-7 rounded-compact border border-line bg-surface px-2 font-medium text-ink hover:bg-soft"
+                onClick={model.undoMarks}
+              >
+                Undo
+              </button>
+            ) : null}
           </span>
         ) : null}
         <button

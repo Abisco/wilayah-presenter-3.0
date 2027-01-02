@@ -110,7 +110,7 @@ export function PrototypeConsolePage() {
         <button
           type="button"
           data-proto-chrome
-          className={`fixed ${chromePlace} z-50 rounded-compact bg-black px-2.5 py-1 text-[11px] text-white shadow-lg`}
+          className={`fixed ${chromePlace} z-50 rounded-compact border border-line bg-surface/80 px-1.5 py-0.5 text-[10px] text-muted opacity-70 hover:opacity-100`}
           onClick={() => setChrome('open')}
         >
           ⚙ Prototype {variant.toUpperCase()}

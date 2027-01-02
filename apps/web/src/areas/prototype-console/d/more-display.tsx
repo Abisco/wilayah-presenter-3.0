@@ -145,10 +145,19 @@ export function MoreDisplayBody({ model }: { model: ModelD }) {
             label="Other layouts"
             value={model.layout}
             options={[
-              { value: 'third', label: 'Third' },
+              { value: 'third', label: 'Lower third' },
               { value: 'full', label: 'Full' },
-              { value: 'keyable', label: 'Keyable' },
-              { value: 'alert', label: 'Alert' },
+              {
+                value: 'keyable',
+                label: 'Keyable',
+                title:
+                  'Solid chroma green behind the text box, so a video switcher can key it out',
+              },
+              {
+                value: 'alert',
+                label: 'Alert',
+                title: 'A taller text box with a red border, for urgent messages',
+              },
             ]}
             onChange={model.setLayout}
           />
