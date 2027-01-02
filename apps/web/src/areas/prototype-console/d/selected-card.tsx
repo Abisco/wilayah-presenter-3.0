@@ -145,10 +145,11 @@ function CardBody({ model }: { model: ModelD }) {
       data-selected-card
       className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 rounded-compact border border-line bg-surface p-2.5"
     >
-      <div className="flex h-9 shrink-0 items-center gap-2 text-sm">
-        <span className="min-w-12 flex-1 truncate font-semibold">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 pr-9 text-sm">
+        <span className="max-w-full shrink-0 font-semibold">
           {refOf(model, model.cursor)}
         </span>
+        <span aria-hidden className="min-w-0 flex-1" />
         {selection && range ? (
           <FormatPopover
             lang={range.lang}
@@ -157,6 +158,7 @@ function CardBody({ model }: { model: ModelD }) {
             onToggle={toggle}
             onColour={setColour}
             onClear={clearStyles}
+            onUndo={model.undoKey ? model.undoMarks : undefined}
             onClose={() => {
               clear()
               picker.current?.focus()
@@ -166,7 +168,9 @@ function CardBody({ model }: { model: ModelD }) {
           <span className="flex shrink-0 items-center gap-1 text-xs text-muted">
             {marks.length > 0 ? (
               <>
-                Formatting: {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
+                <span title="Formatting on this slide">
+                  {marks.length} {marks.length === 1 ? 'mark' : 'marks'}
+                </span>
                 <button
                   type="button"
                   data-no-present
@@ -197,7 +201,7 @@ function CardBody({ model }: { model: ModelD }) {
           disabled={!model.canPresent}
           title="Add to queue"
           aria-label={`Add ${slide?.label ?? 'selection'} to queue`}
-          className="grid size-7 shrink-0 place-items-center rounded-compact border border-line text-lg leading-none hover:bg-soft disabled:opacity-40"
+          className="absolute right-2.5 top-[0.875rem] grid size-7 place-items-center rounded-compact border border-line text-lg leading-none hover:bg-soft disabled:opacity-40"
           onClick={() => model.addToQueue(model.cursor)}
         >
           +

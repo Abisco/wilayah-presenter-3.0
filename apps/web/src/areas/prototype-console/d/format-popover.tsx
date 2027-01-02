@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { markPalette, type MarkLang, type StyleKey } from './marks'
 
 const tool =
-  'grid size-7 shrink-0 place-items-center rounded-compact border text-sm leading-none disabled:opacity-40'
+  'grid size-7 max-[1100px]:size-6 shrink-0 place-items-center rounded-compact border text-sm leading-none disabled:opacity-40'
 const idle = 'border-line bg-surface hover:bg-soft'
 const pressed = 'border-ink bg-ink text-paper'
 
@@ -16,6 +16,7 @@ export function FormatPopover({
   onToggle,
   onColour,
   onClear,
+  onUndo,
   onClose,
 }: {
   lang: MarkLang
@@ -24,6 +25,7 @@ export function FormatPopover({
   onToggle: (key: StyleKey) => void
   onColour: (value: string) => void
   onClear: () => void
+  onUndo: (() => void) | undefined
   onClose: () => void
 }) {
   function onKeyDown(event: KeyboardEvent) {
@@ -40,7 +42,7 @@ export function FormatPopover({
       aria-label="Format the selected words"
       data-no-present
       data-format-popover
-      className="flex shrink-0 items-center gap-1 rounded-compact bg-soft px-1 py-0.5"
+      className="flex max-w-full shrink-0 flex-wrap items-center gap-1 rounded-compact bg-soft px-1 py-0.5"
       onKeyDown={onKeyDown}
     >
       {(
@@ -90,11 +92,22 @@ export function FormatPopover({
         type="button"
         aria-label="Clear formatting from the selected words"
         title="Clear formatting (key 0)"
-        className={`h-7 shrink-0 rounded-compact border px-2 text-xs font-medium ${idle}`}
+        className={`h-7 max-[1100px]:h-6 shrink-0 rounded-compact border px-2 text-xs font-medium ${idle}`}
         onClick={onClear}
       >
         Clear
       </button>
+      {onUndo ? (
+        <button
+          type="button"
+          aria-label="Undo the last formatting change"
+          title="Undo the last formatting change (Ctrl or Cmd+Z)"
+          className={`h-7 max-[1100px]:h-6 shrink-0 rounded-compact border px-2 text-xs font-medium ${idle}`}
+          onClick={onUndo}
+        >
+          Undo
+        </button>
+      ) : null}
     </div>
   )
 }
