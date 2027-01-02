@@ -1,4 +1,4 @@
-# Console reset, phase A: realistic prototype (variant D, round 8)
+# Console reset, phase A: realistic prototype (variant D, round 9)
 
 Throwaway. Never merges. Branch `prototype/console-reset-a`, built on the #200 prototype branch.
 Plan it answers: `docs/plans/console-reset.md` (PR #253), phase 1 "Prototype A, realistic".
@@ -23,6 +23,67 @@ The `?more=` param is gone: there is now one form of More display options.
 
 Everything is in `apps/web/src/areas/prototype-console/d/`. Nothing touches `/output`, a session,
 storage or a provider. The output is still the look-alike `mock-output.tsx`, not the real renderer.
+
+## Round 9 (owner decisions and operator-walker findings on round 8)
+
+Tour shots `d48` to `d61`; `d01`, `d16`, `d26` and `d31` were retaken. Commits are on the branch (`c541820` onwards).
+
+**Owner decisions**
+
+1. **Marks stay instant, with Undo.** Marks and display presets still apply to the hall at once. New `use-marks.ts` keeps a
+   history (last 50 changes, any slide). Ctrl or Cmd+Z and an **Undo** button in the Selected card header (next to "Formatting:
+   n marks · Clear all") revert the last change, on a live slide too. Not Shift+Z (no redo).
+2. **▶ during a run pauses it, it does not end it.** Putting anything else on air during a run (▶ on a row, a notice, Enter on
+   another row) keeps the run and the Queue header says **Resume 3/4** (plus Stop). Resume puts the hall back on the place the run was
+   (`returnTo`, else the entry's first slide), never entry 1. The On air bar's "Back to" chip is unchanged. A run is "following"
+   only while the hall is inside the active entry (`inEntry`), otherwise it is paused. Clicking a Queue entry still selects it
+   and marks it as the run's entry; since the hall is elsewhere that also shows Resume.
+3. **Next and Previous always step from what is on air** (`live ?? cursor`, pure helper `queue-nav.ts`, 4 new tests). Selecting
+   never touches the run. The buttons show the target. With a different slide selected, Next moves the hall to the on-air
+   neighbour and the selection follows. Help's first line is now "Selecting a row only previews it. Present, Enter, Next,
+   Previous, Start and the ▶ button are what change the hall."
+4. **Selection is blue-grey, green only means on air.** `softSelected` = `slate` at 15% tint + 4px bar + 1px edge (`--color-slate`
+   `#456a87` light, `#9bb9d3` dark). Used by the selected library row, the active Queue entry, the hover card's Selected chip
+   and header, the drop line, the lifted grip and the chosen background swatch. Green stays on the dot, the On air strip and the
+   Running chip. Before and after: `d58` (light), `d59` (dark). Contrast (WCAG formula, computed, not eyeballed): light text on the tint
+   14.9:1, bar on the surface 5.6:1, bar on the tint 4.6:1. Dark text 10.8:1, bar on the surface 8.2:1, bar on the tint 6.1:1.
+   **The fill alone is only 1.2:1 (light) and 1.35:1 (dark) against the surface.** The 3:1 rule is met by the bar and edge, not the tint.
+
+**Walker fixes**
+
+- **Help rewritten** (`help.tsx`): first line, key table (with `1 Orange, 2 Green, 3 Purple, 4 Blue, 0 Clear`, Ctrl or Cmd+Z, Esc
+  closes a card, the formatting bar, More display options and Help), then short topics: Library (Hadith rows are English only, ▶
+  on hover, focus and the selected row, hover card with PageUp or PageDown), Queue (+ Surah, + Chapter, + Dua or + Set add one
+  entry named like "Al-Baqarah (whole surah, 286 verses)", Start, Stop, Alt+arrows on the row or grip, Resume), Next, Previous and Blank, Notices and
+  sets (Notices kinds, More, New set), Display (and More display options), Formatting and Undo. The wrong "all 249" wording is gone.
+- **Queue entry names identify the item:** hadith entries read "Al-Kafi Ch 1 · Hadith 3 · Abu al-Hassan (a.s.) was…". Whole
+  surah, chapter and dua keep their "(whole …)" labels. `d56`.
+- **Lifted row cue** (keyboard or drag): slate outline, shadow, white background and a "Lifted: position N of M" badge that follows the
+  target. The row is no longer pale. aria-live announcements unchanged. `d53`.
+- **Alt+Up and Alt+Down also work when the grip is focused.**
+- **Mark colours** chosen for contrast and colour-blind safety (Okabe-Ito-like hues): Orange `#cc5500`, Green `#00855f`, Purple `#a8409b`,
+  Blue `#0072b2`. Contrast vs the default English `#f7e19a` / vs the black hall: 3.3 / 4.9, 3.6 / 4.5, 4.2 / 3.9, 4.0 / 4.1, so all
+  clear 3:1 on both. On the optional navy box `#0f2a43` they are 3.4, 3.2, 2.7, 2.8. Purple and Blue are under 3:1 there (not fixed).
+  Bold and underline remain the non-colour options. `d48`, `d61`.
+- **1280x720 Queue:** compact rows, smaller swatches and a single-line label only on screens at most 800px tall (so 1440x900 is
+  unchanged). Six entries fit with no scrolling (`d54`). With more, a fade and a "+N more" pill show the rest, and Start or
+  Resume and Stop stay in the header (`d55`).
+- **Small labels:** "+ Set" when a set is selected. Layout options are "Lower third / Full / Keyable / Alert", with tooltips for Keyable
+  (chroma green behind the box) and Alert (taller red-bordered box; also on the Notices type). The On air strip no longer
+  truncates short titles (the Back chip fits beside a "Al-Baqarah · 2:250" title at 1440). The closed "Prototype D" pill is a small,
+  neutral, faded chip.
+
+**Measured (`measure.sh`), unchanged from round 8:** Quran rows fully visible 15 / 11 / 12, Hadith 9 / 9 / 9, Duas 14 / 10 / 11 (1440x900,
+1280x720, 1024x768), notices-more 5 of 5 / 4 of 5 / 5 of 5. Stage rect 446,92 720x405 / 397,92 609x343 / 334,92 416x234. Chrome
+controls Quran 34, Hadith 33, Duas 35, Notices 35, formatting bar open 42, More display open 44 of 46 at 1440. No column scrolls. The
+chrome count stays at 34. The paused state adds one control (Resume) next to Stop, only while a run is paused. Undo adds one only once
+a change has been made.
+
+**Verified in the browser** (agent-browser, dev server): Start, Next, then ▶ on a row showed Resume 2/4, and Resume returned the hall to entry 2;
+selecting 2:260 while 2:256 was on air, Next put 2:257 on air and the selection followed; Previous while paused stepped from the live slide;
+six entries at 1280x720 fit (list scrollHeight equals clientHeight), nine showed "+3 more"; the lifted row outline and badge in `d53`;
+Ctrl+Z and the Undo button both removed a mark on the slide that was on air (the "✓ marked" badge disappeared);
+Alt+Down with the grip focused moved an entry down one place and kept focus on its grip; the mark colours are in `d48`, the Undo button in `d49`.
 
 ## Round 8 (owner feedback on round 7)
 
@@ -304,6 +365,15 @@ dropdown saved in the browser and **Copy decisions**. Controls that do not fit a
 options, picture-in-picture (not found on shipped main), Notice language and layout, set type and details.
 
 ## What is NOT verified
+
+Round 9:
+
+- Keyboard lift and drop was shown in a screenshot (`d53`), but a mouse drag of a row (which uses the same badge) was not driven in the browser.
+- The dark theme Queue, the Resume chip and the lifted row were only checked in light. Help and the slate tint were checked in both only for the selected row (`d59`).
+- Purple and Blue marks are under 3:1 on the optional navy box colour, and the colour-blind safety comes from the hue choice, not from a simulator run.
+- A screen reader was not used. The Resume button has an aria-label, the scroll cue is `aria-hidden` (the list is scrollable and focusable by its rows).
+- The 800px-tall compact Queue rows apply by window height, so a 1440x800 window gets them too. I only looked at 1280x720.
+- Clicking a Queue entry marks it as the run's entry, so with the hall elsewhere the header shows Resume. I judged that acceptable, but it is a judgement call.
 
 Round 7:
 

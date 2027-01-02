@@ -170,7 +170,7 @@ export function QueuePanel({ model }: { model: ModelD }) {
 
   return (
     <Panel
-      title={empty ? 'Queue' : `Queue · ${count}`}
+      title={empty || paused ? 'Queue' : `Queue · ${count}`}
       className="min-h-0 flex-1"
       actions={
         running || paused ? (

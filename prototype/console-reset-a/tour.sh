@@ -188,3 +188,49 @@ ab press ArrowDown; ab press ArrowDown
 shot d46-search-keyboard-highlight
 # 47 round 8: close-up of the selected row and its neighbours (dividers hidden next to the selection), 3x from d01
 ffmpeg -loglevel error -y -i "$OUT/d01-quran-baqarah-1440x900.png" -vf "crop=420:240:18:390,scale=1260:720:flags=lanczos" "$OUT/d47-selected-row-closeup-dividers.png"
+# 48 to 63 round 9. The before images of the selection colour are the round 8 d01 and d26 (green), kept in /tmp/r9/before.
+pickrange() { js "(()=>{const spans=[...document.querySelectorAll('[data-card-text] [data-lang=$1] [data-off]')];const at=n=>{for(const sp of spans){const off=Number(sp.dataset.off),len=sp.textContent.length;if(n>=off&&n<=off+len)return [sp.firstChild,n-off]}const last=spans[spans.length-1];return [last.firstChild,last.textContent.length]};const [sn,so]=at($2);const [en,eo]=at($3);const r=document.createRange();r.setStart(sn,so);r.setEnd(en,eo);const s=getSelection();s.removeAllRanges();s.addRange(r);document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))})()"; sleep 0.3; }
+# 48 the four mark colours on the mock hall next to unmarked English text
+open "$BASE?at=quran:2.255" 1440 900
+pickrange english 0 16; js "window.__t.click('[data-format-popover] button','Orange')"
+pickrange english 50 72; js "window.__t.click('[data-format-popover] button','Green')"
+pickrange english 100 122; js "window.__t.click('[data-format-popover] button','Purple')"
+pickrange english 150 172; js "window.__t.click('[data-format-popover] button','Blue')"
+js "document.querySelector('[data-card-text]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))"
+shot d48-four-mark-colours-on-hall
+# 49 the Undo button in the card header after a change, then used
+shot d49-undo-button-in-card-header
+# 50 queue mid-run, then ▶ on another row: the run pauses and the header says Resume
+open "$BASE?at=quran:2.254" 1440 900
+fillq
+js "window.__t.click('button','Start')"; sleep 0.3; ab press ArrowRight; sleep 0.4
+js "window.__t.click('[data-column=library] [data-list-row] button','Present 2:250 now')"
+shot d51-resume-chip-after-play-on-row
+js "window.__t.click('button','Resume')"
+shot d52-resumed-at-entry-two
+# 53 a lifted queue row (keyboard)
+js "document.querySelectorAll('[data-grip]')[1].focus()"
+ab press Space; ab press ArrowDown
+shot d53-lifted-queue-row
+ab press Escape
+# 54 the 1280x720 Queue: six entries fit, nine show the cue
+open "$BASE?at=quran:2.254" 1280 720
+js "(()=>{for(const n of [255,256,257,258,259,260]){[...document.querySelectorAll('[data-column=library] [data-list-row] button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Add 2:'+n))?.click()}})()"
+shot d54-queue-six-entries-1280x720
+js "(()=>{for(const n of [261,262,263]){[...document.querySelectorAll('[data-column=library] [data-list-row] button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Add 2:'+n))?.click()}})()"
+shot d55-queue-nine-entries-scroll-cue-1280x720
+# 56 named hadith entries
+open "$BASE?at=quran:2.254" 1440 900
+tab Hadith
+js "(()=>{for(const n of [1,3,5]){[...document.querySelectorAll('[data-column=library] [data-list-row] button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Add Ch 1 · H'+n))?.click()}})()"
+shot d56-hadith-queue-entries-named
+# 57 help, scrolled to the end
+js "window.__t.click('header button','Help')"; sleep 0.3
+js "document.querySelector('[role=dialog] > div').scrollTop=99999"
+shot d57-help-end
+ab press Escape
+# 58 before and after of the selection colour, light and dark (left before, right after), the library column only
+ffmpeg -loglevel error -y -i /tmp/r9/before/d01.png -i "$OUT/d01-quran-baqarah-1440x900.png" -filter_complex "[0:v]crop=420:300:18:370[a];[1:v]crop=420:300:18:370[b];[a][b]hstack,scale=1680:600:flags=lanczos" "$OUT/d58-selected-before-after-light.png"
+ffmpeg -loglevel error -y -i /tmp/r9/before/d26.png -i "$OUT/d26-dark-theme.png" -filter_complex "[0:v]crop=420:300:18:370[a];[1:v]crop=420:300:18:370[b];[a][b]hstack,scale=1680:600:flags=lanczos" "$OUT/d59-selected-before-after-dark.png"
+# 61 close-up of the stage with the four mark colours (2x)
+ffmpeg -loglevel error -y -i "$OUT/d48-four-mark-colours-on-hall.png" -vf "crop=720:405:446:92,scale=1440:810:flags=lanczos" "$OUT/d61-mark-colours-stage-closeup.png"

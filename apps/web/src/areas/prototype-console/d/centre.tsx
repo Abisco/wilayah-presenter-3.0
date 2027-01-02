@@ -19,17 +19,16 @@ export function StatusRow({ model }: { model: ModelD }) {
           {single ? 'On air' : 'Monitor 2'}
         </span>
         <span
-          className="min-w-0 max-w-[65%] shrink-0 truncate font-semibold"
+          className="min-w-0 truncate font-semibold"
           {...(model.live && !model.blank
             ? bind('strip:live', { cursor: model.live })
             : { title: 'Blank' })}
         >
           {model.blank ? 'Blank' : refOf(model, model.live)}
         </span>
-        <span className="min-w-0 flex-1" />
         {model.liveMarks.length > 0 && !model.blank ? (
           <span
-            className="shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green"
+            className="ml-auto shrink-0 rounded-compact bg-green/15 px-2 py-0.5 text-xs font-medium text-green"
             title="This slide's formatting is on the hall now"
           >
             ✓ marked
@@ -40,7 +39,7 @@ export function StatusRow({ model }: { model: ModelD }) {
             type="button"
             data-no-present
             title="Put the item you were on back on air. The Queue run keeps its place."
-            className="h-7 min-w-0 truncate rounded-compact border border-line px-2 text-xs hover:bg-soft"
+            className="ml-auto h-7 shrink-0 whitespace-nowrap rounded-compact border border-line px-1.5 text-xs hover:bg-soft"
             onClick={model.returnToPrevious}
           >
             ↩ Back to {refOf(model, model.returnTo).split(' · ')[1]}
